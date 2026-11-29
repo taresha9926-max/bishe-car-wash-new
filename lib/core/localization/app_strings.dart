@@ -3503,6 +3503,46 @@ class AppStrings {
       AppLanguage.om: 'Komishiiniin torbanii milkaa\'inaan kaffalamee mirkanaa\'eera!',
       AppLanguage.am: 'ሳምንታዊ ኮሚሽን በተሳካ ሁኔታ ተከፍሎ ተረጋግጧል!',
     },
+    'monthlyCommissionPayout': {
+      AppLanguage.en: 'Monthly Commission Payout',
+      AppLanguage.om: 'Kafaltii Komishinii Ji\'aa',
+      AppLanguage.am: 'ወርሃዊ የኮሚሽን ክፍያ',
+    },
+    'thisMonth': {
+      AppLanguage.en: 'This Month',
+      AppLanguage.om: 'Ji\'a Ammaa',
+      AppLanguage.am: 'የአሁኑ ወር',
+    },
+    'lastMonth': {
+      AppLanguage.en: 'Last Month',
+      AppLanguage.om: 'Ji\'a Darbe',
+      AppLanguage.am: 'ያለፈው ወር',
+    },
+    'disburseMonthlyCommission': {
+      AppLanguage.en: 'Pay Monthly Commission',
+      AppLanguage.om: 'Komishinii Ji\'aa Kaffali',
+      AppLanguage.am: 'ወርሃዊ ኮሚሽን ክፈል',
+    },
+    'monthlyCommissionPaidSuccess': {
+      AppLanguage.en: 'Monthly commission payout confirmed and recorded successfully!',
+      AppLanguage.om: 'Kafaltiin komishinii ji\'aa milkaa\'inaan mirkanaa\'ee galmaa\'eera!',
+      AppLanguage.am: 'ወርሃዊ የኮሚሽን ክፍያ በተሳካ ሁኔታ ተረጋግጦ ተመዝግቧል!',
+    },
+    'monthlyCommissionAlreadyPaid': {
+      AppLanguage.en: 'Commission Paid & Confirmed for Period',
+      AppLanguage.om: 'Komishiiniin yeroo kanaa kaffalamee mirkanaa\'eera',
+      AppLanguage.am: 'ለዚህ ጊዜ ኮሚሽን ተከፍሎ ተረጋግጧል',
+    },
+    'confirmMonthlyCommissionDialog': {
+      AppLanguage.en: 'Confirm Monthly Commission Payout',
+      AppLanguage.om: 'Kafaltii Komishinii Ji\'aa Mirkaneessi',
+      AppLanguage.am: 'ወርሃዊ የኮሚሽን ክፍያን ያረጋግጡ',
+    },
+    'payoutPeriodLabel': {
+      AppLanguage.en: 'Payout Period',
+      AppLanguage.om: 'Yeroo Kafaltii',
+      AppLanguage.am: 'የክፍያ ጊዜ',
+    },
     'adminWasherHubTitle': {
       AppLanguage.en: 'Washer Team Operations & 7-Day Matrix',
       AppLanguage.om: 'Hojii Garee Dhiqxootaa fi Maatriksii Guyyaa 7',

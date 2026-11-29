@@ -38,6 +38,30 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
   late Animation<double> _chevronTurns;
   int _selectedWeekOffset = 0;
   bool _adminShowLiveRoster = false;
+  int _payoutRangeQuickChoice = 0; // 0 = This Month, 1 = Last Month, 2 = Custom Range
+  DateTimeRange? _customPayoutRange;
+
+  DateTimeRange get _resolvedPayoutRange {
+    final now = DateTime.now();
+    if (_payoutRangeQuickChoice == 0) {
+      final start = DateTime(now.year, now.month, 1);
+      final end = DateTime(now.year, now.month, now.day);
+      return DateTimeRange(start: start, end: end);
+    } else if (_payoutRangeQuickChoice == 1) {
+      final lastMonthYear = now.month == 1 ? now.year - 1 : now.year;
+      final lastMonth = now.month == 1 ? 12 : now.month - 1;
+      final start = DateTime(lastMonthYear, lastMonth, 1);
+      final lastDay = DateTime(lastMonthYear, lastMonth + 1, 0).day;
+      final end = DateTime(lastMonthYear, lastMonth, lastDay);
+      return DateTimeRange(start: start, end: end);
+    } else {
+      return _customPayoutRange ??
+          DateTimeRange(
+            start: DateTime(now.year, now.month, 1),
+            end: DateTime(now.year, now.month, now.day),
+          );
+    }
+  }
 
   @override
   void initState() {
@@ -81,6 +105,14 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
     final weeklyPool = state.weeklyTotalCommissionPool as double;
     final dividends = state.washerDividendsToday as Map<String, dynamic>;
     final isCashier = widget.role == WasherHubRole.cashier;
+
+    final periodRange = _resolvedPayoutRange;
+    final periodPool = !isCashier
+        ? (state.getCommissionPoolForDateRange(periodRange.start, periodRange.end) as double)
+        : pool;
+    final isPeriodPaid = !isCashier
+        ? (state.isPeriodCommissionPaid(periodRange.start, periodRange.end) as bool)
+        : false;
 
     // Week calculation for Accountant / Admin matrix
     final now = DateTime.now().subtract(Duration(days: _selectedWeekOffset * 7));
@@ -198,7 +230,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           border: Border.all(color: AppColors.oromiaGold.withOpacity(0.3)),
                         ),
                         child: Text(
-                          CurrencyFormatter.format(isCashier ? pool : weeklyPool),
+                          CurrencyFormatter.format(isCashier ? pool : periodPool),
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 13,
@@ -301,33 +333,96 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                       },
                     ),
                   ] else ...[
-                    // Button in Accountant/Admin Dashboard to confirm & mark weekly commission paid
-                    ElevatedButton.icon(
-                      onPressed: (!isWeeklyPaid && weeklyPool > 0)
-                          ? () => _showConfirmWeeklyPaidDialog(context, state, weeklyPool, washers.length)
-                          : null,
-                      icon: Icon(
-                        isWeeklyPaid ? Icons.verified_rounded : Icons.payments_rounded,
-                        size: 15,
-                        color: isWeeklyPaid ? Colors.green.shade800 : Colors.white,
-                      ),
-                      label: Text(
-                        isWeeklyPaid
-                            ? state.tr('weeklyCommissionPaidAndConfirmed')
-                            : state.tr('confirmWeeklyCommissionPaid'),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11.5,
-                          color: isWeeklyPaid ? Colors.green.shade900 : Colors.white,
+                    // Monthly Date-Range Commission Payout for Admin & Accountant
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ChoiceChip(
+                          label: Text(state.tr('thisMonth'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                          selected: _payoutRangeQuickChoice == 0,
+                          selectedColor: AppColors.primary,
+                          backgroundColor: const Color(0xFF1E293B),
+                          showCheckmark: false,
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          onSelected: (val) {
+                            if (val) setState(() => _payoutRangeQuickChoice = 0);
+                          },
                         ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isWeeklyPaid ? Colors.green.shade100 : AppColors.statusCompleted,
-                        disabledBackgroundColor: Colors.green.shade100,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        elevation: 0,
-                      ),
+                        ChoiceChip(
+                          label: Text(state.tr('lastMonth'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                          selected: _payoutRangeQuickChoice == 1,
+                          selectedColor: AppColors.primary,
+                          backgroundColor: const Color(0xFF1E293B),
+                          showCheckmark: false,
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          onSelected: (val) {
+                            if (val) setState(() => _payoutRangeQuickChoice = 1);
+                          },
+                        ),
+                        ActionChip(
+                          avatar: const Icon(Icons.date_range_rounded, size: 13, color: AppColors.primary),
+                          label: Text(
+                            _payoutRangeQuickChoice == 2
+                                ? '${periodRange.start.day}/${periodRange.start.month} - ${periodRange.end.day}/${periodRange.end.month}'
+                                : state.tr('filterCustomRange'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: _payoutRangeQuickChoice == 2 ? Colors.white : AppColors.primary,
+                            ),
+                          ),
+                          backgroundColor: _payoutRangeQuickChoice == 2 ? AppColors.primary : const Color(0xFF1E293B),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          onPressed: () async {
+                            final picked = await showDateRangePicker(
+                              context: context,
+                              firstDate: DateTime(2024, 1),
+                              lastDate: DateTime.now().add(const Duration(days: 30)),
+                              initialDateRange: periodRange,
+                            );
+                            if (picked != null) {
+                              setState(() {
+                                _customPayoutRange = picked;
+                                _payoutRangeQuickChoice = 2;
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        ElevatedButton.icon(
+                          onPressed: (!isPeriodPaid && periodPool > 0)
+                              ? () => _showDisburseMonthlyDialog(context, state, periodRange, periodPool, washers)
+                              : (isPeriodPaid ? () => _showPayoutDetailsDialog(context, state, periodRange) : null),
+                          icon: Icon(
+                            isPeriodPaid ? Icons.verified_rounded : Icons.payments_rounded,
+                            size: 15,
+                            color: isPeriodPaid ? Colors.green.shade900 : Colors.white,
+                          ),
+                          label: Text(
+                            isPeriodPaid
+                                ? state.tr('monthlyCommissionAlreadyPaid')
+                                : '${state.tr("disburseMonthlyCommission")} (${CurrencyFormatter.format(periodPool)})',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11.5,
+                              color: isPeriodPaid ? Colors.green.shade900 : Colors.white,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isPeriodPaid ? Colors.green.shade100 : AppColors.statusCompleted,
+                            disabledBackgroundColor: isPeriodPaid ? Colors.green.shade100 : Colors.grey.shade800,
+                            foregroundColor: isPeriodPaid ? Colors.green.shade900 : Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ],
@@ -1040,6 +1135,210 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
               );
             },
             child: const Text('Confirm & Report', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDisburseMonthlyDialog(
+    BuildContext context,
+    dynamic state,
+    DateTimeRange periodRange,
+    double pool,
+    List<StaffMember> washers,
+  ) {
+    final washerPayouts = state.getWasherCommissionsForDateRange(periodRange.start, periodRange.end) as Map<String, double>;
+    final periodLabel =
+        '${periodRange.start.day}/${periodRange.start.month}/${periodRange.start.year} - ${periodRange.end.day}/${periodRange.end.month}/${periodRange.end.year}';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.payments_rounded, color: AppColors.oromiaGold, size: 24),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                state.tr('confirmMonthlyCommissionDialog'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.oromiaGold.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.oromiaGold.withOpacity(0.35)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.tr('payoutPeriodLabel'),
+                            style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                          ),
+                          Text(
+                            periodLabel,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            state.tr('totalLabel'),
+                            style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                          ),
+                          Text(
+                            CurrencyFormatter.format(pool),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppColors.oromiaGold),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${state.tr("attendanceDesk")} (${washers.length} Washers):',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 6),
+                ...washers.map((w) {
+                  final earned = washerPayouts[w.name] ?? 0.0;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(w.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                        Text(
+                          CurrencyFormatter.format(earned),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: earned > 0 ? AppColors.cashGreen : AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white70)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusCompleted,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await state.disburseMonthlyCommission(
+                startDate: periodRange.start,
+                endDate: periodRange.end,
+                periodLabel: periodLabel,
+                adminName: state.activeStaffFullName ?? 'Admin',
+              );
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.tr('monthlyCommissionPaidSuccess')),
+                  backgroundColor: AppColors.statusCompleted,
+                ),
+              );
+            },
+            child: Text(state.tr('confirm'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPayoutDetailsDialog(BuildContext context, dynamic state, DateTimeRange periodRange) {
+    final payout = state.getPeriodCommissionPayout(periodRange.start, periodRange.end);
+    if (payout == null) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.verified_rounded, color: AppColors.statusCompleted, size: 24),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                state.tr('monthlyCommissionAlreadyPaid'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Period: ${payout.periodLabel}', style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+              const SizedBox(height: 4),
+              Text('Disbursed By: ${payout.disbursedBy}', style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
+              const SizedBox(height: 4),
+              Text(
+                'Total Payout: ${CurrencyFormatter.format(payout.totalAmountETB)}',
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.oromiaGold),
+              ),
+              const Divider(color: AppColors.cardBorder, height: 16),
+              ...payout.washerPayouts.entries.map((e) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(e.key, style: const TextStyle(fontSize: 12, color: Colors.white)),
+                        Text(
+                          CurrencyFormatter.format(e.value),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.cashGreen),
+                        ),
+                      ],
+                    ),
+                  )),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(state.tr('close'), style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),

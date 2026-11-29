@@ -250,6 +250,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       backgroundColor: AppColors.background,
       appBar: AppRoleHeader(
         title: state.tr('adminTitle'),
+        showBackButton: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon),

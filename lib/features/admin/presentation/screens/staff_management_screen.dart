@@ -17,6 +17,17 @@ class StaffManagementScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          tooltip: state.tr('back'),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              state.goToWelcome();
+            }
+          },
+        ),
         title: Text(state.tr('staffManagementTitle')),
         actions: const [
           LanguageSwitcherAction(isDark: false),

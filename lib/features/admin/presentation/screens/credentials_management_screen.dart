@@ -440,6 +440,17 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          tooltip: state.tr('back'),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              state.goToWelcome();
+            }
+          },
+        ),
         title: Text(
           state.tr('staffPinsTitle'),
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),

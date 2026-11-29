@@ -334,6 +334,17 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          tooltip: state.tr('back'),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              state.goToWelcome();
+            }
+          },
+        ),
         title: Text(dynamicTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: Colors.white)),
         backgroundColor: AppColors.midnightCanvas,
         foregroundColor: Colors.white,

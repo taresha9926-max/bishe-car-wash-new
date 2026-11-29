@@ -117,7 +117,7 @@ class RetailItem {
     RetailItem(
       id: 'RTL-003',
       name: 'Foaming Tire Cleaner Darkener spray',
-      nameAmharic: 'የአረፋ ጎማ ማጽጃ',
+      nameAmharic: 'የአረፋ ጎማ ማድመቂያ',
       nameOromoo: 'Qulqulleessaa Gommaa',
       category: 'Care & Detailing',
       sellingPriceEtb: 1200.0,

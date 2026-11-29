@@ -67,6 +67,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
       backgroundColor: AppColors.background,
       appBar: AppRoleHeader(
         title: state.tr('accountantRole'),
+        showBackButton: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon),

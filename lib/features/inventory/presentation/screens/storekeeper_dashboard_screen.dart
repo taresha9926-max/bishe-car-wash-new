@@ -78,6 +78,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       backgroundColor: AppColors.background,
       appBar: AppRoleHeader(
         title: state.tr('storekeeperRole'),
+        showBackButton: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon, size: 21),

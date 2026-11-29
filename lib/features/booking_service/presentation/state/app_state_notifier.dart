@@ -16,6 +16,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/washer_dividend.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/washer_daily_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/weekly_commission_report.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/monthly_commission_payout.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
@@ -2818,6 +2819,145 @@ class AppStateNotifier extends ChangeNotifier {
   Future<void> disburseAndReportDailyCommissionToAdmin({required String cashierName}) async {
     markDailyCommissionDisbursed();
     notifyListeners();
+  }
+
+  // --- Monthly / Date-Range Washer Commission Payouts (Admin Payout Hub) ---
+  final List<MonthlyCommissionPayout> _monthlyCommissionPayouts = [];
+  List<MonthlyCommissionPayout> get monthlyCommissionPayouts => List.unmodifiable(_monthlyCommissionPayouts);
+
+  double getCommissionPoolForDateRange(DateTime start, DateTime end) {
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day, 23, 59, 59);
+
+    final rangeBookings = _bookings.where((b) {
+      if (!b.payment.isPaid) return false;
+      final paidDate = _bookingRevenueDate(b);
+      return !paidDate.isBefore(startDay) && !paidDate.isAfter(endDay);
+    }).toList();
+
+    final vehicleGross = rangeBookings.where((b) => !b.isCarpet).fold<double>(
+      0.0,
+      (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice),
+    );
+    final carpetGross = rangeBookings.where((b) => b.isCarpet).fold<double>(
+      0.0,
+      (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice),
+    );
+    final tips = rangeBookings.fold<double>(
+      0.0,
+      (sum, b) => sum + b.payment.tipAmount,
+    );
+    final netServiceRev = netWashRevenueAfterVat(vehicleGross) + carpetGross;
+    return (netServiceRev * teamCommissionRate) + tips;
+  }
+
+  Map<String, double> getWasherCommissionsForDateRange(DateTime start, DateTime end) {
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    final daysCount = endDay.difference(startDay).inDays + 1;
+    final washers = availableWashers;
+    final result = <String, double>{};
+    for (final w in washers) {
+      result[w.name] = 0.0;
+    }
+
+    double sumDaily = 0.0;
+    for (final w in washers) {
+      double earned = 0.0;
+      for (int i = 0; i < daysCount; i++) {
+        final d = startDay.add(Duration(days: i));
+        earned += getWasherCommissionForDate(w.id, d);
+      }
+      result[w.name] = earned;
+      sumDaily += earned;
+    }
+
+    if (sumDaily > 0.01) {
+      return result;
+    }
+
+    final rangePool = getCommissionPoolForDateRange(start, end);
+    if (rangePool > 0.01 && washers.isNotEmpty) {
+      final perWasher = rangePool / washers.length;
+      for (final w in washers) {
+        result[w.name] = perWasher;
+      }
+    }
+    return result;
+  }
+
+  bool isPeriodCommissionPaid(DateTime start, DateTime end) {
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    return _monthlyCommissionPayouts.any((p) {
+      final pStart = DateTime(p.periodStartDate.year, p.periodStartDate.month, p.periodStartDate.day);
+      final pEnd = DateTime(p.periodEndDate.year, p.periodEndDate.month, p.periodEndDate.day);
+      return (pStart.isAtSameMomentAs(startDay) && pEnd.isAtSameMomentAs(endDay)) ||
+          (p.periodStartDate.year == start.year &&
+              p.periodStartDate.month == start.month &&
+              p.periodEndDate.year == end.year &&
+              p.periodEndDate.month == end.month &&
+              start.day == 1 &&
+              end.day >= 28);
+    });
+  }
+
+  MonthlyCommissionPayout? getPeriodCommissionPayout(DateTime start, DateTime end) {
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    for (final p in _monthlyCommissionPayouts) {
+      final pStart = DateTime(p.periodStartDate.year, p.periodStartDate.month, p.periodStartDate.day);
+      final pEnd = DateTime(p.periodEndDate.year, p.periodEndDate.month, p.periodEndDate.day);
+      if ((pStart.isAtSameMomentAs(startDay) && pEnd.isAtSameMomentAs(endDay)) ||
+          (p.periodStartDate.year == start.year &&
+              p.periodStartDate.month == start.month &&
+              p.periodEndDate.year == end.year &&
+              p.periodEndDate.month == end.month &&
+              start.day == 1 &&
+              end.day >= 28)) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  Future<MonthlyCommissionPayout> disburseMonthlyCommission({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String periodLabel,
+    required String adminName,
+    String? notes,
+  }) async {
+    final startDay = DateTime(startDate.year, startDate.month, startDate.day);
+    final endDay = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+    final pool = getCommissionPoolForDateRange(startDay, endDay);
+    final washerShares = getWasherCommissionsForDateRange(startDay, endDay);
+    final now = DateTime.now();
+
+    final payout = MonthlyCommissionPayout(
+      id: 'mcp-${now.year}-${now.month}-${now.millisecondsSinceEpoch.toString().substring(7)}',
+      periodStartDate: startDay,
+      periodEndDate: endDay,
+      periodLabel: periodLabel,
+      disbursedAt: now,
+      disbursedBy: adminName,
+      totalAmountETB: pool,
+      washerPayouts: washerShares,
+      notes: notes,
+    );
+
+    _monthlyCommissionPayouts.insert(0, payout);
+
+    for (int offset = 0; offset <= 4; offset++) {
+      final wNow = now.subtract(Duration(days: offset * 7));
+      final wMonday = wNow.subtract(Duration(days: wNow.weekday - 1));
+      if (!wMonday.isBefore(startDay) && !wMonday.isAfter(endDay)) {
+        _paidWeeklyCommissionWeekOffsets.add(offset);
+      }
+    }
+
+    notifyListeners();
+    return payout;
   }
 
   int get availableBaysCount {
