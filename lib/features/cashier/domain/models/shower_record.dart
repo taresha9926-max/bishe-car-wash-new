@@ -57,4 +57,45 @@ class ShowerRecord {
       notes: notes ?? this.notes,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'userCount': userCount,
+      'unitPrice': unitPrice,
+      'totalAmount': totalAmount,
+      'paymentMethod': paymentMethod.name,
+      'recordedAt': recordedAt.toIso8601String(),
+      'recordedBy': recordedBy,
+      'recordedByRole': recordedByRole,
+      'receiptScreenshot': receiptScreenshot,
+      'transactionRef': transactionRef,
+      'notes': notes,
+    };
+  }
+
+  factory ShowerRecord.fromJson(Map<String, dynamic> json) {
+    PaymentMethod method = PaymentMethod.cash;
+    try {
+      final methodStr = json['paymentMethod']?.toString() ?? 'cash';
+      method = PaymentMethod.values.firstWhere(
+        (m) => m.name.toLowerCase() == methodStr.toLowerCase(),
+        orElse: () => PaymentMethod.cash,
+      );
+    } catch (_) {}
+
+    return ShowerRecord(
+      id: json['id']?.toString() ?? '',
+      userCount: (json['userCount'] as num?)?.toInt() ?? 1,
+      unitPrice: (json['unitPrice'] as num?)?.toDouble() ?? 50.0,
+      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 50.0,
+      paymentMethod: method,
+      recordedAt: DateTime.tryParse(json['recordedAt']?.toString() ?? '') ?? DateTime.now(),
+      recordedBy: json['recordedBy']?.toString() ?? 'Cashier',
+      recordedByRole: json['recordedByRole']?.toString() ?? 'cashier',
+      receiptScreenshot: json['receiptScreenshot']?.toString(),
+      transactionRef: json['transactionRef']?.toString(),
+      notes: json['notes']?.toString(),
+    );
+  }
 }

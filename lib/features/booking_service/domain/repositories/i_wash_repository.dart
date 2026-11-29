@@ -19,6 +19,8 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_transactio
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
 
 /// Domain port for active bookings, washing bay allocations, and payment processing.
 abstract class IBookingRepository {
@@ -137,6 +139,11 @@ abstract class IInventoryRepository {
   Future<void> recordStockTransaction(StockTransaction tx);
   Future<List<RetailSaleRecord>> getRetailSales();
   Future<void> saveRetailSales(List<RetailSaleRecord> sales);
+  Future<List<ShowerRecord>> getShowerRecords();
+  Future<void> saveShowerRecords(List<ShowerRecord> records);
+  Future<List<StaffActionEvent>> getStaffActions();
+  Future<void> saveStaffActions(List<StaffActionEvent> actions);
+  Future<Map<String, dynamic>> checkStationSyncTimestamps();
 }
 
 /// Domain port for digital payments, bank incoming credit verification, and sentinel health.

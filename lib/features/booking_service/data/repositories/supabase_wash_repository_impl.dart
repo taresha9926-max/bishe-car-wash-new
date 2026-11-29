@@ -26,6 +26,8 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_transactio
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
 
 class SupabaseWashRepositoryImpl implements IWashRepository {
   static const String _handoverMetaPrefix = '[HANDOVER_META:';
@@ -2014,34 +2016,110 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
-  Future<List<FixedAsset>> getFixedAssets() => _fallbackLocalRepo.getFixedAssets();
+  Future<List<FixedAsset>> getFixedAssets() async {
+    final rawJson = await _getStaffConfigPayload('app_config_fixed_assets');
+    if (rawJson != null) {
+      try {
+        final dynamic decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          return decoded.whereType<Map>().map((e) => FixedAsset.fromJson(Map<String, dynamic>.from(e))).toList();
+        }
+      } catch (e) {
+        debugPrint('Supabase decode fixed assets exception: $e');
+      }
+    }
+    return _fallbackLocalRepo.getFixedAssets();
+  }
 
   @override
-  Future<void> saveFixedAsset(FixedAsset asset) => _fallbackLocalRepo.saveFixedAsset(asset);
+  Future<void> saveFixedAsset(FixedAsset asset) async {
+    await _fallbackLocalRepo.saveFixedAsset(asset);
+    final all = await _fallbackLocalRepo.getFixedAssets();
+    await _saveStaffConfigPayload('app_config_fixed_assets', jsonEncode(all.map((a) => a.toJson()).toList()));
+  }
 
   @override
-  Future<void> deleteFixedAsset(String id) => _fallbackLocalRepo.deleteFixedAsset(id);
+  Future<void> deleteFixedAsset(String id) async {
+    await _fallbackLocalRepo.deleteFixedAsset(id);
+    final all = await _fallbackLocalRepo.getFixedAssets();
+    await _saveStaffConfigPayload('app_config_fixed_assets', jsonEncode(all.map((a) => a.toJson()).toList()));
+  }
 
   @override
-  Future<List<ConsumableItem>> getConsumables() => _fallbackLocalRepo.getConsumables();
+  Future<List<ConsumableItem>> getConsumables() async {
+    final rawJson = await _getStaffConfigPayload('app_config_consumables');
+    if (rawJson != null) {
+      try {
+        final dynamic decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          return decoded.whereType<Map>().map((e) => ConsumableItem.fromJson(Map<String, dynamic>.from(e))).toList();
+        }
+      } catch (e) {
+        debugPrint('Supabase decode consumables exception: $e');
+      }
+    }
+    return _fallbackLocalRepo.getConsumables();
+  }
 
   @override
-  Future<void> saveConsumable(ConsumableItem item) => _fallbackLocalRepo.saveConsumable(item);
+  Future<void> saveConsumable(ConsumableItem item) async {
+    await _fallbackLocalRepo.saveConsumable(item);
+    final all = await _fallbackLocalRepo.getConsumables();
+    await _saveStaffConfigPayload('app_config_consumables', jsonEncode(all.map((c) => c.toJson()).toList()));
+  }
 
   @override
-  Future<void> deleteConsumable(String id) => _fallbackLocalRepo.deleteConsumable(id);
+  Future<void> deleteConsumable(String id) async {
+    await _fallbackLocalRepo.deleteConsumable(id);
+    final all = await _fallbackLocalRepo.getConsumables();
+    await _saveStaffConfigPayload('app_config_consumables', jsonEncode(all.map((c) => c.toJson()).toList()));
+  }
 
   @override
-  Future<List<DailyHandover>> getDailyHandovers() => _fallbackLocalRepo.getDailyHandovers();
+  Future<List<DailyHandover>> getDailyHandovers() async {
+    final rawJson = await _getStaffConfigPayload('app_config_store_handovers');
+    if (rawJson != null) {
+      try {
+        final dynamic decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          return decoded.whereType<Map>().map((e) => DailyHandover.fromJson(Map<String, dynamic>.from(e))).toList();
+        }
+      } catch (e) {
+        debugPrint('Supabase decode store handovers exception: $e');
+      }
+    }
+    return _fallbackLocalRepo.getDailyHandovers();
+  }
 
   @override
-  Future<void> saveDailyHandover(DailyHandover handover) => _fallbackLocalRepo.saveDailyHandover(handover);
+  Future<void> saveDailyHandover(DailyHandover handover) async {
+    await _fallbackLocalRepo.saveDailyHandover(handover);
+    final all = await _fallbackLocalRepo.getDailyHandovers();
+    await _saveStaffConfigPayload('app_config_store_handovers', jsonEncode(all.take(60).map((h) => h.toJson()).toList()));
+  }
 
   @override
-  Future<List<StockTransaction>> getStockTransactions() => _fallbackLocalRepo.getStockTransactions();
+  Future<List<StockTransaction>> getStockTransactions() async {
+    final rawJson = await _getStaffConfigPayload('app_config_stock_transactions');
+    if (rawJson != null) {
+      try {
+        final dynamic decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          return decoded.whereType<Map>().map((e) => StockTransaction.fromJson(Map<String, dynamic>.from(e))).toList();
+        }
+      } catch (e) {
+        debugPrint('Supabase decode stock transactions exception: $e');
+      }
+    }
+    return _fallbackLocalRepo.getStockTransactions();
+  }
 
   @override
-  Future<void> recordStockTransaction(StockTransaction tx) => _fallbackLocalRepo.recordStockTransaction(tx);
+  Future<void> recordStockTransaction(StockTransaction tx) async {
+    await _fallbackLocalRepo.recordStockTransaction(tx);
+    final all = await _fallbackLocalRepo.getStockTransactions();
+    await _saveStaffConfigPayload('app_config_stock_transactions', jsonEncode(all.take(120).map((t) => t.toJson()).toList()));
+  }
 
   @override
   Future<List<RetailSaleRecord>> getRetailSales() async {
@@ -2067,6 +2145,90 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     final bounded = sales.take(120).map((s) => s.toJson()).toList();
     await _saveStaffConfigPayload('app_config_retail_sales', jsonEncode(bounded));
     await _fallbackLocalRepo.saveRetailSales(sales);
+  }
+
+  @override
+  Future<List<ShowerRecord>> getShowerRecords() async {
+    final rawJson = await _getStaffConfigPayload('app_config_shower_records');
+    if (rawJson != null) {
+      try {
+        final dynamic decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          return decoded
+              .whereType<Map>()
+              .map((e) => ShowerRecord.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+        }
+      } catch (e) {
+        debugPrint('Supabase decode shower records exception: $e');
+      }
+    }
+    return _fallbackLocalRepo.getShowerRecords();
+  }
+
+  @override
+  Future<void> saveShowerRecords(List<ShowerRecord> records) async {
+    final bounded = records.take(120).map((s) => s.toJson()).toList();
+    await _saveStaffConfigPayload('app_config_shower_records', jsonEncode(bounded));
+    await _fallbackLocalRepo.saveShowerRecords(records);
+  }
+
+  @override
+  Future<List<StaffActionEvent>> getStaffActions() async {
+    final rawJson = await _getStaffConfigPayload('app_config_staff_actions');
+    if (rawJson != null) {
+      try {
+        final dynamic decoded = jsonDecode(rawJson);
+        if (decoded is List) {
+          return decoded
+              .whereType<Map>()
+              .map((e) => StaffActionEvent.fromMap(Map<String, dynamic>.from(e)))
+              .toList();
+        }
+      } catch (e) {
+        debugPrint('Supabase decode staff actions exception: $e');
+      }
+    }
+    return _fallbackLocalRepo.getStaffActions();
+  }
+
+  @override
+  Future<void> saveStaffActions(List<StaffActionEvent> actions) async {
+    final bounded = actions.take(60).map((a) => a.toMap()).toList();
+    await _saveStaffConfigPayload('app_config_staff_actions', jsonEncode(bounded));
+    await _fallbackLocalRepo.saveStaffActions(actions);
+  }
+
+  @override
+  Future<Map<String, dynamic>> checkStationSyncTimestamps() async {
+    final result = <String, dynamic>{};
+    try {
+      // 1. Ultra-lightweight check for latest shift closing & OTP status (< 150 bytes)
+      final dynamic closings = await _get('daily_closings?select=id,closed_at,notes&order=closed_at.desc&limit=1');
+      if (closings is List && closings.isNotEmpty && closings.first is Map) {
+        final first = closings.first as Map;
+        result['closingId'] = first['id'];
+        result['closingClosedAt'] = first['closed_at'];
+        result['closingNotes'] = first['notes'];
+      }
+    } catch (e) {
+      debugPrint('Sync timestamp closings check: $e');
+    }
+
+    try {
+      // 2. Ultra-lightweight check for latest booking updates (< 100 bytes)
+      final dynamic bookings = await _get('wash_bookings?select=id,status,updated_at&order=updated_at.desc&limit=1');
+      if (bookings is List && bookings.isNotEmpty && bookings.first is Map) {
+        final first = bookings.first as Map;
+        result['bookingId'] = first['id'];
+        result['bookingStatus'] = first['status'];
+        result['bookingUpdatedAt'] = first['updated_at'];
+      }
+    } catch (e) {
+      debugPrint('Sync timestamp bookings check: $e');
+    }
+
+    return result;
   }
 
   // --- DIGITAL PAYMENTS & SENTINEL (SUPABASE + CACHED FALLBACK) ---

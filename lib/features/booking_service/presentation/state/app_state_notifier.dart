@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -234,6 +235,7 @@ class AppStateNotifier extends ChangeNotifier {
     _isWelcomeActive = false;
     _hasSeenEntranceSplash = true;
     notifyListeners();
+    syncStationState(force: true);
   }
 
   // Cashier SMS Dispatch Gateway Configuration
@@ -828,6 +830,11 @@ class AppStateNotifier extends ChangeNotifier {
     );
 
     notifyListeners();
+    try {
+      await _repository.saveShowerRecords(_showerRecords);
+    } catch (e) {
+      debugPrint('Failed to persist shower records: $e');
+    }
   }
 
   Future<void> updateShowerRecord({
@@ -848,12 +855,22 @@ class AppStateNotifier extends ChangeNotifier {
         notes: notes ?? existing.notes,
       );
       notifyListeners();
+      try {
+        await _repository.saveShowerRecords(_showerRecords);
+      } catch (e) {
+        debugPrint('Failed to update shower records: $e');
+      }
     }
   }
 
   Future<void> deleteShowerRecord(String id) async {
     _showerRecords.removeWhere((s) => s.id == id);
     notifyListeners();
+    try {
+      await _repository.saveShowerRecords(_showerRecords);
+    } catch (e) {
+      debugPrint('Failed to delete shower records: $e');
+    }
   }
 
   // --- Retail Merchandise Catalog & Direct Sales State ---
@@ -2367,7 +2384,7 @@ class AppStateNotifier extends ChangeNotifier {
     String? enteredOtp,
   }) async {
     final now = DateTime.now();
-    final index = _dailyFinancialClosings.indexWhere(
+    int index = _dailyFinancialClosings.indexWhere(
       (c) =>
           c.shiftType == 'day' &&
           c.handoverMethod == 'manager_otp' &&
@@ -2376,6 +2393,20 @@ class AppStateNotifier extends ChangeNotifier {
           c.closingDate.month == now.month &&
           c.closingDate.day == now.day,
     );
+
+    if (index == -1) {
+      // Cross-device sync: fetch latest closings from cloud in case cashier submitted on another terminal
+      await syncStationState(force: true);
+      index = _dailyFinancialClosings.indexWhere(
+        (c) =>
+            c.shiftType == 'day' &&
+            c.handoverMethod == 'manager_otp' &&
+            !c.isHandoverAccepted &&
+            c.closingDate.year == now.year &&
+            c.closingDate.month == now.month &&
+            c.closingDate.day == now.day,
+      );
+    }
 
     if (index != -1) {
       final record = _dailyFinancialClosings[index];
@@ -2454,6 +2485,40 @@ class AppStateNotifier extends ChangeNotifier {
             c.closingDate.month == now.month &&
             c.closingDate.day == now.day,
       );
+    }
+
+    if (index == -1) {
+      // Cross-device sync: fetch latest closings from cloud in case handover submitted on another terminal
+      await syncStationState(force: true);
+      if (shiftType == null) {
+        index = _dailyFinancialClosings.indexWhere(
+          (c) =>
+              c.shiftType == 'night' &&
+              !c.isHandoverAccepted &&
+              c.closingDate.year == now.year &&
+              c.closingDate.month == now.month &&
+              c.closingDate.day == now.day,
+        );
+        if (index == -1) {
+          index = _dailyFinancialClosings.indexWhere(
+            (c) =>
+                c.shiftType == 'day' &&
+                !c.isHandoverAccepted &&
+                c.closingDate.year == now.year &&
+                c.closingDate.month == now.month &&
+                c.closingDate.day == now.day,
+          );
+        }
+      } else {
+        index = _dailyFinancialClosings.indexWhere(
+          (c) =>
+              (shiftType == 'day' ? c.shiftType == 'day' : c.shiftType == 'night') &&
+              !c.isHandoverAccepted &&
+              c.closingDate.year == now.year &&
+              c.closingDate.month == now.month &&
+              c.closingDate.day == now.day,
+        );
+      }
     }
 
     if (index != -1) {
@@ -3174,6 +3239,9 @@ class AppStateNotifier extends ChangeNotifier {
       _recentStaffActions.removeLast();
     }
     notifyListeners();
+    _repository.saveStaffActions(_recentStaffActions).catchError((e) {
+      debugPrint('Failed to save staff action telemetry: $e');
+    });
   }
 
   // --- Station Pulse & Autonomous Vitals (Super AI) ---
@@ -3506,6 +3574,11 @@ class AppStateNotifier extends ChangeNotifier {
     );
 
     notifyListeners();
+    try {
+      await _repository.saveShowerRecords(_showerRecords);
+    } catch (e) {
+      debugPrint('Failed to save shower records after admin correction: $e');
+    }
     return true;
   }
 
@@ -3523,6 +3596,204 @@ class AppStateNotifier extends ChangeNotifier {
 
   List<StaffMember> get availableWashers {
     return _staff.where((s) => s.role == StaffRole.washer || s.role == StaffRole.leadDetailer).toList();
+  }
+
+  // --- Cross-Device Station Synchronization Engine ---
+  Timer? _stationHeartbeatTimer;
+  bool _isSyncing = false;
+  String _lastKnownClosingSyncFingerprint = '';
+  String _lastKnownBookingSyncFingerprint = '';
+  DateTime? _lastMasterConfigSync;
+
+  bool _isTestEnvironment() {
+    try {
+      final binding = WidgetsBinding.instance.runtimeType.toString();
+      return binding.contains('Test') || binding.contains('Automated');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void startStationSync({bool forceEvenInTest = false}) {
+    if (!forceEvenInTest && _isTestEnvironment()) return;
+    _stationHeartbeatTimer?.cancel();
+    _stationHeartbeatTimer = Timer.periodic(const Duration(seconds: 7), (_) {
+      syncStationState();
+    });
+  }
+
+  void stopStationSync() {
+    _stationHeartbeatTimer?.cancel();
+    _stationHeartbeatTimer = null;
+  }
+
+  Future<void> syncStationState({bool force = false}) async {
+    if (_isSyncing) return;
+    _isSyncing = true;
+    try {
+      bool needRefreshClosings = force;
+      bool needRefreshBookings = force;
+
+      if (!force) {
+        final stamps = await _repository.checkStationSyncTimestamps();
+        final closingFingerprint = '${stamps['closingId']}_${stamps['closingClosedAt']}_${stamps['closingNotes']}';
+        final bookingFingerprint = '${stamps['bookingId']}_${stamps['bookingStatus']}_${stamps['bookingUpdatedAt']}';
+
+        if (closingFingerprint != _lastKnownClosingSyncFingerprint && closingFingerprint != '__') {
+          needRefreshClosings = true;
+          _lastKnownClosingSyncFingerprint = closingFingerprint;
+        }
+        if (bookingFingerprint != _lastKnownBookingSyncFingerprint && bookingFingerprint != '__') {
+          needRefreshBookings = true;
+          _lastKnownBookingSyncFingerprint = bookingFingerprint;
+        }
+      }
+
+      bool stateChanged = false;
+
+      // 1. Refresh Daily Financial Closings & Shift Handover OTPs
+      if (needRefreshClosings) {
+        try {
+          final cloudClosings = await _repository.getDailyFinancialClosings();
+          if (cloudClosings.isNotEmpty) {
+            _dailyFinancialClosings
+              ..clear()
+              ..addAll(cloudClosings);
+            stateChanged = true;
+
+            // Check if there is an unaccepted handover from cashier/manager to alert the receiver
+            final pendingCashier = pendingCashierHandover;
+            final pendingAdmin = pendingCashierAdminHandover;
+            if (pendingCashier != null) {
+              _hasNewCashierClosingAlert = true;
+              _latestClosingAlert = pendingCashier;
+            } else if (pendingAdmin != null) {
+              _hasNewCashierClosingAlert = true;
+              _latestClosingAlert = pendingAdmin;
+            } else {
+              _hasNewCashierClosingAlert = false;
+              _latestClosingAlert = null;
+            }
+          }
+        } catch (e) {
+          debugPrint('Sync closings error: $e');
+        }
+      }
+
+      // 2. Refresh Wash Bookings & Bays
+      if (needRefreshBookings) {
+        try {
+          final cloudBookings = await _repository.getBookings();
+          _bookings = List.from(cloudBookings);
+          _syncOnlineBookingAlerts(_bookings);
+          stateChanged = true;
+        } catch (e) {
+          debugPrint('Sync bookings error: $e');
+        }
+
+        try {
+          final cloudBays = await _repository.getBays();
+          _bays = List.from(cloudBays);
+          stateChanged = true;
+        } catch (e) {
+          debugPrint('Sync bays error: $e');
+        }
+      }
+
+      // 3. Periodic or Forced Master Config & Storeroom / Shower / Telemetry Sync (every 60s or on force)
+      final now = DateTime.now();
+      final shouldSyncMaster = force || _lastMasterConfigSync == null || now.difference(_lastMasterConfigSync!).inSeconds >= 60;
+      if (shouldSyncMaster) {
+        _lastMasterConfigSync = now;
+        try {
+          final showers = await _repository.getShowerRecords();
+          if (showers.isNotEmpty) {
+            _showerRecords
+              ..clear()
+              ..addAll(showers);
+            stateChanged = true;
+          }
+        } catch (_) {}
+
+        try {
+          final actions = await _repository.getStaffActions();
+          if (actions.isNotEmpty) {
+            _recentStaffActions
+              ..clear()
+              ..addAll(actions);
+            stateChanged = true;
+          }
+        } catch (_) {}
+
+        try {
+          final assets = await _repository.getFixedAssets();
+          if (assets.isNotEmpty) {
+            _fixedAssets = List.from(assets);
+            stateChanged = true;
+          }
+        } catch (_) {}
+
+        try {
+          final consumables = await _repository.getConsumables();
+          if (consumables.isNotEmpty) {
+            _consumables = List.from(consumables);
+            stateChanged = true;
+          }
+        } catch (_) {}
+
+        try {
+          final handovers = await _repository.getDailyHandovers();
+          _dailyHandovers = List.from(handovers);
+          stateChanged = true;
+        } catch (_) {}
+
+        try {
+          final stockTxs = await _repository.getStockTransactions();
+          _stockTransactions = List.from(stockTxs);
+          stateChanged = true;
+        } catch (_) {}
+
+        try {
+          final loadedRetailSales = await _repository.getRetailSales();
+          if (loadedRetailSales.isNotEmpty) {
+            _retailSales
+              ..clear()
+              ..addAll(loadedRetailSales);
+            stateChanged = true;
+          }
+        } catch (_) {}
+
+        try {
+          final creds = await _repository.getStaffCredentials();
+          if (creds.isNotEmpty) {
+            _credentials = _deduplicateCredentials(creds);
+            stateChanged = true;
+          }
+        } catch (_) {}
+
+        try {
+          final pkgs = await _repository.getPackages();
+          if (pkgs.isNotEmpty) {
+            _packages = List.from(pkgs);
+            stateChanged = true;
+          }
+        } catch (_) {}
+      }
+
+      if (stateChanged) {
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Station sync heartbeat exception: $e');
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    stopStationSync();
+    super.dispose();
   }
 
   // --- Actions ---
@@ -3645,12 +3916,31 @@ class AppStateNotifier extends ChangeNotifier {
         _bankIncomingTransactions = List.from(txs);
         _sentinelConfig = await _repository.getSentinelConfig();
       } catch (_) {}
+
+      try {
+        final loadedShowers = await _repository.getShowerRecords();
+        if (loadedShowers.isNotEmpty) {
+          _showerRecords
+            ..clear()
+            ..addAll(loadedShowers);
+        }
+      } catch (_) {}
+
+      try {
+        final loadedActions = await _repository.getStaffActions();
+        if (loadedActions.isNotEmpty) {
+          _recentStaffActions
+            ..clear()
+            ..addAll(loadedActions);
+        }
+      } catch (_) {}
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+    startStationSync();
   }
 
   /// Customer books a new car wash

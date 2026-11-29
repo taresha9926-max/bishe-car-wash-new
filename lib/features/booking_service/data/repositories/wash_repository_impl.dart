@@ -25,6 +25,8 @@ import 'package:bishe_car_wash/features/inventory/data/datasources/initial_inven
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
 
 class WashRepositoryImpl implements IWashRepository {
   List<WashPackage> _packages = [];
@@ -777,6 +779,48 @@ class WashRepositoryImpl implements IWashRepository {
     _retailSales
       ..clear()
       ..addAll(sales);
+  }
+
+  final List<ShowerRecord> _showerRecords = [];
+
+  @override
+  Future<List<ShowerRecord>> getShowerRecords() async {
+    return List.unmodifiable(_showerRecords);
+  }
+
+  @override
+  Future<void> saveShowerRecords(List<ShowerRecord> records) async {
+    _showerRecords
+      ..clear()
+      ..addAll(records);
+  }
+
+  final List<StaffActionEvent> _staffActions = [];
+
+  @override
+  Future<List<StaffActionEvent>> getStaffActions() async {
+    return List.unmodifiable(_staffActions);
+  }
+
+  @override
+  Future<void> saveStaffActions(List<StaffActionEvent> actions) async {
+    _staffActions
+      ..clear()
+      ..addAll(actions);
+  }
+
+  @override
+  Future<Map<String, dynamic>> checkStationSyncTimestamps() async {
+    final latestClosing = _dailyClosings.isNotEmpty ? _dailyClosings.first : null;
+    final latestBooking = _bookings.isNotEmpty ? _bookings.first : null;
+    return {
+      'closingId': latestClosing?.id,
+      'closingClosedAt': latestClosing?.closedAt.toIso8601String(),
+      'closingNotes': latestClosing?.notes,
+      'bookingId': latestBooking?.id,
+      'bookingStatus': latestBooking?.status.name,
+      'bookingUpdatedAt': DateTime.now().toIso8601String(),
+    };
   }
 
   // --- DIGITAL PAYMENTS & SENTINEL ---
