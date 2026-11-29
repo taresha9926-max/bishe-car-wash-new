@@ -3598,6 +3598,111 @@ class AppStrings {
       AppLanguage.om: 'Dogoggora / Akeekkachiisa',
       AppLanguage.am: 'ስህተቶች / ማስጠንቀቂያዎች',
     },
+    'stationVitalsRevenue': {
+      AppLanguage.en: "Today's Revenue",
+      AppLanguage.om: "Galii Har'aa",
+      AppLanguage.am: "የዛሬ ገቢ",
+    },
+    'stationVitalsTurnaround': {
+      AppLanguage.en: 'Avg Turnaround',
+      AppLanguage.om: 'Giddu-galeessa Yeroo',
+      AppLanguage.am: 'አማካይ የማጠቢያ ጊዜ',
+    },
+    'stationVitalsCompliance': {
+      AppLanguage.en: 'Audit Compliance',
+      AppLanguage.om: 'Qulqullina Hordoffii',
+      AppLanguage.am: 'የኦዲት ትክክለኛነት',
+    },
+    'stationVitalsActiveBays': {
+      AppLanguage.en: 'Active Bays',
+      AppLanguage.om: 'Bakka Hojii Qophii',
+      AppLanguage.am: 'ክፍት/የተያዙ ቤዮች',
+    },
+    'aiMentorTitle': {
+      AppLanguage.en: 'AI Operational Mentor',
+      AppLanguage.om: 'Gorsa AI Hojii',
+      AppLanguage.am: 'የ AI የስራ እና የአሰራር አማካሪ',
+    },
+    'copyCoachingScript': {
+      AppLanguage.en: 'Copy Staff Coaching Script',
+      AppLanguage.om: 'Gorsa Hojjattootaa Garagalchi',
+      AppLanguage.am: 'የሰራተኛ ማስተካከያ ምክር ኮፒ አድርግ',
+    },
+    'coachingScriptCopied': {
+      AppLanguage.en: 'Coaching script copied to clipboard!',
+      AppLanguage.om: 'Gorsi hojjattootaa garagalfameera!',
+      AppLanguage.am: 'የማስተካከያ ምክሩ ኮፒ ተደርጓል!',
+    },
+    'deepAuditInspector': {
+      AppLanguage.en: 'Deep Audit Inspector',
+      AppLanguage.om: "Sakatta'aa Bal'aa Hordoffii",
+      AppLanguage.am: 'ዝርዝር የኦዲት መርማሪ',
+    },
+    'auditOverviewTab': {
+      AppLanguage.en: 'Comprehensive Audit',
+      AppLanguage.om: "Sakatta'a Waliigalaa",
+      AppLanguage.am: 'ሙሉ የኦዲት ዝርዝር',
+    },
+    'aiMentorTab': {
+      AppLanguage.en: 'AI Mentor & Coaching',
+      AppLanguage.om: 'Gorsa AI & Leenjii',
+      AppLanguage.am: 'የ AI ምክር እና ስልጠና',
+    },
+    'devStateDiffTab': {
+      AppLanguage.en: 'Developer State Diff',
+      AppLanguage.om: 'Ijaarsa Developer',
+      AppLanguage.am: 'የዴቨሎፐር ሲስተም ዳታ',
+    },
+    'catalogStandardPrice': {
+      AppLanguage.en: 'Catalog Standard Price',
+      AppLanguage.om: 'Gatii Kaatalaagii Idilee',
+      AppLanguage.am: 'መደበኛ የካታሎግ ዋጋ',
+    },
+    'actualCollectedPrice': {
+      AppLanguage.en: 'Actual Collected',
+      AppLanguage.om: 'Gatii Fudhatame',
+      AppLanguage.am: 'ትክክለኛ የተሰበሰበ',
+    },
+    'discountVariance': {
+      AppLanguage.en: 'Variance / Discount',
+      AppLanguage.om: "Garaagarummaa / Hir'isa",
+      AppLanguage.am: 'ቅናሽ / ልዩነት',
+    },
+    'askAiAuditAction': {
+      AppLanguage.en: 'Ask AI to Audit This',
+      AppLanguage.om: "AI akka Sakatta'u Gaafadhu",
+      AppLanguage.am: 'ይህን በ AI አስመርምር',
+    },
+    'tapToInspectAudit': {
+      AppLanguage.en: 'Tap to inspect full audit trail →',
+      AppLanguage.om: 'Bal\'ina hordoffii ilaaluuf tuqi →',
+      AppLanguage.am: 'ዝርዝር የኦዲት መረጃ ለማየት ይጫኑ →',
+    },
+    'filterCarWash': {
+      AppLanguage.en: 'Car Wash',
+      AppLanguage.om: 'Dhiqannaa Konkolaataa',
+      AppLanguage.am: 'የመኪና እጥበት',
+    },
+    'filterCarpet': {
+      AppLanguage.en: 'Carpet',
+      AppLanguage.om: 'Dhiqannaa Firashii',
+      AppLanguage.am: 'የምንጣፍ እጥበት',
+    },
+    'filterRetail': {
+      AppLanguage.en: 'Retail',
+      AppLanguage.om: 'Gurgurtaa',
+      AppLanguage.am: 'የዕቃዎች ሽያጭ',
+    },
+    'filterShower': {
+      AppLanguage.en: 'Shower',
+      AppLanguage.om: 'Dhiqannaa Qaamaa',
+      AppLanguage.am: 'ሻወር',
+    },
+    'filterAdminGov': {
+      AppLanguage.en: 'Admin & Pricing',
+      AppLanguage.om: 'Bulchiinsa & Gatii',
+      AppLanguage.am: 'አስተዳደር እና ዋጋ',
+    },
     'adminWasherHubTitle': {
       AppLanguage.en: 'Washer Team Operations & 7-Day Matrix',
       AppLanguage.om: 'Hojii Garee Dhiqxootaa fi Maatriksii Guyyaa 7',

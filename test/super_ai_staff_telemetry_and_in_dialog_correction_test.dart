@@ -36,7 +36,7 @@ void main() {
       );
     }
 
-    test('Trilingual translations exist for all 11 Super AI Telemetry keys', () {
+    test('Trilingual translations exist for all Super AI Telemetry & Central Controller keys', () {
       final keys = [
         'liveStaffTelemetry',
         'aiExecutiveChat',
@@ -49,6 +49,27 @@ void main() {
         'filterPayments',
         'filterRetailAndShowers',
         'filterMistakesOnly',
+        'stationVitalsRevenue',
+        'stationVitalsTurnaround',
+        'stationVitalsCompliance',
+        'stationVitalsActiveBays',
+        'aiMentorTitle',
+        'copyCoachingScript',
+        'coachingScriptCopied',
+        'deepAuditInspector',
+        'auditOverviewTab',
+        'aiMentorTab',
+        'devStateDiffTab',
+        'catalogStandardPrice',
+        'actualCollectedPrice',
+        'discountVariance',
+        'askAiAuditAction',
+        'tapToInspectAudit',
+        'filterCarWash',
+        'filterCarpet',
+        'filterRetail',
+        'filterShower',
+        'filterAdminGov',
       ];
 
       for (final key in keys) {
@@ -288,8 +309,144 @@ void main() {
 
       // Filter chips should be present
       expect(find.textContaining(state.tr('filterAllEvents')), findsOneWidget);
-      expect(find.textContaining(state.tr('filterBookings')), findsOneWidget);
-      expect(find.textContaining(state.tr('filterPayments')), findsOneWidget);
+      expect(find.textContaining('${state.tr('filterCarWash')} ('), findsOneWidget);
+      expect(find.textContaining('${state.tr('filterCarpet')} ('), findsOneWidget);
+    });
+
+    test('registerWalkInGate detects negotiated price, computes discount, and logs mentor insight', () async {
+      final pkg = state.packages.first;
+      final catalogPrice = pkg.getPriceFor(CarType.automobile);
+      final negotiatedPrice = catalogPrice - 80;
+
+      await state.registerWalkInGate(
+        licensePlate: '3-A44444',
+        customerPhone: '0933333333',
+        customerName: 'Dawit',
+        carType: CarType.automobile,
+        package: pkg,
+        paymentMethod: PaymentMethod.cash,
+        customTotalPrice: negotiatedPrice,
+      );
+
+      final event = state.recentStaffActions.first;
+      expect(event.isNegotiatedPrice, isTrue);
+      expect(event.catalogStandardPrice, equals(catalogPrice));
+      expect(event.actualCollectedPrice, equals(negotiatedPrice));
+      expect(event.effectiveDiscount, equals(80));
+      expect(event.mentorInsight, contains('-80 ETB discount'));
+      expect(event.coachingScript, contains('80 ETB discount'));
+    });
+
+    test('Admin governance actions log telemetry events across pricing, credentials, and commissions', () async {
+      state.switchRole(UserRole.admin);
+
+      // 1. Master Tariff Price Update
+      final pkg = state.packages.first;
+      await state.updateServicePrice(
+        packageId: pkg.id,
+        carType: CarType.automobile,
+        newPrice: 750,
+      );
+      final priceEvent = state.recentStaffActions.first;
+      expect(priceEvent.category, equals(StaffActionCategory.adminGovernance));
+      expect(priceEvent.title, contains('Master Tariff Updated'));
+      expect(priceEvent.catalogStandardPrice, equals(750));
+
+      // 2. Staff Credential PIN Change
+      await state.updateStaffCredential(
+        id: 'STF-001',
+        pin: '9988',
+        fullName: 'Admin Sisay',
+      );
+      final pinEvent = state.recentStaffActions.first;
+      expect(pinEvent.category, equals(StaffActionCategory.adminGovernance));
+      expect(pinEvent.title, contains('Staff Security PIN Updated'));
+
+      // 3. Monthly Commission Disbursement
+      await state.disburseMonthlyCommission(
+        startDate: DateTime.now().subtract(const Duration(days: 30)),
+        endDate: DateTime.now(),
+        periodLabel: 'November 2026',
+        adminName: 'Super Admin',
+        notes: 'Monthly commission payout',
+      );
+      final commEvent = state.recentStaffActions.first;
+      expect(commEvent.category, equals(StaffActionCategory.adminGovernance));
+      expect(commEvent.title, contains('Commission Disbursed'));
+    });
+
+    test('Station vitals pulse getters return computed metrics', () {
+      expect(state.todayGrossRevenue, isA<double>());
+      expect(state.averageTurnaroundMinutes, isA<double>());
+      expect(state.todayComplianceScore, greaterThanOrEqualTo(0));
+      expect(state.todayComplianceScore, lessThanOrEqualTo(100));
+      expect(state.activeBaysSummary, isNotEmpty);
+      expect(state.autonomousOperationalInsight, isNotEmpty);
+    });
+
+    testWidgets('BisheAiExecutiveSheet renders vitals pulse bar, mentor banner, negotiated chip, and opens Deep Audit Inspector', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final pkg = state.packages.first;
+      final catalogPrice = pkg.getPriceFor(CarType.automobile);
+      final negotiatedPrice = catalogPrice - 100;
+
+      // Register negotiated booking
+      await state.registerWalkInGate(
+        licensePlate: '3-B55555',
+        customerPhone: '0955555555',
+        customerName: 'Sara',
+        carType: CarType.automobile,
+        package: pkg,
+        paymentMethod: PaymentMethod.cash,
+        customTotalPrice: negotiatedPrice,
+      );
+
+      await tester.pumpWidget(wrap(const BisheAiExecutiveSheet()));
+      await tester.pumpAndSettle();
+
+      // Switch to Tab 1 (Live Staff Telemetry)
+      await tester.tap(find.text(state.tr('liveStaffTelemetry')));
+      await tester.pumpAndSettle();
+
+      // Check Vitals Pulse Bar is visible
+      expect(find.text(state.tr('stationVitalsRevenue')), findsOneWidget);
+      expect(find.text(state.tr('stationVitalsTurnaround')), findsOneWidget);
+      expect(find.text(state.tr('stationVitalsCompliance')), findsOneWidget);
+      expect(find.text(state.tr('stationVitalsActiveBays')), findsOneWidget);
+
+      // Check AI Mentor Banner is visible
+      expect(find.text(state.tr('aiMentorTitle')), findsWidgets);
+
+      // Check Negotiated Tag is visible on the card
+      expect(find.textContaining('Negotiated:'), findsOneWidget);
+
+      // Tap on the card to open Deep Event Audit Inspector Modal
+      await tester.tap(find.textContaining('3-B55555').first);
+      await tester.pumpAndSettle();
+
+      // Deep Audit Inspector Sheet is displayed
+      expect(find.text(state.tr('deepAuditInspector')), findsOneWidget);
+      expect(find.textContaining(state.tr('auditOverviewTab')), findsOneWidget);
+      expect(find.textContaining(state.tr('aiMentorTab')), findsOneWidget);
+      expect(find.textContaining(state.tr('devStateDiffTab')), findsOneWidget);
+
+      // Check Price Intelligence comparison metrics
+      expect(find.text(state.tr('catalogStandardPrice')), findsOneWidget);
+      expect(find.text(state.tr('actualCollectedPrice')), findsOneWidget);
+      expect(find.text(state.tr('discountVariance')), findsOneWidget);
+
+      // Switch to Tab 1: AI Mentor & Coaching
+      await tester.tap(find.textContaining(state.tr('aiMentorTab')));
+      await tester.pumpAndSettle();
+      expect(find.text(state.tr('copyCoachingScript')), findsOneWidget);
+
+      // Switch to Tab 2: Dev State Diff
+      await tester.tap(find.textContaining(state.tr('devStateDiffTab')));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy JSON'), findsOneWidget);
     });
   });
 }

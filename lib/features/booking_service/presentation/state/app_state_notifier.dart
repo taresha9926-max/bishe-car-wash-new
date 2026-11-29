@@ -979,6 +979,24 @@ class AppStateNotifier extends ChangeNotifier {
     }
     notifyListeners();
     await _persistPricingConfig();
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Admin',
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: idx != -1 ? 'Retail Item Modified • ${item.name}' : 'New Retail Item Added • ${item.name}',
+      stepTrail: [
+        'Item: ${item.name}',
+        'Selling Price: ${item.sellingPriceEtb.toStringAsFixed(0)} ETB',
+        'Cost Price: ${item.unitCostEtb.toStringAsFixed(0)} ETB',
+        'Stock Count: ${item.currentStock}',
+        'Persisted to inventory configuration',
+      ],
+      relatedEntityId: item.id,
+      catalogStandardPrice: item.sellingPriceEtb,
+      mentorInsight: 'Retail merchandise catalog updated. Storekeeper & cashiers synced live.',
+      metadata: {'itemId': item.id, 'name': item.name, 'price': item.sellingPriceEtb},
+    );
   }
 
   Future<bool> deleteRetailItem(String id) async {
@@ -986,6 +1004,16 @@ class AppStateNotifier extends ChangeNotifier {
     _retailItems.removeWhere((r) => r.id == id);
     notifyListeners();
     await _persistPricingConfig();
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Admin',
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: 'Retail Item Deleted • #$id',
+      stepTrail: ['Removed SKU #$id from active retail merchandise catalog'],
+      relatedEntityId: id,
+      mentorInsight: 'Discontinued merchandise item removed from active catalog.',
+    );
     return true;
   }
 
@@ -2367,6 +2395,24 @@ class AppStateNotifier extends ChangeNotifier {
       } catch (e) {
         debugPrint('Failed to save handover acceptance: $e');
       }
+
+      logStaffAction(
+        staffName: managerName,
+        role: UserRole.manager,
+        category: StaffActionCategory.shiftHandover,
+        title: 'Night Shift Handover Accepted via 6-Digit OTP ($managerName)',
+        stepTrail: [
+          'Operational Manager: $managerName',
+          '6-Digit OTP Verified',
+          'Handover Cash Custody: ${record.handoverCashAmount.toStringAsFixed(0)} ETB',
+          'Night shift operation active',
+        ],
+        relatedEntityId: record.id,
+        actualCollectedPrice: record.handoverCashAmount,
+        mentorInsight: 'Shift custody transfer validated via secure one-time passcode.',
+        metadata: {'closingId': record.id, 'manager': managerName, 'cash': record.handoverCashAmount},
+      );
+
       notifyListeners();
       return true;
     }
@@ -2430,6 +2476,24 @@ class AppStateNotifier extends ChangeNotifier {
       } catch (e) {
         debugPrint('Failed to save admin handover acceptance: $e');
       }
+
+      logStaffAction(
+        staffName: adminName,
+        role: UserRole.admin,
+        category: StaffActionCategory.shiftHandover,
+        title: 'Admin Handover Accepted • ${record.shiftType.toUpperCase()} Shift ($adminName)',
+        stepTrail: [
+          'Admin: $adminName',
+          'Shift: ${record.shiftType.toUpperCase()}',
+          'Handover Method: ${updated.handoverMethod}',
+          'Cash Custody Received: ${record.handoverCashAmount.toStringAsFixed(0)} ETB',
+        ],
+        relatedEntityId: record.id,
+        actualCollectedPrice: record.handoverCashAmount,
+        mentorInsight: 'Admin verified and received physical cash handover custody.',
+        metadata: {'closingId': record.id, 'admin': adminName, 'cash': record.handoverCashAmount},
+      );
+
       notifyListeners();
       return true;
     }
@@ -3019,6 +3083,23 @@ class AppStateNotifier extends ChangeNotifier {
       }
     }
 
+    logStaffAction(
+      staffName: adminName,
+      role: UserRole.admin,
+      category: StaffActionCategory.adminGovernance,
+      title: 'Washer Commission Disbursed • ${pool.toStringAsFixed(0)} ETB ($periodLabel)',
+      stepTrail: [
+        'Period: $periodLabel',
+        'Commission Pool: ${pool.toStringAsFixed(0)} ETB',
+        'Eligible Washers: ${washerShares.length} members',
+        'Disbursed by Admin $adminName',
+      ],
+      relatedEntityId: payout.id,
+      actualCollectedPrice: pool,
+      mentorInsight: 'Washer commission payout executed for $periodLabel. Washer ledger updated.',
+      metadata: {'payoutId': payout.id, 'pool': pool, 'washers': washerShares.length},
+    );
+
     notifyListeners();
     return payout;
   }
@@ -3036,8 +3117,37 @@ class AppStateNotifier extends ChangeNotifier {
     String? relatedEntityId,
     String? anomalyWarning,
     bool isPotentialMistake = false,
+    double? catalogStandardPrice,
+    double? actualCollectedPrice,
+    double? discountAmount,
+    bool isNegotiatedPrice = false,
+    String? mentorInsight,
+    String? coachingScript,
     Map<String, dynamic> metadata = const {},
+    Map<String, dynamic>? devStatePayload,
   }) {
+    String computedInsight = mentorInsight ?? '';
+    String computedCoaching = coachingScript ?? '';
+
+    if (computedInsight.isEmpty) {
+      if (isPotentialMistake) {
+        computedInsight = '⚠️ Anomaly Detected: ${anomalyWarning ?? "Staff oversight flagged"}';
+        computedCoaching = 'Review action: ${anomalyWarning ?? "Ensure operational compliance."}';
+      } else if (isNegotiatedPrice) {
+        final disc = discountAmount ?? ((catalogStandardPrice ?? 0) - (actualCollectedPrice ?? 0));
+        computedInsight = '🏷️ Negotiated Price Used (-${disc.toStringAsFixed(0)} ETB discount off catalog rate).';
+        computedCoaching = 'Verify customer frequent status before approving custom rate.';
+      } else if (category == StaffActionCategory.adminGovernance) {
+        computedInsight = '🛡️ Master Administrative Configuration modified and saved to cloud.';
+      } else if (category == StaffActionCategory.shiftHandover) {
+        computedInsight = '🔒 Shift custody transition recorded.';
+      } else if (category == StaffActionCategory.inventoryAction) {
+        computedInsight = '📦 Storeroom consumable stock updated.';
+      } else {
+        computedInsight = '✅ Operational action executed normally.';
+      }
+    }
+
     final event = StaffActionEvent(
       id: 'EVT-${DateTime.now().millisecondsSinceEpoch}-${_recentStaffActions.length}',
       timestamp: DateTime.now(),
@@ -3049,7 +3159,14 @@ class AppStateNotifier extends ChangeNotifier {
       relatedEntityId: relatedEntityId,
       anomalyWarning: anomalyWarning,
       isPotentialMistake: isPotentialMistake,
+      catalogStandardPrice: catalogStandardPrice,
+      actualCollectedPrice: actualCollectedPrice,
+      discountAmount: discountAmount,
+      isNegotiatedPrice: isNegotiatedPrice,
+      mentorInsight: computedInsight,
+      coachingScript: computedCoaching.isNotEmpty ? computedCoaching : null,
       metadata: metadata,
+      devStatePayload: devStatePayload ?? metadata,
     );
 
     _recentStaffActions.insert(0, event);
@@ -3057,6 +3174,74 @@ class AppStateNotifier extends ChangeNotifier {
       _recentStaffActions.removeLast();
     }
     notifyListeners();
+  }
+
+  // --- Station Pulse & Autonomous Vitals (Super AI) ---
+  double get todayGrossRevenue {
+    final now = DateTime.now();
+    double sum = 0.0;
+    for (final b in _bookings) {
+      if (b.createdAt.year == now.year && b.createdAt.month == now.month && b.createdAt.day == now.day) {
+        if (b.payment.isPaid) {
+          sum += b.payment.amount;
+        }
+      }
+    }
+    for (final r in _retailSales) {
+      if (r.recordedAt.year == now.year && r.recordedAt.month == now.month && r.recordedAt.day == now.day) {
+        sum += r.totalAmount;
+      }
+    }
+    for (final s in _showerRecords) {
+      if (s.recordedAt.year == now.year && s.recordedAt.month == now.month && s.recordedAt.day == now.day) {
+        sum += s.totalAmount;
+      }
+    }
+    return sum;
+  }
+
+  double get averageTurnaroundMinutes {
+    final now = DateTime.now();
+    final completed = _bookings.where((b) =>
+      b.status == WashStatus.completed &&
+      b.completedAt != null &&
+      b.createdAt.year == now.year &&
+      b.createdAt.month == now.month &&
+      b.createdAt.day == now.day
+    ).toList();
+    if (completed.isEmpty) return 24.0; // Benchmark default
+    double totalMins = 0;
+    for (final b in completed) {
+      final diff = b.completedAt!.difference(b.createdAt).inMinutes;
+      totalMins += diff > 0 ? diff : 15;
+    }
+    return (totalMins / completed.length).clamp(5.0, 120.0);
+  }
+
+  double get todayComplianceScore {
+    if (_recentStaffActions.isEmpty) return 100.0;
+    final mistakeCount = _recentStaffActions.where((a) => a.isPotentialMistake).length;
+    final score = 100.0 - (mistakeCount * 5.0);
+    return score.clamp(50.0, 100.0);
+  }
+
+  String get activeBaysSummary {
+    final occupied = _bays.where((b) => b.isOccupied).length;
+    return '$occupied/${_bays.length}';
+  }
+
+  String? get autonomousOperationalInsight {
+    final mistakes = _recentStaffActions.where((a) => a.isPotentialMistake).toList();
+    if (mistakes.isNotEmpty) {
+      final m = mistakes.first;
+      return 'Staff Coaching Alert: ${m.staffName} on ${m.title} — ${m.anomalyWarning ?? "Please review compliance."}';
+    }
+    final negotiated = _recentStaffActions.where((a) => a.isNegotiatedPrice).toList();
+    if (negotiated.length >= 3) {
+      final totalDisc = negotiated.fold<double>(0.0, (acc, a) => acc + a.effectiveDiscount);
+      return 'Discount Trend: ${negotiated.length} custom discounts applied today totaling -${totalDisc.toStringAsFixed(0)} ETB. Monitor station margin policies.';
+    }
+    return 'Station Vitals: All operational workflows (Vehicle, Carpet, Retail, Showers) operating within standard compliance tolerances.';
   }
 
   /// Direct In-Super-AI Correction: Admin fixes staff mistake on a Booking
@@ -3633,6 +3818,12 @@ class AppStateNotifier extends ChangeNotifier {
       isMistake = true;
     }
 
+    final standardCatalogPrice = isCarpet
+        ? ((carpetAreaSqMeters ?? 1) * (carpetType == 'type_b' ? _carpetTypeBStationPrice : _carpetTypeAStationPrice))
+        : package.getPriceFor(carType);
+    final bool isNegotiated = customTotalPrice != null && (customTotalPrice - standardCatalogPrice).abs() > 0.01;
+    final discount = isNegotiated && standardCatalogPrice > price ? (standardCatalogPrice - price) : 0.0;
+
     logStaffAction(
       staffName: activeStaffFullName ?? currentRole.displayName,
       role: currentRole,
@@ -3644,14 +3835,42 @@ class AppStateNotifier extends ChangeNotifier {
       relatedEntityId: created.id,
       anomalyWarning: warning,
       isPotentialMistake: isMistake,
+      catalogStandardPrice: standardCatalogPrice,
+      actualCollectedPrice: price,
+      discountAmount: discount,
+      isNegotiatedPrice: isNegotiated,
+      mentorInsight: isNegotiated
+          ? 'Negotiated rate applied: Catalog ${standardCatalogPrice.toStringAsFixed(0)} ETB vs ${price.toStringAsFixed(0)} ETB (-${discount.toStringAsFixed(0)} ETB discount).'
+          : 'Standard catalog tariff enforced without variance.',
+      coachingScript: isNegotiated
+          ? 'Check customer frequency before confirming ${discount.toStringAsFixed(0)} ETB discount.'
+          : null,
       metadata: {
         'bookingId': created.id,
         'plate': licensePlate.toUpperCase(),
         'carType': carType.displayName,
         'package': package.name,
         'price': price,
+        'standardPrice': standardCatalogPrice,
+        'isNegotiated': isNegotiated,
+        'discount': discount,
         'method': paymentMethod.name,
         'isCarpet': isCarpet,
+      },
+      devStatePayload: {
+        'entity': 'WashBooking',
+        'id': created.id,
+        'licensePlate': licensePlate.toUpperCase(),
+        'carType': carType.name,
+        'package': package.name,
+        'price': price,
+        'standardPrice': standardCatalogPrice,
+        'isNegotiated': isNegotiated,
+        'discount': discount,
+        'paymentMethod': paymentMethod.name,
+        'isPaid': markPaid,
+        'assignedBay': assignedBay?.name,
+        'assignedWasher': washerName,
       },
     );
 
@@ -4269,6 +4488,25 @@ class AppStateNotifier extends ChangeNotifier {
     }
     await _repository.updatePackagePrice(packageId, carType, newPrice);
     await _refreshPricing();
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Super Admin',
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: 'Master Tariff Updated • ${carType.displayName} ($newPrice ETB)',
+      stepTrail: [
+        'Package ID: $packageId',
+        'Vehicle Category: ${carType.displayName}',
+        'New Master Tariff: ${newPrice.toStringAsFixed(0)} ETB',
+        'Saved to remote database and synced live',
+      ],
+      relatedEntityId: packageId,
+      actualCollectedPrice: newPrice,
+      catalogStandardPrice: newPrice,
+      mentorInsight: 'Master service tariff altered by admin. Cashiers will quote new rate immediately.',
+      coachingScript: 'Notify desk cashiers of new ${carType.displayName} price (${newPrice.toStringAsFixed(0)} ETB).',
+      metadata: {'packageId': packageId, 'carType': carType.name, 'price': newPrice},
+    );
   }
 
   /// Admin or manager adds dynamic custom service item
@@ -4411,6 +4649,22 @@ class AppStateNotifier extends ChangeNotifier {
     }
     await _repository.updateStaffCredential(id, pin, fullName);
     await _refreshCredentials();
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Super Admin',
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: 'Staff Security PIN Updated • $fullName',
+      stepTrail: [
+        'Staff Member: $fullName',
+        'Security PIN rotated and stored securely',
+        'Updated in credential management module',
+      ],
+      relatedEntityId: id,
+      mentorInsight: 'Staff authentication PIN rotated by admin. Advise staff member of new credentials.',
+      coachingScript: 'Provide $fullName with their new login PIN in a confidential manner.',
+      metadata: {'credentialId': id, 'name': fullName},
+    );
   }
 
   /// Admin creates a new staff login credential (cashier or secondary admin)

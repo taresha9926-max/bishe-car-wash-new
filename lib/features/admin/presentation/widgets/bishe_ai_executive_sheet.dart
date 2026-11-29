@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -6,15 +7,12 @@ import '../../../../core/services/bishe_ai_executive_service.dart';
 import '../../../../core/utils/sound_helper.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
-import '../../../booking_service/domain/models/bay_station.dart';
 import '../../../booking_service/domain/models/car_type.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/wash_status.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
-import '../../../booking_service/presentation/state/app_state_notifier.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../customer/presentation/screens/new_booking_screen.dart';
-import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/models/staff_action_event.dart';
 
 class BisheAiExecutiveSheet extends StatefulWidget {
@@ -120,7 +118,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
   bool _isListening = false;
   String? _lastLang;
   int _activeSuperAiTab = 0; // 0 = AI Operations Assistant / Chat, 1 = Live Staff Telemetry & Events
-  String _telemetryFilter = 'all'; // all, bookings, payments, retail_shower, mistakes
+  String _telemetryFilter = 'all'; // all, carWash, carpet, retail, shower, adminGov, mistakes
 
   @override
   void initState() {
@@ -1891,27 +1889,211 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
     );
   }
 
+  Widget _buildStationVitalsPulseBar(BuildContext context, dynamic state) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF1E293B)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildVitalItem(
+              icon: Icons.payments_rounded,
+              color: AppColors.cashGreen,
+              label: state.tr('stationVitalsRevenue'),
+              value: '${state.todayGrossRevenue.toStringAsFixed(0)} ETB',
+            ),
+          ),
+          Container(height: 26, width: 1, color: const Color(0xFF1E293B)),
+          Expanded(
+            child: _buildVitalItem(
+              icon: Icons.timer_outlined,
+              color: AppColors.liquidCyanNeon,
+              label: state.tr('stationVitalsTurnaround'),
+              value: '${state.averageTurnaroundMinutes.toStringAsFixed(0)}m',
+            ),
+          ),
+          Container(height: 26, width: 1, color: const Color(0xFF1E293B)),
+          Expanded(
+            child: _buildVitalItem(
+              icon: Icons.verified_user_rounded,
+              color: const Color(0xFF10B981),
+              label: state.tr('stationVitalsCompliance'),
+              value: '${state.todayComplianceScore.toStringAsFixed(0)}%',
+            ),
+          ),
+          Container(height: 26, width: 1, color: const Color(0xFF1E293B)),
+          Expanded(
+            child: _buildVitalItem(
+              icon: Icons.local_car_wash_rounded,
+              color: const Color(0xFFF59E0B),
+              label: state.tr('stationVitalsActiveBays'),
+              value: state.activeBaysSummary.toString(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVitalItem({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required String value,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 12, color: color),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 9, color: AppColors.textMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAiMentorBanner(BuildContext context, dynamic state) {
+    final String? insight = state.autonomousOperationalInsight;
+    if (insight == null || insight.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF0C243B),
+            Color(0xFF111827),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: AppColors.liquidCyanNeon.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 16),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      state.tr('aiMentorTitle'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.liquidCyanNeon,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'LIVE',
+                        style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  insight,
+                  style: const TextStyle(fontSize: 10.5, color: Colors.white, height: 1.3),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildLiveTelemetryStreamView(BuildContext context, dynamic state) {
     final List<StaffActionEvent> allActions = (state.recentStaffActions as List).cast<StaffActionEvent>();
     final filtered = allActions.where((a) {
-      if (_telemetryFilter == 'bookings') {
+      if (_telemetryFilter == 'carWash') {
+        return a.category == StaffActionCategory.vehicleBooking;
+      } else if (_telemetryFilter == 'carpet') {
+        return a.category == StaffActionCategory.carpetBooking;
+      } else if (_telemetryFilter == 'retail') {
+        return a.category == StaffActionCategory.retailSale;
+      } else if (_telemetryFilter == 'shower') {
+        return a.category == StaffActionCategory.showerService;
+      } else if (_telemetryFilter == 'adminGov') {
+        return a.category == StaffActionCategory.adminGovernance;
+      } else if (_telemetryFilter == 'mistakes') {
+        return a.isPotentialMistake;
+      } else if (_telemetryFilter == 'bookings') {
         return a.category == StaffActionCategory.vehicleBooking || a.category == StaffActionCategory.carpetBooking;
       } else if (_telemetryFilter == 'payments') {
         return a.category == StaffActionCategory.paymentProcessing;
       } else if (_telemetryFilter == 'retail_shower') {
         return a.category == StaffActionCategory.retailSale || a.category == StaffActionCategory.showerService;
-      } else if (_telemetryFilter == 'mistakes') {
-        return a.isPotentialMistake;
       }
       return true;
     }).toList();
 
     return Column(
       children: [
-        // Filter Chips Toolbar
+        // 1. Station Vitals Pulse Bar
+        _buildStationVitalsPulseBar(context, state),
+
+        // 2. Autonomous AI Operational Mentor Banner
+        _buildAiMentorBanner(context, state),
+
+        // 3. Filter Chips Toolbar
         Container(
           color: const Color(0xFF111827),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -1919,18 +2101,28 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                 _buildTelemetryFilterChip('all', '${state.tr("filterAllEvents")} (${allActions.length})'),
                 const SizedBox(width: 6),
                 _buildTelemetryFilterChip(
-                  'bookings',
-                  '${state.tr("filterBookings")} (${allActions.where((a) => a.category == StaffActionCategory.vehicleBooking || a.category == StaffActionCategory.carpetBooking).length})',
+                  'carWash',
+                  '${state.tr("filterCarWash")} (${allActions.where((a) => a.category == StaffActionCategory.vehicleBooking).length})',
                 ),
                 const SizedBox(width: 6),
                 _buildTelemetryFilterChip(
-                  'payments',
-                  '${state.tr("filterPayments")} (${allActions.where((a) => a.category == StaffActionCategory.paymentProcessing).length})',
+                  'carpet',
+                  '${state.tr("filterCarpet")} (${allActions.where((a) => a.category == StaffActionCategory.carpetBooking).length})',
                 ),
                 const SizedBox(width: 6),
                 _buildTelemetryFilterChip(
-                  'retail_shower',
-                  '${state.tr("filterRetailAndShowers")} (${allActions.where((a) => a.category == StaffActionCategory.retailSale || a.category == StaffActionCategory.showerService).length})',
+                  'retail',
+                  '${state.tr("filterRetail")} (${allActions.where((a) => a.category == StaffActionCategory.retailSale).length})',
+                ),
+                const SizedBox(width: 6),
+                _buildTelemetryFilterChip(
+                  'shower',
+                  '${state.tr("filterShower")} (${allActions.where((a) => a.category == StaffActionCategory.showerService).length})',
+                ),
+                const SizedBox(width: 6),
+                _buildTelemetryFilterChip(
+                  'adminGov',
+                  '${state.tr("filterAdminGov")} (${allActions.where((a) => a.category == StaffActionCategory.adminGovernance).length})',
                 ),
                 const SizedBox(width: 6),
                 _buildTelemetryFilterChip(
@@ -1943,31 +2135,31 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           ),
         ),
 
-        // Quick AI Audit Action
+        // 4. Quick AI Audit Action
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          padding: const EdgeInsets.all(10),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.3)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 20),
+              const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   state.tr('auditStaffOperations'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
                 ),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   elevation: 0,
                 ),
                 onPressed: () {
@@ -1976,13 +2168,13 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                     'Audit all staff clicks, bookings, payments, and actions today in detail. Identify any staff mistakes, missing receipts or slips, and provide exact coaching guidance.',
                   );
                 },
-                child: const Text('Audit AI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                child: Text(state.tr('askAiAuditAction'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
         ),
 
-        // Events List or Empty State
+        // 5. Events List or Empty State
         Expanded(
           child: filtered.isEmpty
               ? Center(
@@ -2003,7 +2195,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   itemCount: filtered.length,
                   itemBuilder: (ctx, idx) => _buildStaffActionCard(context, state, filtered[idx]),
                 ),
@@ -2078,136 +2270,270 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           width: event.isPotentialMistake ? 1.4 : 1.0,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: roleColor.withOpacity(0.18),
-                  child: Text(
-                    event.staffName.isNotEmpty ? event.staffName[0].toUpperCase() : 'S',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: roleColor),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _showDeepAuditInspector(context, state, event),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: roleColor.withOpacity(0.18),
+                      child: Text(
+                        event.staffName.isNotEmpty ? event.staffName[0].toUpperCase() : 'S',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: roleColor),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Flexible(
-                            child: Text(
-                              event.staffName,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  event.staffName,
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: roleColor.withOpacity(0.14),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  event.role.displayName,
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: roleColor),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: roleColor.withOpacity(0.14),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              event.role.displayName,
-                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: roleColor),
-                            ),
+                          Text(
+                            timeStr,
+                            style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
                           ),
                         ],
                       ),
-                      Text(
-                        timeStr,
-                        style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                    ),
+                    if (canEdit)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0284C7),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          ),
+                          icon: const Icon(Icons.edit_note_rounded, size: 13),
+                          label: Text(state.tr('fixStaffError'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                          onPressed: () {
+                            if (event.category == StaffActionCategory.retailSale) {
+                              _showQuickEditRetailDialog(context, state, event);
+                            } else if (event.category == StaffActionCategory.showerService) {
+                              _showQuickEditShowerDialog(context, state, event);
+                            } else {
+                              _showQuickEditBookingDialog(context, state, event);
+                            }
+                          },
+                        ),
                       ),
-                    ],
-                  ),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 18),
+                  ],
                 ),
-                if (canEdit)
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0284C7),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                    ),
-                    icon: const Icon(Icons.edit_note_rounded, size: 14),
-                    label: Text(state.tr('fixStaffError'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
-                    onPressed: () {
-                      if (event.category == StaffActionCategory.retailSale) {
-                        _showQuickEditRetailDialog(context, state, event);
-                      } else if (event.category == StaffActionCategory.showerService) {
-                        _showQuickEditShowerDialog(context, state, event);
-                      } else {
-                        _showQuickEditBookingDialog(context, state, event);
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              event.title,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-            ),
-          ),
-          if (event.isPotentialMistake && event.anomalyWarning != null) ...[
-            const SizedBox(height: 6),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.red.withOpacity(0.35)),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 15),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Mistake Alert: ${event.anomalyWarning}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.redAccent),
-                    ),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  event.title,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                ),
               ),
-            ),
-          ],
-          const Divider(height: 14, color: Color(0xFF1E293B)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: event.stepTrail.map((step) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+
+              // Price Intelligence Tag
+              if (event.isNegotiatedPrice) ...[
+                const SizedBox(height: 6),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.35)),
+                  ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('• ', style: TextStyle(color: AppColors.liquidCyanNeon, fontWeight: FontWeight.bold)),
-                      Expanded(
+                      const Icon(Icons.local_offer_rounded, size: 13, color: Color(0xFFF59E0B)),
+                      const SizedBox(width: 5),
+                      Flexible(
                         child: Text(
-                          step,
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.3),
+                          'Negotiated: ${event.actualCollectedPrice?.toStringAsFixed(0) ?? '0'} ETB (Catalog ${event.catalogStandardPrice?.toStringAsFixed(0) ?? '0'}, -${event.effectiveDiscount.toStringAsFixed(0)} ETB)',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
-                );
-              }).toList(),
-            ),
+                ),
+              ] else if (event.actualCollectedPrice != null) ...[
+                const SizedBox(height: 6),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_circle_outline_rounded, size: 13, color: Color(0xFF10B981)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Collected: ${event.actualCollectedPrice!.toStringAsFixed(0)} ETB',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF10B981)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Mentor Insight Tag
+              if (event.mentorInsight != null && event.mentorInsight!.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.liquidCyanNeon.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.lightbulb_rounded, size: 13, color: AppColors.liquidCyanNeon),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          event.mentorInsight!,
+                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.liquidCyanNeon),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Mistake Warning
+              if (event.isPotentialMistake && event.anomalyWarning != null) ...[
+                const SizedBox(height: 6),
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.red.withOpacity(0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 15),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Mistake Alert: ${event.anomalyWarning}',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.redAccent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const Divider(height: 14, color: Color(0xFF1E293B)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: event.stepTrail.map((step) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('• ', style: TextStyle(color: AppColors.liquidCyanNeon, fontWeight: FontWeight.bold)),
+                          Expanded(
+                            child: Text(
+                              step,
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
+              // Tap To Inspect Footnote
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.visibility_outlined, size: 12, color: AppColors.liquidCyanNeon),
+                    const SizedBox(width: 4),
+                    Text(
+                      state.tr('tapToInspectAudit'),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.liquidCyanNeon),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  void _showDeepAuditInspector(BuildContext context, dynamic state, StaffActionEvent event) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => _DeepAuditInspectorSheet(
+        state: state,
+        event: event,
+        onAskAi: (prompt) {
+          Navigator.pop(sheetCtx);
+          setState(() => _activeSuperAiTab = 0);
+          _handleSend(prompt);
+        },
+        onQuickEdit: () {
+          Navigator.pop(sheetCtx);
+          if (event.category == StaffActionCategory.retailSale) {
+            _showQuickEditRetailDialog(context, state, event);
+          } else if (event.category == StaffActionCategory.showerService) {
+            _showQuickEditShowerDialog(context, state, event);
+          } else {
+            _showQuickEditBookingDialog(context, state, event);
+          }
+        },
       ),
     );
   }
@@ -2599,6 +2925,684 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DeepAuditInspectorSheet extends StatefulWidget {
+  final dynamic state;
+  final StaffActionEvent event;
+  final void Function(String prompt) onAskAi;
+  final VoidCallback onQuickEdit;
+
+  const _DeepAuditInspectorSheet({
+    required this.state,
+    required this.event,
+    required this.onAskAi,
+    required this.onQuickEdit,
+  });
+
+  @override
+  State<_DeepAuditInspectorSheet> createState() => _DeepAuditInspectorSheetState();
+}
+
+class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
+  int _currentTab = 0; // 0 = Audit Overview, 1 = AI Mentor, 2 = Dev State Diff
+
+  String _formatJsonPayload(dynamic payload) {
+    if (payload == null) return '{}';
+    try {
+      return const JsonEncoder.withIndent('  ').convert(payload);
+    } catch (_) {
+      return payload.toString();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final event = widget.event;
+    final timeStr =
+        '${event.timestamp.hour.toString().padLeft(2, '0')}:${event.timestamp.minute.toString().padLeft(2, '0')}:${event.timestamp.second.toString().padLeft(2, '0')}';
+
+    final canEdit = event.category == StaffActionCategory.vehicleBooking ||
+        event.category == StaffActionCategory.carpetBooking ||
+        event.category == StaffActionCategory.paymentProcessing ||
+        event.category == StaffActionCategory.retailSale ||
+        event.category == StaffActionCategory.showerService;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      decoration: const BoxDecoration(
+        color: Color(0xFF0F172A),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(top: BorderSide(color: Color(0xFF00E5FF), width: 1.5)),
+      ),
+      child: Column(
+        children: [
+          // Drag Handle
+          Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 6),
+            width: 44,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFF334155),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+          // Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: AppColors.liquidCyanNeon.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
+                  ),
+                  child: const Icon(Icons.manage_search_rounded, color: AppColors.liquidCyanNeon, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.tr('deepAuditInspector'),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
+                      ),
+                      Text(
+                        '${event.staffName} (${event.role.displayName}) • $timeStr',
+                        style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+
+          // 3-Tab Bar
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                _buildTabButton(0, '📋 ${state.tr("auditOverviewTab")}'),
+                _buildTabButton(1, '🧠 ${state.tr("aiMentorTab")}'),
+                _buildTabButton(2, '⚡ ${state.tr("devStateDiffTab")}'),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // Tab Content
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: _buildCurrentTabContent(context, state, event),
+            ),
+          ),
+
+          // Sticky Footer Actions
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Color(0xFF111827),
+              border: Border(top: BorderSide(color: Color(0xFF1E293B))),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E293B),
+                      foregroundColor: AppColors.liquidCyanNeon,
+                      side: const BorderSide(color: Color(0x5500E5FF)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.psychology_rounded, size: 18),
+                    label: Text(
+                      state.tr('askAiAuditAction'),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                    ),
+                    onPressed: () {
+                      final prompt = 'Audit event #${event.id}: "${event.title}" performed by ${event.staffName} (${event.role.displayName}). Steps trail: ${event.stepTrail.join("; ")}. Price: ${event.actualCollectedPrice ?? 0} ETB. Is there any financial, operational, or customer service risk?';
+                      widget.onAskAi(prompt);
+                    },
+                  ),
+                ),
+                if (canEdit) ...[
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0284C7),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.edit_note_rounded, size: 18),
+                    label: Text(
+                      state.tr('fixStaffError'),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                    ),
+                    onPressed: widget.onQuickEdit,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabButton(int index, String label) {
+    final isSelected = _currentTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _currentTab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+              color: isSelected ? Colors.white : AppColors.textSecondary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCurrentTabContent(BuildContext context, dynamic state, StaffActionEvent event) {
+    switch (_currentTab) {
+      case 1:
+        return _buildAiMentorTab(context, state, event);
+      case 2:
+        return _buildDevStateDiffTab(context, state, event);
+      case 0:
+      default:
+        return _buildComprehensiveAuditTab(context, state, event);
+    }
+  }
+
+  Widget _buildComprehensiveAuditTab(BuildContext context, dynamic state, StaffActionEvent event) {
+    final hasPricing = event.actualCollectedPrice != null || event.catalogStandardPrice != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Event Title & Anomaly Banner if any
+        Text(
+          event.title,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
+        ),
+        const SizedBox(height: 10),
+
+        if (event.isPotentialMistake && event.anomalyWarning != null) ...[
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.red.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.red.withOpacity(0.4)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    event.anomalyWarning!,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Price Intelligence Comparison Box
+        if (hasPricing) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: event.isNegotiatedPrice
+                    ? const Color(0xFFF59E0B).withOpacity(0.5)
+                    : const Color(0xFF334155),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      event.isNegotiatedPrice ? Icons.local_offer_rounded : Icons.price_check_rounded,
+                      color: event.isNegotiatedPrice ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      event.isNegotiatedPrice ? 'Price Intelligence: Negotiated Rate' : 'Price Intelligence: Catalog Tariff',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: event.isNegotiatedPrice ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricTile(
+                        label: state.tr('catalogStandardPrice'),
+                        value: '${event.catalogStandardPrice?.toStringAsFixed(0) ?? '--'} ETB',
+                        valueColor: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricTile(
+                        label: state.tr('actualCollectedPrice'),
+                        value: '${event.actualCollectedPrice?.toStringAsFixed(0) ?? '--'} ETB',
+                        valueColor: AppColors.cashGreen,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildMetricTile(
+                        label: state.tr('discountVariance'),
+                        value: event.effectiveDiscount > 0
+                            ? '-${event.effectiveDiscount.toStringAsFixed(0)} ETB'
+                            : '0 ETB',
+                        valueColor: event.effectiveDiscount > 0 ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Operational Actors & Attributes
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Operational Actors & Entity Reconciliation',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon),
+              ),
+              const SizedBox(height: 8),
+              _buildAuditRow('Staff Actor', '${event.staffName} (${event.role.displayName})'),
+              if (event.metadata.containsKey('paymentMethod'))
+                _buildAuditRow('Payment Method', event.metadata['paymentMethod'].toString().toUpperCase()),
+              if (event.metadata.containsKey('transactionRef') && event.metadata['transactionRef'] != null)
+                _buildAuditRow('Digital Reference', event.metadata['transactionRef'].toString()),
+              if (event.metadata.containsKey('plate') && event.metadata['plate'] != null)
+                _buildAuditRow('Vehicle Plate', event.metadata['plate'].toString()),
+              if (event.metadata.containsKey('bay') && event.metadata['bay'] != null)
+                _buildAuditRow('Assigned Bay', event.metadata['bay'].toString()),
+              if (event.relatedEntityId != null)
+                _buildAuditRow('Record ID', event.relatedEntityId!),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Chronological Step Trail
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Chronological Staff Action Timeline',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+              const SizedBox(height: 8),
+              ...event.stepTrail.asMap().entries.map((entry) {
+                final idx = entry.key + 1;
+                final text = entry.value;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 20,
+                        height: 20,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.liquidCyanNeon.withOpacity(0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '$idx',
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: AppColors.liquidCyanNeon),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          text,
+                          style: const TextStyle(fontSize: 12, color: Colors.white, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAiMentorTab(BuildContext context, dynamic state, StaffActionEvent event) {
+    final mentorInsight = event.mentorInsight ?? 'Action processed according to standard station procedure.';
+    final coachingScript = event.coachingScript ?? 'Please ensure adherence to Bishoftu Car Wash standard operational protocols.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Autonomous Evaluation Card
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    state.tr('aiMentorTitle'),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                mentorInsight,
+                style: const TextStyle(fontSize: 12.5, color: Colors.white, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Coaching Directives for Staff
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.school_rounded, color: Color(0xFFF59E0B), size: 16),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'Ready-to-Send Staff Coaching Script',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: coachingScript));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(state.tr('coachingScriptCopied')),
+                          backgroundColor: AppColors.statusCompleted,
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.copy_rounded, size: 12, color: AppColors.liquidCyanNeon),
+                          const SizedBox(width: 4),
+                          Text(
+                            state.tr('copyCoachingScript'),
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.liquidCyanNeon),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF334155)),
+                ),
+                child: Text(
+                  coachingScript,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.white70,
+                    height: 1.45,
+                    fontFamily: 'NotoSansEthiopic',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDevStateDiffTab(BuildContext context, dynamic state, StaffActionEvent event) {
+    final payloadMap = <String, dynamic>{
+      'eventId': event.id,
+      'timestamp': event.timestamp.toIso8601String(),
+      'staffName': event.staffName,
+      'role': event.role.displayName,
+      'category': event.category.name,
+      'title': event.title,
+      'isPotentialMistake': event.isPotentialMistake,
+      'anomalyWarning': event.anomalyWarning,
+      'catalogStandardPrice': event.catalogStandardPrice,
+      'actualCollectedPrice': event.actualCollectedPrice,
+      'discountAmount': event.discountAmount,
+      'isNegotiatedPrice': event.isNegotiatedPrice,
+      'relatedEntityId': event.relatedEntityId,
+      'metadata': event.metadata,
+      'devStatePayload': event.devStatePayload ?? {},
+      'stepTrail': event.stepTrail,
+    };
+    final jsonStr = _formatJsonPayload(payloadMap);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.code_rounded, color: AppColors.liquidCyanNeon, size: 18),
+            const SizedBox(width: 6),
+            const Expanded(
+              child: Text(
+                'Developer Raw State Payload (Diff)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: jsonStr));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('State payload copied to clipboard!'),
+                    backgroundColor: AppColors.statusCompleted,
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFF334155)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.copy_rounded, size: 12, color: AppColors.textSecondary),
+                    SizedBox(width: 4),
+                    Text(
+                      'Copy JSON',
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A0F1D),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF1E293B)),
+          ),
+          child: SelectableText(
+            jsonStr,
+            style: const TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 11,
+              color: Color(0xFF38BDF8),
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMetricTile({
+    required String label,
+    required String value,
+    required Color valueColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: valueColor),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuditRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 130,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
+            ),
+          ),
+        ],
       ),
     );
   }
