@@ -3543,6 +3543,61 @@ class AppStrings {
       AppLanguage.om: 'Yeroo Kafaltii',
       AppLanguage.am: 'የክፍያ ጊዜ',
     },
+    'liveStaffTelemetry': {
+      AppLanguage.en: 'Live Staff Telemetry',
+      AppLanguage.om: 'Hordoffii Hojii Hojjattootaa Kallattiin',
+      AppLanguage.am: 'የቀጥታ ሰራተኞች ስራ እና ክስተቶች',
+    },
+    'aiExecutiveChat': {
+      AppLanguage.en: 'AI Operations Assistant',
+      AppLanguage.om: 'Gargaaraa AI Hojii',
+      AppLanguage.am: 'የ AI ስራ አስፈፃሚ ረዳት',
+    },
+    'fixStaffError': {
+      AppLanguage.en: 'Fix / Quick Edit',
+      AppLanguage.om: 'Sirreessi / Gabaabaatti',
+      AppLanguage.am: 'ስህተት አስተካክል',
+    },
+    'staffActionStreamActive': {
+      AppLanguage.en: 'Live Staff Stream Active',
+      AppLanguage.om: 'Hordoffiin Hojii Hojjattootaa Hojiirra Jira',
+      AppLanguage.am: 'የቀጥታ ሰራተኞች ክትትል ክፍት ነው',
+    },
+    'auditStaffOperations': {
+      AppLanguage.en: 'Ask AI to Audit Staff Mistakes',
+      AppLanguage.om: 'Dogoggora Hojjattootaa AI Gaafadhu',
+      AppLanguage.am: 'ሰራተኞች የሰሩትን ስህተት በ AI አስመርምር',
+    },
+    'noStaffActionsRecorded': {
+      AppLanguage.en: 'No staff actions recorded yet in this active session.',
+      AppLanguage.om: 'Gochi hojjattootaa ammatti hin galmoofne.',
+      AppLanguage.am: 'እስካሁን በዚህ ክፍለ ጊዜ የተመዘገበ የሰራተኛ ስራ የለም።',
+    },
+    'filterAllEvents': {
+      AppLanguage.en: 'All Events',
+      AppLanguage.om: 'Hunda',
+      AppLanguage.am: 'ሁሉም ክስተቶች',
+    },
+    'filterBookings': {
+      AppLanguage.en: 'Bookings',
+      AppLanguage.om: 'Galmeewwan',
+      AppLanguage.am: 'ምዝገባዎች',
+    },
+    'filterPayments': {
+      AppLanguage.en: 'Payments',
+      AppLanguage.om: 'Kafaltiiwwan',
+      AppLanguage.am: 'ክፍያዎች',
+    },
+    'filterRetailAndShowers': {
+      AppLanguage.en: 'Retail & Showers',
+      AppLanguage.om: 'Gurgurtaafi Dhiqannaa',
+      AppLanguage.am: 'ሽያጭ እና ሻወር',
+    },
+    'filterMistakesOnly': {
+      AppLanguage.en: 'Mistakes / Alerts',
+      AppLanguage.om: 'Dogoggora / Akeekkachiisa',
+      AppLanguage.am: 'ስህተቶች / ማስጠንቀቂያዎች',
+    },
     'adminWasherHubTitle': {
       AppLanguage.en: 'Washer Team Operations & 7-Day Matrix',
       AppLanguage.om: 'Hojii Garee Dhiqxootaa fi Maatriksii Guyyaa 7',

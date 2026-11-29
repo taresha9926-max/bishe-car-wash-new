@@ -463,11 +463,20 @@ class BisheAiExecutiveService {
       return '• $p ($t) -> $st [ETB ${b.totalPrice.toStringAsFixed(0)}]';
     }).join('\n');
 
+    final staffActionTelemetry = state.recentStaffActions.take(15).map((a) {
+      final warn = a.isPotentialMistake ? ' [⚠️ POTENTIAL MISTAKE: ${a.anomalyWarning}]' : '';
+      final timeStr = '${a.timestamp.hour.toString().padLeft(2, "0")}:${a.timestamp.minute.toString().padLeft(2, "0")}';
+      return '• [$timeStr] ${a.staffName} (${a.role.displayName}): ${a.title}$warn -> Steps: ${a.stepTrail.join(" | ")}';
+    }).join('\n');
+
     return '''
 You are "BisheAI", the Chief Operations Executive for "BISHE Car Wash & Auto Care Service" in Bishoftu (Debre Zeyit), Oromia, Ethiopia.
 Caller Role: ${callerRole.displayName.toUpperCase()}
 GPS: 8°44'57.2"N 38°58'02.4"E | Behind Hirna Butchery, near Alemshet Fero.
 Station Contacts: Gate Desk & SMS: ${AppConstants.stationPhoneNumber} (0910046553) | Customer Support/Manager: ${AppConstants.stationPhoneNumberSecondary} (0983948888).
+
+LIVE STAFF AUDIT & TELEMETRY STREAM (EVERY STEP & SELECTION RECORDED):
+${staffActionTelemetry.isNotEmpty ? staffActionTelemetry : "No live staff actions logged yet in this session."}
 
 OPERATIONAL KNOWLEDGE BASE (BISHE OPERATIONS MANUAL):
 1. Station Infrastructure:

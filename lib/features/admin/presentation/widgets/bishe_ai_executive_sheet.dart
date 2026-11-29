@@ -6,14 +6,23 @@ import '../../../../core/services/bishe_ai_executive_service.dart';
 import '../../../../core/utils/sound_helper.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
+import '../../../booking_service/domain/models/bay_station.dart';
+import '../../../booking_service/domain/models/car_type.dart';
+import '../../../booking_service/domain/models/payment_info.dart';
+import '../../../booking_service/domain/models/wash_status.dart';
+import '../../../booking_service/domain/models/wash_booking.dart';
+import '../../../booking_service/presentation/state/app_state_notifier.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../customer/presentation/screens/new_booking_screen.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../domain/models/staff_action_event.dart';
 
 class BisheAiExecutiveSheet extends StatefulWidget {
-  const BisheAiExecutiveSheet({super.key});
+  final int initialTab;
+  const BisheAiExecutiveSheet({super.key, this.initialTab = 0});
 
   /// Static helper to display the AI Executive as a modal sheet
-  static void show(BuildContext context) {
+  static void show(BuildContext context, {int initialTab = 0}) {
     final notifier = AppStateProvider.read(context);
     showModalBottomSheet(
       context: context,
@@ -21,7 +30,7 @@ class BisheAiExecutiveSheet extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) => AppStateProvider(
         notifier: notifier,
-        child: const BisheAiExecutiveSheet(),
+        child: BisheAiExecutiveSheet(initialTab: initialTab),
       ),
     );
   }
@@ -110,6 +119,14 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
   String? _speakingText;
   bool _isListening = false;
   String? _lastLang;
+  int _activeSuperAiTab = 0; // 0 = AI Operations Assistant / Chat, 1 = Live Staff Telemetry & Events
+  String _telemetryFilter = 'all'; // all, bookings, payments, retail_shower, mistakes
+
+  @override
+  void initState() {
+    super.initState();
+    _activeSuperAiTab = widget.initialTab;
+  }
 
   @override
   void didChangeDependencies() {
@@ -243,6 +260,71 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
     _scrollToBottom();
 
     final state = AppStateProvider.read(context);
+
+    // Conversational Fix / Correction Detection via voice or chat
+    final lower = query.toLowerCase();
+    if (lower.startsWith('fix ') || lower.startsWith('correct ') || lower.startsWith('change ') || lower.contains('አስተካክል') || lower.contains('ቀይር')) {
+      for (final b in state.bookings) {
+        final plate = b.licensePlate.toLowerCase();
+        final bId = b.id.toLowerCase();
+        if ((plate.isNotEmpty && lower.contains(plate)) || lower.contains(bId)) {
+          String? newPlate;
+          PaymentMethod? newMethod;
+          double? newPrice;
+
+          final plateMatch = RegExp(r'(?:to|ወደ)\s+([0-9A-Za-z\-]+)').firstMatch(query);
+          if (lower.contains('plate') || lower.contains('ሰሌዳ')) {
+            if (plateMatch != null) {
+              newPlate = plateMatch.group(1)?.toUpperCase();
+            }
+          }
+          if (lower.contains('telebirr') || lower.contains('ቴሌብር')) {
+            newMethod = PaymentMethod.telebirr;
+          } else if (lower.contains('cbe') || lower.contains('ንግድ ባንክ')) {
+            newMethod = PaymentMethod.cbeBirr;
+          } else if (lower.contains('cash') || lower.contains('ጥሬ')) {
+            newMethod = PaymentMethod.cash;
+          }
+
+          final priceMatch = RegExp(r'(\d+)\s*(?:etb|ብር)').firstMatch(lower);
+          if (priceMatch != null) {
+            newPrice = double.tryParse(priceMatch.group(1)!);
+          }
+
+          if (newPlate != null || newMethod != null || newPrice != null) {
+            await state.correctBookingRecord(
+              bookingId: b.id,
+              newPlate: newPlate,
+              newPaymentMethod: newMethod,
+              newPrice: newPrice,
+              adminName: state.activeStaffFullName ?? 'Super Admin',
+              reason: 'AI conversational voice/chat correction: "$query"',
+            );
+
+            final changes = [
+              if (newPlate != null) 'Plate -> $newPlate',
+              if (newMethod != null) 'Payment -> ${newMethod.name.toUpperCase()}',
+              if (newPrice != null) 'Price -> $newPrice ETB',
+            ].join(', ');
+
+            final confirmation = '✅ **Admin Correction Applied**: Successfully updated Booking `${b.id}` ($changes). All station balances, queues, and audits have been updated live.';
+            if (mounted) {
+              setState(() {
+                _isLoading = false;
+                _messages.add(_ChatMessage(isUser: false, text: confirmation));
+              });
+              _scrollToBottom();
+              SoundHelper.playChime();
+              if (_autoVoiceEnabled) {
+                _speakMessage(confirmation);
+              }
+            }
+            return;
+          }
+        }
+      }
+    }
+
     final history = _messages
         .take(_messages.length - 1)
         .map((m) => {
@@ -418,47 +500,58 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               // 1. Header Bar
               _buildHeader(context, state, hasKey),
 
-              // Watchdog Alerts Banner (for Staff Roles)
+              // Super AI Mode Selector (Live Telemetry vs Chat) for Staff/Admin
               if (state.currentRole != UserRole.customer)
-                _buildWatchdogBanner(context, state),
+                _buildSuperAiTabBar(state),
 
-              // 2. Horizontally scrollable quick-prompt chips
-              _buildQuickPromptChips(state),
-
-              const Divider(height: 1, color: Color(0xFF1E293B)),
-
-              // 3. Chat Messages List
-              Expanded(
-                child: ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  itemCount: _messages.length,
-                  itemBuilder: (ctx, idx) => _buildMessageBubble(_messages[idx], state),
+              if (state.currentRole != UserRole.customer && _activeSuperAiTab == 1) ...[
+                // Tab 1: Live Staff Telemetry & Event Stream with Quick Inline Edits
+                Expanded(
+                  child: _buildLiveTelemetryStreamView(context, state),
                 ),
-              ),
+              ] else ...[
+                // Tab 0: AI Operations Chat & Analytics
+                if (state.currentRole != UserRole.customer)
+                  _buildWatchdogBanner(context, state),
 
-              // 4. Thinking Loading Indicator
-              if (_isLoading)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.liquidCyanNeon),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        state.tr('aiThinking'),
-                        style: const TextStyle(fontSize: 11, color: AppColors.liquidCyanNeon, fontWeight: FontWeight.w600),
-                      ),
-                    ],
+                // 2. Horizontally scrollable quick-prompt chips
+                _buildQuickPromptChips(state),
+
+                const Divider(height: 1, color: Color(0xFF1E293B)),
+
+                // 3. Chat Messages List
+                Expanded(
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    itemCount: _messages.length,
+                    itemBuilder: (ctx, idx) => _buildMessageBubble(_messages[idx], state),
                   ),
                 ),
 
-              // 5. Input Bar
-              _buildInputBar(state),
+                // 4. Thinking Loading Indicator
+                if (_isLoading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Row(
+                      children: [
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.liquidCyanNeon),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          state.tr('aiThinking'),
+                          style: const TextStyle(fontSize: 11, color: AppColors.liquidCyanNeon, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // 5. Input Bar
+                _buildInputBar(state),
+              ],
             ],
           ),
         ),
@@ -1715,6 +1808,797 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             onPressed: () => _handleSend(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSuperAiTabBar(dynamic state) {
+    final actionsCount = (state.recentStaffActions as List).length;
+    final mistakeCount = (state.recentStaffActions as List).where((a) => (a as StaffActionEvent).isPotentialMistake).length;
+
+    return Container(
+      color: const Color(0xFF1E293B),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: ChoiceChip(
+              showCheckmark: false,
+              avatar: const Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.liquidCyanNeon),
+              label: Center(
+                child: Text(
+                  state.tr('aiExecutiveChat'),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: _activeSuperAiTab == 0 ? FontWeight.w800 : FontWeight.w600,
+                    color: _activeSuperAiTab == 0 ? Colors.white : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              selected: _activeSuperAiTab == 0,
+              selectedColor: const Color(0xFF0F172A),
+              backgroundColor: const Color(0xFF111827),
+              onSelected: (val) {
+                if (val) setState(() => _activeSuperAiTab = 0);
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ChoiceChip(
+              showCheckmark: false,
+              avatar: const Icon(Icons.stream_rounded, size: 16, color: Colors.redAccent),
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      state.tr('liveStaffTelemetry'),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: _activeSuperAiTab == 1 ? FontWeight.w800 : FontWeight.w600,
+                        color: _activeSuperAiTab == 1 ? Colors.white : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: mistakeCount > 0 ? Colors.redAccent : AppColors.primary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      mistakeCount > 0 ? '$actionsCount ($mistakeCount ⚠️)' : '$actionsCount',
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+              selected: _activeSuperAiTab == 1,
+              selectedColor: const Color(0xFF0F172A),
+              backgroundColor: const Color(0xFF111827),
+              onSelected: (val) {
+                if (val) setState(() => _activeSuperAiTab = 1);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLiveTelemetryStreamView(BuildContext context, dynamic state) {
+    final List<StaffActionEvent> allActions = (state.recentStaffActions as List).cast<StaffActionEvent>();
+    final filtered = allActions.where((a) {
+      if (_telemetryFilter == 'bookings') {
+        return a.category == StaffActionCategory.vehicleBooking || a.category == StaffActionCategory.carpetBooking;
+      } else if (_telemetryFilter == 'payments') {
+        return a.category == StaffActionCategory.paymentProcessing;
+      } else if (_telemetryFilter == 'retail_shower') {
+        return a.category == StaffActionCategory.retailSale || a.category == StaffActionCategory.showerService;
+      } else if (_telemetryFilter == 'mistakes') {
+        return a.isPotentialMistake;
+      }
+      return true;
+    }).toList();
+
+    return Column(
+      children: [
+        // Filter Chips Toolbar
+        Container(
+          color: const Color(0xFF111827),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildTelemetryFilterChip('all', '${state.tr("filterAllEvents")} (${allActions.length})'),
+                const SizedBox(width: 6),
+                _buildTelemetryFilterChip(
+                  'bookings',
+                  '${state.tr("filterBookings")} (${allActions.where((a) => a.category == StaffActionCategory.vehicleBooking || a.category == StaffActionCategory.carpetBooking).length})',
+                ),
+                const SizedBox(width: 6),
+                _buildTelemetryFilterChip(
+                  'payments',
+                  '${state.tr("filterPayments")} (${allActions.where((a) => a.category == StaffActionCategory.paymentProcessing).length})',
+                ),
+                const SizedBox(width: 6),
+                _buildTelemetryFilterChip(
+                  'retail_shower',
+                  '${state.tr("filterRetailAndShowers")} (${allActions.where((a) => a.category == StaffActionCategory.retailSale || a.category == StaffActionCategory.showerService).length})',
+                ),
+                const SizedBox(width: 6),
+                _buildTelemetryFilterChip(
+                  'mistakes',
+                  '${state.tr("filterMistakesOnly")} (${allActions.where((a) => a.isPotentialMistake).length})',
+                  isWarning: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Quick AI Audit Action
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  state.tr('auditStaffOperations'),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  elevation: 0,
+                ),
+                onPressed: () {
+                  setState(() => _activeSuperAiTab = 0);
+                  _handleSend(
+                    'Audit all staff clicks, bookings, payments, and actions today in detail. Identify any staff mistakes, missing receipts or slips, and provide exact coaching guidance.',
+                  );
+                },
+                child: const Text('Audit AI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+
+        // Events List or Empty State
+        Expanded(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.radar_rounded, size: 48, color: AppColors.textMuted),
+                        const SizedBox(height: 12),
+                        Text(
+                          state.tr('noStaffActionsRecorded'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  itemCount: filtered.length,
+                  itemBuilder: (ctx, idx) => _buildStaffActionCard(context, state, filtered[idx]),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTelemetryFilterChip(String key, String label, {bool isWarning = false}) {
+    final isSelected = _telemetryFilter == key;
+    return ChoiceChip(
+      showCheckmark: false,
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+          color: isSelected
+              ? Colors.white
+              : (isWarning ? Colors.redAccent.shade100 : AppColors.textSecondary),
+        ),
+      ),
+      selected: isSelected,
+      selectedColor: isWarning ? Colors.red.shade900 : AppColors.primary,
+      backgroundColor: const Color(0xFF1E293B),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      onSelected: (val) {
+        if (val) setState(() => _telemetryFilter = key);
+      },
+    );
+  }
+
+  Widget _buildStaffActionCard(BuildContext context, dynamic state, StaffActionEvent event) {
+    Color roleColor;
+    switch (event.role) {
+      case UserRole.admin:
+        roleColor = const Color(0xFFF59E0B);
+        break;
+      case UserRole.cashier:
+        roleColor = const Color(0xFF10B981);
+        break;
+      case UserRole.manager:
+        roleColor = const Color(0xFF6366F1);
+        break;
+      case UserRole.storekeeper:
+        roleColor = const Color(0xFF2DD4BF);
+        break;
+      case UserRole.accountant:
+        roleColor = const Color(0xFF38BDF8);
+        break;
+      default:
+        roleColor = AppColors.primary;
+    }
+
+    final timeStr =
+        '${event.timestamp.hour.toString().padLeft(2, '0')}:${event.timestamp.minute.toString().padLeft(2, '0')}:${event.timestamp.second.toString().padLeft(2, '0')}';
+
+    final canEdit = event.category == StaffActionCategory.vehicleBooking ||
+        event.category == StaffActionCategory.carpetBooking ||
+        event.category == StaffActionCategory.paymentProcessing ||
+        event.category == StaffActionCategory.retailSale ||
+        event.category == StaffActionCategory.showerService;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: event.isPotentialMistake ? Colors.redAccent.withOpacity(0.6) : AppColors.cardBorder,
+          width: event.isPotentialMistake ? 1.4 : 1.0,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: roleColor.withOpacity(0.18),
+                  child: Text(
+                    event.staffName.isNotEmpty ? event.staffName[0].toUpperCase() : 'S',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: roleColor),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              event.staffName,
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: roleColor.withOpacity(0.14),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              event.role.displayName,
+                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: roleColor),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        timeStr,
+                        style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                if (canEdit)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0284C7),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    ),
+                    icon: const Icon(Icons.edit_note_rounded, size: 14),
+                    label: Text(state.tr('fixStaffError'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                    onPressed: () {
+                      if (event.category == StaffActionCategory.retailSale) {
+                        _showQuickEditRetailDialog(context, state, event);
+                      } else if (event.category == StaffActionCategory.showerService) {
+                        _showQuickEditShowerDialog(context, state, event);
+                      } else {
+                        _showQuickEditBookingDialog(context, state, event);
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              event.title,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+            ),
+          ),
+          if (event.isPotentialMistake && event.anomalyWarning != null) ...[
+            const SizedBox(height: 6),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.red.withOpacity(0.35)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 15),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Mistake Alert: ${event.anomalyWarning}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.redAccent),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const Divider(height: 14, color: Color(0xFF1E293B)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: event.stepTrail.map((step) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('• ', style: TextStyle(color: AppColors.liquidCyanNeon, fontWeight: FontWeight.bold)),
+                      Expanded(
+                        child: Text(
+                          step,
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showQuickEditBookingDialog(BuildContext context, dynamic state, StaffActionEvent event) {
+    final bookingId = event.relatedEntityId ?? event.metadata['bookingId']?.toString();
+    final List<WashBooking> allBookings = (state.bookings as List).cast<WashBooking>();
+    final booking = allBookings.where((b) => b.id == bookingId).firstOrNull;
+
+    if (booking == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Target booking record not found or already archived.')),
+      );
+      return;
+    }
+
+    final plateCtrl = TextEditingController(text: booking.licensePlate);
+    final phoneCtrl = TextEditingController(text: booking.customerPhone);
+    final nameCtrl = TextEditingController(text: booking.customerName);
+    final priceCtrl = TextEditingController(text: booking.totalPrice.toStringAsFixed(0));
+    final refCtrl = TextEditingController(text: booking.payment.transactionRef ?? '');
+    final reasonCtrl = TextEditingController();
+    PaymentMethod selectedMethod = booking.payment.method;
+    CarType selectedCarType = booking.carType;
+    WashStatus selectedStatus = booking.status;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: const Color(0xFF1E293B),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0x3300E5FF)),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.edit_note_rounded, color: AppColors.liquidCyanNeon, size: 24),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Quick Fix Booking #${booking.id}',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                    ),
+                    const Text(
+                      'Super AI In-Dialog Correction',
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: plateCtrl,
+                          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                          decoration: InputDecoration(
+                            labelText: state.tr('plateNumber'),
+                            labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            filled: true,
+                            fillColor: const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: phoneCtrl,
+                          style: const TextStyle(color: Colors.white, fontSize: 13),
+                          decoration: InputDecoration(
+                            labelText: state.tr('customerPhone'),
+                            labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            filled: true,
+                            fillColor: const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: priceCtrl,
+                          keyboardType: TextInputType.number,
+                          style: const TextStyle(color: AppColors.cashGreen, fontSize: 13, fontWeight: FontWeight.bold),
+                          decoration: InputDecoration(
+                            labelText: 'Price (ETB)',
+                            labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            filled: true,
+                            fillColor: const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<PaymentMethod>(
+                          value: selectedMethod,
+                          dropdownColor: const Color(0xFF0F172A),
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          decoration: InputDecoration(
+                            labelText: state.tr('paymentMethod'),
+                            labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            filled: true,
+                            fillColor: const Color(0xFF0F172A),
+                          ),
+                          items: const [
+                            DropdownMenuItem(value: PaymentMethod.cash, child: Text('Cash')),
+                            DropdownMenuItem(value: PaymentMethod.telebirr, child: Text('Telebirr')),
+                            DropdownMenuItem(value: PaymentMethod.cbeBirr, child: Text('CBE Birr')),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) setDlgState(() => selectedMethod = val);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: refCtrl,
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    decoration: InputDecoration(
+                      labelText: 'Digital Transfer Reference / CBE Ref',
+                      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      filled: true,
+                      fillColor: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<CarType>(
+                          value: selectedCarType,
+                          dropdownColor: const Color(0xFF0F172A),
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          decoration: InputDecoration(
+                            labelText: state.tr('carType'),
+                            labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            filled: true,
+                            fillColor: const Color(0xFF0F172A),
+                          ),
+                          items: CarType.values.map((c) => DropdownMenuItem(value: c, child: Text(c.displayName))).toList(),
+                          onChanged: (val) {
+                            if (val != null) setDlgState(() => selectedCarType = val);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<WashStatus>(
+                          value: selectedStatus,
+                          dropdownColor: const Color(0xFF0F172A),
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          decoration: InputDecoration(
+                            labelText: state.tr('status'),
+                            labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                            filled: true,
+                            fillColor: const Color(0xFF0F172A),
+                          ),
+                          items: WashStatus.values.map((s) => DropdownMenuItem(value: s, child: Text(s.name.toUpperCase()))).toList(),
+                          onChanged: (val) {
+                            if (val != null) setDlgState(() => selectedStatus = val);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: reasonCtrl,
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    decoration: InputDecoration(
+                      labelText: 'Staff Coaching Note / Reason',
+                      hintText: 'e.g. Corrected plate typo from cashier',
+                      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      filled: true,
+                      fillColor: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: Text(state.tr('cancel'), style: const TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () async {
+                final price = double.tryParse(priceCtrl.text) ?? booking.totalPrice;
+                Navigator.pop(dialogCtx);
+                await state.correctBookingRecord(
+                  bookingId: booking.id,
+                  newPlate: plateCtrl.text.trim(),
+                  newCustomerPhone: phoneCtrl.text.trim(),
+                  newCustomerName: nameCtrl.text.trim(),
+                  newPrice: price,
+                  newPaymentMethod: selectedMethod,
+                  newTransactionReference: refCtrl.text.trim(),
+                  newCarType: selectedCarType,
+                  newStatus: selectedStatus,
+                  adminName: state.activeStaffFullName ?? 'Admin',
+                  reason: reasonCtrl.text.trim().isNotEmpty ? reasonCtrl.text.trim() : 'Admin quick fix in Super AI',
+                );
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('✅ Booking record corrected successfully! Station totals updated live.'),
+                    backgroundColor: AppColors.statusCompleted,
+                  ),
+                );
+              },
+              child: const Text('Save & Apply Fix', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showQuickEditRetailDialog(BuildContext context, dynamic state, StaffActionEvent event) {
+    final saleId = event.relatedEntityId ?? event.metadata['saleId']?.toString();
+    final sale = state.retailSales.where((s) => s.id == saleId).firstOrNull;
+    if (sale == null) return;
+
+    final qtyCtrl = TextEditingController(text: '${sale.quantity}');
+    final totalCtrl = TextEditingController(text: sale.totalAmount.toStringAsFixed(0));
+    PaymentMethod method = sale.paymentMethod;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: const Color(0xFF1E293B),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Fix Retail Sale #${sale.id}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: qtyCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'Quantity', labelStyle: TextStyle(color: Colors.white70)),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: totalCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: AppColors.cashGreen, fontWeight: FontWeight.bold),
+                decoration: const InputDecoration(labelText: 'Total Price (ETB)', labelStyle: TextStyle(color: Colors.white70)),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<PaymentMethod>(
+                value: method,
+                dropdownColor: const Color(0xFF0F172A),
+                style: const TextStyle(color: Colors.white),
+                items: const [
+                  DropdownMenuItem(value: PaymentMethod.cash, child: Text('Cash')),
+                  DropdownMenuItem(value: PaymentMethod.telebirr, child: Text('Telebirr')),
+                  DropdownMenuItem(value: PaymentMethod.cbeBirr, child: Text('CBE Birr')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDlgState(() => method = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogCtx), child: Text(state.tr('cancel'))),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(dialogCtx);
+                await state.correctRetailSaleRecord(
+                  saleId: sale.id,
+                  newQuantity: int.tryParse(qtyCtrl.text),
+                  newTotalAmount: double.tryParse(totalCtrl.text),
+                  newPaymentMethod: method,
+                  adminName: state.activeStaffFullName ?? 'Admin',
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('✅ Retail sale corrected!'), backgroundColor: AppColors.statusCompleted),
+                );
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showQuickEditShowerDialog(BuildContext context, dynamic state, StaffActionEvent event) {
+    final showerId = event.relatedEntityId ?? event.metadata['showerId']?.toString();
+    final shower = state.showerRecords.where((s) => s.id == showerId).firstOrNull;
+    if (shower == null) return;
+
+    final usersCtrl = TextEditingController(text: '${shower.userCount}');
+    final totalCtrl = TextEditingController(text: shower.totalAmount.toStringAsFixed(0));
+    PaymentMethod method = shower.paymentMethod;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: const Color(0xFF1E293B),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text('Fix Shower Record #${shower.id}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: usersCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'User Count', labelStyle: TextStyle(color: Colors.white70)),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: totalCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: AppColors.cashGreen, fontWeight: FontWeight.bold),
+                decoration: const InputDecoration(labelText: 'Total Amount (ETB)', labelStyle: TextStyle(color: Colors.white70)),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<PaymentMethod>(
+                value: method,
+                dropdownColor: const Color(0xFF0F172A),
+                style: const TextStyle(color: Colors.white),
+                items: const [
+                  DropdownMenuItem(value: PaymentMethod.cash, child: Text('Cash')),
+                  DropdownMenuItem(value: PaymentMethod.telebirr, child: Text('Telebirr')),
+                  DropdownMenuItem(value: PaymentMethod.cbeBirr, child: Text('CBE Birr')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDlgState(() => method = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogCtx), child: Text(state.tr('cancel'))),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(dialogCtx);
+                await state.correctShowerRecord(
+                  recordId: shower.id,
+                  newUserCount: int.tryParse(usersCtrl.text),
+                  newTotalAmount: double.tryParse(totalCtrl.text),
+                  newPaymentMethod: method,
+                  adminName: state.activeStaffFullName ?? 'Admin',
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('✅ Shower record corrected!'), backgroundColor: AppColors.statusCompleted),
+                );
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }

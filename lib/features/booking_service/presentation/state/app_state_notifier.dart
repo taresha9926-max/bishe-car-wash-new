@@ -17,6 +17,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/washer_dividend.dart
 import 'package:bishe_car_wash/features/admin/domain/models/washer_daily_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/weekly_commission_report.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/monthly_commission_payout.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
@@ -796,6 +797,36 @@ class AppStateNotifier extends ChangeNotifier {
       notes: notes,
     );
     _showerRecords.insert(0, record);
+
+    final total = userCount * _showerPricePerPerson;
+    final stepList = [
+      'Users Count: $userCount persons',
+      'Price Per Person: ${_showerPricePerPerson.toStringAsFixed(0)} ETB',
+      'Total Amount: ${total.toStringAsFixed(0)} ETB',
+      'Payment: ${paymentMethod.name.toUpperCase()}',
+      if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
+      if (receiptScreenshot != null) 'Proof photo attached',
+    ];
+
+    String? warning;
+    bool isMistake = false;
+    if (paymentMethod != PaymentMethod.cash && (transactionRef == null || transactionRef.trim().isEmpty) && receiptScreenshot == null) {
+      warning = 'Digital shower payment recorded without reference or screenshot';
+      isMistake = true;
+    }
+
+    logStaffAction(
+      staffName: cashierName,
+      role: currentRole,
+      category: StaffActionCategory.showerService,
+      title: 'Shower Service Logged • $userCount Persons (${total.toStringAsFixed(0)} ETB)',
+      stepTrail: stepList,
+      relatedEntityId: record.id,
+      anomalyWarning: warning,
+      isPotentialMistake: isMistake,
+      metadata: {'showerId': record.id, 'users': userCount, 'total': total, 'method': paymentMethod.name},
+    );
+
     notifyListeners();
   }
 
@@ -873,6 +904,38 @@ class AppStateNotifier extends ChangeNotifier {
       final remaining = current.currentStock > effectiveQty ? current.currentStock - effectiveQty : 0;
       _retailItems[idx] = current.copyWith(currentStock: remaining);
     }
+
+    final total = effectiveQty * item.sellingPriceEtb;
+    final stepList = [
+      'Item: ${item.name}',
+      'Quantity: $effectiveQty',
+      'Unit Price: ${item.sellingPriceEtb.toStringAsFixed(0)} ETB',
+      'Total: ${total.toStringAsFixed(0)} ETB',
+      'Payment: ${paymentMethod.name.toUpperCase()}',
+      if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
+      if (receiptScreenshot != null) 'Proof photo attached',
+      if (customerName != null) 'Customer: $customerName ($customerPhone)',
+    ];
+
+    String? warning;
+    bool isMistake = false;
+    if (paymentMethod != PaymentMethod.cash && (transactionRef == null || transactionRef.trim().isEmpty) && receiptScreenshot == null) {
+      warning = 'Digital retail payment recorded without reference or screenshot';
+      isMistake = true;
+    }
+
+    logStaffAction(
+      staffName: cashierName,
+      role: currentRole,
+      category: StaffActionCategory.retailSale,
+      title: 'Retail Sale • ${item.name} (x$effectiveQty)',
+      stepTrail: stepList,
+      relatedEntityId: record.id,
+      anomalyWarning: warning,
+      isPotentialMistake: isMistake,
+      metadata: {'saleId': record.id, 'item': item.name, 'total': total, 'method': paymentMethod.name},
+    );
+
     notifyListeners();
 
     await _repository.saveRetailSales(_retailSales);
@@ -2960,6 +3023,307 @@ class AppStateNotifier extends ChangeNotifier {
     return payout;
   }
 
+  // --- Live Staff Telemetry & Event Stream (Super AI Live Audit) ---
+  final List<StaffActionEvent> _recentStaffActions = [];
+  List<StaffActionEvent> get recentStaffActions => List.unmodifiable(_recentStaffActions);
+
+  void logStaffAction({
+    required String staffName,
+    required UserRole role,
+    required StaffActionCategory category,
+    required String title,
+    required List<String> stepTrail,
+    String? relatedEntityId,
+    String? anomalyWarning,
+    bool isPotentialMistake = false,
+    Map<String, dynamic> metadata = const {},
+  }) {
+    final event = StaffActionEvent(
+      id: 'EVT-${DateTime.now().millisecondsSinceEpoch}-${_recentStaffActions.length}',
+      timestamp: DateTime.now(),
+      staffName: staffName.trim().isNotEmpty ? staffName.trim() : (activeStaffFullName ?? role.displayName),
+      role: role,
+      category: category,
+      title: title,
+      stepTrail: stepTrail,
+      relatedEntityId: relatedEntityId,
+      anomalyWarning: anomalyWarning,
+      isPotentialMistake: isPotentialMistake,
+      metadata: metadata,
+    );
+
+    _recentStaffActions.insert(0, event);
+    if (_recentStaffActions.length > 200) {
+      _recentStaffActions.removeLast();
+    }
+    notifyListeners();
+  }
+
+  /// Direct In-Super-AI Correction: Admin fixes staff mistake on a Booking
+  Future<bool> correctBookingRecord({
+    required String bookingId,
+    String? newPlate,
+    String? newCustomerName,
+    String? newCustomerPhone,
+    CarType? newCarType,
+    double? newPrice,
+    PaymentMethod? newPaymentMethod,
+    String? newTransactionReference,
+    BayType? newBay,
+    String? newWasherId,
+    String? newWasherName,
+    WashStatus? newStatus,
+    double? newCarpetArea,
+    required String adminName,
+    String? reason,
+  }) async {
+    final idx = _bookings.indexWhere((b) => b.id == bookingId);
+    if (idx == -1) return false;
+
+    final old = _bookings[idx];
+    final steps = <String>[];
+
+    String plate = old.licensePlate;
+    if (newPlate != null && newPlate.trim().isNotEmpty && newPlate.trim() != old.licensePlate) {
+      steps.add('Plate: ${old.licensePlate} -> ${newPlate.trim()}');
+      plate = newPlate.trim();
+    }
+
+    String customerName = old.customerName;
+    if (newCustomerName != null && newCustomerName.trim().isNotEmpty && newCustomerName.trim() != old.customerName) {
+      steps.add('Customer: ${old.customerName} -> ${newCustomerName.trim()}');
+      customerName = newCustomerName.trim();
+    }
+
+    String phone = old.customerPhone;
+    if (newCustomerPhone != null && newCustomerPhone.trim().isNotEmpty && newCustomerPhone.trim() != old.customerPhone) {
+      steps.add('Phone: ${old.customerPhone} -> ${newCustomerPhone.trim()}');
+      phone = newCustomerPhone.trim();
+    }
+
+    CarType carType = old.carType;
+    if (newCarType != null && newCarType != old.carType) {
+      steps.add('Car Type: ${old.carType.displayName} -> ${newCarType.displayName}');
+      carType = newCarType;
+    }
+
+    double price = old.totalPrice;
+    if (newPrice != null && (newPrice - old.totalPrice).abs() > 0.01) {
+      steps.add('Price: ${old.totalPrice} ETB -> $newPrice ETB');
+      price = newPrice;
+    }
+
+    PaymentMethod payMethod = old.payment.method;
+    String? ref = old.payment.transactionRef;
+    double payAmount = old.payment.amount > 0 ? old.payment.amount : price;
+
+    if (newPaymentMethod != null && newPaymentMethod != old.payment.method) {
+      steps.add('Payment: ${old.payment.method.name} -> ${newPaymentMethod.name}');
+      payMethod = newPaymentMethod;
+    }
+
+    if (newTransactionReference != null && newTransactionReference.trim() != (old.payment.transactionRef ?? '')) {
+      steps.add('Ref: ${old.payment.transactionRef ?? "none"} -> ${newTransactionReference.trim()}');
+      ref = newTransactionReference.trim();
+    }
+
+    BayType? bay = old.assignedBay;
+    if (newBay != null && newBay != old.assignedBay) {
+      steps.add('Bay: ${old.assignedBay?.name ?? "unassigned"} -> ${newBay.name}');
+      bay = newBay;
+    }
+
+    String? washerId = old.assignedWasherId;
+    String? washerName = old.assignedWasherName;
+    if (newWasherId != null && newWasherId != old.assignedWasherId) {
+      steps.add('Washer: ${old.assignedWasherName ?? "unassigned"} -> ${newWasherName ?? newWasherId}');
+      washerId = newWasherId;
+      washerName = newWasherName;
+    }
+
+    WashStatus status = old.status;
+    if (newStatus != null && newStatus != old.status) {
+      steps.add('Status: ${old.status.name} -> ${newStatus.name}');
+      status = newStatus;
+    }
+
+    double? carpetArea = old.carpetAreaSqMeters;
+    if (newCarpetArea != null && newCarpetArea > 0 && newCarpetArea != old.carpetAreaSqMeters) {
+      steps.add('Carpet Area: ${old.carpetAreaSqMeters ?? 0}m² -> ${newCarpetArea}m²');
+      carpetArea = newCarpetArea;
+    }
+
+    final updatedPayment = old.payment.copyWith(
+      amount: newPrice ?? payAmount,
+      method: payMethod,
+      transactionRef: ref,
+    );
+
+    final updatedBooking = old.copyWith(
+      licensePlate: plate,
+      customerName: customerName,
+      customerPhone: phone,
+      carType: carType,
+      customTotalPrice: price,
+      payment: updatedPayment,
+      assignedBay: bay,
+      assignedWasherId: washerId,
+      assignedWasherName: washerName,
+      status: status,
+      carpetAreaSqMeters: carpetArea,
+    );
+
+    _bookings[idx] = updatedBooking;
+
+    logStaffAction(
+      staffName: adminName,
+      role: UserRole.admin,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Admin Corrected Booking #${bookingId.length > 8 ? bookingId.substring(bookingId.length - 8) : bookingId}',
+      stepTrail: steps.isNotEmpty ? steps : ['Admin reviewed and confirmed booking without modifications'],
+      relatedEntityId: bookingId,
+      metadata: {
+        'bookingId': bookingId,
+        'plate': plate,
+        'price': price,
+        'method': payMethod.name,
+        'reason': reason ?? 'Administrative data correction',
+      },
+    );
+
+    notifyListeners();
+    return true;
+  }
+
+  /// Direct In-Super-AI Correction: Admin fixes staff mistake on a Retail Sale
+  Future<bool> correctRetailSaleRecord({
+    required String saleId,
+    int? newQuantity,
+    double? newTotalAmount,
+    PaymentMethod? newPaymentMethod,
+    String? newReference,
+    required String adminName,
+    String? reason,
+  }) async {
+    final idx = _retailSales.indexWhere((s) => s.id == saleId);
+    if (idx == -1) return false;
+
+    final old = _retailSales[idx];
+    final steps = <String>[];
+
+    int qty = old.quantity;
+    if (newQuantity != null && newQuantity > 0 && newQuantity != old.quantity) {
+      steps.add('Quantity: ${old.quantity} -> $newQuantity');
+      final diff = newQuantity - old.quantity;
+      final itemIdx = _retailItems.indexWhere((i) => i.id == old.itemId);
+      if (itemIdx != -1) {
+        final currentItem = _retailItems[itemIdx];
+        final newStock = (currentItem.currentStock - diff).clamp(0, 999999);
+        _retailItems[itemIdx] = currentItem.copyWith(currentStock: newStock);
+      }
+      qty = newQuantity;
+    }
+
+    double total = old.totalAmount;
+    if (newTotalAmount != null && newTotalAmount > 0 && (newTotalAmount - old.totalAmount).abs() > 0.01) {
+      steps.add('Total: ${old.totalAmount} ETB -> $newTotalAmount ETB');
+      total = newTotalAmount;
+    }
+
+    PaymentMethod method = old.paymentMethod;
+    if (newPaymentMethod != null && newPaymentMethod != old.paymentMethod) {
+      steps.add('Method: ${old.paymentMethod.name} -> ${newPaymentMethod.name}');
+      method = newPaymentMethod;
+    }
+
+    String? ref = old.transactionRef;
+    if (newReference != null && newReference.trim() != (old.transactionRef ?? '')) {
+      steps.add('Ref: ${old.transactionRef ?? "none"} -> ${newReference.trim()}');
+      ref = newReference.trim();
+    }
+
+    _retailSales[idx] = old.copyWith(
+      quantity: qty,
+      totalAmount: total,
+      paymentMethod: method,
+      transactionRef: ref,
+    );
+
+    logStaffAction(
+      staffName: adminName,
+      role: UserRole.admin,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Admin Corrected Retail Sale #${saleId.length > 8 ? saleId.substring(saleId.length - 8) : saleId}',
+      stepTrail: steps.isNotEmpty ? steps : ['Reviewed without change'],
+      relatedEntityId: saleId,
+      metadata: {'saleId': saleId, 'total': total, 'reason': reason ?? 'Admin retail correction'},
+    );
+
+    notifyListeners();
+    return true;
+  }
+
+  /// Direct In-Super-AI Correction: Admin fixes staff mistake on a Shower Record
+  Future<bool> correctShowerRecord({
+    required String recordId,
+    int? newUserCount,
+    double? newTotalAmount,
+    PaymentMethod? newPaymentMethod,
+    String? newReference,
+    required String adminName,
+    String? reason,
+  }) async {
+    final idx = _showerRecords.indexWhere((s) => s.id == recordId);
+    if (idx == -1) return false;
+
+    final old = _showerRecords[idx];
+    final steps = <String>[];
+
+    int users = old.userCount;
+    if (newUserCount != null && newUserCount > 0 && newUserCount != old.userCount) {
+      steps.add('Users: ${old.userCount} -> $newUserCount');
+      users = newUserCount;
+    }
+
+    double total = old.totalAmount;
+    if (newTotalAmount != null && newTotalAmount > 0 && (newTotalAmount - old.totalAmount).abs() > 0.01) {
+      steps.add('Total: ${old.totalAmount} ETB -> $newTotalAmount ETB');
+      total = newTotalAmount;
+    }
+
+    PaymentMethod method = old.paymentMethod;
+    if (newPaymentMethod != null && newPaymentMethod != old.paymentMethod) {
+      steps.add('Method: ${old.paymentMethod.name} -> ${newPaymentMethod.name}');
+      method = newPaymentMethod;
+    }
+
+    String? ref = old.transactionRef;
+    if (newReference != null && newReference.trim() != (old.transactionRef ?? '')) {
+      steps.add('Ref: ${old.transactionRef ?? "none"} -> ${newReference.trim()}');
+      ref = newReference.trim();
+    }
+
+    _showerRecords[idx] = old.copyWith(
+      userCount: users,
+      totalAmount: total,
+      paymentMethod: method,
+      transactionRef: ref,
+    );
+
+    logStaffAction(
+      staffName: adminName,
+      role: UserRole.admin,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Admin Corrected Shower Record #${recordId.length > 8 ? recordId.substring(recordId.length - 8) : recordId}',
+      stepTrail: steps.isNotEmpty ? steps : ['Reviewed without change'],
+      relatedEntityId: recordId,
+      metadata: {'recordId': recordId, 'total': total, 'reason': reason ?? 'Admin shower correction'},
+    );
+
+    notifyListeners();
+    return true;
+  }
+
   int get availableBaysCount {
     return _bays.where((b) => b.type != BayType.mobileVan && b.isVacant).length;
   }
@@ -3237,6 +3601,60 @@ class AppStateNotifier extends ChangeNotifier {
 
     final created = await _repository.createBooking(newBooking);
     await _refreshBookingsAndBays();
+
+    final stepList = <String>[
+      if (isCarpet) ...[
+        'Division: Carpet Washing Service',
+        'Tracking Tag: ${licensePlate.toUpperCase()}',
+        if (carpetType != null) 'Carpet Type: $carpetType',
+        if (carpetAreaSqMeters != null) 'Area: ${carpetAreaSqMeters}m²',
+      ] else ...[
+        'Division: Vehicle Washing Service',
+        'Plate: ${licensePlate.toUpperCase()}',
+        'Car Type: ${carType.displayName}',
+        'Package: ${package.name}',
+      ],
+      'Customer: $finalName ($customerPhone)',
+      'Price: ${price.toStringAsFixed(0)} ETB',
+      'Payment: ${paymentMethod.name.toUpperCase()}${markPaid ? " (Paid)" : " (Unpaid)"}',
+      if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
+      if (receiptScreenshot != null) 'Digital Proof Screenshot Attached',
+      if (assignedBay != null) 'Assigned Bay: ${assignedBay.name}',
+      if (washerName != null) 'Assigned Washer: $washerName',
+    ];
+
+    String? warning;
+    bool isMistake = false;
+    if (paymentMethod != PaymentMethod.cash && (transactionRef == null || transactionRef.trim().isEmpty) && receiptScreenshot == null) {
+      warning = 'Digital transfer recorded without transaction reference or proof screenshot';
+      isMistake = true;
+    } else if (price <= 0) {
+      warning = 'Zero ETB total price entered';
+      isMistake = true;
+    }
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? currentRole.displayName,
+      role: currentRole,
+      category: isCarpet ? StaffActionCategory.carpetBooking : StaffActionCategory.vehicleBooking,
+      title: isCarpet
+          ? 'Carpet Booked • Tag ${licensePlate.toUpperCase()}'
+          : 'Vehicle Booked • Plate ${licensePlate.toUpperCase()} (${carType.displayName})',
+      stepTrail: stepList,
+      relatedEntityId: created.id,
+      anomalyWarning: warning,
+      isPotentialMistake: isMistake,
+      metadata: {
+        'bookingId': created.id,
+        'plate': licensePlate.toUpperCase(),
+        'carType': carType.displayName,
+        'package': package.name,
+        'price': price,
+        'method': paymentMethod.name,
+        'isCarpet': isCarpet,
+      },
+    );
+
     return created;
   }
 
@@ -3409,7 +3827,24 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Cashier updates wash status (e.g. Assigned -> Washing -> Drying -> Completed)
   Future<void> updateWashStatus(String bookingId, WashStatus newStatus) async {
+    final b = _bookings.firstWhere((b) => b.id == bookingId, orElse: () => _bookings.first);
     await _repository.updateWashStatus(bookingId, newStatus);
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? currentRole.displayName,
+      role: currentRole,
+      category: StaffActionCategory.washStatusUpdate,
+      title: 'Status Updated: ${newStatus.name.toUpperCase()} (#$bookingId)',
+      stepTrail: [
+        'Booking: $bookingId',
+        'Plate: ${b.licensePlate}',
+        'New Wash Status: ${newStatus.name.toUpperCase()}',
+        if (newStatus == WashStatus.completed) 'SMS Completion Notification Dispatched',
+      ],
+      relatedEntityId: bookingId,
+      metadata: {'bookingId': bookingId, 'status': newStatus.name, 'plate': b.licensePlate},
+    );
+
     await _refreshBookingsAndBays();
   }
 
@@ -3426,6 +3861,21 @@ class AppStateNotifier extends ChangeNotifier {
       washerId: washerId ?? 'stf-01',
       washerName: washerName ?? 'Team Washers',
     );
+
+    logStaffAction(
+      staffName: activeStaffFullName ?? currentRole.displayName,
+      role: currentRole,
+      category: StaffActionCategory.washStatusUpdate,
+      title: 'Bay Assigned: ${bay.name.toUpperCase()} (#$bookingId)',
+      stepTrail: [
+        'Booking: $bookingId',
+        'Assigned Bay: ${bay.name}',
+        'Assigned Washer: ${washerName ?? "Team Washers"}',
+      ],
+      relatedEntityId: bookingId,
+      metadata: {'bookingId': bookingId, 'bay': bay.name, 'washer': washerName},
+    );
+
     await _refreshBookingsAndBays();
   }
 
@@ -3505,6 +3955,39 @@ class AppStateNotifier extends ChangeNotifier {
       collectedByRole: effectiveRole,
       collectedByName: effectiveStaffName,
     );
+
+    final stepList = [
+      'Booking ID: $bookingId',
+      'Method: ${method.name.toUpperCase()}',
+      'Amount Collected: ${amount.toStringAsFixed(0)} ETB',
+      if (tipAmount > 0) 'Tip: ${tipAmount.toStringAsFixed(0)} ETB',
+      if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
+      if (receiptScreenshot != null) 'Proof photo attached',
+      'Reconciliation Status: $effectiveStatus',
+    ];
+
+    String? warning;
+    bool isMistake = false;
+    if (method != PaymentMethod.cash && (transactionRef == null || transactionRef.trim().isEmpty) && receiptScreenshot == null) {
+      warning = 'Digital transfer collected without reference code or receipt screenshot';
+      isMistake = true;
+    } else if (amount <= 0) {
+      warning = 'Zero payment amount recorded';
+      isMistake = true;
+    }
+
+    logStaffAction(
+      staffName: effectiveStaffName,
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: 'Payment Collected • ${method.name.toUpperCase()} (${amount.toStringAsFixed(0)} ETB)',
+      stepTrail: stepList,
+      relatedEntityId: bookingId,
+      anomalyWarning: warning,
+      isPotentialMistake: isMistake,
+      metadata: {'bookingId': bookingId, 'method': method.name, 'amount': amount, 'tip': tipAmount},
+    );
+
     await _refreshBookingsAndBays();
     await fetchBankIncomingTransactions();
   }
