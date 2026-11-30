@@ -1,6 +1,6 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -2462,8 +2462,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
   Widget _buildRetailStockSection(BuildContext context, dynamic state, bool isMobile) {
     final retailItems = state.allRetailItems as List<RetailItem>;
-    if (retailItems.isEmpty) return const SizedBox.shrink();
-    final lowRetailCount = retailItems.where((r) => r.isLowStock).length;
+    final lowRetailItems = retailItems.where((r) => r.isLowStock).toList();
+    final lowRetailCount = lowRetailItems.length;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(isMobile ? 12 : 16, 10, isMobile ? 12 : 16, 0),
@@ -2484,18 +2484,51 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               clipBehavior: Clip.antiAlias,
               child: ListTile(
                 onTap: () => setState(() => _showRetailShopStock = !_showRetailShopStock),
-                leading: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B)),
+                leading: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B), size: 20),
+                ),
                 title: Text(
                   '${state.tr("retailStockSection")} (${retailItems.length})',
                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
                 subtitle: Text(
                   lowRetailCount > 0 ? '$lowRetailCount ${state.tr("lowStockLabel")}' : state.tr('healthyStock'),
-                  style: TextStyle(fontSize: 11, color: lowRetailCount > 0 ? Colors.orange : Colors.green),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: lowRetailCount > 0 ? FontWeight.w700 : FontWeight.normal,
+                    color: lowRetailCount > 0 ? Colors.orange : Colors.green,
+                  ),
                 ),
-                trailing: Icon(
-                  _showRetailShopStock ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                  color: AppColors.textSecondary,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () => _showAddOrEditRetailItemDialog(context, state),
+                      icon: const Icon(Icons.add, size: 14),
+                      label: Text(
+                        state.tr('addRetailItem'),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFD97706),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      _showRetailShopStock ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -2504,60 +2537,400 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
-                  children: retailItems.map((item) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E293B),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: item.isLowStock ? Colors.orange.withValues(alpha: 0.5) : AppColors.cardBorder,
+                  children: [
+                    // Low Stock Alert Notification Banner
+                    if (lowRetailCount > 0)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${state.tr("retailLowStockAlertTitle")}: ${lowRetailItems.map((r) => "${r.localizedName(state.currentLang)} (${r.currentStock})").join(", ")}',
+                                style: const TextStyle(color: Colors.orangeAccent, fontSize: 11.5, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.localizedName(state.currentLang),
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+
+                    // Empty placeholder if no retail items exist yet
+                    if (retailItems.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(Icons.shopping_bag_outlined, size: 36, color: Colors.white.withValues(alpha: 0.3)),
+                              const SizedBox(height: 8),
+                              Text(
+                                state.tr('noRetailItemsAvailable'),
+                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                              ),
+                              const SizedBox(height: 12),
+                              ElevatedButton.icon(
+                                onPressed: () => _showAddOrEditRetailItemDialog(context, state),
+                                icon: const Icon(Icons.add, size: 14),
+                                label: Text(
+                                  state.tr('addRetailItem'),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
                                 ),
-                                Text(
-                                  '${CurrencyFormatter.format(item.sellingPriceEtb)} • ${state.tr("inStockLabel")}: ${item.currentStock}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: item.isLowStock ? Colors.orangeAccent : AppColors.cashGreen,
-                                  ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD97706),
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      ...retailItems.map((item) {
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: item.isLowStock ? Colors.orange.withValues(alpha: 0.5) : AppColors.cardBorder,
                             ),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => _showRestockRetailItemDialog(context, state, item),
-                            icon: const Icon(Icons.add_box_rounded, size: 14, color: Color(0xFFF59E0B)),
-                            label: Text(
-                              state.tr('restockRetailItem'),
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFF59E0B)),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
+                          child: Row(
+                            children: [
+                              AutoCareAssets.buildPhotoThumbnail(
+                                imageUrl: AutoCareAssets.getConsumableImage(item.name, id: item.id),
+                                width: 36,
+                                height: 36,
+                                borderRadius: 8,
+                                fallbackIcon: Icons.shopping_bag_rounded,
+                                fallbackColor: const Color(0xFFF59E0B),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.localizedName(state.currentLang),
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (item.nameAmharic.isNotEmpty && state.currentLang != AppLanguage.am)
+                                      Text(
+                                        item.nameAmharic,
+                                        style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: 0.5)),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    const SizedBox(height: 2),
+                                    Wrap(
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      spacing: 6,
+                                      children: [
+                                        Text(
+                                          CurrencyFormatter.format(item.sellingPriceEtb),
+                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                                        ),
+                                        Text(
+                                          '• ${state.tr("inStockLabel")}: ${item.currentStock}',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: item.isLowStock ? Colors.orangeAccent : AppColors.cashGreen,
+                                          ),
+                                        ),
+                                        if (item.unitCostEtb > 0)
+                                          Text(
+                                            '• ${state.tr("costShortLabel")}: ${CurrencyFormatter.format(item.unitCostEtb)}',
+                                            style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: 0.5)),
+                                          ),
+                                        if (item.isLowStock)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                            decoration: BoxDecoration(
+                                              color: Colors.orange.withValues(alpha: 0.2),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              state.tr('lowStockLabel'),
+                                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.orangeAccent),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              IconButton(
+                                icon: const Icon(Icons.edit_rounded, size: 16, color: Colors.white60),
+                                tooltip: state.tr('editRetailItem'),
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                onPressed: () => _showAddOrEditRetailItemDialog(context, state, existingItem: item),
+                              ),
+                              const SizedBox(width: 4),
+                              OutlinedButton.icon(
+                                onPressed: () => _showRestockRetailItemDialog(context, state, item),
+                                icon: const Icon(Icons.add_box_rounded, size: 14, color: Color(0xFFF59E0B)),
+                                label: Text(
+                                  state.tr('restockRetailItem'),
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: Color(0xFFF59E0B)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
+                        );
+                      }),
+                  ],
                 ),
               ),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  void _showAddOrEditRetailItemDialog(BuildContext context, dynamic state, {RetailItem? existingItem}) {
+    final isEditing = existingItem != null;
+    final nameEnCtrl = TextEditingController(text: existingItem?.name ?? '');
+    final nameAmCtrl = TextEditingController(text: existingItem?.nameAmharic ?? '');
+    final nameOmCtrl = TextEditingController(text: existingItem?.nameOromoo ?? '');
+    final priceCtrl = TextEditingController(
+      text: existingItem != null ? existingItem.sellingPriceEtb.toStringAsFixed(0) : '',
+    );
+    final costCtrl = TextEditingController(
+      text: existingItem != null && existingItem.unitCostEtb > 0
+          ? existingItem.unitCostEtb.toStringAsFixed(0)
+          : '',
+    );
+    final stockCtrl = TextEditingController(
+      text: existingItem != null ? existingItem.currentStock.toString() : '10',
+    );
+    final thresholdCtrl = TextEditingController(
+      text: existingItem != null ? existingItem.minThreshold.toString() : '3',
+    );
+
+    showDialog(
+      context: context,
+      builder: (dlgCtx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD97706).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B), size: 18),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isEditing ? state.tr('editRetailItem') : state.tr('addRetailItem'),
+                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameEnCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: state.tr('itemNameEnLabel'),
+                  labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  isDense: true,
+                  filled: true,
+                  fillColor: const Color(0xFF0F172A),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: nameAmCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: state.tr('itemNameAmLabel'),
+                  labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  isDense: true,
+                  filled: true,
+                  fillColor: const Color(0xFF0F172A),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: nameOmCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(
+                  labelText: state.tr('itemNameOmLabel'),
+                  labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  isDense: true,
+                  filled: true,
+                  fillColor: const Color(0xFF0F172A),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: priceCtrl,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        labelText: state.tr('sellingPriceLabel'),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF0F172A),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: costCtrl,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        labelText: state.tr('unitCostEtbLabel'),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF0F172A),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: stockCtrl,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        labelText: state.tr('inStockLabel'),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF0F172A),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: thresholdCtrl,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      decoration: InputDecoration(
+                        labelText: state.tr('minThresholdLabel'),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF0F172A),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dlgCtx),
+            child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white60)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFD97706),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () async {
+              final nameEn = nameEnCtrl.text.trim();
+              if (nameEn.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please enter item name in English'), backgroundColor: Colors.red),
+                );
+                return;
+              }
+              final sellingPrice = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
+              if (sellingPrice <= 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please enter a valid selling price'), backgroundColor: Colors.red),
+                );
+                return;
+              }
+              final unitCost = double.tryParse(costCtrl.text.trim()) ?? 0.0;
+              final stock = int.tryParse(stockCtrl.text.trim()) ?? 0;
+              final threshold = int.tryParse(thresholdCtrl.text.trim()) ?? 3;
+
+              final item = RetailItem(
+                id: existingItem?.id ?? 'ret_${DateTime.now().millisecondsSinceEpoch}',
+                name: nameEn,
+                nameAmharic: nameAmCtrl.text.trim(),
+                nameOromoo: nameOmCtrl.text.trim(),
+                category: existingItem?.category ?? 'Retail Sales',
+                sellingPriceEtb: sellingPrice,
+                unitCostEtb: unitCost,
+                currentStock: stock,
+                minThreshold: threshold,
+                isActive: true,
+              );
+
+              Navigator.pop(dlgCtx);
+              await AppStateProvider.read(context).addOrUpdateRetailItem(item);
+
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: AppColors.statusCompleted,
+                    content: Text('${item.localizedName(state.currentLang)} saved successfully!'),
+                  ),
+                );
+              }
+            },
+            child: Text(state.tr('save'), style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
   }

@@ -298,6 +298,16 @@ void main() {
         'duplicateReceiptNotice',
         'strictSentinelRequiredNotice',
         'tapItemToSellHint',
+        'cancelRetailPurchase',
+        'cancelRetailPurchaseTitle',
+        'cancellationReason',
+        'confirmCancellation',
+        'retailSaleCancelledToast',
+        'cancelBookingCustomerLeft',
+        'cancelBookingConfirmTitle',
+        'retailLowStockAlertTitle',
+        'minThresholdLabel',
+        'editRetailItem',
       ];
       for (final key in keys) {
         final en = AppStrings.get(key, AppLanguage.en);
@@ -309,6 +319,94 @@ void main() {
         expect(am, isNot(equals(key)), reason: 'Missing AM for $key');
         expect(am, isNot(equals(en)), reason: 'Untranslated AM for $key');
       }
+    });
+
+    test('Retail sale cancellation restores inventory stock and logs audit trail', () async {
+      final item = state.retailItems.firstWhere((i) => i.id == 'RTL-002');
+      await state.restockRetailItem(itemId: item.id, addedQuantity: 10);
+      expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(10));
+
+      final sale = await state.recordRetailSale(
+        item: state.retailItems.firstWhere((i) => i.id == 'RTL-002'),
+        quantity: 3,
+        paymentMethod: PaymentMethod.cash,
+        cashierName: 'Chaltu Cashier',
+      );
+      expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(7));
+      expect(state.retailSales.length, equals(1));
+
+      // Customer cancels purchase with reason
+      await state.cancelRetailSale(
+        saleId: sale.id,
+        reason: 'Customer changed mind before leaving station',
+        cancelledByStaff: 'Chaltu Cashier',
+        cancelledByRole: UserRole.cashier,
+      );
+
+      // Stock must be restored to 10
+      expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(10));
+      expect(state.retailSales.where((s) => s.id == sale.id), isEmpty);
+
+      // Staff action event logged
+      final lastAction = state.recentStaffActions.first;
+      expect(lastAction.title, contains('Retail Sale Cancelled'));
+      expect(lastAction.stepTrail.any((s) => s.contains('Customer changed mind')), isTrue);
+    });
+
+    test('Storekeeper adds sellable retail item in English and Amharic with stock and threshold', () async {
+      final newItem = const RetailItem(
+        id: 'ret_test_100',
+        name: 'Windshield Wiper Blades 24 inch',
+        nameAmharic: 'የፊት መስታወት መጥረጊያ 24 ኢንች',
+        nameOromoo: 'Qulqulleessaa Fuulduraa 24 inch',
+        sellingPriceEtb: 750.0,
+        unitCostEtb: 400.0,
+        currentStock: 15,
+        minThreshold: 4,
+      );
+
+      await state.addOrUpdateRetailItem(newItem);
+
+      final fetched = state.allRetailItems.firstWhere((i) => i.id == 'ret_test_100');
+      expect(fetched.name, equals('Windshield Wiper Blades 24 inch'));
+      expect(fetched.nameAmharic, equals('የፊት መስታወት መጥረጊያ 24 ኢንች'));
+      expect(fetched.nameOromoo, equals('Qulqulleessaa Fuulduraa 24 inch'));
+      expect(fetched.sellingPriceEtb, equals(750.0));
+      expect(fetched.unitCostEtb, equals(400.0));
+      expect(fetched.currentStock, equals(15));
+      expect(fetched.minThreshold, equals(4));
+      expect(fetched.isLowStock, isFalse);
+    });
+
+    test('Low stock alert triggers when retail sale drops stock to or below minThreshold', () async {
+      final item = const RetailItem(
+        id: 'ret_low_test',
+        name: 'Air Freshener Card',
+        nameAmharic: 'የመኪና ሽቶ ካርድ',
+        sellingPriceEtb: 200.0,
+        unitCostEtb: 80.0,
+        currentStock: 4,
+        minThreshold: 3,
+      );
+      await state.addOrUpdateRetailItem(item);
+
+      // Sell 2 units, stock becomes 2 which is <= minThreshold (3)
+      await state.recordRetailSale(
+        item: state.allRetailItems.firstWhere((i) => i.id == 'ret_low_test'),
+        quantity: 2,
+        paymentMethod: PaymentMethod.cash,
+        cashierName: 'Cashier Test',
+      );
+
+      final updated = state.allRetailItems.firstWhere((i) => i.id == 'ret_low_test');
+      expect(updated.currentStock, equals(2));
+      expect(updated.isLowStock, isTrue);
+
+      // Verifies low stock audit action was dispatched
+      final alertAction = state.recentStaffActions.firstWhere(
+        (a) => a.title.contains('LOW STOCK ALERT') && a.title.contains('Air Freshener Card'),
+      );
+      expect(alertAction.stepTrail.any((s) => s.contains('2 units')), isTrue);
     });
   });
 }

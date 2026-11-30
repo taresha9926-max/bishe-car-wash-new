@@ -235,7 +235,9 @@ class AppStateNotifier extends ChangeNotifier {
     _isWelcomeActive = false;
     _hasSeenEntranceSplash = true;
     notifyListeners();
-    syncStationState(force: true);
+    if (!_isTestEnvironment()) {
+      syncStationState(force: true);
+    }
   }
 
   // Cashier SMS Dispatch Gateway Configuration
@@ -916,13 +918,15 @@ class AppStateNotifier extends ChangeNotifier {
     _retailSales.insert(0, record);
 
     final idx = _retailItems.indexWhere((r) => r.id == item.id);
-    if (idx != -1 && _retailItems[idx].currentStock > 0) {
+    int remaining = 0;
+    if (idx != -1) {
       final current = _retailItems[idx];
-      final remaining = current.currentStock > effectiveQty ? current.currentStock - effectiveQty : 0;
+      remaining = current.currentStock > effectiveQty ? current.currentStock - effectiveQty : 0;
       _retailItems[idx] = current.copyWith(currentStock: remaining);
     }
 
     final total = effectiveQty * item.sellingPriceEtb;
+    final isLowStock = idx != -1 && remaining <= _retailItems[idx].minThreshold;
     final stepList = [
       'Item: ${item.name}',
       'Quantity: $effectiveQty',
@@ -932,6 +936,9 @@ class AppStateNotifier extends ChangeNotifier {
       if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
       if (receiptScreenshot != null) 'Proof photo attached',
       if (customerName != null) 'Customer: $customerName ($customerPhone)',
+      'Remaining Stock: $remaining units',
+      if (isLowStock)
+        '⚠️ LOW STOCK ALERT: Remaining stock ($remaining) is at or below minimum safe threshold (${_retailItems[idx].minThreshold})',
     ];
 
     String? warning;
@@ -939,18 +946,22 @@ class AppStateNotifier extends ChangeNotifier {
     if (paymentMethod != PaymentMethod.cash && (transactionRef == null || transactionRef.trim().isEmpty) && receiptScreenshot == null) {
       warning = 'Digital retail payment recorded without reference or screenshot';
       isMistake = true;
+    } else if (isLowStock) {
+      warning = 'Retail inventory dropped to low stock threshold ($remaining <= ${_retailItems[idx].minThreshold})';
     }
 
     logStaffAction(
       staffName: cashierName,
       role: currentRole,
       category: StaffActionCategory.retailSale,
-      title: 'Retail Sale • ${item.name} (x$effectiveQty)',
+      title: isLowStock
+          ? 'Retail Sale & LOW STOCK ALERT • ${item.name} (x$effectiveQty)'
+          : 'Retail Sale • ${item.name} (x$effectiveQty)',
       stepTrail: stepList,
       relatedEntityId: record.id,
       anomalyWarning: warning,
       isPotentialMistake: isMistake,
-      metadata: {'saleId': record.id, 'item': item.name, 'total': total, 'method': paymentMethod.name},
+      metadata: {'saleId': record.id, 'item': item.name, 'total': total, 'method': paymentMethod.name, 'remaining': remaining, 'isLowStock': isLowStock},
     );
 
     notifyListeners();
@@ -985,6 +996,57 @@ class AppStateNotifier extends ChangeNotifier {
     _retailSales.removeWhere((s) => s.id == id);
     notifyListeners();
     await _repository.saveRetailSales(_retailSales);
+  }
+
+  /// Cancels a retail purchase, automatically returns quantity to inventory stock,
+  /// and logs an urgent audit action alerting Admin and Accountant.
+  Future<void> cancelRetailSale({
+    required String saleId,
+    required String reason,
+    required String cancelledByStaff,
+    required UserRole cancelledByRole,
+  }) async {
+    final idx = _retailSales.indexWhere((s) => s.id == saleId);
+    if (idx == -1) return;
+    final sale = _retailSales[idx];
+    _retailSales.removeAt(idx);
+
+    // Automatically return the sold quantity back to inventory stock
+    final itemIdx = _retailItems.indexWhere((i) => i.id == sale.itemId);
+    if (itemIdx != -1) {
+      final item = _retailItems[itemIdx];
+      _retailItems[itemIdx] = item.copyWith(currentStock: item.currentStock + sale.quantity);
+      await _persistPricingConfig();
+    }
+
+    notifyListeners();
+    await _repository.saveRetailSales(_retailSales);
+
+    logStaffAction(
+      staffName: cancelledByStaff,
+      role: cancelledByRole,
+      category: StaffActionCategory.retailSale,
+      title: 'Retail Sale Cancelled: ${sale.quantity}x ${sale.itemName}',
+      stepTrail: [
+        'Cancelled by: $cancelledByStaff (${cancelledByRole.name})',
+        'Item: ${sale.itemName}',
+        'Quantity Refunded: ${sale.quantity}',
+        'Refund Amount: ${sale.totalAmount.toStringAsFixed(0)} ETB (${sale.paymentMethod.name})',
+        'Reason: $reason',
+        'Stock automatically restocked (+${sale.quantity})',
+      ],
+      relatedEntityId: sale.id,
+      actualCollectedPrice: -sale.totalAmount,
+      mentorInsight: 'Retail sale cancellation recorded. Stock restored to inventory and refund noted for accountant reconciliation.',
+      metadata: {
+        'saleId': sale.id,
+        'itemId': sale.itemId,
+        'quantity': sale.quantity,
+        'refundAmount': sale.totalAmount,
+        'reason': reason,
+        'cancelledBy': cancelledByStaff,
+      },
+    );
   }
 
   Future<void> addOrUpdateRetailItem(RetailItem item) async {
@@ -3773,6 +3835,20 @@ class AppStateNotifier extends ChangeNotifier {
             stateChanged = true;
           }
         } catch (_) {}
+
+        try {
+          final pricingConfig = await _repository.getPricingAndCommissionConfig();
+          if (pricingConfig.isNotEmpty) {
+            final rawRetail = pricingConfig['retailItems'];
+            if (rawRetail is List && rawRetail.isNotEmpty) {
+              _retailItems = rawRetail
+                  .whereType<Map>()
+                  .map((e) => RetailItem.fromJson(Map<String, dynamic>.from(e)))
+                  .toList();
+              stateChanged = true;
+            }
+          }
+        } catch (_) {}
       }
 
       if (stateChanged) {
@@ -4551,6 +4627,9 @@ class AppStateNotifier extends ChangeNotifier {
     await _repository.deleteBooking(bookingId);
     await _refreshBookingsAndBays();
   }
+
+  /// Alias for cancelling/deleting a booking when customer leaves or booking was created by mistake
+  Future<void> deleteBooking(String bookingId) => cancelBooking(bookingId);
 
   Future<void> fetchBankIncomingTransactions() async {
     try {

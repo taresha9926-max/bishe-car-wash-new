@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../inventory/domain/models/retail_item.dart';
@@ -204,21 +205,11 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         child: Icon(Icons.verified_rounded, size: 14, color: AppColors.cashGreen),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
+                      icon: const Icon(Icons.remove_circle_outline_rounded, size: 16, color: Colors.orangeAccent),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
-                      tooltip: state.tr('deleteRecord'),
-                      onPressed: () async {
-                        await state.deleteRetailSale(r.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(state.tr('recordDeletedToast')),
-                              backgroundColor: Colors.redAccent,
-                            ),
-                          );
-                        }
-                      },
+                      tooltip: state.tr('cancelRetailPurchase'),
+                      onPressed: () => _showCancelRetailPurchaseDialog(context, state, r, localizedTitle),
                     ),
                   ],
                 ),
@@ -226,6 +217,158 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
             }),
           ],
         ],
+      ),
+    );
+  }
+
+  void _showCancelRetailPurchaseDialog(
+    BuildContext context,
+    dynamic state,
+    RetailSaleRecord sale,
+    String localizedTitle,
+  ) {
+    final reasonController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool isSubmitting = false;
+
+    showDialog(
+      context: context,
+      builder: (dlgCtx) => StatefulBuilder(
+        builder: (dlgCtx, setDlgState) => AlertDialog(
+          backgroundColor: const Color(0xFF111827),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppColors.cardBorder, width: 1.2),
+          ),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.remove_circle_outline_rounded, color: Colors.redAccent, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  state.tr('cancelRetailPurchaseTitle'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${sale.quantity}× $localizedTitle',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${CurrencyFormatter.format(sale.totalAmount)} • ${sale.paymentMethod.localizedName(state.currentLang)} • ${sale.recordedBy}',
+                          style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    state.tr('cancelRetailPurchaseSubtitle'),
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: reasonController,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 13, color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: state.tr('cancellationReason'),
+                      hintText: state.tr('cancellationReasonHint'),
+                      labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      hintStyle: const TextStyle(color: Colors.white30, fontSize: 11),
+                      filled: true,
+                      fillColor: const Color(0xFF1E293B),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.cardBorder)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.cardBorder)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFF59E0B))),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return state.tr('enterCancellationReason');
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(dlgCtx),
+              child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white70)),
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.undo_rounded, size: 16),
+              label: Text(
+                state.tr('confirmCancellation'),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDlgState(() => isSubmitting = true);
+                      final reason = reasonController.text.trim();
+                      final staffName = state.activeStaffFullName ??
+                          (state.currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier');
+
+                      await state.cancelRetailSale(
+                        saleId: sale.id,
+                        reason: reason,
+                        cancelledByStaff: staffName,
+                        cancelledByRole: state.currentRole,
+                      );
+
+                      if (dlgCtx.mounted) {
+                        Navigator.pop(dlgCtx);
+                      }
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(state.tr('retailSaleCancelledToast')),
+                            backgroundColor: Colors.orange.shade800,
+                          ),
+                        );
+                      }
+                    },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -498,11 +641,15 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                           transactionRef: proof.transactionRef,
                         );
                         if (context.mounted) {
+                          final remaining = item.currentStock - soldQty;
+                          final isLowStock = remaining <= item.minThreshold;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              backgroundColor: AppColors.statusCompleted,
+                              backgroundColor: isLowStock ? Colors.orange.shade800 : AppColors.statusCompleted,
+                              duration: const Duration(seconds: 4),
                               content: Text(
-                                '${state.tr("retailSaleRecordedToast")}: $soldQty× $localizedName (${CurrencyFormatter.format(totalAmount)})',
+                                '${state.tr("retailSaleRecordedToast")}: $soldQty× $localizedName (${CurrencyFormatter.format(totalAmount)})'
+                                '${isLowStock ? " • ⚠️ ${state.tr("lowStockLabel")}: $remaining units left!" : ""}',
                               ),
                             ),
                           );

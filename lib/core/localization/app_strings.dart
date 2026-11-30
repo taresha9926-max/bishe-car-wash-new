@@ -6991,6 +6991,16 @@ class AppStrings {
       AppLanguage.om: 'Maqaa Meeshaa (Afaan Oromoo)',
       AppLanguage.am: 'የዕቃው ስም (በኦሮምኛ)',
     },
+    'minThresholdLabel': {
+      AppLanguage.en: 'Min Stock Alert Threshold',
+      AppLanguage.om: 'Sadarkaa Akeekkachiisaa Kuusaa Gad-aanaa',
+      AppLanguage.am: 'አነስተኛ የክምችት ማስጠንቀቂያ መጠን',
+    },
+    'editRetailItem': {
+      AppLanguage.en: 'Edit Item',
+      AppLanguage.om: 'Meeshaa Gulaali',
+      AppLanguage.am: 'ዕቃውን አስተካክል',
+    },
     'activeForSaleLabel': {
       AppLanguage.en: 'Active for Sale',
       AppLanguage.om: 'Gurgurtaaf Qophii',
@@ -7030,6 +7040,66 @@ class AppStrings {
       AppLanguage.en: 'Tap any item below to view unit price & checkout',
       AppLanguage.om: 'Gatii tokkoo fi kaffaltiif meeshaa tuqi',
       AppLanguage.am: 'ዋጋ ለማየት እና ሽያጭ ለመፈጸም ዕቃውን ይንኩ',
+    },
+    'cancelRetailPurchase': {
+      AppLanguage.en: 'Cancel Purchase',
+      AppLanguage.om: 'Bittaa Haqi',
+      AppLanguage.am: 'ግዢ ሰርዝ',
+    },
+    'cancelRetailPurchaseTitle': {
+      AppLanguage.en: 'Cancel Retail Purchase',
+      AppLanguage.om: 'Bittaa Meeshaa Haquu',
+      AppLanguage.am: 'የችርቻሮ ሽያጭ መሰረዝ',
+    },
+    'cancelRetailPurchaseSubtitle': {
+      AppLanguage.en: 'Provide a reason for refunding the customer. The item will be returned to store inventory and the accountant and admin will be notified.',
+      AppLanguage.om: 'Sababa maamilichaaf maallaqa deebisuuf ibsi. Meeshaan gara kuusaatti deebi\'a akkasumas oodiitariin fi adminiin ni beeksifama.',
+      AppLanguage.am: 'ለደንበኛው ተመላሽ የተደረገበትን ምክንያት ያስገቡ። እቃው ወደ መጋዘን ክምችት ይመለሳል እንዲሁም አካውንታንትና አድሚን ይገለጻል።',
+    },
+    'cancellationReason': {
+      AppLanguage.en: 'Cancellation Reason',
+      AppLanguage.om: 'Sababa Haqumsaa',
+      AppLanguage.am: 'የስረዛ ምክንያት',
+    },
+    'cancellationReasonHint': {
+      AppLanguage.en: 'e.g., Customer changed mind, wrong item selected',
+      AppLanguage.om: 'Fkn: Maamilichi yaada jijjiire, meeshaa dogoggoraa filatame',
+      AppLanguage.am: 'ለምሳሌ፡ ደንበኛ ሃሳብ ቀየረ፣ የተሳሳተ እቃ ተመርጦ ነበር',
+    },
+    'enterCancellationReason': {
+      AppLanguage.en: 'Please enter a cancellation reason',
+      AppLanguage.om: 'Moo sababa haqumsaa galchaa',
+      AppLanguage.am: 'እባክዎ የስረዛ ምክንያት ያስገቡ',
+    },
+    'confirmCancellation': {
+      AppLanguage.en: 'Confirm Cancellation & Restock',
+      AppLanguage.om: 'Haquumsa Mirkaneessi & Deebisi',
+      AppLanguage.am: 'ስረዛውን አረጋግጥና እቃውን መልስ',
+    },
+    'retailSaleCancelledToast': {
+      AppLanguage.en: 'Retail purchase cancelled and stock restored to inventory.',
+      AppLanguage.om: 'Bittiin meeshaa haqamee gara kuusaatti deebi\'eera.',
+      AppLanguage.am: 'የችርቻሮ ሽያጭ ተሰርዟል፤ እቃውም ወደ ክምችት ተመልሷል።',
+    },
+    'cancelBookingCustomerLeft': {
+      AppLanguage.en: 'Customer Left (Delete)',
+      AppLanguage.om: 'Maamilichi Dhaqe (Haqi)',
+      AppLanguage.am: 'ደንበኛ ሳይታጠብ ሄዷል (ሰርዝ)',
+    },
+    'cancelBookingConfirmTitle': {
+      AppLanguage.en: 'Cancel Booking & Release Bay?',
+      AppLanguage.om: 'Boosisa Haqanii Beeyii Bilisa Gochuu?',
+      AppLanguage.am: 'ቦኪንግ ሰርዘው ቤዩን ነጻ ያድርጉ?',
+    },
+    'cancelBookingConfirmDesc': {
+      AppLanguage.en: 'Are you sure the customer left without washing? The assigned bay will be freed immediately and this vehicle will be removed from the queue.',
+      AppLanguage.om: 'Dhuguma maamilichi utuu hin dhiqatin deemee? Beeyiin yeruma sana bilisa ta\'a akkasumas konkolaataan sarara keessaa ni haqama.',
+      AppLanguage.am: 'ደንበኛው መኪናውን ሳያጥብ መሄዱ እርግጠኛ ነዎት? የተመደበው ቤይ ወዲያውኑ ነጻ ይሆናል፤ መኪናውም ከተራ ዝርዝር ይሰረዛል።',
+    },
+    'retailLowStockAlertTitle': {
+      AppLanguage.en: 'Retail Shop Low Stock Alert',
+      AppLanguage.om: 'Akeekkachiisa Meeshaalee Dukaanaa Dhumachaa Jiran',
+      AppLanguage.am: 'የሱቅ ችርቻሮ እቃዎች ዝቅተኛ ክምችት ማስጠንቀቂያ',
     },
   };
 
