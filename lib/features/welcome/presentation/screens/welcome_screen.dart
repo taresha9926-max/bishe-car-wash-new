@@ -126,6 +126,60 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
     }
   }
 
+  void _openStaffLoginDialog() {
+    final state = AppStateProvider.read(context);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            const Icon(Icons.shield_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            const SizedBox(width: 8),
+            Text(
+              state.tr('staffPortals'),
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _staffPortalTile(ctx, state.tr('cashierPortal'), Icons.point_of_sale_rounded, const Color(0xFF10B981), _openCashierPortal),
+            _staffPortalTile(ctx, state.tr('managerPortal'), Icons.manage_accounts_rounded, const Color(0xFF6366F1), _openManagerPortal),
+            _staffPortalTile(ctx, state.tr('storekeeperPortal'), Icons.inventory_2_rounded, const Color(0xFF2DD4BF), _openStorekeeperPortal),
+            _staffPortalTile(ctx, state.tr('accountantPortal'), Icons.account_balance_wallet_rounded, const Color(0xFF38BDF8), _openAccountantPortal),
+            _staffPortalTile(ctx, state.tr('adminPortal'), Icons.admin_panel_settings_rounded, const Color(0xFFF59E0B), _openAdminPortal),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _staffPortalTile(BuildContext dialogCtx, String title, IconData icon, Color color, VoidCallback onTap) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white38, size: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onTap: () {
+        Navigator.pop(dialogCtx);
+        onTap();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
@@ -193,35 +247,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                           ),
                         ),
 
-                        // Right: Relocated Cashier & Admin Entry (Top-Right Sandwich Menu)
-                        PopupMenuButton<String>(
-                          tooltip: state.tr('staffPortals'),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: const BorderSide(color: AppColors.cardBorder),
-                          ),
-                          elevation: 8,
-                          color: const Color(0xFF111827),
-                          offset: const Offset(0, 42),
-                          onSelected: (value) {
-                            if (value == 'cashier') {
-                              _openCashierPortal();
-                            } else if (value == 'manager') {
-                              _openManagerPortal();
-                            } else if (value == 'storekeeper') {
-                              _openStorekeeperPortal();
-                            } else if (value == 'accountant') {
-                              _openAccountantPortal();
-                            } else if (value == 'admin') {
-                              _openAdminPortal();
-                            }
-                          },
+                        // Right: Discreet Staff Entrance
+                        InkWell(
+                          onTap: () => _openStaffLoginDialog(),
+                          borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: EdgeInsets.symmetric(horizontal: isMobile ? 10 : 12, vertical: 7),
                             decoration: BoxDecoration(
                               color: const Color(0xFF111827),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.35), width: 1.2),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.cardBorder),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(alpha: 0.35),
@@ -233,188 +268,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.menu_rounded, size: 18, color: AppColors.liquidCyanNeon),
-                                const SizedBox(width: 6),
+                                Icon(Icons.lock_outline_rounded, size: 14, color: Colors.white.withOpacity(0.40)),
+                                const SizedBox(width: 5),
                                 Text(
-                                  state.tr('staffPortals'),
-                                  style: const TextStyle(
+                                  'Staff',
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withOpacity(0.45),
                                     letterSpacing: 0.2,
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(Icons.lock_outline_rounded, size: 13, color: AppColors.textSecondary),
                               ],
                             ),
                           ),
-                          itemBuilder: (ctx) => [
-                            PopupMenuItem(
-                              value: 'cashier',
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(7),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.secondary.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.point_of_sale_rounded, color: AppColors.secondary, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          state.tr('cashierPortal'),
-                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                        ),
-                                        Text(
-                                          state.tr('cashierPinBadge'),
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const PopupMenuDivider(),
-                            PopupMenuItem(
-                              value: 'manager',
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(7),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF6366F1).withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.manage_accounts_rounded, color: Color(0xFF6366F1), size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          state.tr('managerPortal'),
-                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                        ),
-                                        Text(
-                                          state.tr('managerPinBadge'),
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const PopupMenuDivider(),
-                            PopupMenuItem(
-                              value: 'storekeeper',
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(7),
-                                    decoration: BoxDecoration(
-                                      color: Colors.teal.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.inventory_2_rounded, color: Colors.teal, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          state.tr('storekeeperPortal'),
-                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                        ),
-                                        Text(
-                                          state.tr('storekeeperPinBadge'),
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const PopupMenuDivider(),
-                            PopupMenuItem(
-                              value: 'accountant',
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(7),
-                                    decoration: BoxDecoration(
-                                      color: Colors.indigo.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.indigo, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          state.tr('accountantPortal'),
-                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                        ),
-                                        Text(
-                                          state.tr('accountantPinBadge'),
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const PopupMenuDivider(),
-                            PopupMenuItem(
-                              value: 'admin',
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(7),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.red, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          state.tr('adminPortal'),
-                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                                        ),
-                                        Text(
-                                          state.tr('adminPinBadge'),
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
                         ),
                       ],
                     ),

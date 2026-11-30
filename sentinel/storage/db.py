@@ -9,6 +9,9 @@ import json
 from datetime import datetime
 
 class LocalAuditDB:
+    """Append-only local copy of the audit ledger.
+    Events and anomalies can never be deleted from here: an audit trail that can be
+    cleared is not evidence. Anomalies can only be marked resolved (with who/when/notes)."""
     def __init__(self, db_path=None):
         if not db_path:
             db_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
@@ -113,7 +116,37 @@ class LocalAuditDB:
             );
             """)
 
+            # 6. Daily quota snapshots (database size, manually entered egress)
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS quota_snapshots (
+                day TEXT PRIMARY KEY,           -- station-local date YYYY-MM-DD
+                db_bytes INTEGER,
+                ledger_bytes INTEGER,
+                egress_gb REAL,                 -- typed in from Supabase -> Usage
+                updated_at TEXT NOT NULL
+            );
+            """)
+
             conn.commit()
+
+    def upsert_quota_snapshot(self, day: str, db_bytes: int = None, ledger_bytes: int = None, egress_gb: float = None):
+        now = datetime.now().isoformat()
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("INSERT OR IGNORE INTO quota_snapshots (day, updated_at) VALUES (?, ?)", (day, now))
+            if db_bytes is not None:
+                cursor.execute("UPDATE quota_snapshots SET db_bytes = ?, updated_at = ? WHERE day = ?", (db_bytes, now, day))
+            if ledger_bytes is not None:
+                cursor.execute("UPDATE quota_snapshots SET ledger_bytes = ?, updated_at = ? WHERE day = ?", (ledger_bytes, now, day))
+            if egress_gb is not None:
+                cursor.execute("UPDATE quota_snapshots SET egress_gb = ?, updated_at = ? WHERE day = ?", (egress_gb, now, day))
+            conn.commit()
+
+    def get_quota_snapshots(self, limit: int = 60) -> list[dict]:
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM quota_snapshots ORDER BY day DESC LIMIT ?", (limit,))
+            return [dict(r) for r in cursor.fetchall()]
 
     def get_last_synced_id(self) -> int:
         with self._get_connection() as conn:
@@ -206,40 +239,48 @@ class LocalAuditDB:
             rows = cursor.fetchall()
             return [dict(r) for r in rows]
 
+    def get_all_event_ids(self) -> set[int]:
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM audit_events")
+            return {int(r["id"]) for r in cursor.fetchall()}
+
+    def get_events_page(self, limit: int = 50, before_id: int = None, table: str = None, min_risk: int = 0) -> list[dict]:
+        sql = "SELECT * FROM audit_events WHERE risk_score >= ?"
+        args: list = [min_risk]
+        if before_id:
+            sql += " AND id < ?"
+            args.append(before_id)
+        if table:
+            sql += " AND table_name = ?"
+            args.append(table)
+        sql += " ORDER BY id DESC LIMIT ?"
+        args.append(limit)
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(sql, args)
+            return [dict(r) for r in cursor.fetchall()]
+
+    def iter_all_events(self, batch: int = 500):
+        """Yields every stored event, oldest first (for CSV export)."""
+        last = 0
+        while True:
+            with self._get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("SELECT * FROM audit_events WHERE id > ? ORDER BY id ASC LIMIT ?", (last, batch))
+                rows = [dict(r) for r in cursor.fetchall()]
+            if not rows:
+                return
+            for r in rows:
+                yield r
+            last = rows[-1]["id"]
+
     def get_total_events_count(self) -> int:
         with self._get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT COUNT(*) AS cnt FROM audit_events")
             row = cursor.fetchone()
             return row["cnt"] if row else 0
-
-    def delete_audit_event(self, event_id: int) -> bool:
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM audit_events WHERE id = ?", (event_id,))
-            conn.commit()
-            return cursor.rowcount > 0
-
-    def clear_all_audit_events(self) -> int:
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM audit_events")
-            count = cursor.rowcount
-            conn.commit()
-            return count
-
-    def prune_events(self, keep_latest: int = 50) -> int:
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("""
-            DELETE FROM audit_events 
-            WHERE id NOT IN (
-                SELECT id FROM audit_events ORDER BY id DESC LIMIT ?
-            )
-            """, (keep_latest,))
-            count = cursor.rowcount
-            conn.commit()
-            return count
 
     def get_unresolved_anomalies(self) -> list[dict]:
         with self._get_connection() as conn:
@@ -249,21 +290,6 @@ class LocalAuditDB:
             """)
             rows = cursor.fetchall()
             return [dict(r) for r in rows]
-
-    def delete_anomaly(self, anomaly_id: int) -> bool:
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM forensic_anomalies WHERE id = ?", (anomaly_id,))
-            conn.commit()
-            return cursor.rowcount > 0
-
-    def clear_all_anomalies(self) -> int:
-        with self._get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM forensic_anomalies")
-            count = cursor.rowcount
-            conn.commit()
-            return count
 
     def resolve_anomaly(self, anomaly_id: int, resolved_by: str, notes: str) -> bool:
         now = datetime.now().isoformat()

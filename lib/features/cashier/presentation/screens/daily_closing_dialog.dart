@@ -61,8 +61,10 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     final digital = widget.isManagerClosing ? state.managerTodayDigitalETB : state.cashierTodayDigitalETB;
     final comm = state.teamCommissionPoolTodayETB;
     final net = gross - comm;
-    final deposited = state.totalCashDepositedTodayETB;
-    final petty = state.todayPettyCashExpensesETB;
+    // Same service as every screen; this shift's own cash only.
+    final shift = widget.isManagerClosing ? state.managerTodayTotals : state.cashierTodayTotals;
+    final deposited = shift.bankDeposits;
+    final petty = shift.pettyCash;
     final remainingCash = widget.isManagerClosing ? state.managerCustodyCashETB : state.cashierDrawerBalanceETB;
     final dividends = state.washerDividendsToday;
     final isAlreadyClosed = widget.isManagerClosing ? state.isTodayNightShiftClosed : state.isTodayDayShiftClosed;
@@ -181,16 +183,30 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     const SizedBox(height: 3),
                     _buildClosingRow('  • Facility House Rent Daily Accrual:', '- ${CurrencyFormatter.format(state.dailyFacilityRentAccrualETB)} (${CurrencyFormatter.format(state.monthlyFacilityRentETB)}/mo ÷ 30)', valueColor: Colors.amber.shade900),
                     const Divider(height: 16),
+                    // Cash drawer: cash collected − petty cash − bank deposits (− cash handed over).
                     if (widget.isManagerClosing) ...[
-                      _buildClosingRow('Carried Cash from Day Shift:', CurrencyFormatter.format(state.managerCarriedCashETB), isBold: true, valueColor: Colors.indigo),
+                      _buildClosingRow(state.tr('closingCarriedFromDay'), CurrencyFormatter.format(state.managerCarriedCashETB), isBold: true, valueColor: Colors.indigo),
                       const SizedBox(height: 4),
-                      _buildClosingRow('Night Shift Cash Collected:', CurrencyFormatter.format(state.nightShiftAdditionalCashETB), valueColor: AppColors.cashGreen),
-                      const Divider(height: 16),
-                      _buildClosingRow('Total Physical Cash Verified:', CurrencyFormatter.format(remainingCash), isBold: true, valueColor: AppColors.primary),
+                      _buildClosingRow(state.tr('closingNightCashCollected'), '+ ${CurrencyFormatter.format(shift.cash)}', valueColor: AppColors.cashGreen),
                     ] else ...[
-                      _buildClosingRow('Petty Cash / Emergency Outflow:', CurrencyFormatter.format(petty), valueColor: Colors.deepOrange),
+                      _buildClosingRow(state.tr('closingCashCollected'), CurrencyFormatter.format(shift.cash), valueColor: AppColors.cashGreen),
+                    ],
+                    if (shift.tips > 0) ...[
+                      const SizedBox(height: 2),
+                      _buildClosingRow('  ${state.tr('closingCashTipsIncluded')}', CurrencyFormatter.format(shift.tips), valueColor: AppColors.textSecondary),
+                    ],
+                    const SizedBox(height: 4),
+                    _buildClosingRow(state.tr('closingLessPetty'), '- ${CurrencyFormatter.format(petty)}', valueColor: Colors.deepOrange),
+                    const SizedBox(height: 4),
+                    _buildClosingRow(state.tr('closingLessDeposits'), '- ${CurrencyFormatter.format(deposited)}', valueColor: Colors.deepOrange),
+                    const Divider(height: 16),
+                    _buildClosingRow(state.tr('remainingCashInDrawerLabel'), CurrencyFormatter.format(remainingCash), isBold: true, valueColor: remainingCash > 0 ? AppColors.primary : AppColors.textSecondary),
+                    if (widget.isManagerClosing && (state.cashierTodayPettyCashETB as double) > 0) ...[
                       const SizedBox(height: 4),
-                      _buildClosingRow(state.tr('remainingCashInDrawerLabel'), CurrencyFormatter.format(remainingCash), isBold: true, valueColor: remainingCash > 0 ? AppColors.primary : AppColors.textSecondary),
+                      Text(
+                        '${state.tr('closingDayPettyNote')}: ${CurrencyFormatter.format(state.cashierTodayPettyCashETB as double)}',
+                        style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                      ),
                     ],
                   ],
                 ),
@@ -782,8 +798,10 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
   }
 
   Widget _buildDigitalChannelsGrid(dynamic state) {
-    final methodRevenue = state.getRevenueByPaymentMethod();
-    final methodCounts = state.getTransactionCountByPaymentMethod();
+    // This shift's role, today only — same numbers as the closing totals.
+    final shiftTotals = widget.isManagerClosing ? state.managerTodayTotals : state.cashierTodayTotals;
+    final methodRevenue = shiftTotals.byMethod;
+    final methodCounts = shiftTotals.countByMethod;
 
     final channels = [
       (label: PaymentMethod.telebirr.localizedName(state.currentLanguage), amt: methodRevenue[PaymentMethod.telebirr] ?? 0.0, cnt: methodCounts[PaymentMethod.telebirr] ?? 0, color: AppColors.telebirrBlue),

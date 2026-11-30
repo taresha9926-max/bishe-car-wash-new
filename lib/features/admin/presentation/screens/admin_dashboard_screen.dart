@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/financial_totals_service.dart';
 import '../../../../core/utils/auto_care_assets.dart';
+import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/receipt_image_helper.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
@@ -118,23 +120,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     super.dispose();
   }
 
+  /// Station days (Bishoftu, UTC+3) — the same "today" as every other screen.
   bool _matchesFilter(DateTime dt) {
-    final now = DateTime.now();
-    final localDt = dt.toLocal();
     switch (_selectedFilter) {
       case AdminTimeFilter.today:
-        return localDt.year == now.year && localDt.month == now.month && localDt.day == now.day;
+        return StationTime.isToday(dt);
       case AdminTimeFilter.all:
         return true;
       case AdminTimeFilter.customRange:
-        final range = _selectedCustomRange ??
-            DateTimeRange(
-              start: DateTime(now.year, now.month, now.day),
-              end: DateTime(now.year, now.month, now.day),
-            );
-        final rangeStart = DateTime(range.start.year, range.start.month, range.start.day);
-        final rangeEnd = DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59);
-        return !localDt.isBefore(rangeStart) && !localDt.isAfter(rangeEnd);
+        final today = StationTime.now();
+        final range = _selectedCustomRange ?? DateTimeRange(start: today, end: today);
+        return StationTime.isWithinDays(dt, range.start, range.end);
     }
   }
 
@@ -194,49 +190,37 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     // Consistent period calculations across car washes, carpets, showers, tips & OpEx
     // Attributed by actual collection date (paidAt ?? createdAt) for postponed carry-overs.
     final allBookings = state.bookings;
-    final paidBookings = allBookings
-        .where((b) => b.payment.isPaid && _matchesFilter(b.payment.paidAt ?? b.createdAt))
-        .toList();
+    // One source of numbers: FinancialTotalsService (same as Cashier, Manager, Accountant).
+    final FinancialTotals totals = state.totalsFor(inPeriod: _matchesFilter);
     final completedCars = allBookings
-        .where((b) => !b.isCarpet && b.status == WashStatus.completed && _matchesFilter(b.completedAt ?? b.createdAt))
+        .where((b) => !b.isCarpet && b.status == WashStatus.completed && _matchesFilter(FinancialTotalsService.revenueMoment(b)))
         .length;
     final carpetsWashedCount = allBookings
-        .where((b) => b.isCarpet && b.status == WashStatus.completed && _matchesFilter(b.completedAt ?? b.createdAt))
+        .where((b) => b.isCarpet && b.status == WashStatus.completed && _matchesFilter(FinancialTotalsService.revenueMoment(b)))
         .length;
 
-    final filteredShowers = state.showerRecords.where((s) => _matchesFilter(s.recordedAt)).toList();
-    final showerUserCount = filteredShowers.fold<int>(0, (sum, s) => sum + s.userCount);
-    final showerRevenue = filteredShowers.fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final showerCash = filteredShowers.where((s) => s.paymentMethod == PaymentMethod.cash).fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-
-    final filteredRetail = state.retailSales.where((r) => _matchesFilter(r.recordedAt)).toList();
-    final retailItemsCount = filteredRetail.fold<int>(0, (sum, r) => sum + r.quantity);
-    final retailRevenue = filteredRetail.fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-    final retailCogs = filteredRetail.fold<double>(0.0, (sum, r) => sum + r.totalCost);
-    final retailCash = filteredRetail.where((r) => r.paymentMethod == PaymentMethod.cash).fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-
-    final serviceRevenue = paidBookings.fold<double>(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice));
-    final tipsRevenue = paidBookings.fold<double>(0.0, (sum, b) => sum + b.payment.tipAmount);
-    final totalRevenue = serviceRevenue + tipsRevenue + showerRevenue + retailRevenue;
-
-    final serviceCash = paidBookings.where((b) => b.payment.method == PaymentMethod.cash).fold<double>(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount);
-    final totalCashRevenue = serviceCash + showerCash + retailCash;
-    final totalDigitalRevenue = totalRevenue - totalCashRevenue;
-
-    final totalPettyCash = state.pettyCashExpenses
-        .where((e) => _matchesFilter(e.loggedAt))
-        .fold<double>(0.0, (sum, e) => sum + e.amount);
+    final showerUserCount = totals.showerUsers;
+    final showerRevenue = totals.showerRevenue;
+    final retailItemsCount = totals.retailItems;
+    final retailRevenue = totals.retailRevenue;
+    final retailCogs = totals.retailCost;
+    final serviceRevenue = totals.serviceRevenue;
+    final tipsRevenue = totals.tips;
+    final totalRevenue = totals.grossRevenue;
+    final totalCashRevenue = totals.cash;
+    final totalDigitalRevenue = totals.digital;
+    final totalPettyCash = totals.pettyCash;
     final totalSupplies = state.stockTransactions
         .where((t) =>
             _matchesFilter(t.date) &&
             (t.type == 'receiveStock' || t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
-    final vehicleWashRev = paidBookings.where((b) => !b.isCarpet).fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final carpetWashRev = paidBookings.where((b) => b.isCarpet).fold<double>(0.0, (sum, b) => sum + b.totalPrice);
+    final vehicleWashRev = totals.carWashRevenue;
+    final carpetWashRev = totals.carpetRevenue;
     // 15% VAT applies exclusively to Car Wash; Carpet, Shower & Retail are VAT exempt
-    final vatDeducted = vehicleWashRev * 0.15;
-    final netServiceRevenue = (vehicleWashRev - vatDeducted) + carpetWashRev;
-    final commissionPool = (netServiceRevenue * state.teamCommissionRate) + tipsRevenue;
+    final vatDeducted = totals.vat;
+    final netServiceRevenue = totals.netServiceRevenue;
+    final commissionPool = totals.commissionPoolWithTips;
 
     final digitalBookings = allBookings.where((b) => b.payment.isPaid && b.payment.method.isDigital).toList();
 

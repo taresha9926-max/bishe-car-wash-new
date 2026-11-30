@@ -51,6 +51,42 @@ class RoleShellScreen extends StatelessWidget {
         break;
     }
 
+    // Staff only: show when working without internet or when saves are waiting.
+    final pending = currentRole == UserRole.customer ? 0 : state.pendingSaveCount;
+    final queueFull = currentRole != UserRole.customer && state.pendingQueueFull;
+    if (currentRole != UserRole.customer && (state.isOfflineStaffSession || pending > 0 || queueFull)) {
+      body = Column(
+        children: [
+          Material(
+            color: queueFull ? Colors.red.shade700 : Colors.amber.shade700,
+            child: InkWell(
+              onTap: () => state.syncStationState(force: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(
+                  children: [
+                    const Icon(Icons.cloud_off_rounded, size: 16, color: Colors.black87),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        queueFull
+                            ? '${state.tr('pendingQueueFull')} • $pending ${state.tr('pendingSavesWaiting')}'
+                            : pending > 0
+                                ? '${state.tr('offlineModeBanner')} • $pending ${state.tr('pendingSavesWaiting')}'
+                                : state.tr('offlineModeBanner'),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: queueFull ? Colors.white : Colors.black87),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

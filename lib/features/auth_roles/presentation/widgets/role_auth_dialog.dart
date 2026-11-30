@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
-import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 
@@ -53,25 +52,28 @@ class _RoleAuthDialogState extends State<RoleAuthDialog> {
     if (!mounted) return;
 
     if (isValid) {
-      final cred = state.getMatchedCredential(widget.targetRole, pin);
-      if (cred != null) {
-        state.setActiveStaff(cred.fullName, cred.username);
-      } else {
-        state.setActiveStaff(widget.targetRole.name, widget.targetRole.name);
-      }
-      if (widget.targetRole == UserRole.admin) {
-        final isSuper = (cred != null && (cred.username.toLowerCase() == 'admin' || cred.id == 'cred-admin')) ||
-            pin == StaffAuthenticator.defaultAdminPin ||
-            pin == '4450';
-        state.setSuperAdminStatus(isSuper);
+      // Live: name and super-admin flag come from the Supabase staff profile
+      // (set inside authenticateRoleAsync). In-memory test mode: local credential.
+      if (state.staffSession == null) {
+        final cred = state.getMatchedCredential(widget.targetRole, pin);
+        if (cred != null) {
+          state.setActiveStaff(cred.fullName, cred.username);
+        } else {
+          state.setActiveStaff(widget.targetRole.name, widget.targetRole.name);
+        }
       }
       Navigator.of(context).pop(true);
     } else {
-      final roleCreds = state.credentials.where((c) => c.role == widget.targetRole && c.isActive).toList();
-      final hasRoleCreds = roleCreds.isNotEmpty || widget.targetRole == UserRole.admin;
+      final reason = state.lastAuthFailure;
       setState(() {
         _isLoading = false;
-        _error = hasRoleCreds ? state.tr('incorrectPin') : state.tr('noStaffPinConfigured');
+        _pinController.clear();
+        _error = switch (reason) {
+          'offline_no_record' => state.tr('offlineNoSavedLogin'),
+          'not_linked' => state.tr('staffLoginNotLinked'),
+          'locked' => state.tr('offlineLockedOut'),
+          _ => state.tr('incorrectPin'),
+        };
       });
     }
   }
@@ -114,7 +116,7 @@ class _RoleAuthDialogState extends State<RoleAuthDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Enter the 4-digit PIN configured by Administrator to access the ${widget.targetRole.localizedName(state.currentLang)} view.',
+              'Enter the PIN configured by Administrator to access the ${widget.targetRole.localizedName(state.currentLang)} view.',
               style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),

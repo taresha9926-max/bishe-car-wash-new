@@ -598,6 +598,29 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             state.tr('assignedCommissionShare'),
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
           ),
+          const SizedBox(height: 2),
+          Text(
+            (state.tr('commissionPoolLabel') as String)
+                .replaceAll('{rate}', ((state.teamCommissionRate as double) * 100).toStringAsFixed(0)),
+            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
+          if (widget.role != WasherHubRole.cashier && (state.onDutySharesNeedFix as bool)) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.redAccent),
+              ),
+              child: Text(
+                (state.tr('commissionSharesWarning') as String)
+                    .replaceAll('{total}', (state.onDutySharesTotalPercent as double).toStringAsFixed(0)),
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.redAccent),
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           ...dividends.values.map((div) {
             return Container(

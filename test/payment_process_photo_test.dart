@@ -91,6 +91,7 @@ void main() {
       anonKey: 'mockKey',
       httpClient: mockClient,
     );
+    repo.setAuthToken('desk-staff-token'); // signed-in desk (cashier/manager)
     final state = AppStateNotifier(repository: repo);
     await state.loadData();
 
@@ -183,6 +184,7 @@ void main() {
       anonKey: 'mockKey',
       httpClient: mockClient,
     );
+    repo.setAuthToken('desk-staff-token'); // signed-in desk (cashier/manager)
     final state = AppStateNotifier(repository: repo);
     await state.loadData();
 

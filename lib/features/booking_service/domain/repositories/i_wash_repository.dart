@@ -2,6 +2,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart'
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
+import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
@@ -78,6 +79,13 @@ abstract class IBookingRepository {
   Future<void> deleteBooking(String bookingId);
   Future<void> clearAllBookings();
   Future<List<StationBay>> getBays();
+
+  /// Customer (not signed in): today's waiting queue without names or phones,
+  /// for the "cars ahead" card. Null when staff is signed in or not supported.
+  Future<List<WashBooking>?> getPublicQueueSnapshot();
+
+  /// Customer (not signed in): find one booking by plate or phone (status only).
+  Future<WashBooking?> findCustomerBooking(String plateOrPhone);
 }
 
 /// Domain port for wash service catalog and dynamic pricing configuration.
@@ -104,6 +112,13 @@ abstract class IStaffRepository {
   Future<void> updateStaffCredential(String id, String pin, String fullName);
   Future<void> addStaffCredential(StaffCredential cred);
   Future<void> deleteStaffCredential(String id);
+
+  // Signed-in staff session (Supabase Auth) and saves waiting for internet.
+  StaffSession? get currentStaffSession;
+  String? get lastAuthFailure;
+  int get pendingWriteCount;
+  Future<int> flushPendingWrites();
+  Future<void> signOutStaff();
 
   // Daily Financial Closings & Audit Broadcast
   String? get lastClosingSyncError => null;

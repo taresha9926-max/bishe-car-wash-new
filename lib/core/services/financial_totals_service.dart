@@ -1,0 +1,285 @@
+import 'package:bishe_car_wash/core/utils/station_time.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/payment_info.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/wash_booking.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
+
+/// Whose money: the whole station, the day cashier, or the night (operational) manager.
+enum MoneyScope { station, cashier, manager }
+
+/// One set of money numbers. Every screen reads these; no screen adds money up itself.
+class FinancialTotals {
+  // Counts
+  final int carsWashed;
+  final int carpetsCleaned;
+  final int showerUsers;
+  final int retailItems;
+  final int paidTransactions;
+
+  // Revenue (ETB)
+  final double carWashRevenue; // car wash price, VAT included
+  final double carpetRevenue; // VAT exempt
+  final double showerRevenue; // VAT exempt
+  final double retailRevenue; // VAT exempt
+  final double retailCost;
+  final double tips; // 100% to washers
+  final double grossRevenue; // all money taken: services + tips + shower + retail
+
+  // How it was paid
+  final double cash;
+  final double digital;
+  final Map<PaymentMethod, double> byMethod;
+  final Map<PaymentMethod, int> countByMethod;
+
+  // Tax and commission
+  final double vat; // 15% of car wash only
+  final double netServiceRevenue; // car wash after VAT + carpet
+  final double netRevenue; // net service + shower + retail (tips excluded)
+  final double commissionRate;
+  final double commissionPool; // rate × net service revenue (tips NOT included)
+
+  // Cash drawer
+  final double pettyCash;
+  final double bankDeposits;
+  final double cashHandedOver;
+  final double drawerRemaining; // cash − petty cash − bank deposits − cash handed over
+
+  const FinancialTotals({
+    required this.carsWashed,
+    required this.carpetsCleaned,
+    required this.showerUsers,
+    required this.retailItems,
+    required this.paidTransactions,
+    required this.carWashRevenue,
+    required this.carpetRevenue,
+    required this.showerRevenue,
+    required this.retailRevenue,
+    required this.retailCost,
+    required this.tips,
+    required this.grossRevenue,
+    required this.cash,
+    required this.digital,
+    required this.byMethod,
+    required this.countByMethod,
+    required this.vat,
+    required this.netServiceRevenue,
+    required this.netRevenue,
+    required this.commissionRate,
+    required this.commissionPool,
+    required this.pettyCash,
+    required this.bankDeposits,
+    required this.cashHandedOver,
+    required this.drawerRemaining,
+  });
+
+  /// Pool plus tips: what the washers receive in total.
+  double get commissionPoolWithTips => commissionPool + tips;
+  double get serviceRevenue => carWashRevenue + carpetRevenue;
+  int get digitalReceiptsCount =>
+      countByMethod.entries.where((e) => e.key != PaymentMethod.cash).fold<int>(0, (s, e) => s + e.value);
+}
+
+/// The single place where BISHE money is calculated.
+///
+/// Rules (plain words):
+/// - A booking's money belongs to the station day it was PAID (paidAt), falling back
+///   to completion, then creation. Cars are counted on that same day, so the car count
+///   and the money always describe the same cars.
+/// - Booking amount = amount actually charged (payment.amount), else the booking price.
+/// - Cash = cash payments + their tips, plus the cash half of split payments.
+///   Digital = everything else (tips on split payments are counted as digital).
+/// - VAT = 15% of the car wash amount only. Carpet, shower and retail have no VAT.
+/// - Net service revenue = car wash − VAT + carpet. Net revenue = that + shower + retail.
+/// - Commission pool = commission rate (default 15%) × net service revenue. Tips are
+///   added on top and go to the washer who served the car.
+/// - Drawer remaining = cash − petty cash − bank deposits − cash handed over (never below 0).
+class FinancialTotalsService {
+  FinancialTotalsService._();
+
+  static const double vatRate = 0.15;
+
+  static double bookingAmount(WashBooking b) => b.payment.amount > 0 ? b.payment.amount : b.totalPrice;
+
+  static DateTime revenueMoment(WashBooking b) => b.payment.paidAt ?? b.completedAt ?? b.createdAt;
+
+  static bool _isManagerRole(String? role) {
+    final r = (role ?? '').toLowerCase();
+    return r == 'operationalmanager' || r == 'manager';
+  }
+
+  static bool inScope(MoneyScope scope, String? role) {
+    switch (scope) {
+      case MoneyScope.station:
+        return true;
+      case MoneyScope.manager:
+        return _isManagerRole(role);
+      case MoneyScope.cashier:
+        return !_isManagerRole(role);
+    }
+  }
+
+  static double cashPart(WashBooking b) {
+    if (!b.payment.isPaid) return 0;
+    if (b.payment.isSplit) return b.payment.splitCashAmount;
+    return b.payment.method == PaymentMethod.cash ? bookingAmount(b) + b.payment.tipAmount : 0;
+  }
+
+  static double digitalPart(WashBooking b) {
+    if (!b.payment.isPaid) return 0;
+    if (b.payment.isSplit) return b.payment.splitDigitalAmount + b.payment.tipAmount;
+    return b.payment.method != PaymentMethod.cash ? bookingAmount(b) + b.payment.tipAmount : 0;
+  }
+
+  /// [inPeriod] decides which moments count (e.g. "this station day").
+  static FinancialTotals compute({
+    required bool Function(DateTime moment) inPeriod,
+    required List<WashBooking> bookings,
+    List<ShowerRecord> showers = const [],
+    List<RetailSaleRecord> retail = const [],
+    List<PettyCashExpense> pettyCash = const [],
+    List<BankDepositRecord> deposits = const [],
+    MoneyScope scope = MoneyScope.station,
+    double commissionRate = 0.15,
+    double cashHandedOver = 0,
+    String? Function(PettyCashExpense e)? pettyRole,
+    String? Function(BankDepositRecord d)? depositRole,
+  }) {
+    final paid = bookings
+        .where((b) =>
+            b.payment.isPaid &&
+            b.status != WashStatus.cancelled &&
+            inScope(scope, b.payment.collectedByRole) &&
+            inPeriod(revenueMoment(b)))
+        .toList();
+    final cars = paid.where((b) => !b.isCarpet).toList();
+    final carpets = paid.where((b) => b.isCarpet).toList();
+    final showerRows = showers.where((s) => inScope(scope, s.recordedByRole) && inPeriod(s.recordedAt)).toList();
+    final retailRows = retail.where((r) => inScope(scope, r.recordedByRole) && inPeriod(r.recordedAt)).toList();
+
+    final carWash = cars.fold<double>(0, (s, b) => s + bookingAmount(b));
+    final carpet = carpets.fold<double>(0, (s, b) => s + bookingAmount(b));
+    final tips = paid.fold<double>(0, (s, b) => s + b.payment.tipAmount);
+    final shower = showerRows.fold<double>(0, (s, r) => s + r.totalAmount);
+    final retailRev = retailRows.fold<double>(0, (s, r) => s + r.totalAmount);
+    final retailCost = retailRows.fold<double>(0, (s, r) => s + r.totalCost);
+
+    final byMethod = <PaymentMethod, double>{for (final m in PaymentMethod.values) m: 0};
+    final countByMethod = <PaymentMethod, int>{for (final m in PaymentMethod.values) m: 0};
+    var cash = 0.0;
+    var digital = 0.0;
+    for (final b in paid) {
+      final c = cashPart(b);
+      final d = digitalPart(b);
+      cash += c;
+      digital += d;
+      if (b.payment.isSplit) {
+        byMethod[PaymentMethod.cash] = byMethod[PaymentMethod.cash]! + c;
+        byMethod[b.payment.method == PaymentMethod.cash ? PaymentMethod.telebirr : b.payment.method] =
+            byMethod[b.payment.method == PaymentMethod.cash ? PaymentMethod.telebirr : b.payment.method]! + d;
+      } else {
+        byMethod[b.payment.method] = byMethod[b.payment.method]! + c + d;
+      }
+      countByMethod[b.payment.method] = countByMethod[b.payment.method]! + 1;
+    }
+    for (final s in showerRows) {
+      if (s.paymentMethod == PaymentMethod.cash) {
+        cash += s.totalAmount;
+      } else {
+        digital += s.totalAmount;
+      }
+      byMethod[s.paymentMethod] = byMethod[s.paymentMethod]! + s.totalAmount;
+      countByMethod[s.paymentMethod] = countByMethod[s.paymentMethod]! + 1;
+    }
+    for (final r in retailRows) {
+      if (r.paymentMethod == PaymentMethod.cash) {
+        cash += r.totalAmount;
+      } else {
+        digital += r.totalAmount;
+      }
+      byMethod[r.paymentMethod] = byMethod[r.paymentMethod]! + r.totalAmount;
+      countByMethod[r.paymentMethod] = countByMethod[r.paymentMethod]! + 1;
+    }
+
+    final vat = carWash * vatRate;
+    final netService = carWash - vat + carpet;
+    final petty = pettyCash
+        .where((e) => inPeriod(e.loggedAt) && inScope(scope, pettyRole?.call(e)))
+        .fold<double>(0, (s, e) => s + e.amount);
+    final deposited = deposits
+        .where((d) => inPeriod(d.depositedAt) && inScope(scope, depositRole?.call(d)))
+        .fold<double>(0, (s, d) => s + d.amount);
+    final drawer = cash - petty - deposited - cashHandedOver;
+
+    return FinancialTotals(
+      carsWashed: cars.length,
+      carpetsCleaned: carpets.length,
+      showerUsers: showerRows.fold<int>(0, (s, r) => s + r.userCount),
+      retailItems: retailRows.fold<int>(0, (s, r) => s + r.quantity),
+      paidTransactions: paid.length + showerRows.length + retailRows.length,
+      carWashRevenue: carWash,
+      carpetRevenue: carpet,
+      showerRevenue: shower,
+      retailRevenue: retailRev,
+      retailCost: retailCost,
+      tips: tips,
+      grossRevenue: carWash + carpet + tips + shower + retailRev,
+      cash: cash,
+      digital: digital,
+      byMethod: byMethod,
+      countByMethod: countByMethod,
+      vat: vat,
+      netServiceRevenue: netService,
+      netRevenue: netService + shower + retailRev,
+      commissionRate: commissionRate,
+      commissionPool: netService * commissionRate,
+      pettyCash: petty,
+      bankDeposits: deposited,
+      cashHandedOver: cashHandedOver,
+      drawerRemaining: drawer < 0 ? 0 : drawer,
+    );
+  }
+
+  /// Convenience: one station calendar day.
+  static FinancialTotals forStationDay(
+    DateTime day, {
+    required List<WashBooking> bookings,
+    List<ShowerRecord> showers = const [],
+    List<RetailSaleRecord> retail = const [],
+    List<PettyCashExpense> pettyCash = const [],
+    List<BankDepositRecord> deposits = const [],
+    MoneyScope scope = MoneyScope.station,
+    double commissionRate = 0.15,
+    double cashHandedOver = 0,
+    String? Function(PettyCashExpense e)? pettyRole,
+    String? Function(BankDepositRecord d)? depositRole,
+  }) {
+    return compute(
+      inPeriod: (m) => StationTime.isSameDay(m, day),
+      bookings: bookings,
+      showers: showers,
+      retail: retail,
+      pettyCash: pettyCash,
+      deposits: deposits,
+      scope: scope,
+      commissionRate: commissionRate,
+      cashHandedOver: cashHandedOver,
+      pettyRole: pettyRole,
+      depositRole: depositRole,
+    );
+  }
+
+  /// Washer shares. Each present washer has a share % (seniority tier). When the shares
+  /// of the washers on duty do not add up to 100%, they are scaled so they do (and the
+  /// admin sees a warning). Returns washerId -> fraction of the pool (0..1).
+  static Map<String, double> normalisedShares(Map<String, double> sharePercentByWasher) {
+    final total = sharePercentByWasher.values.fold<double>(0, (s, v) => s + (v > 0 ? v : 0));
+    if (total <= 0) {
+      final n = sharePercentByWasher.length;
+      return {for (final k in sharePercentByWasher.keys) k: n == 0 ? 0 : 1 / n};
+    }
+    return {for (final e in sharePercentByWasher.entries) e.key: (e.value > 0 ? e.value : 0) / total};
+  }
+}

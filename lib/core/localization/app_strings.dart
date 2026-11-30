@@ -23,6 +23,133 @@ class AppStrings {
   AppStrings._();
 
   static const Map<String, Map<AppLanguage, String>> _strings = {
+    // Daily closing cash lines (Prompt 3)
+    'closingCashCollected': {
+      AppLanguage.en: 'Cash collected this shift:',
+      AppLanguage.om: 'Maallaqa callaa shiftii kanaan sassaabame:',
+      AppLanguage.am: 'በዚህ ፈረቃ የተሰበሰበ ጥሬ ገንዘብ፦',
+    },
+    'closingCashTipsIncluded': {
+      AppLanguage.en: 'Tips received this shift (go to the washers)',
+      AppLanguage.om: 'Tiippii shiftii kanaan argame (dhiqattootaaf)',
+      AppLanguage.am: 'በዚህ ፈረቃ የተገኘ ጉርሻ (ለአጣቢዎች)',
+    },
+    'closingLessPetty': {
+      AppLanguage.en: 'Petty cash paid out:',
+      AppLanguage.om: 'Baasii xixiqqoo kaffalame:',
+      AppLanguage.am: 'የተከፈለ አነስተኛ ወጪ፦',
+    },
+    'closingLessDeposits': {
+      AppLanguage.en: 'Deposited to bank:',
+      AppLanguage.om: 'Baankiitti galfame:',
+      AppLanguage.am: 'ባንክ የገባ፦',
+    },
+    'closingCarriedFromDay': {
+      AppLanguage.en: 'Cash received from day cashier:',
+      AppLanguage.om: 'Maallaqa kaasharii guyyaa irraa fudhatame:',
+      AppLanguage.am: 'ከቀን ገንዘብ ተቀባይ የተረከቡት ጥሬ ገንዘብ፦',
+    },
+    'closingNightCashCollected': {
+      AppLanguage.en: 'Night cash collected:',
+      AppLanguage.om: 'Maallaqa callaa halkanii sassaabame:',
+      AppLanguage.am: 'የሌሊት የተሰበሰበ ጥሬ ገንዘብ፦',
+    },
+    'closingDayPettyNote': {
+      AppLanguage.en: 'Day shift petty cash (already taken out before handover)',
+      AppLanguage.om: 'Baasii xixiqqoo shiftii guyyaa (dabarsuun dura baafame)',
+      AppLanguage.am: 'የቀን ፈረቃ አነስተኛ ወጪ (ከርክክቡ በፊት የወጣ)',
+    },
+    'commissionSharesWarning': {
+      AppLanguage.en: 'Washer shares on duty add up to {total}%, not 100%. Each share is scaled until the admin fixes it.',
+      AppLanguage.om: 'Qooddiin dhiqattoota hojii irra jiranii {total}% ta\'a, 100% miti. Hanga bulchaan sirreessutti qooddiin hundi ni madaalama.',
+      AppLanguage.am: 'በሥራ ላይ ያሉ አጣቢዎች ድርሻ {total}% ነው እንጂ 100% አይደለም። አስተዳዳሪው እስኪያስተካክል ድርሻዎቹ በተመጣጣኝ ይስተካከላሉ።',
+    },
+    'commissionPoolLabel': {
+      AppLanguage.en: 'Pool: {rate}% of net revenue (after VAT)',
+      AppLanguage.om: 'Kuusaa: {rate}% galii qulqulluu (VAT booda)',
+      AppLanguage.am: 'ገንዳ፦ ከተጣራ ገቢ {rate}% (ከቫት በኋላ)',
+    },
+    'closedShiftEditLocked': {
+      AppLanguage.en: 'This paid car belongs to a closed shift. Only the admin can change it, with a reason.',
+      AppLanguage.om: 'Konkolaataan kaffalame kun shiftii cufame keessa jira. Bulchaa qofatu sababa waliin jijjiiruu danda\'a.',
+      AppLanguage.am: 'ይህ የተከፈለበት መኪና የተዘጋ ፈረቃ ነው። መለወጥ የሚችለው አስተዳዳሪ ብቻ ነው፣ ከምክንያት ጋር።',
+    },
+    'editReasonRequired': {
+      AppLanguage.en: 'Reason for changing a closed shift (required)',
+      AppLanguage.om: 'Sababa shiftii cufame jijjiiruuf (dirqama)',
+      AppLanguage.am: 'የተዘጋ ፈረቃ ለመለወጥ ምክንያት (ግዴታ)',
+    },
+    // Staff sign-in (Prompt 2)
+    'offlineNoSavedLogin': {
+      AppLanguage.en: 'No internet. Sign in once with internet on this device before working offline.',
+      AppLanguage.om: 'Interneetiin hin jiru. Offline hojjechuun dura meeshaa kanarratti yeroo tokko interneetiin seeni.',
+      AppLanguage.am: 'ኢንተርኔት የለም። ከመስመር ውጭ ከመሥራትዎ በፊት በዚህ መሣሪያ ላይ አንድ ጊዜ በኢንተርኔት ይግቡ።',
+    },
+    'staffLoginNotLinked': {
+      AppLanguage.en: 'This login is not linked to this role. Ask the admin.',
+      AppLanguage.om: 'Seensi kun gahee kanaan hin walqabatu. Bulchaa gaafadhu.',
+      AppLanguage.am: 'ይህ መግቢያ ከዚህ ሚና ጋር አልተገናኘም። አስተዳዳሪውን ይጠይቁ።',
+    },
+    'enterNewPinHint': {
+      AppLanguage.en: 'Enter new 6-digit PIN',
+      AppLanguage.om: 'PIN haaraa lakkoofsa 6 galchi',
+      AppLanguage.am: 'አዲስ ባለ 6 አሃዝ ፒን ያስገቡ',
+    },
+    'staffUsernameLabel': {
+      AppLanguage.en: 'Username',
+      AppLanguage.om: 'Maqaa fayyadamaa',
+      AppLanguage.am: 'የተጠቃሚ ስም',
+    },
+    'staffLoginMissing': {
+      AppLanguage.en: 'This staff member has no Supabase login yet. Create it in Supabase first.',
+      AppLanguage.om: 'Hojjetaan kun ammaaf seensa Supabase hin qabu. Jalqaba Supabase keessatti uumi.',
+      AppLanguage.am: 'ይህ ሠራተኛ እስካሁን የSupabase መግቢያ የለውም። መጀመሪያ በSupabase ውስጥ ይፍጠሩት።',
+    },
+    'pinChangeFailed': {
+      AppLanguage.en: 'PIN not changed. Check the internet and use 6 digits that are not easy to guess.',
+      AppLanguage.om: 'PIN hin jijjiiramne. Interneetii mirkaneessi, lakkoofsa 6 salphaatti hin tilmaamamne fayyadami.',
+      AppLanguage.am: 'ፒኑ አልተቀየረም። ኢንተርኔቱን ያረጋግጡ፤ በቀላሉ የማይገመቱ 6 አሃዞችን ይጠቀሙ።',
+    },
+    'createLoginInSupabase': {
+      AppLanguage.en: 'Create the login in Supabase (Authentication -> Add user), then link it with setup_staff_profiles.sql.',
+      AppLanguage.om: 'Seensa Supabase keessatti uumi (Authentication -> Add user), achiis setup_staff_profiles.sql\'n walqabsiisi.',
+      AppLanguage.am: 'መግቢያውን በSupabase ውስጥ ይፍጠሩ (Authentication -> Add user)፣ ከዚያም በsetup_staff_profiles.sql ያገናኙት።',
+    },
+    'pinChangeApprovalTitle': {
+      AppLanguage.en: 'Change PIN for',
+      AppLanguage.om: 'PIN jijjiiri:',
+      AppLanguage.am: 'ፒን ቀይር ለ',
+    },
+    'pinChangeApprovalDesc': {
+      AppLanguage.en: 'New 6-digit PIN waiting for Super Admin approval',
+      AppLanguage.om: 'PIN haaraan lakkoofsa 6 mirkaneessa Super Admin eegaa jira',
+      AppLanguage.am: 'አዲሱ ባለ 6 አሃዝ ፒን የሱፐር አድሚን ፈቃድ እየጠበቀ ነው',
+    },
+    'createLoginApprovalTitle': {
+      AppLanguage.en: 'Create login:',
+      AppLanguage.om: 'Seensa uumi:',
+      AppLanguage.am: 'መግቢያ ፍጠር፦',
+    },
+    'pendingQueueFull': {
+      AppLanguage.en: 'Offline storage is full: new saves are NOT being kept. Connect to the internet now.',
+      AppLanguage.om: 'Kuusaan offline guutameera: kuufamni haaraan HIN qabamu. Amma interneetii walqabsiisi.',
+      AppLanguage.am: 'ከመስመር ውጭ ማከማቻው ሞልቷል፤ አዲስ ማስቀመጫዎች አይያዙም። አሁኑኑ ከኢንተርኔት ጋር ያገናኙ።',
+    },
+    'offlineLockedOut': {
+      AppLanguage.en: 'Too many wrong PINs while offline. Sign in again when the internet is back.',
+      AppLanguage.om: 'Offline irratti PIN dogoggoraa baay\'ee galfamee jira. Yeroo interneetiin deebi\'u irra deebi\'ii seeni.',
+      AppLanguage.am: 'ከመስመር ውጭ ብዙ የተሳሳቱ ፒኖች ገብተዋል። ኢንተርኔት ሲመለስ እንደገና ይግቡ።',
+    },
+    'offlineModeBanner': {
+      AppLanguage.en: 'Offline mode: saves will be sent when the internet is back',
+      AppLanguage.om: 'Haala offline: kuufamni yeroo interneetiin deebi\'u ni ergama',
+      AppLanguage.am: 'ከመስመር ውጭ፦ የተቀመጡት ኢንተርኔት ሲመለስ ይላካሉ',
+    },
+    'pendingSavesWaiting': {
+      AppLanguage.en: 'saves waiting for internet',
+      AppLanguage.om: 'kuufamoota interneetiif eegaa jiran',
+      AppLanguage.am: 'ኢንተርኔት የሚጠብቁ ማስቀመጫዎች',
+    },
     // App Header & Global
     'appName': {
       AppLanguage.en: 'BISHE Car Wash',

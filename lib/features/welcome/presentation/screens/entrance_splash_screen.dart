@@ -5,6 +5,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../../core/widgets/tactile_bounce.dart';
+import '../../../auth_roles/domain/models/user_role.dart';
+import '../../../auth_roles/presentation/widgets/role_auth_dialog.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 
 /// Entrance Splash Screen (Concept 1: Hydro-Kinetic Neon Pulse)
@@ -99,6 +101,63 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
       final state = AppStateProvider.of(context);
       state.completeEntranceSplash();
     }
+  }
+
+  void _openStaffEntranceDialog(BuildContext context, dynamic state) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            const Icon(Icons.shield_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            const SizedBox(width: 8),
+            Text(
+              state.tr('staffPortals'),
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _staffPortalOption(ctx, context, state, UserRole.cashier, Icons.point_of_sale_rounded, const Color(0xFF10B981)),
+            _staffPortalOption(ctx, context, state, UserRole.manager, Icons.manage_accounts_rounded, const Color(0xFF6366F1)),
+            _staffPortalOption(ctx, context, state, UserRole.storekeeper, Icons.inventory_2_rounded, const Color(0xFF2DD4BF)),
+            _staffPortalOption(ctx, context, state, UserRole.accountant, Icons.account_balance_wallet_rounded, const Color(0xFF38BDF8)),
+            _staffPortalOption(ctx, context, state, UserRole.admin, Icons.admin_panel_settings_rounded, const Color(0xFFF59E0B)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _staffPortalOption(BuildContext dialogCtx, BuildContext rootCtx, dynamic state, UserRole role, IconData icon, Color color) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      title: Text(
+        role.localizedName(state.currentLang),
+        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white38, size: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onTap: () async {
+        Navigator.pop(dialogCtx);
+        final authenticated = await RoleAuthDialog.show(rootCtx, role);
+        if (authenticated && rootCtx.mounted) {
+          state.completeEntranceSplash();
+          state.switchRole(role);
+        }
+      },
+    );
   }
 
   @override
@@ -207,37 +266,43 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
                             scale: _logoScale,
                             child: FadeTransition(
                               opacity: _logoOpacity,
-                              child: Container(
-                                width: logoWidth,
-                                height: logoHeight,
-                                decoration: BoxDecoration(
-                                  color: Colors.black,
-                                  borderRadius: BorderRadius.circular(28),
-                                  border: Border.all(
-                                    color: AppColors.liquidCyanNeon.withValues(alpha: 0.60),
-                                    width: 2.0,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.85),
-                                      blurRadius: 32,
-                                      offset: const Offset(0, 12),
+                              child: GestureDetector(
+                                onLongPress: () {
+                                  _autoTransitionTimer?.cancel();
+                                  _openStaffEntranceDialog(context, state);
+                                },
+                                child: Container(
+                                  width: logoWidth,
+                                  height: logoHeight,
+                                  decoration: BoxDecoration(
+                                    color: Colors.black,
+                                    borderRadius: BorderRadius.circular(28),
+                                    border: Border.all(
+                                      color: AppColors.liquidCyanNeon.withValues(alpha: 0.60),
+                                      width: 2.0,
                                     ),
-                                  ],
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: Image.asset(
-                                  'assets/images/bishe_logo.jpg',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return const Center(
-                                      child: Icon(
-                                        Icons.local_car_wash_rounded,
-                                        size: 110,
-                                        color: AppColors.liquidCyanNeon,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.85),
+                                        blurRadius: 32,
+                                        offset: const Offset(0, 12),
                                       ),
-                                    );
-                                  },
+                                    ],
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Image.asset(
+                                    'assets/images/bishe_logo.jpg',
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Center(
+                                        child: Icon(
+                                          Icons.local_car_wash_rounded,
+                                          size: 110,
+                                          color: AppColors.liquidCyanNeon,
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),

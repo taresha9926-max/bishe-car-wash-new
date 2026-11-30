@@ -41,6 +41,13 @@ class SentinelConfig:
         self.sync_batch_limit = 50
         self.web_port = 8088
 
+        # Local console password (set in config.json -> "console_password").
+        # If empty on first start, a random one is generated, saved and printed once.
+        self.console_password = ""
+
+        # Station local time (Bishoftu, Ethiopia = UTC+3, no daylight saving)
+        self.utc_offset_hours = 3
+
         # Ground Truth Operational Benchmarks (BISHE_OPERATIONS_MANUAL.md)
         self.vat_rate = 0.15
         self.default_washer_commission = 0.15
@@ -83,6 +90,7 @@ class SentinelConfig:
                     self.telegram_bot_token = data.get("telegram_bot_token", self.telegram_bot_token)
                     self.telegram_chat_id = data.get("telegram_chat_id", self.telegram_chat_id)
                     self.web_port = data.get("web_port", self.web_port)
+                    self.console_password = data.get("console_password", self.console_password)
             except Exception as e:
                 print(f"[SentinelConfig] Notice loading config: {e}")
 
@@ -93,6 +101,15 @@ class SentinelConfig:
         self.gemini_api_key = os.environ.get("GEMINI_API_KEY", self.gemini_api_key)
         self.telegram_bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", self.telegram_bot_token)
         self.telegram_chat_id = os.environ.get("TELEGRAM_CHAT_ID", self.telegram_chat_id)
+
+    def ensure_console_password(self) -> bool:
+        """Creates a random console password if none is set. Returns True if a new one was created."""
+        if self.console_password:
+            return False
+        import secrets
+        self.console_password = secrets.token_urlsafe(9)
+        self.save()
+        return True
 
     def save(self):
         try:
@@ -106,6 +123,7 @@ class SentinelConfig:
                     "telegram_bot_token": self.telegram_bot_token,
                     "telegram_chat_id": self.telegram_chat_id,
                     "web_port": self.web_port,
+                    "console_password": self.console_password,
                 }, f, indent=2)
         except Exception as e:
             print(f"[SentinelConfig] Error saving config: {e}")

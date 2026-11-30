@@ -98,12 +98,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         ? activeWash
         : null;
 
-    final queueAhead = state.bookings
-        .where((b) =>
-            !b.isCarpet &&
-            b.status != WashStatus.completed &&
-            b.status != WashStatus.cancelled)
-        .toList();
+    final queueAhead = state.customerQueueAhead;
 
     return Scaffold(
       backgroundColor: AppColors.background,

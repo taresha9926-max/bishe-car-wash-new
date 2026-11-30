@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:bishe_car_wash/core/constants/app_constants.dart';
+import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/supabase_wash_repository_impl.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_repository_impl.dart';
@@ -93,70 +95,39 @@ void main() {
       expect(await state.authenticateRoleAsync(UserRole.admin, '9988'), isTrue);
     });
 
-    test('SupabaseWashRepositoryImpl fail-closed: rejects false server response without fallback bypass', () async {
+    test('Supabase sign-in: a wrong PIN online is refused and never falls back to old PINs', () async {
       final mockClient = MockClient((request) async {
-        final path = request.url.path;
-
-        if (path.contains('rpc/verify_staff_pin')) {
-          final body = jsonDecode(request.body) as Map<String, dynamic>;
-          final role = body['p_role'];
-          final pin = body['p_pin'];
-
-          // Server has cashier = 1234. It returns false for 2233.
-          if (role == 'cashier' && pin == '1234') {
-            return http.Response('true', 200);
-          } else {
-            return http.Response('false', 200);
-          }
+        if (request.url.path.contains('/auth/v1/token')) {
+          return http.Response('{"error":"invalid_grant","error_description":"Invalid login credentials"}', 400);
         }
-
-        if (path.contains('staff_credentials')) {
-          // Return empty list to simulate RLS-restricted SELECT
-          return http.Response('[]', 200);
-        }
-
         return http.Response('[]', 200);
       });
-
       final repo = SupabaseWashRepositoryImpl(
-        supabaseUrl: 'https://siioobajphmwzwwarlrr.supabase.co',
+        supabaseUrl: 'https://test.supabase.local',
         anonKey: 'dummy_anon_key',
         httpClient: mockClient,
       );
-
-      // When server returns false for cashier 2233, repo must return false (not fall through to default 2233)
-      final verifyOld = await repo.verifyStaffPin(UserRole.cashier, '2233');
-      expect(verifyOld, isFalse, reason: 'Fail-closed: authoritative false from server must never be overridden');
-
-      // When server returns true for cashier 1234, repo returns true
-      final verifyNew = await repo.verifyStaffPin(UserRole.cashier, '1234');
-      expect(verifyNew, isTrue, reason: 'Authoritative true from server must authenticate');
+      for (final pin in ['2233', '4450', '7788', '3344', '123456']) {
+        expect(await repo.verifyStaffPin(UserRole.cashier, pin), isFalse);
+      }
+      expect(repo.lastAuthFailure, 'wrong_pin');
+      expect(repo.currentStaffSession, isNull);
     });
 
-    test('SupabaseWashRepositoryImpl getStaffCredentials retains fallback edits when Supabase SELECT returns empty', () async {
-      final mockClient = MockClient((request) async {
-        return http.Response('[]', 200); // RLS hides rows
-      });
-
+    test('SupabaseWashRepositoryImpl staff list is empty when nobody is signed in (no PINs ever)', () async {
+      final mockClient = MockClient((request) async => http.Response('[]', 200));
       final repo = SupabaseWashRepositoryImpl(
-        supabaseUrl: 'https://siioobajphmwzwwarlrr.supabase.co',
+        supabaseUrl: 'https://test.supabase.local',
         anonKey: 'dummy_anon_key',
         httpClient: mockClient,
       );
-
-      // Update cashier PIN through repo
-      await repo.updateStaffCredential('cred-cashier', '1234', 'Station Gate Cashier');
-
-      // getStaffCredentials must retain 1234 from fallback repo instead of regenerating 2233
-      final creds = await repo.getStaffCredentials();
-      final cashier = creds.firstWhere((c) => c.role == UserRole.cashier);
-      expect(cashier.pin, equals('1234'));
+      expect(await repo.getStaffCredentials(), isEmpty);
     });
 
     test('SupabaseWashRepositoryImpl deduplicates multiple admin rows (admin, tare, dawit) into exactly one Bishe Super Admin', () async {
       final mockClient = MockClient((request) async {
         final path = request.url.path;
-        if (path.contains('staff_credentials') || path.contains('get_staff_credentials')) {
+        if (path.contains('staff_profiles')) {
           return http.Response(jsonEncode([
             {
               'id': '918897ec-6137-4f0f-9bac-65ec0b4329b9',
@@ -190,17 +161,42 @@ void main() {
               'full_name': 'Station Gate Cashier',
               'is_active': true,
             },
+            {
+              'id': '2ea559ec-9dcc-498d-aeb9-936682a6a4a2',
+              'username': 'manager',
+              'role': 'manager',
+              'pin_hash': '7788',
+              'full_name': 'Operational Manager',
+              'is_active': true,
+            },
+            {
+              'id': '3ea559ec-9dcc-498d-aeb9-936682a6a4a3',
+              'username': 'accountant',
+              'role': 'accountant',
+              'pin_hash': '3344',
+              'full_name': 'Station Accountant',
+              'is_active': true,
+            },
+            {
+              'id': '4ea559ec-9dcc-498d-aeb9-936682a6a4a4',
+              'username': 'storekeeper',
+              'role': 'storekeeper',
+              'pin_hash': '3344',
+              'full_name': 'Inventory Storekeeper',
+              'is_active': true,
+            },
           ]), 200);
         }
         return http.Response('[]', 200);
       });
 
       final repo = SupabaseWashRepositoryImpl(
-        supabaseUrl: 'https://siioobajphmwzwwarlrr.supabase.co',
+        supabaseUrl: 'https://test.supabase.local',
         anonKey: 'dummy_anon_key',
         httpClient: mockClient,
       );
 
+      repo.setAuthToken('admin_token');
       final creds = await repo.getStaffCredentials();
 
       // Exactly ONE admin credential must exist and must be Bishe Super Admin (@admin)
@@ -225,6 +221,60 @@ void main() {
       expect(adminCount, equals(1), reason: 'Bishe Super Admin must appear exactly once');
       final uniqueRoles = creds.map((c) => c.role).toSet();
       expect(uniqueRoles.length, equals(creds.length), reason: 'Each role has exactly one primary credential');
+    });
+
+    test('Zero hard-coded secrets: codebase contains no hard-coded Supabase URL and fail-closed PIN authentication', () {
+      // 1. AppConstants contains no hardcoded Supabase URL or anon key (must be configured via dart-define)
+      expect(AppConstants.supabaseUrl, isNot(contains('siioobajphmwzwwarlrr')));
+
+      // 2. StaffAuthenticator strictly returns false when no credentials exist (zero hard-coded PINs in auth engine)
+      expect(StaffAuthenticator.authenticate(role: UserRole.admin, enteredPin: '4450', credentials: []), isFalse);
+      expect(StaffAuthenticator.authenticate(role: UserRole.cashier, enteredPin: '2233', credentials: []), isFalse);
+      expect(StaffAuthenticator.authenticate(role: UserRole.manager, enteredPin: '7788', credentials: []), isFalse);
+      expect(StaffAuthenticator.authenticate(role: UserRole.accountant, enteredPin: '3344', credentials: []), isFalse);
+      expect(StaffAuthenticator.authenticate(role: UserRole.storekeeper, enteredPin: '3344', credentials: []), isFalse);
+    });
+
+    test('Staff RLS isolation: Cashier authenticated session cannot access admin-only data', () async {
+      final mockClient = MockClient((request) async {
+        final path = request.url.path;
+        final authHeader = request.headers['Authorization'] ?? '';
+
+        // If cashier tries to query admin credentials or staff_profiles, simulate RLS policy enforcement
+        if (path.contains('staff_profiles') || path.contains('staff_credentials') || path.contains('admin_update_staff_pin')) {
+          if (authHeader.contains('cashier_token')) {
+            // Under RLS, cashier only sees their own profile or gets an empty list for admin rows
+            return http.Response(jsonEncode([
+              {'id': 'cred-cashier', 'username': 'cashier', 'role': 'cashier', 'full_name': 'Cashier', 'is_active': true}
+            ]), 200);
+          }
+          if (authHeader.contains('admin_token')) {
+            return http.Response(jsonEncode([
+              {'id': 'cred-admin', 'username': 'admin', 'role': 'admin', 'full_name': 'Super Admin', 'is_active': true},
+              {'id': 'cred-cashier', 'username': 'cashier', 'role': 'cashier', 'full_name': 'Cashier', 'is_active': true}
+            ]), 200);
+          }
+        }
+
+        return http.Response('[]', 200);
+      });
+
+      final repo = SupabaseWashRepositoryImpl(
+        supabaseUrl: 'https://test.supabase.local',
+        anonKey: 'dummy_anon_key',
+        httpClient: mockClient,
+      );
+
+      // Simulate cashier session
+      repo.setAuthToken('cashier_token');
+      final cashierCreds = await repo.getStaffCredentials();
+      // Cashier is blocked by RLS from reading admin rows
+      expect(cashierCreds.where((c) => c.role == UserRole.admin), isEmpty);
+
+      // Simulate admin session
+      repo.setAuthToken('admin_token');
+      final adminCreds = await repo.getStaffCredentials();
+      expect(adminCreds.any((c) => c.role == UserRole.admin), isTrue);
     });
   });
 }

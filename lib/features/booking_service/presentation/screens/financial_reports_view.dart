@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/financial_totals_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/print_export_helper.dart';
 import '../../../../core/utils/receipt_image_helper.dart';
 import '../../../../core/widgets/financial_pnl_statement_card.dart';
@@ -120,52 +122,37 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         break;
     }
 
+    // Station days (Bishoftu, UTC+3) and the shared FinancialTotalsService.
     bool inRange(DateTime dt) {
       if (_periodFilter == FinancialReportFilter.all) return true;
-      final localDt = dt.toLocal();
-      return (localDt.isAfter(rangeStart) || localDt.isAtSameMomentAs(rangeStart)) &&
-          (localDt.isBefore(rangeEnd) || localDt.isAtSameMomentAs(rangeEnd));
+      return StationTime.isWithinDays(dt, rangeStart, rangeEnd);
     }
 
+    final FinancialTotals totals = state.totalsFor(inPeriod: inRange);
     final periodBookings = state.bookings
-        .where((b) => b.payment.isPaid && inRange(b.payment.paidAt ?? b.createdAt))
+        .where((b) => b.payment.isPaid && inRange(FinancialTotalsService.revenueMoment(b)))
         .toList();
-
     final periodCarBookings = periodBookings.where((b) => !b.isCarpet).toList();
     final periodCarpetBookings = periodBookings.where((b) => b.isCarpet).toList();
-    final periodShowers = state.showerRecords.where((s) => inRange(s.recordedAt)).toList();
-    final periodRetail = state.retailSales.where((r) => inRange(r.recordedAt)).toList();
 
-    final carRevenue = periodCarBookings.fold<double>(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice));
-    final carpetRevenue = periodCarpetBookings.fold<double>(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice));
-    final totalTips = periodBookings.fold<double>(0.0, (sum, b) => sum + b.payment.tipAmount);
-    final showerRevenue = periodShowers.fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final showerCount = periodShowers.fold<int>(0, (sum, s) => sum + s.userCount);
-    final showerCash = periodShowers
-        .where((s) => s.paymentMethod == PaymentMethod.cash)
-        .fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final retailRevenue = periodRetail.fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-    final retailCount = periodRetail.fold<int>(0, (sum, r) => sum + r.quantity);
-    final retailCogs = periodRetail.fold<double>(0.0, (sum, r) => sum + r.totalCost);
-    final retailCash = periodRetail
-        .where((r) => r.paymentMethod == PaymentMethod.cash)
-        .fold<double>(0.0, (sum, r) => sum + r.totalAmount);
+    final carRevenue = totals.carWashRevenue;
+    final carpetRevenue = totals.carpetRevenue;
+    final totalTips = totals.tips;
+    final showerRevenue = totals.showerRevenue;
+    final showerCount = totals.showerUsers;
+    final retailRevenue = totals.retailRevenue;
+    final retailCount = totals.retailItems;
+    final retailCogs = totals.retailCost;
     final directBankCredits = (_periodFilter == FinancialReportFilter.today) ? (state.todayDirectBankCreditsETB as double) : 0.0;
 
-    final grossRevenue = carRevenue + carpetRevenue + totalTips + showerRevenue + retailRevenue;
-    final serviceCash = periodBookings
-        .where((b) => b.payment.method == PaymentMethod.cash)
-        .fold<double>(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount);
-    final cashRevenue = serviceCash + showerCash + retailCash;
-    final digitalRevenue = grossRevenue - cashRevenue;
-    final vatDeducted = carRevenue * 0.15;
-    final netServiceRevenue = (carRevenue - vatDeducted) + carpetRevenue;
-    final commissionDeducted = (netServiceRevenue * state.teamCommissionRate) + totalTips;
+    final grossRevenue = totals.grossRevenue;
+    final cashRevenue = totals.cash;
+    final digitalRevenue = totals.digital;
+    final vatDeducted = totals.vat;
+    final commissionDeducted = totals.commissionPoolWithTips;
     final netStationProfit = (grossRevenue - vatDeducted) - commissionDeducted - retailCogs;
 
-    final periodPettyCash = state.pettyCashExpenses
-        .where((e) => inRange(e.loggedAt))
-        .fold<double>(0.0, (sum, e) => sum + e.amount);
+    final periodPettyCash = totals.pettyCash;
     final periodSupplies = state.stockTransactions
         .where((t) =>
             inRange(t.date) &&
@@ -173,7 +160,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
 
     final periodDeposits = state.bankDeposits.where((d) => inRange(d.depositedAt)).toList();
-    final totalCashDeposited = periodDeposits.fold<double>(0.0, (sum, d) => sum + d.amount);
+    final totalCashDeposited = totals.bankDeposits;
 
     final periodClosings = state.dailyFinancialClosings.where((c) => inRange(c.closingDate)).toList();
 

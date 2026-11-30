@@ -33,59 +33,23 @@ Keep all other rules. Show me the new AGENTS.md.
 
 ---
 
-## Prompt 2 — Security: staff login and database rules
+## Prompt 2 — Security: staff login and database rules — ✅ DONE BY CLAUDE (30 Nov)
 
-```
-Do NOT git push or deploy. Work only against the TEST Supabase project. Keep every existing feature.
-
-Goal: make staff login and database access secure.
-
-1. Config: remove supabaseUrl, supabaseAnonKey and supabasePublishableKey from lib/core/constants/app_constants.dart. Read them at build time with String.fromEnvironment('SUPABASE_URL') and String.fromEnvironment('SUPABASE_ANON_KEY'). Create run_dev.bat:
-   flutter run -d chrome --web-port 7357 --dart-define=SUPABASE_URL=https://zqruekctbxsbqqfijfbv.supabase.co --dart-define=SUPABASE_ANON_KEY=sb_publishable_sH0nQNyK8ia6CIxj2ZrboQ_90RavOFT
-   If the values are empty, show a clear "not configured" screen — never fall back to a hard-coded project.
-
-2. Staff login with Supabase Auth: add supabase_flutter. Each staff member is an Auth user with email "<username>@staff.bishe.app" and a 6-digit PIN as password. Create table staff_profiles (id uuid references auth.users, username, full_name, role, is_active). After sign-in, load the role from staff_profiles. Keep the existing role dialog UI and roles: customer, cashier, manager, storekeeper, accountant, admin, super_admin.
-   - Delete all default PINs (4450, 2233, 7788, 3344) from staff_authenticator.dart and supabase_wash_repository_impl.dart.
-   - Remove every read of staff_credentials.pin_hash from the app, and the get_staff_credentials RPC.
-   - The admin "Staff PINs" screen lists staff from staff_profiles; PIN changes go through a Supabase Edge Function that uses the service role key on the server only.
-   - Customers must never see the staff roles menu. Staff enter via a discreet "Staff" link or 1.5-second long-press on the logo, then sign in.
-
-3. Database rules — new migration supabase/migrations/20261201_role_based_rls.sql (safe to run twice: DROP POLICY IF EXISTS before each CREATE):
-   - Security-definer functions my_role() and has_role(text[]) reading staff_profiles for auth.uid().
-   - Remove every policy that allows anon with USING (true) / WITH CHECK (true) on: wash_bookings, daily_closings, commission_logs, cash_handovers, bank_deposits, urgent_cash_expenses, bank_incoming_transactions, station_bays, staff_members, staff_credentials and any petty cash, retail, shower, inventory tables.
-   - Access by job: cashier and manager read/insert/update bookings, closings, deposits, petty cash; accountant reads all money tables and can mark verified; storekeeper reads/writes inventory; admin everything. No DELETE for anyone except super_admin.
-   - Anonymous customers get NO direct access to bookings. Add security-definer RPCs: station_status() (queue counts only), create_customer_booking(...) (price taken from wash_packages on the server; phone required), track_booking(plate_or_phone) (status and cars ahead only). wash_packages stays readable by anon.
-
-4. Hermetic tests (MockClient, no network): the app contains no hard-coded PIN and no hard-coded Supabase URL; a cashier cannot read admin-only data.
-
-When done, list every changed file and every manual step I must do in the Supabase dashboard.
-```
+Do not send this prompt to Antigravity. Claude finished it in this folder (see "Prompt 2 — what was done" at the end of this file). What is left are the manual steps in that section.
 
 ---
 
-## Prompt 3 — Money correctness: one set of numbers everywhere
+## Prompt 3 — Money correctness — ✅ DONE BY CLAUDE (30 Nov)
 
-```
-Do NOT git push or deploy. Do NOT insert, edit or delete live data. Work against the TEST Supabase project.
+Do not send to Antigravity. What was done:
 
-Problem: money totals disagree across screens. Live example, 30 Nov 2026:
-- Cashier Money tab top cards: Today Revenue 0, Cash 0, Digital 0 (33 cars washed)
-- Cashier Money tab buttons: Cash Br 21,500 (32), Digital Br 31,540 (28)
-- Cashier Wash History "Today": 33 cars, revenue Br 31,400, cash 8,400 / digital 23,000 — and the list shows bookings dated 29 Nov
-- Admin Overview "Today": 33 cars, revenue 0 ETB, commission pool 0 ETB
-- Accountant "Today": VAT 0, net revenue 0, 0 digital receipts (Admin Sentinel shows 28 digital transactions)
-- Day closing 30/11: cash 3,600, petty cash 555, deposit 0 → shows "Drawer remaining 3,504" (correct: 3,045). The night manager's custody and "Deposit to bank" also show 3,504, and the manager's screen shows petty cash Br 0.
-
-Fix:
-1. Create ONE shared calculation service (lib/core/services/financial_totals_service.dart) used by every screen for: cars/carpets/showers/retail counts, gross revenue, cash, digital by provider, VAT (15% car wash only; carpet, shower, retail 0%), net revenue, commission pool, petty cash, bank deposits, cash handed over, drawer remaining. No screen calculates these itself.
-2. Time: use Africa/Addis_Ababa (UTC+3) everywhere. "Today" = local calendar day 00:00–23:59. A shift view must be labelled "Current shift (since last closing)", never "Today".
-3. Drawer remaining = cash collected − petty cash − bank deposits − cash handed over. Night custody amount and "Deposit Cash to Owner Bank" use this same formula. Petty cash logged by the day cashier must show on the manager's screen. Unit test: 3,600 − 555 = 3,045.
-4. Commission: pool = admin-editable % (default 15%) of net revenue after VAT for car + carpet. Each on-duty washer's share = their seniority tier %. If on-duty shares don't total 100% (currently 8 washers × 25% = 200%), show a red warning to admin and split proportionally (normalise) until fixed. Labels: header "Pool: 15% of net revenue (after VAT)", per washer "Share: 25% of pool · Earned today: X ETB". The 7-day matrix and the monthly payout must use the same service so they match.
-5. After a shift is closed, the cashier cannot edit paid bookings from that shift; only admin can, with a required reason saved to the audit log.
-6. Hermetic tests: feed one fixed set of bookings, petty cash and deposits to every screen's data source and assert all screens show identical totals.
-
-Run flutter test. List changed files and explain each formula in plain English.
-```
+- **Root cause found** in the Sentinel's copy of the live data: the old app saved times like `completed_at` as local time without a time zone, so Postgres stored them 3 hours late. A car finished at 21:39 on 29 Nov was stored as 00:39 on 30 Nov, so on 30 Nov the screens showed "33 cars today" but the money (paid 29 Nov) as 0. The app now saves UTC and reads back in local time. Old rows: `supabase/optional_fix_shifted_times.sql` (preview first; run once; take a backup).
+- `lib/core/utils/station_time.dart` — "today" = Bishoftu day (UTC+3) on every device.
+- `lib/core/services/financial_totals_service.dart` — the only place money is added up. Used by the notifier getters, the daily closing, Cashier Money tab (cards and payment-method buttons — the buttons were all-time totals before), Wash History, Admin overview, Accountant audits and P&L, Financial reports, the commission pool for any period, the weekly matrix and the monthly payout.
+- Drawer remaining = cash collected − petty cash − bank deposits (− cash handed over). Night custody = cash received from the day cashier + night cash − night petty cash − night deposits. Petty cash and deposits now record who paid them (cashier or manager); old records are assigned by time (after the day closing = manager). The closing screen shows every line of that sum, including tips (cash tips are in the drawer until they are paid to the washers — the most likely reason the 29/30 Nov closing showed 3,504 instead of 3,045).
+- Commission: pool = rate (default 15%) × net revenue after VAT (car wash − 15% VAT + carpet); tips on top, to the washer who served the car. When the on-duty shares are not 100%, admin/accountant see a red warning and the shares are scaled (this already happened in the code, now it is visible).
+- After a shift is closed, its paid cars can only be changed by the admin, with a reason saved to the activity log.
+- Tests: `test/financial_totals_service_test.dart`.
 
 ---
 
@@ -100,11 +64,11 @@ Goal: every device shows the same data within 2 seconds, and no record is ever l
 
 2. Proper tables instead of text blobs: stop storing lists as one JSON text in staff_credentials (app_config_shower_records, app_config_retail_sales, app_config_stock_transactions, app_config_consumables, app_config_customer_feedback, app_config_staff_actions). Create tables shower_records, retail_sales, stock_transactions, consumables, customer_feedback, staff_actions — one row per record, with created_at/updated_at. Insert/update single rows; never overwrite a whole list. Keep every record permanently (remove the 120 retail-sales and 60 staff-actions caps). One-time migration copies existing blob contents into the new tables WITHOUT deleting the old rows.
 
-3. Live updates: replace the 7-second check in startStationSync / checkStationSyncTimestamps (it only looks at the newest booking by created_at, so changes to older bookings never reach other devices) with Supabase Realtime on wash_bookings, station_bays, daily_closings, commission_logs, urgent_cash_expenses, bank_deposits and the new tables. Add updated_at + trigger to wash_bookings. Fallback poll every 30 s compares max(updated_at).
+3. Live updates: replace the 7-second check in startStationSync / checkStationSyncTimestamps (it only looks at the newest booking by created_at, so changes to older bookings never reach other devices) with Supabase Realtime on wash_bookings, station_bays, daily_closings, commission_logs, urgent_cash_expenses, bank_deposits and the new tables — for SIGNED-IN STAFF ONLY (cashier, manager, accountant, storekeeper, admin). Customers never open Realtime connections: they keep using the station_status and track_my_bookings RPCs (free tier: 200 connections, 2 million messages/month). Use one Realtime channel per device, not one per table. Add updated_at + trigger to wash_bookings. Fallback poll every 30 s compares max(updated_at).
 
 4. Bays: write Postgres function finish_booking(booking_id) (security definer) that completes/cancels/postpones the booking AND frees its bay in one step; use it from the app. Admin action "Release stuck bay" with a required reason, logged. Trim plates and remove tab/newline characters on save.
 
-5. No silent fallbacks: when a Supabase write fails (createBooking, updateWashStatus, processPayment, assignBayAndWasher, postponeBooking, closings, deposits, petty cash), do NOT save only to the local fallback. Put it in a visible "Not saved yet — retrying" outbox persisted in browser storage, retry automatically when online, show a red banner with the count, and block shift closing while the outbox is not empty.
+5. No silent fallbacks: Prompt 2 already added the outbox (lib/features/auth_roles/data/pending_write_queue.dart): staff saves that fail for network reasons are queued in browser storage, sent in order when online (SupabaseWashRepositoryImpl.flushPendingWrites), and an amber banner shows the count. Extend it: block shift closing while the outbox is not empty, and show saves the server refused (bishe_failed_writes_v1) to the admin. Do not add a second queue.
 
 6. Prevent double actions: payments and status changes check the current state on the server (e.g. update … where id = X and status = 'readyForPickup' and is_paid = false). If 0 rows changed, show "Already updated on another device".
 
@@ -163,7 +127,7 @@ Do NOT git push or deploy. Keep all features; only fix display, wording and perm
 Customer side:
 1. Customer header: logo, short title "BISHE", language button only — remove logout and the AI button from the customer header (AI concierge can be a card on the Station tab). Title must never truncate at 360 px width.
 2. Feedback: 1–5 stars with honest labels (1 Very poor, 2 Poor, 3 Okay, 4 Good, 5 Excellent) and optional comment.
-3. Booking: phone number required (Ethiopian format validation); rename "Full Name or Car Type" to "Your name"; nothing pre-selected; the customer picks EITHER a preset package OR custom items, and only the chosen one appears in the total.
+3. Booking: phone number required (Ethiopian format validation); rename "Full Name or Car Type" to "Your name"; nothing pre-selected. Pricing = one base package + optional add-on services (e.g. Body & Underwash + Engine Degreasing). The total shows the package and each add-on on its own line, so nothing is counted twice. A customer may also choose add-ons only, with no package.
 4. Move TikTok reels from the Track tab to the Station tab.
 5. Truncated labels ("At Customer Home (Van Was…", Amharic service names, tracking hint): allow 2 lines.
 
@@ -210,14 +174,8 @@ Goal: the Sentinel shows EVERY action in the app — who, what, when, on which r
 2. Database triggers: attach an audit trigger to ALL operational tables — wash_bookings, station_bays, daily_closings, commission_logs, urgent_cash_expenses, bank_deposits, washer_attendance, shower_records, retail_sales, stock_transactions, consumables, customer_feedback, wash_packages, app_settings, staff_profiles, bank_incoming_transactions. Store only CHANGED fields with old/new values (no images, no full rows) and a readable summary, e.g. "Status Drying → Ready", "Price 500 → 350 ETB". Keep the existing fraud rules (price cut after payment, downgrade, voided wash, duplicate ref, VAT change, commission out of range) and add: petty cash over a limit, deposit amount ≠ drawer remaining, edit of a closed-shift booking, PIN changed, price changed.
 3. App events: from the Flutter app call log_activity for actions that don't change a table — staff login/logout/failed PIN, screen opened, receipt printed, CSV exported, customer started/abandoned a booking, customer tracked a car. Batch them (send at most every 30 s) to save egress.
 4. Sentinel ingestion: read activity_log incrementally (id > last id) instead of sentinel_audit_ledger. Authenticate as a dedicated read-only staff account with role 'sentinel' (credentials only in sentinel/config.json, which stays git-ignored). Add an RLS policy so only 'sentinel' and 'super_admin' can read activity_log; remove anon read from sentinel_audit_ledger.
-5. Sentinel console:
-   - Columns: Time (Africa/Addis_Ababa), Staff (name + role), Device, Action, Record (plate/tag/item), What changed, Risk.
-   - Filters: by staff, role, date, action type, risk level; search by plate/phone.
-   - "Per staff" view: everything one person did today/this week.
-   - Remove all delete/clear/prune buttons for events. Local SQLite keeps everything; add "Export CSV" instead.
-   - Show the true event count (server max id vs local count) and warn if they differ.
-   - Today's revenue and totals must come from the same server report functions as the app (Prompt 5), not its own calculation.
-6. Console security: remove Access-Control-Allow-Origin: * ; accept requests only from http://127.0.0.1:<port>; require a local password set in config.json (session cookie) for the console and every POST.
+5. Sentinel console — ALREADY DONE by Claude on 30 Nov (keep it, do not undo): password login, no cross-site access, no delete/clear/prune of events or anomalies, CSV export, Bishoftu local time, "Record / Staff / What changed" columns, missing-event restore, local-day totals (files: sentinel/web_studio/app.py, templates/index.html, core/event_view.py, core/station_time.py, storage/db.py, tests/test_audit_and_console.py). Only ADD: switch the feed to activity_log, show real staff names from it, and add filters by staff / role / date / action / risk plus a "Per staff" view.
+6. Keep the existing offline tests in sentinel/tests passing (python -m unittest discover -s sentinel/tests -t .).
 7. Alerts: Telegram + Windows toast for risk_score >= 2 immediately, and a daily summary at 21:00 (cars, revenue, cash vs drawer, anomalies, top/bottom washer).
 8. Unit tests (python -m unittest, no network): a price change produces an event with old/new values and the staff name; events cannot be deleted through the console API; console rejects requests without the password.
 Run the tests and list changed files.
@@ -225,11 +183,72 @@ Run the tests and list changed files.
 
 ---
 
+## Prompt 10 — App reports its own errors, speed and devices to the Sentinel (run after Prompts 2–4)
+
+```
+Do NOT git push or deploy. Do NOT delete live data. Work against the TEST Supabase project. Keep all features.
+
+Goal: the app reports what it experiences so the Sentinel can show Errors & Crashes, Response & Speed and Devices & Sync tabs.
+
+1. Table app_events (id bigserial, at timestamptz default now(), device_id text, app_version text, actor_id uuid, actor_role text, screen text, kind text, name text, duration_ms int, ok boolean, message text, details jsonb). Insert via RPC log_app_events(events jsonb) (security definer) that fills actor_id/actor_role from auth.uid() + staff_profiles (never trusted from the client) and accepts at most 50 events per call. Anon (customers) may insert only kind in ('error','timing','funnel'). Read access: roles 'sentinel' and 'super_admin' only. No UPDATE/DELETE.
+
+2. lib/core/services/app_telemetry.dart — one small service:
+   - device_id: random id created once and kept in browser storage; app_version from a build-time --dart-define=APP_VERSION (fallback 'dev').
+   - Errors: hook FlutterError.onError, PlatformDispatcher.instance.onError and the ErrorWidget builder; record message, first 15 lines of stack, screen and the last 5 user actions (breadcrumbs).
+   - Failed Supabase calls: wrap the repository's _get/_post/_patch so every failure records endpoint (without query values), HTTP status, error text and duration. Never record keys, PINs, phone numbers or receipt images.
+   - Timings: measure tap-to-saved for New walk-in, Assign bay, each status change, Collect payment, Daily closing, Deposit, Petty cash; and first-screen load time.
+   - Heartbeat: every 5 minutes while the screen is visible: kind 'heartbeat' with screen, signed-in role, Realtime connected yes/no, outbox pending count.
+   - Customer funnel: kind 'funnel' for opened booking, chose service, submitted, tracked a car (no personal data).
+   - Batch in memory, send every 30 seconds or 50 events, drop oldest beyond 500 if offline, pause when the screen is hidden.
+3. Show the version and device id in small text in the staff header (helps support).
+4. Sentinel (Python, sentinel/): add tabs "Errors & Crashes" (grouped by message+screen with count, first/last seen, devices, versions; button "Diagnose & fix" using sentinel/core/ai_fix.py), "Response & Speed" (median and slowest per action today vs last 7 days), "Devices & Sync" (each device: last seen, version, role, screen, Realtime, outbox; offline if no heartbeat for 15 min). Read app_events incrementally (id > last id) into the local SQLite. Keep the existing tests in sentinel/tests passing and add tests for grouping and offline detection.
+5. Hermetic Flutter tests: an error is queued and sent in a batch; no phone numbers or keys appear in queued events; telemetry is paused when hidden.
+Run flutter test and python -m unittest discover -s sentinel/tests -t . and list changed files.
+```
+
+---
+
 ## After all prompts — before going live
 
 - [ ] Until Prompt 9 is done: don't use the Sentinel's delete / clear / prune buttons, and close other browser tabs while its console is open.
+- [ ] Run `supabase/migrations/20261201_sentinel_db_stats.sql` once in Supabase (enables the Sentinel's Quota & Database tab; read-only, sizes only).
 - [ ] Ask Claude to re-test every screen on the TEST project (same screen-by-screen check).
 - [ ] Do the two-device test: change an older car on one device, watch it update on the other.
 - [ ] Clean the live data with Claude's help: remove test car "1234", release Bay 2 (PICKUP B52547, completed 29 Nov).
 - [ ] Create new staff logins (new PINs) in the live project.
 - [ ] Decide yourself when to push and deploy.
+
+
+---
+
+## Prompt 2 — what was done (Claude, 30 Nov) and what you must do
+
+### Changed or new files
+- `supabase/migrations/20261201_role_based_rls.sql` — rewritten (Antigravity's draft had guessable PINs in it, created logins in a way that usually cannot sign in, and left the old "anyone can read" rules in place).
+- `supabase/setup_staff_profiles.sql` — new: links the staff logins you create to their roles. No passwords in it.
+- `lib/features/auth_roles/data/staff_session_store.dart` — new: sign-in session, offline unlock (salted PIN hash, never the PIN), 3-day limit, lock after 5 wrong PINs, cashier and manager only.
+- `lib/features/auth_roles/data/pending_write_queue.dart` — new: saves made without internet are kept and sent later, in order.
+- `lib/features/booking_service/data/repositories/supabase_wash_repository_impl.dart` — Supabase Auth sign-in, token refresh, offline queue, customer RPCs, no PIN fallbacks.
+- `lib/features/booking_service/domain/repositories/i_wash_repository.dart`, `wash_repository_impl.dart` — new session/queue/customer methods.
+- `lib/features/booking_service/presentation/state/app_state_notifier.dart` — sign-in, logout, customer queue, outbox sending.
+- `lib/features/auth_roles/presentation/widgets/role_auth_dialog.dart`, `screens/role_shell_screen.dart` — clear sign-in errors, offline banner.
+- `lib/features/admin/presentation/screens/credentials_management_screen.dart` — shows server errors for PIN changes.
+- `lib/features/customer/presentation/screens/customer_home_screen.dart`, `live_tracking_screen.dart` — queue and tracking through RPCs; tracking checks every 10 s instead of 3.5 s.
+- `lib/core/localization/app_strings.dart` — 5 new EN/OM/AM texts.
+- `pubspec.yaml` — `crypto` (was already installed as a sub-package).
+- `build_web_release.bat`, `AGENTS.md` rule 6 — release build always includes the Supabase settings.
+- Tests: `test/staff_auth_offline_and_customer_rpc_test.dart` (new), `admin_staff_pin_security_test.dart`, `wash_supabase_test.dart`, `edit_booking_details_test.dart`, `payment_process_photo_test.dart`.
+
+### Your steps (TEST project first)
+1. `flutter pub get`, then `flutter test`. Send Claude any failures.
+2. TEST Supabase → SQL editor → run `supabase/migrations/20261201_role_based_rls.sql`.
+3. TEST Supabase → Authentication → Users → Add user, "Auto Confirm", one per role: admin@, cashier@, manager@, accountant@, storekeeper@ `staff.bishe.app`. Password = a new 6-digit PIN for that person (all different; not 4450/2233/7788/3344).
+4. SQL editor → run `supabase/setup_staff_profiles.sql`. It lists the linked logins.
+5. `run_dev.bat` → test: customer booking and tracking; each staff login; wrong PIN; turn Wi-Fi off after a cashier login → lock → unlock with the same PIN → register a car → Wi-Fi on → the amber banner clears and the car appears on another device.
+6. Only after all of that works, the same steps 2–4 on LIVE, then put the LIVE URL and key in `.env.release` and run `build_web_release.bat`.
+7. Sentinel on LIVE: put the service_role key in `sentinel/config.json` (local only, already ignored by git). Without it the Sentinel can no longer read the audit log.
+
+### Known limits (on purpose)
+- New staff logins are created in the Supabase dashboard, not in the app.
+- The customer AI concierge can no longer read the Gemini key (it was readable by anyone). Prompt 6 moves AI to the server.
+- The "clear all bookings / receipts / bank SMS" buttons no longer work on the server (they could wipe the station from any browser). Use the SQL editor if ever truly needed.

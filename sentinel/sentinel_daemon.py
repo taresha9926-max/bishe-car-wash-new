@@ -30,6 +30,8 @@ from sentinel.alerts.telegram_notifier import TelegramNotifier
 from sentinel.alerts.desktop_notifier import DesktopNotifier
 from sentinel.web_studio.app import start_sentinel_web_studio
 from sentinel.cli_terminal import run_cli_loop
+from sentinel.core.health_checks import HealthChecker
+from sentinel.core.quota import QuotaMonitor
 
 def run_sync_worker(ingestion_engine: EventIngestionEngine, interval: int = 60):
     """Background thread that pulls new events every interval seconds."""
@@ -39,6 +41,38 @@ def run_sync_worker(ingestion_engine: EventIngestionEngine, interval: int = 60):
         except Exception as e:
             print(f"[Sentinel Daemon Worker] Sync cycle exception: {e}")
         time.sleep(interval)
+
+HEALTH_INTERVAL_SECONDS = 15 * 60
+QUOTA_INTERVAL_SECONDS = 60 * 60
+
+
+def run_health_worker(health: HealthChecker, quota: QuotaMonitor, db: LocalAuditDB, on_alert):
+    """Runs the data health checks every 15 minutes and alerts when a check turns red/amber."""
+    previous = {}
+    last_quota = 0.0
+    while True:
+        try:
+            for r in health.run_all():
+                was = previous.get(r["id"], "ok")
+                now_bad = r["status"] in ("fail", "warn")
+                if now_bad and was not in ("fail", "warn"):
+                    anomaly = {
+                        "category": f"HEALTH: {r['title']}",
+                        "severity": "CRITICAL" if r["status"] == "fail" else "WARNING",
+                        "actor_name": "Sentinel health check",
+                        "description": r["summary"] + (" — e.g. " + r["items"][0] if r["items"] else ""),
+                        "details": {"check_id": r["id"], "items": r["items"]},
+                    }
+                    db.insert_anomaly(anomaly)
+                    on_alert(anomaly)
+                previous[r["id"]] = r["status"]
+            if time.time() - last_quota > QUOTA_INTERVAL_SECONDS:
+                quota.refresh()
+                last_quota = time.time()
+        except Exception as e:
+            print(f"[Sentinel Health] Check cycle exception: {e}")
+        time.sleep(HEALTH_INTERVAL_SECONDS)
+
 
 def main():
     parser = argparse.ArgumentParser(description="BISHE Super AI Sentinel")
@@ -60,7 +94,7 @@ def main():
     # 2. Wire Forensic Alert Handlers
     def handle_forensic_alert(anomaly: dict):
         severity = anomaly.get("severity", "WARNING")
-        is_crit = severity == "CRITICAL_THEFT"
+        is_crit = severity in ("CRITICAL_THEFT", "CRITICAL")
         # Desktop Toast
         desktop.show_alert(
             title=f"🚨 BISHE SENTINEL: {anomaly.get('category', 'ANOMALY')}",
@@ -90,6 +124,9 @@ def main():
     # 4. Initial Sync Run
     print("\n[Sentinel Daemon] Running initial incremental sync from Supabase...")
     ingestion.sync_once()
+    restored = ingestion.backfill_missing()
+    if restored:
+        print(f"[Sentinel Daemon] Restored {restored} audit events that were missing from the local copy.")
 
     # 5. Start Background Ingestion Worker Thread
     sync_thread = threading.Thread(
@@ -98,6 +135,11 @@ def main():
         daemon=True
     )
     sync_thread.start()
+
+    # 5b. Data health checks + quota monitor (read-only)
+    health = HealthChecker(fetch=super_brain._sb_request)
+    quota = QuotaMonitor(fetch=super_brain._sb_request, db=db)
+    threading.Thread(target=run_health_worker, args=(health, quota, db, handle_forensic_alert), daemon=True).start()
 
     # 6. Start Local Web Studio (http://127.0.0.1:8088)
     httpd, port = start_sentinel_web_studio(
@@ -108,7 +150,9 @@ def main():
         projector=projector,
         super_brain=super_brain,
         ingestion=ingestion,
-        port=config.web_port
+        port=config.web_port,
+        health=health,
+        quota=quota
     )
     config.web_port = port
 

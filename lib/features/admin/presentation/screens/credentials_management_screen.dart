@@ -158,9 +158,9 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       );
       return;
     }
-    final pinController = TextEditingController(text: cred.pin);
+    final pinController = TextEditingController();
     final nameController = TextEditingController(text: cred.fullName);
-    bool obscure = false;
+    bool obscure = true;
 
     showDialog(
       context: context,
@@ -186,6 +186,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 maxLength: 6,
                 decoration: InputDecoration(
                   labelText: state.tr('securityPin'),
+                  hintText: state.tr('enterNewPinHint'),
                   counterText: '',
                   prefixIcon: const Icon(Icons.pin, size: 20),
                   suffixIcon: IconButton(
@@ -209,11 +210,19 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 if (newPin.isEmpty) return;
 
                 final state = AppStateProvider.of(context);
-                await state.updateStaffCredential(
+                final error = await state.updateStaffCredential(
                   id: cred.id,
                   pin: newPin,
                   fullName: newName.isEmpty ? cred.fullName : newName,
                 );
+                if (error != null) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error), backgroundColor: AppColors.statusCancelled),
+                    );
+                  }
+                  return;
+                }
                 if (mounted) {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -388,13 +397,21 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 }
 
                 Navigator.pop(ctx);
-                await state.addStaffCredential(
+                final message = await state.addStaffCredential(
                   role: selectedRole,
                   username: username,
                   fullName: name,
                   pin: pin,
                 );
 
+                if (message != null) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
+                    );
+                  }
+                  return;
+                }
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -663,7 +680,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Username: @${cred.username} • PIN: ${cred.pin.replaceAll(RegExp(r'.'), '•')} (${cred.pin})',
+                                  '${state.tr('staffUsernameLabel')}: @${cred.username} • PIN: ••••••',
                                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                 ),
                               ],

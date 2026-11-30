@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/financial_totals_service.dart';
 import '../../../../core/utils/auto_care_assets.dart';
+import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/print_export_helper.dart';
@@ -80,21 +82,17 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
     final paidBookings = allBookings
         .where((b) => (b.payment.isPaid || b.status == WashStatus.completed) && (b.isCarpet == _viewCarpetMode))
         .toList();
-    final now = DateTime.now();
-
+    // Same day rule as all money screens: the station day the car was paid.
     final filteredByDate = paidBookings.where((b) {
-      final date = (b.completedAt ?? b.payment.paidAt ?? b.createdAt).toLocal();
+      final moment = FinancialTotalsService.revenueMoment(b);
       switch (_dateFilter) {
         case HistoryDateFilter.today:
-          return date.year == now.year && date.month == now.month && date.day == now.day;
+          return StationTime.isToday(moment);
         case HistoryDateFilter.all:
           return true;
         case HistoryDateFilter.customRange:
           if (_customDateRange == null) return true;
-          final start = DateTime(_customDateRange!.start.year, _customDateRange!.start.month, _customDateRange!.start.day);
-          final end = DateTime(_customDateRange!.end.year, _customDateRange!.end.month, _customDateRange!.end.day, 23, 59, 59);
-          return (date.isAfter(start) || date.isAtSameMomentAs(start)) &&
-              (date.isBefore(end) || date.isAtSameMomentAs(end));
+          return StationTime.isWithinDays(moment, _customDateRange!.start, _customDateRange!.end);
       }
     }).toList();
 
@@ -119,10 +117,10 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
     final historyList = _filterBookings(state.bookings);
 
     final totalCount = historyList.length;
-    final totalRevenue = historyList.fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final cashTotal = historyList
-        .where((b) => b.payment.method == PaymentMethod.cash)
-        .fold<double>(0.0, (sum, b) => sum + b.totalPrice);
+    // Paid money only (unpaid completed cars are listed but not counted as revenue).
+    final paidInList = historyList.where((b) => b.payment.isPaid);
+    final totalRevenue = paidInList.fold<double>(0.0, (sum, b) => sum + FinancialTotalsService.bookingAmount(b) + b.payment.tipAmount);
+    final cashTotal = paidInList.fold<double>(0.0, (sum, b) => sum + FinancialTotalsService.cashPart(b));
     final digitalTotal = totalRevenue - cashTotal;
 
     // Carpet area calculation if carpet mode

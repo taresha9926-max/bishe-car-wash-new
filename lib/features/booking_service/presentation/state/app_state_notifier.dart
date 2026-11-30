@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/core/constants/app_constants.dart';
+import 'package:bishe_car_wash/core/utils/station_time.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
+import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
+import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart';
 import 'package:bishe_car_wash/core/utils/url_launcher_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
@@ -163,14 +167,20 @@ class AppStateNotifier extends ChangeNotifier {
 
     switch (req.actionType) {
       case ApprovalActionType.changePin:
-        if (req.payload['action'] == 'delete') {
-          await _repository.deleteStaffCredential(req.payload['id']);
-        } else {
-          await _repository.updateStaffCredential(
-            req.payload['id'],
-            req.payload['pin'],
-            req.payload['fullName'],
-          );
+        try {
+          if (req.payload['action'] == 'delete') {
+            await _repository.deleteStaffCredential(req.payload['id']);
+          } else if (req.payload['cred'] is StaffCredential) {
+            await _repository.addStaffCredential(req.payload['cred'] as StaffCredential);
+          } else if (req.payload['pin'] != null) {
+            await _repository.updateStaffCredential(
+              req.payload['id'],
+              req.payload['pin'],
+              req.payload['fullName'],
+            );
+          }
+        } catch (e) {
+          debugPrint('Approval could not be applied: $e');
         }
         await _refreshCredentials();
         break;
@@ -220,6 +230,11 @@ class AppStateNotifier extends ChangeNotifier {
     clearActiveStaff();
     setSuperAdminStatus(false);
     _currentRole = UserRole.customer;
+    if (_repository.currentStaffSession != null) {
+      _credentials = []; // live staff list is only for signed-in admins
+    }
+    // ignore: unawaited_futures
+    _repository.signOutStaff();
     goToWelcome();
   }
 
@@ -228,6 +243,12 @@ class AppStateNotifier extends ChangeNotifier {
   String get currentLanguage => _currentLang;
 
   String tr(String key) => AppStrings.get(key, AppLanguage.fromCode(_currentLang));
+
+  /// Repository errors carry a translation key; anything else is shown as-is.
+  String _trError(String message) {
+    final translated = tr(message);
+    return translated.isEmpty || translated == message ? message : translated;
+  }
   void setLanguage(String lang) { _currentLang = lang; notifyListeners(); }
 
   void switchRole(UserRole role) {
@@ -668,24 +689,49 @@ class AppStateNotifier extends ChangeNotifier {
     }
   }
 
-  /// Live verification: calls server-side verify_staff_pin RPC first, then falls back to local.
+  /// Staff sign-in. Live: Supabase Auth (see SupabaseWashRepositoryImpl.verifyStaffPin);
+  /// when the internet is down, a desk role can unlock with the PIN it last used
+  /// online on this device. In-memory test repositories keep their own check.
   Future<bool> authenticateRoleAsync(UserRole role, String enteredPin) async {
-    final serverOk = await _repository.verifyStaffPin(role, enteredPin);
-    final hasAdminInCreds = _credentials.any((c) => c.role == UserRole.admin && c.isActive);
+    final ok = await _repository.verifyStaffPin(role, enteredPin);
+    if (!ok) return false;
 
-    if (serverOk) {
-      if (role == UserRole.admin) {
-        final cred = getMatchedCredential(role, enteredPin);
-        final isSuper = (cred != null && (cred.username.toLowerCase() == 'admin' || cred.id == 'cred-admin')) ||
-            (!hasAdminInCreds && enteredPin.trim() == StaffAuthenticator.defaultAdminPin) ||
-            enteredPin.trim() == '4450';
-        setSuperAdminStatus(isSuper);
+    final session = _repository.currentStaffSession;
+    if (session != null) {
+      _activeStaffFullName = session.fullName;
+      _activeStaffUsername = session.username;
+      _isSuperAdmin = role == UserRole.admin && session.isSuperAdmin;
+      notifyListeners();
+      if (!session.isOffline) {
+        await _refreshCredentials();
       }
       return true;
     }
 
-    return false;
+    if (role == UserRole.admin) {
+      final cred = getMatchedCredential(role, enteredPin);
+      final isSuper = cred != null &&
+          (cred.username.toLowerCase() == 'admin' ||
+              cred.fullName.toLowerCase().contains('super admin') ||
+              cred.id == 'cred-admin');
+      setSuperAdminStatus(isSuper);
+    }
+    return true;
   }
+
+  /// Why the last sign-in failed: wrong_pin, not_linked, offline_no_record, locked.
+  String? get lastAuthFailure => _repository.lastAuthFailure;
+
+  /// Signed-in staff session from Supabase, or null (customer / in-memory tests).
+  StaffSession? get staffSession => _repository.currentStaffSession;
+
+  bool get isOfflineStaffSession => _repository.currentStaffSession?.isOffline == true;
+
+  /// Saves made without internet that are still waiting to be sent.
+  int get pendingSaveCount => _repository.pendingWriteCount;
+
+  /// True when the offline queue is full and new saves are being refused.
+  bool get pendingQueueFull => PendingWriteQueue.isFull;
 
   // Currently active customer booking (for live tracking in Customer UI)
   String? _activeTrackingBookingId;
@@ -750,6 +796,29 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   /// Privacy-safe lookup for a customer's specific vehicle
+  /// Customer screens: cars still waiting or washing today (car wash only).
+  /// For customers this comes from the station_status RPC (no names or phones).
+  List<WashBooking>? _publicQueueSnapshot;
+  List<WashBooking> get customerQueueAhead {
+    final source = _publicQueueSnapshot ?? _bookings;
+    return source
+        .where((b) => !b.isCarpet && b.status != WashStatus.completed && b.status != WashStatus.cancelled)
+        .toList();
+  }
+
+  /// Customer search: this phone's bookings first, then the server (status only).
+  Future<WashBooking?> searchCustomerBooking(String query, {bool? isCarpet}) async {
+    final local = findBookingByPhoneOrPlate(query, isCarpet: isCarpet);
+    if (local != null) return local;
+    final remote = await _repository.findCustomerBooking(query);
+    if (remote == null || (isCarpet != null && remote.isCarpet != isCarpet)) return null;
+    if (!_bookings.any((b) => b.id == remote.id)) {
+      _bookings = [remote, ..._bookings];
+      notifyListeners();
+    }
+    return remote;
+  }
+
   WashBooking? findBookingByPhoneOrPlate(String query, {bool? isCarpet}) {
     final clean = query.trim().toUpperCase().replaceAll(' ', '').replaceAll('-', '');
     if (clean.isEmpty) return null;
@@ -1425,30 +1494,86 @@ class AppStateNotifier extends ChangeNotifier {
     }).toList();
   }
 
-  DateTime _bookingRevenueDate(WashBooking b) =>
-      (b.payment.paidAt ?? b.completedAt ?? b.createdAt).toLocal();
+  DateTime _bookingRevenueDate(WashBooking b) => FinancialTotalsService.revenueMoment(b).toLocal();
 
   bool _isBookingPaidOnDate(WashBooking b, DateTime target) {
     if (!b.payment.isPaid) return false;
-    final d = _bookingRevenueDate(b);
-    final t = target.toLocal();
-    return d.year == t.year && d.month == t.month && d.day == t.day;
+    return StationTime.isSameDay(FinancialTotalsService.revenueMoment(b), target);
   }
 
-  // Computed Properties for Dashboard & Metrics
+  // ---------------------------------------------------------------------------
+  // ONE source of money numbers (lib/core/services/financial_totals_service.dart).
+  // "Today" = the station day in Bishoftu (UTC+3), 00:00–23:59.
+  // ---------------------------------------------------------------------------
+
+  /// Who paid a petty cash expense. Old records have no role: anything logged after
+  /// today's day-shift closing is the night manager's, everything else the cashier's.
+  String _pettyRole(PettyCashExpense e) => e.loggedByRole ?? _roleByShiftTime(e.loggedAt);
+  String _depositRole(BankDepositRecord d) => d.depositedByRole ?? _roleByShiftTime(d.depositedAt);
+
+  String _roleByShiftTime(DateTime t) {
+    for (final c in _dailyFinancialClosings) {
+      if (c.shiftType == 'day' && StationTime.isSameDay(c.closingDate, t)) {
+        return t.isAfter(c.closedAt) ? 'manager' : 'cashier';
+      }
+    }
+    return 'cashier';
+  }
+
+  /// Money for any period. Every screen should use this or the getters below.
+  FinancialTotals totalsFor({
+    required bool Function(DateTime moment) inPeriod,
+    MoneyScope scope = MoneyScope.station,
+    double cashHandedOver = 0,
+  }) {
+    return FinancialTotalsService.compute(
+      inPeriod: inPeriod,
+      bookings: _bookings,
+      showers: _showerRecords,
+      retail: _retailSales,
+      pettyCash: _pettyCashExpenses,
+      deposits: _bankDeposits,
+      scope: scope,
+      commissionRate: _teamCommissionRate,
+      cashHandedOver: cashHandedOver,
+      pettyRole: _pettyRole,
+      depositRole: _depositRole,
+    );
+  }
+
+  /// Money for one station day (default: today).
+  FinancialTotals totalsForDay({DateTime? day, MoneyScope scope = MoneyScope.station}) {
+    final target = day ?? DateTime.now();
+    return totalsFor(inPeriod: (m) => StationTime.isSameDay(m, target), scope: scope);
+  }
+
+  FinancialTotals get todayTotals => totalsForDay();
+  FinancialTotals get cashierTodayTotals => totalsForDay(scope: MoneyScope.cashier);
+  FinancialTotals get managerTodayTotals => totalsForDay(scope: MoneyScope.manager);
+
+  /// Shares of the washers on duty today, in % as set by the admin (seniority tiers).
+  /// When this is not 100, the admin sees a warning and the shares are scaled to 100%.
+  double get onDutySharesTotalPercent => presentWashersToday.fold<double>(
+      0.0, (sum, w) => sum + (w.commissionRate > 0 ? w.commissionRate : (1.0 / (availableWashers.isEmpty ? 1 : availableWashers.length))) * 100.0);
+
+  bool get onDutySharesNeedFix => presentWashersToday.isNotEmpty && (onDutySharesTotalPercent - 100.0).abs() > 0.5;
+
+  // Computed Properties for Dashboard & Metrics (same day basis as the money)
   int get totalCompletedCarsToday {
     final now = DateTime.now();
     return _bookings.where((b) {
-      final d = (b.completedAt ?? b.createdAt).toLocal();
-      return !b.isCarpet && b.status == WashStatus.completed && d.year == now.year && d.month == now.month && d.day == now.day;
+      return !b.isCarpet &&
+          b.status == WashStatus.completed &&
+          StationTime.isSameDay(FinancialTotalsService.revenueMoment(b), now);
     }).length;
   }
 
   int get totalCompletedCarpetsToday {
     final now = DateTime.now();
     return _bookings.where((b) {
-      final d = (b.completedAt ?? b.createdAt).toLocal();
-      return b.isCarpet && b.status == WashStatus.completed && d.year == now.year && d.month == now.month && d.day == now.day;
+      return b.isCarpet &&
+          b.status == WashStatus.completed &&
+          StationTime.isSameDay(FinancialTotalsService.revenueMoment(b), now);
     }).length;
   }
 
@@ -1548,19 +1673,9 @@ class AppStateNotifier extends ChangeNotifier {
         .fold(0.0, (sum, b) => sum + b.payment.tipAmount);
   }
 
-  double get todayCarpetRevenueETB {
-    final now = DateTime.now();
-    return _bookings
-        .where((b) => b.isCarpet && _isBookingPaidOnDate(b, now))
-        .fold(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice));
-  }
+  double get todayCarpetRevenueETB => todayTotals.carpetRevenue;
 
-  double get todayVehicleRevenueETB {
-    final now = DateTime.now();
-    return _bookings
-        .where((b) => !b.isCarpet && _isBookingPaidOnDate(b, now))
-        .fold(0.0, (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice));
-  }
+  double get todayVehicleRevenueETB => todayTotals.carWashRevenue;
 
   List<WashBooking> get _paidBookingsToday {
     final now = DateTime.now();
@@ -1654,103 +1769,12 @@ class AppStateNotifier extends ChangeNotifier {
 
   bool _isManagerShower(ShowerRecord s) => _isManagerRoleStr(s.recordedByRole);
 
-  bool _isSameDay(DateTime a, DateTime b) {
-    final al = a.toLocal();
-    final bl = b.toLocal();
-    return al.year == bl.year && al.month == bl.month && al.day == bl.day;
-  }
+  bool _isSameDay(DateTime a, DateTime b) => StationTime.isSameDay(a, b);
 
-  double get cashierTodayCashETB {
-    final now = DateTime.now();
-    final bookCash = _bookings
-        .where((b) => _isBookingPaidOnDate(b, now) && _isCashierBooking(b))
-        .fold(0.0, (sum, b) {
-          final amt = b.payment.amount > 0 ? b.payment.amount : b.totalPrice;
-          if (b.payment.isSplit) {
-            return sum + b.payment.splitCashAmount;
-          }
-          if (b.payment.method == PaymentMethod.cash) {
-            return sum + amt + b.payment.tipAmount;
-          }
-          return sum;
-        });
-    final showerCash = _showerRecords
-        .where((s) => s.isCash && _isCashierShower(s) && _isSameDay(s.recordedAt, now))
-        .fold(0.0, (sum, s) => sum + s.totalAmount);
-    final retailCash = _retailSales
-        .where((r) => r.isCash && !_isManagerRoleStr(r.recordedByRole) && _isSameDay(r.recordedAt, now))
-        .fold(0.0, (sum, r) => sum + r.totalAmount);
-    return bookCash + showerCash + retailCash;
-  }
-
-  double get managerTodayCashETB {
-    final now = DateTime.now();
-    final bookCash = _bookings
-        .where((b) => _isBookingPaidOnDate(b, now) && _isManagerBooking(b))
-        .fold(0.0, (sum, b) {
-          final amt = b.payment.amount > 0 ? b.payment.amount : b.totalPrice;
-          if (b.payment.isSplit) {
-            return sum + b.payment.splitCashAmount;
-          }
-          if (b.payment.method == PaymentMethod.cash) {
-            return sum + amt + b.payment.tipAmount;
-          }
-          return sum;
-        });
-    final showerCash = _showerRecords
-        .where((s) => s.isCash && _isManagerShower(s) && _isSameDay(s.recordedAt, now))
-        .fold(0.0, (sum, s) => sum + s.totalAmount);
-    final retailCash = _retailSales
-        .where((r) => r.isCash && _isManagerRoleStr(r.recordedByRole) && _isSameDay(r.recordedAt, now))
-        .fold(0.0, (sum, r) => sum + r.totalAmount);
-    return bookCash + showerCash + retailCash;
-  }
-
-  double get cashierTodayDigitalETB {
-    final now = DateTime.now();
-    final bookDig = _bookings
-        .where((b) => _isBookingPaidOnDate(b, now) && _isCashierBooking(b))
-        .fold(0.0, (sum, b) {
-          final amt = b.payment.amount > 0 ? b.payment.amount : b.totalPrice;
-          if (b.payment.isSplit) {
-            return sum + b.payment.splitDigitalAmount + b.payment.tipAmount;
-          }
-          if (b.payment.method != PaymentMethod.cash) {
-            return sum + amt + b.payment.tipAmount;
-          }
-          return sum;
-        });
-    final showerDig = _showerRecords
-        .where((s) => s.isDigital && _isCashierShower(s) && _isSameDay(s.recordedAt, now))
-        .fold(0.0, (sum, s) => sum + s.totalAmount);
-    final retailDig = _retailSales
-        .where((r) => r.isDigital && !_isManagerRoleStr(r.recordedByRole) && _isSameDay(r.recordedAt, now))
-        .fold(0.0, (sum, r) => sum + r.totalAmount);
-    return bookDig + showerDig + retailDig;
-  }
-
-  double get managerTodayDigitalETB {
-    final now = DateTime.now();
-    final bookDig = _bookings
-        .where((b) => _isBookingPaidOnDate(b, now) && _isManagerBooking(b))
-        .fold(0.0, (sum, b) {
-          final amt = b.payment.amount > 0 ? b.payment.amount : b.totalPrice;
-          if (b.payment.isSplit) {
-            return sum + b.payment.splitDigitalAmount + b.payment.tipAmount;
-          }
-          if (b.payment.method != PaymentMethod.cash) {
-            return sum + amt + b.payment.tipAmount;
-          }
-          return sum;
-        });
-    final showerDig = _showerRecords
-        .where((s) => s.isDigital && _isManagerShower(s) && _isSameDay(s.recordedAt, now))
-        .fold(0.0, (sum, s) => sum + s.totalAmount);
-    final retailDig = _retailSales
-        .where((r) => r.isDigital && _isManagerRoleStr(r.recordedByRole) && _isSameDay(r.recordedAt, now))
-        .fold(0.0, (sum, r) => sum + r.totalAmount);
-    return bookDig + showerDig + retailDig;
-  }
+  double get cashierTodayCashETB => cashierTodayTotals.cash;
+  double get managerTodayCashETB => managerTodayTotals.cash;
+  double get cashierTodayDigitalETB => cashierTodayTotals.digital;
+  double get managerTodayDigitalETB => managerTodayTotals.digital;
 
   double get cashierTodayRevenueETB => cashierTodayCashETB + cashierTodayDigitalETB;
   double get managerTodayRevenueETB => managerTodayCashETB + managerTodayDigitalETB;
@@ -2112,8 +2136,7 @@ class AppStateNotifier extends ChangeNotifier {
     // Fallback: compute from paid washes attributed to that date when closing dividends weren't stored.
     final paidOnDate = _bookings.where((b) => _isBookingPaidOnDate(b, date)).toList();
     if (paidOnDate.isEmpty) return 0.0;
-    final grossOnDate = paidOnDate.fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final poolOnDate = netWashRevenueAfterVat(grossOnDate) * teamCommissionRate;
+    final poolOnDate = totalsForDay(day: date).commissionPool;
     final directTipOnDate = getDirectTipsForWasher(washerId, paidOnDate);
     if (availableWashers.isEmpty) return directTipOnDate;
     return (poolOnDate / availableWashers.length) + directTipOnDate;
@@ -2123,12 +2146,10 @@ class AppStateNotifier extends ChangeNotifier {
   final List<PettyCashExpense> _pettyCashExpenses = [];
   List<PettyCashExpense> get pettyCashExpenses => List.unmodifiable(_pettyCashExpenses);
 
-  double get todayPettyCashExpensesETB {
-    final now = DateTime.now();
-    return _pettyCashExpenses
-        .where((e) => e.loggedAt.year == now.year && e.loggedAt.month == now.month && e.loggedAt.day == now.day)
-        .fold(0.0, (sum, e) => sum + e.amount);
-  }
+  /// All petty cash paid out today (day cashier + night manager).
+  double get todayPettyCashExpensesETB => todayTotals.pettyCash;
+  double get cashierTodayPettyCashETB => cashierTodayTotals.pettyCash;
+  double get managerTodayPettyCashETB => managerTodayTotals.pettyCash;
 
   Future<void> recordPettyCashExpense({
     required double amount,
@@ -2147,6 +2168,7 @@ class AppStateNotifier extends ChangeNotifier {
       receiptScreenshot: screenshot,
       loggedByCashier: cashierName,
       loggedAt: DateTime.now(),
+      loggedByRole: _currentRole == UserRole.manager ? 'manager' : 'cashier',
     );
     _pettyCashExpenses.insert(0, expense);
     notifyListeners();
@@ -2210,7 +2232,7 @@ class AppStateNotifier extends ChangeNotifier {
       final paidDate = _bookingRevenueDate(b);
       if (start != null && paidDate.isBefore(start)) continue;
       if (end != null && paidDate.isAfter(end)) continue;
-      result[b.payment.method] = (result[b.payment.method] ?? 0.0) + b.totalPrice + b.payment.tipAmount;
+      result[b.payment.method] = (result[b.payment.method] ?? 0.0) + FinancialTotalsService.bookingAmount(b) + b.payment.tipAmount;
     }
     for (final s in _showerRecords) {
       if (start != null && s.recordedAt.isBefore(start)) continue;
@@ -2251,12 +2273,9 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   /// Total cash deposited into owner bank accounts today
-  double get totalCashDepositedTodayETB {
-    final now = DateTime.now();
-    return _bankDeposits
-        .where((d) => d.depositedAt.year == now.year && d.depositedAt.month == now.month && d.depositedAt.day == now.day)
-        .fold(0.0, (sum, d) => sum + d.amount);
-  }
+  double get totalCashDepositedTodayETB => todayTotals.bankDeposits;
+  double get cashierTodayDepositsETB => cashierTodayTotals.bankDeposits;
+  double get managerTodayDepositsETB => managerTodayTotals.bankDeposits;
 
   /// Total cash currently sitting in the cashier drawer awaiting bank deposit
   double get undepositedCashTodayETB {
@@ -2411,8 +2430,8 @@ class AppStateNotifier extends ChangeNotifier {
         return 0.0;
       }
     }
-    final diff = cashierTodayCashETB - totalCashDepositedTodayETB - todayPettyCashExpensesETB;
-    return diff < 0 ? 0.0 : diff;
+    // Drawer remaining = cash collected − petty cash − bank deposits (cashier's own).
+    return cashierTodayTotals.drawerRemaining;
   }
 
   /// Role-specific physical cash in Operational Manager custody.
@@ -2432,7 +2451,9 @@ class AppStateNotifier extends ChangeNotifier {
       }
     }
 
-    final base = managerTodayCashETB + managerCarriedCashETB;
+    // Night custody = cash handed over by the day cashier + night cash collected
+    //                 − night petty cash − night bank deposits.
+    final base = managerCarriedCashETB + managerTodayTotals.drawerRemaining;
     return base < 0 ? 0.0 : base;
   }
 
@@ -2695,6 +2716,7 @@ class AppStateNotifier extends ChangeNotifier {
       depositedAt: DateTime.now(),
       cashierName: cashierName,
       notes: notes,
+      depositedByRole: _currentRole == UserRole.manager ? 'manager' : 'cashier',
     );
 
     _bankDeposits.insert(0, deposit);
@@ -2745,47 +2767,29 @@ class AppStateNotifier extends ChangeNotifier {
       }
     }
 
-    final isManager = shiftType == 'night' || closedByRole == 'operationalManager';
-    final rolePaidToday = paidToday.where((b) => isManager ? _isManagerBooking(b) : _isCashierBooking(b)).toList();
-    final roleShowerRecords = _showerRecords.where((s) => (isManager ? _isManagerShower(s) : _isCashierShower(s)) && _isSameDay(s.recordedAt, now)).toList();
-    final roleRetailRecords = _retailSales.where((r) => (isManager ? _isManagerRoleStr(r.recordedByRole) : !_isManagerRoleStr(r.recordedByRole)) && _isSameDay(r.recordedAt, now)).toList();
+    final isManager = shiftType == 'night' || closedByRole == 'operationalManager' || closedByRole == 'manager';
+    // Same numbers as every screen: FinancialTotalsService for this shift's role, today.
+    final t = totalsForDay(scope: isManager ? MoneyScope.manager : MoneyScope.cashier);
 
-    final vehiclePaid = rolePaidToday.where((b) => !b.isCarpet).toList();
-    final carpetPaid = rolePaidToday.where((b) => b.isCarpet).toList();
-
-    final vehicleRev = vehiclePaid.fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final carpetRev = carpetPaid.fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final showerRev = roleShowerRecords.fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final retailRev = roleRetailRecords.fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-    final retailCount = roleRetailRecords.fold<int>(0, (sum, r) => sum + r.quantity);
-    final retailCogs = roleRetailRecords.fold<double>(0.0, (sum, r) => sum + r.totalCost);
-    final tipsRev = rolePaidToday.fold<double>(0.0, (sum, b) => sum + b.payment.tipAmount);
-
-    final serviceGross = vehicleRev + carpetRev;
-    final gross = serviceGross + showerRev + retailRev + tipsRev;
-
-    final serviceCash = rolePaidToday.where((b) => b.payment.method == PaymentMethod.cash).fold<double>(0.0, (sum, b) => sum + b.totalPrice + b.payment.tipAmount);
-    final showerCash = roleShowerRecords.where((s) => s.isCash).fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final retailCash = roleRetailRecords.where((r) => r.isCash).fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-    final cash = serviceCash + showerCash + retailCash;
-    final digital = gross - cash;
-
-    final netServiceRev = netWashRevenueAfterVat(vehicleRev) + carpetRev;
-    final comm = (netServiceRev * teamCommissionRate) + tipsRev;
-    final net = (netServiceRev - (netServiceRev * teamCommissionRate)) + showerRev + (retailRev - retailCogs);
-    final deposited = totalCashDepositedTodayETB;
-    final petty = todayPettyCashExpensesETB;
+    final carpetRev = t.carpetRevenue;
+    final showerRev = t.showerRevenue;
+    final retailRev = t.retailRevenue;
+    final retailCount = t.retailItems;
+    final retailCogs = t.retailCost;
+    final tipsRev = t.tips;
+    final gross = t.grossRevenue;
+    final cash = t.cash;
+    final digital = t.digital;
+    final comm = t.commissionPoolWithTips;
+    final net = (t.netServiceRevenue - t.commissionPool) + showerRev + (retailRev - retailCogs);
+    final deposited = t.bankDeposits;
+    final petty = t.pettyCash;
     final remainingCash = isManager ? managerCustodyCashETB : cashierDrawerBalanceETB;
 
     final breakdown = <String, double>{};
-    for (final m in PaymentMethod.values) {
-      final amt = rolePaidToday.where((b) => b.payment.method == m).fold<double>(0.0, (sum, b) => sum + b.totalPrice + b.payment.tipAmount);
-      final showerAmt = roleShowerRecords.where((s) => s.paymentMethod == m).fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-      final retailAmt = roleRetailRecords.where((r) => r.paymentMethod == m).fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-      if (amt + showerAmt + retailAmt > 0) {
-        breakdown[m.shortName] = amt + showerAmt + retailAmt;
-      }
-    }
+    t.byMethod.forEach((m, amt) {
+      if (amt > 0) breakdown[m.shortName] = amt;
+    });
 
     final divMap = calculateWasherDividends(comm, tipBookings: paidToday);
     final divSummary = <String, double>{};
@@ -2879,10 +2883,10 @@ class AppStateNotifier extends ChangeNotifier {
       cashRevenue: cash,
       digitalRevenue: digital,
       providerBreakdown: breakdown,
-      carsWashedCount: vehiclePaid.length,
-      carpetsCleanedCount: carpetPaid.length,
+      carsWashedCount: t.carsWashed,
+      carpetsCleanedCount: t.carpetsCleaned,
       carpetRevenue: carpetRev,
-      showerUsersCount: todayShowerUserCount,
+      showerUsersCount: t.showerUsers,
       showerRevenue: showerRev,
       retailSalesCount: retailCount,
       retailRevenue: retailRev,
@@ -2940,9 +2944,7 @@ class AppStateNotifier extends ChangeNotifier {
       return b.payment.isPaid && (paidDate.isAfter(startOfWeek) || paidDate.isAtSameMomentAs(startOfWeek));
     }).toList();
 
-    final weeklyGross = weeklyPaid.fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final weeklyTips = weeklyPaid.fold<double>(0.0, (sum, b) => sum + b.payment.tipAmount);
-    final weeklyPool = (netWashRevenueAfterVat(weeklyGross) * teamCommissionRate) + weeklyTips;
+    final weeklyPool = getCommissionPoolForDateRange(startOfWeek, now);
 
     final dividends = calculateWasherDividends(weeklyPool, tipBookings: weeklyPaid);
     final result = <String, double>{};
@@ -2963,9 +2965,7 @@ class AppStateNotifier extends ChangeNotifier {
       return b.payment.isPaid && (paidDate.isAfter(startOfWeek) || paidDate.isAtSameMomentAs(startOfWeek));
     }).toList();
 
-    final weeklyGross = weeklyPaid.fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final weeklyTips = weeklyPaid.fold<double>(0.0, (sum, b) => sum + b.payment.tipAmount);
-    return (netWashRevenueAfterVat(weeklyGross) * teamCommissionRate) + weeklyTips;
+    return weeklyPaid.isEmpty ? 0.0 : getCommissionPoolForDateRange(startOfWeek, now);
   }
 
   /// Total monthly base salary obligation for active washers (Salaries are paid monthly)
@@ -3074,30 +3074,9 @@ class AppStateNotifier extends ChangeNotifier {
   final List<MonthlyCommissionPayout> _monthlyCommissionPayouts = [];
   List<MonthlyCommissionPayout> get monthlyCommissionPayouts => List.unmodifiable(_monthlyCommissionPayouts);
 
+  /// Commission pool (incl. tips) for station days [start]..[end] — same rules as "today".
   double getCommissionPoolForDateRange(DateTime start, DateTime end) {
-    final startDay = DateTime(start.year, start.month, start.day);
-    final endDay = DateTime(end.year, end.month, end.day, 23, 59, 59);
-
-    final rangeBookings = _bookings.where((b) {
-      if (!b.payment.isPaid) return false;
-      final paidDate = _bookingRevenueDate(b);
-      return !paidDate.isBefore(startDay) && !paidDate.isAfter(endDay);
-    }).toList();
-
-    final vehicleGross = rangeBookings.where((b) => !b.isCarpet).fold<double>(
-      0.0,
-      (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice),
-    );
-    final carpetGross = rangeBookings.where((b) => b.isCarpet).fold<double>(
-      0.0,
-      (sum, b) => sum + (b.payment.amount > 0 ? b.payment.amount : b.totalPrice),
-    );
-    final tips = rangeBookings.fold<double>(
-      0.0,
-      (sum, b) => sum + b.payment.tipAmount,
-    );
-    final netServiceRev = netWashRevenueAfterVat(vehicleGross) + carpetGross;
-    return (netServiceRev * teamCommissionRate) + tips;
+    return totalsFor(inPeriod: (m) => StationTime.isWithinDays(m, start, end)).commissionPoolWithTips;
   }
 
   Map<String, double> getWasherCommissionsForDateRange(DateTime start, DateTime end) {
@@ -3688,6 +3667,25 @@ class AppStateNotifier extends ChangeNotifier {
     if (_isSyncing && !force) return;
     _isSyncing = true;
     try {
+      // Send saves that were made while the internet was down (staff only).
+      if (_repository.pendingWriteCount > 0) {
+        final sent = await _repository.flushPendingWrites();
+        if (sent > 0) {
+          force = true;
+          notifyListeners();
+        }
+      }
+
+      // Customers (not signed in): bays + queue from the station_status RPC (cached 20 s).
+      if (_currentRole == UserRole.customer && _repository.currentStaffSession == null) {
+        final snapshot = await _repository.getPublicQueueSnapshot();
+        if (snapshot != null) {
+          _publicQueueSnapshot = snapshot;
+          _bays = await _repository.getBays();
+          notifyListeners();
+        }
+      }
+
       bool needRefreshClosings = force;
       bool needRefreshBookings = force;
 
@@ -4585,7 +4583,18 @@ class AppStateNotifier extends ChangeNotifier {
     double? carpetAreaSqMeters,
     String? carpetDimensions,
     String? notes,
+    String? adminReason,
   }) async {
+    final existing = _bookings.where((b) => b.id == bookingId).firstOrNull;
+    final locked = existing != null && isBookingInClosedShift(existing);
+    if (locked) {
+      if (_currentRole != UserRole.admin) {
+        throw StateError(tr('closedShiftEditLocked'));
+      }
+      if ((adminReason ?? '').trim().isEmpty) {
+        throw StateError(tr('editReasonRequired'));
+      }
+    }
     final updated = await _repository.updateBookingDetails(
       bookingId: bookingId,
       licensePlate: licensePlate,
@@ -4599,6 +4608,23 @@ class AppStateNotifier extends ChangeNotifier {
       carpetDimensions: carpetDimensions,
       notes: notes,
     );
+    if (locked && existing != null) {
+      logStaffAction(
+        staffName: activeStaffFullName ?? 'Admin',
+        role: currentRole,
+        category: StaffActionCategory.adminGovernance,
+        title: 'Closed-shift booking changed • ${existing.licensePlate}',
+        stepTrail: [
+          'Reason: ${adminReason!.trim()}',
+          'Before: ${existing.licensePlate} • ${existing.customerName} • ${FinancialTotalsService.bookingAmount(existing).toStringAsFixed(2)} ETB',
+          'After: ${updated.licensePlate} • ${updated.customerName} • ${FinancialTotalsService.bookingAmount(updated).toStringAsFixed(2)} ETB',
+        ],
+        relatedEntityId: bookingId,
+        mentorInsight: 'A paid booking from a closed shift was changed by the admin.',
+        coachingScript: 'Check that the closing report for that day still matches the cash.',
+        metadata: {'bookingId': bookingId, 'reason': adminReason.trim()},
+      );
+    }
     final idx = _bookings.indexWhere((b) => b.id == bookingId);
     if (idx != -1) {
       final list = List<WashBooking>.from(_bookings);
@@ -4608,6 +4634,21 @@ class AppStateNotifier extends ChangeNotifier {
     }
     await _refreshBookingsAndBays();
     return updated;
+  }
+
+  /// A paid booking whose shift has been closed (day closing for the cashier's cars,
+  /// night closing for the manager's). Only the admin may change it, with a reason.
+  bool isBookingInClosedShift(WashBooking b) {
+    if (!b.payment.isPaid) return false;
+    final paidMoment = FinancialTotalsService.revenueMoment(b);
+    final isManagerCar = _isManagerBooking(b);
+    for (final c in _dailyFinancialClosings) {
+      if (!c.isConfirmed) continue;
+      if (!StationTime.isSameDay(c.closingDate, paidMoment)) continue;
+      final closesThisCar = isManagerCar ? c.shiftType == 'night' : c.shiftType == 'day';
+      if (closesThisCar && !paidMoment.isAfter(c.closedAt)) return true;
+    }
+    return false;
   }
 
   /// Cancels / deletes an unstarted or mistaken booking from the queue and frees any assigned bay immediately
@@ -4980,8 +5021,8 @@ class AppStateNotifier extends ChangeNotifier {
     await _refreshStaff();
   }
 
-  /// Admin updates staff login pin & name
-  Future<void> updateStaffCredential({
+  /// Admin updates staff login pin & name. Returns an error message, or null when saved.
+  Future<String?> updateStaffCredential({
     required String id,
     required String pin,
     required String fullName,
@@ -4989,29 +5030,21 @@ class AppStateNotifier extends ChangeNotifier {
     if (!_isSuperAdmin) {
       submitPendingApproval(
         actionType: ApprovalActionType.changePin,
-        title: 'Change PIN for $fullName',
-        description: 'Set new PIN: $pin',
+        title: '${tr('pinChangeApprovalTitle')} $fullName',
+        description: tr('pinChangeApprovalDesc'),
         payload: {
           'id': id,
           'pin': pin,
           'fullName': fullName,
         },
       );
-      return;
+      return null;
     }
-    final nextCreds = List<StaffCredential>.from(_credentials);
-    int idx = nextCreds.indexWhere((c) => c.id == id);
-    if (idx == -1) {
-      idx = nextCreds.indexWhere((c) =>
-          c.role.name.toLowerCase() == id.toLowerCase() ||
-          id.toLowerCase().contains(c.role.name.toLowerCase()) ||
-          c.username.toLowerCase() == id.toLowerCase());
+    try {
+      await _repository.updateStaffCredential(id, pin, fullName);
+    } catch (e) {
+      return e is StateError ? _trError(e.message) : e.toString();
     }
-    if (idx != -1) {
-      nextCreds[idx] = nextCreds[idx].copyWith(pin: pin, fullName: fullName);
-      _credentials = nextCreds;
-    }
-    await _repository.updateStaffCredential(id, pin, fullName);
     await _refreshCredentials();
 
     logStaffAction(
@@ -5021,7 +5054,7 @@ class AppStateNotifier extends ChangeNotifier {
       title: 'Staff Security PIN Updated • $fullName',
       stepTrail: [
         'Staff Member: $fullName',
-        'Security PIN rotated and stored securely',
+        'Security PIN changed on the server (never stored on this device)',
         'Updated in credential management module',
       ],
       relatedEntityId: id,
@@ -5029,10 +5062,12 @@ class AppStateNotifier extends ChangeNotifier {
       coachingScript: 'Provide $fullName with their new login PIN in a confidential manner.',
       metadata: {'credentialId': id, 'name': fullName},
     );
+    return null;
   }
 
-  /// Admin creates a new staff login credential (cashier or secondary admin)
-  Future<void> addStaffCredential({
+  /// Admin creates a new staff login credential. Live (Supabase) logins are created in
+  /// the Supabase dashboard; then this returns the message to show. Null = done.
+  Future<String?> addStaffCredential({
     required String username,
     required String pin,
     required UserRole role,
@@ -5041,7 +5076,7 @@ class AppStateNotifier extends ChangeNotifier {
     final cred = StaffCredential(
       id: 'cred-${DateTime.now().millisecondsSinceEpoch}',
       username: username,
-      pin: pin,
+      pin: pin, // kept only by the in-memory test repository; Supabase never receives it here
       role: role,
       fullName: fullName,
       isActive: true,
@@ -5049,14 +5084,19 @@ class AppStateNotifier extends ChangeNotifier {
     if (!_isSuperAdmin) {
       submitPendingApproval(
         actionType: ApprovalActionType.changePin,
-        title: 'Create ${role.name.toUpperCase()} PIN: $fullName',
+        title: '${tr('createLoginApprovalTitle')} ${role.name.toUpperCase()} • $fullName',
         description: 'Username: @$username',
         payload: {'cred': cred},
       );
-      return;
+      return null;
     }
-    await _repository.addStaffCredential(cred);
+    try {
+      await _repository.addStaffCredential(cred);
+    } catch (e) {
+      return e is UnsupportedError ? _trError(e.message ?? e.toString()) : e.toString();
+    }
     await _refreshCredentials();
+    return null;
   }
 
   /// Delete staff credential (PIN)
@@ -5077,6 +5117,7 @@ class AppStateNotifier extends ChangeNotifier {
 
   Future<void> _refreshBookingsAndBays() async {
     _bays = await _repository.getBays();
+    _publicQueueSnapshot = await _repository.getPublicQueueSnapshot();
     final freshBookings = await _repository.getBookings();
     _bookings = freshBookings.map((b) {
       if (_deletedStationReceiptBookingIds.contains(b.id)) {

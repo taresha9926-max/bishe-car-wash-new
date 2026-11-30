@@ -25,11 +25,10 @@ class AppConstants {
   static const String stationPhoneNumber = '0910046553';
   static const String stationPhoneNumberSecondary = '0983948888';
 
-  // Live Supabase Backend Configuration (Project: bishe car wash)
-  static const String supabaseUrl = 'https://siioobajphmwzwwarlrr.supabase.co';
-  static const String supabaseAnonKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpaW9vYmFqcGhtd3p3d2FybHJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1OTA3MjksImV4cCI6MjEwODE2NjcyOX0.7ilkYS4N8m_b-uy3ExxnE-SJidumg-Zk8hkHP8CgD4U';
-  static const String supabasePublishableKey = 'sb_publishable_U_PZ2VeYiYpeR6CdFbbFfQ_dNVpdDzl';
+  // Supabase Backend Configuration via --dart-define at build time (Zero Secrets in Code)
+  static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
   // Bishoftu Popular Service Areas for Mobile Van
   static const List<String> bishoftuAreas = [

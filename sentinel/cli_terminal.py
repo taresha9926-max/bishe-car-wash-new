@@ -37,28 +37,16 @@ def run_cli_loop(config, db, ingestion, forensic, closing, projector, telegram, 
 
         if choice == "1":
             print(f"\n{CLR_CYAN}--- Live Audit Feed (Most Recent 20 Events) ---{CLR_RESET}")
-            events = db.get_recent_events(limit=20)
+            from sentinel.core.event_view import describe
+            events = [describe(e) for e in db.get_recent_events(limit=20)]
             if not events:
                 print("No audit events recorded yet.")
             else:
                 for e in events:
                     risk_color = CLR_RED if e["risk_score"] >= 2 else (CLR_YELLOW if e["risk_score"] == 1 else CLR_GREEN)
-                    print(f"#{e['id']} | {e['recorded_at'][:19]} | {CLR_BOLD}{e['table_name']}{CLR_RESET} [{e['action']}] | Actor: {e['actor_name']} | Risk: {risk_color}{e['risk_score']}{CLR_RESET} | {e['notes'] or ''}")
-            
-            sub = input(f"\n{CLR_YELLOW}[d] Delete event | [c] Clear all events | [p] Prune to latest 20 | [Enter] Return: {CLR_RESET}").strip().lower()
-            if sub == "d":
-                eid = input("Enter Event ID to delete: ").strip()
-                if eid.isdigit():
-                    ok = db.delete_audit_event(int(eid))
-                    print(f"{CLR_GREEN}Event #{eid} deleted.{CLR_RESET}" if ok else f"{CLR_RED}Event not found.{CLR_RESET}")
-            elif sub == "c":
-                confirm = input("Confirm delete ALL events? (y/N): ").strip().lower()
-                if confirm == "y":
-                    cnt = db.clear_all_audit_events()
-                    print(f"{CLR_GREEN}Cleared {cnt} events.{CLR_RESET}")
-            elif sub == "p":
-                cnt = db.prune_events(keep_latest=20)
-                print(f"{CLR_GREEN}Pruned {cnt} older events.{CLR_RESET}")
+                    print(f"#{e['id']} | {e['local_time']} | {CLR_BOLD}{e['table_name']}{CLR_RESET} [{e['action']}] | {e['record']} | {e['actor']} | {risk_color}risk {e['risk_score']}{CLR_RESET} | {e['changes']}")
+            print(f"{CLR_CYAN}Audit events are permanent. Use Export CSV in the web console for the full history.{CLR_RESET}")
+            input("\nPress Enter to return to menu...")
 
         elif choice == "2":
             print(f"\n{CLR_RED}{CLR_BOLD}--- Station Forensic Audit (Active Discrepancies) ---{CLR_RESET}")
@@ -71,17 +59,13 @@ def run_cli_loop(config, db, ingestion, forensic, closing, projector, telegram, 
                     print(f"   Actor: {a['actor_name']} | Time: {a['detected_at']}")
                     print(f"   Event: {a['description']}")
             
-            sub = input(f"\n{CLR_YELLOW}[d] Delete anomaly | [c] Clear all anomalies | [Enter] Return: {CLR_RESET}").strip().lower()
-            if sub == "d":
-                aid = input("Enter Anomaly ID to delete: ").strip()
+            sub = input(f"\n{CLR_YELLOW}[r] Resolve an anomaly (kept on record) | [Enter] Return: {CLR_RESET}").strip().lower()
+            if sub == "r":
+                aid = input("Enter Anomaly ID to resolve: ").strip()
+                notes = input("What did you find / do? ").strip() or "Resolved"
                 if aid.isdigit():
-                    ok = db.delete_anomaly(int(aid))
-                    print(f"{CLR_GREEN}Anomaly #{aid} deleted.{CLR_RESET}" if ok else f"{CLR_RED}Anomaly not found.{CLR_RESET}")
-            elif sub == "c":
-                confirm = input("Confirm delete ALL anomalies? (y/N): ").strip().lower()
-                if confirm == "y":
-                    cnt = db.clear_all_anomalies()
-                    print(f"{CLR_GREEN}Cleared {cnt} anomalies.{CLR_RESET}")
+                    ok = db.resolve_anomaly(int(aid), "Tare (Super Admin)", notes)
+                    print(f"{CLR_GREEN}Anomaly #{aid} marked resolved.{CLR_RESET}" if ok else f"{CLR_RED}Anomaly not found.{CLR_RESET}")
 
         elif choice == "3":
             print(f"\n{CLR_GREEN}--- Consumables Yield & Chemical Benchmarks ---{CLR_RESET}")

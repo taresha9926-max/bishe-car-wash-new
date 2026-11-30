@@ -48,8 +48,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final isTesting = WidgetsBinding.instance.runtimeType.toString().contains('Test');
     if (isTesting) return;
 
-    // Real-time automatic polling every 3.5 seconds to sync cashier/manager status updates instantly
-    _liveSyncTimer = Timer.periodic(const Duration(milliseconds: 3500), (_) async {
+    // Status polling every 10 seconds (small RPC for customers) to save the 5 GB egress
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
       if (!mounted) return;
       final state = AppStateProvider.of(context);
       final activeId = _queriedBookingId ?? state.activeTrackingBookingId;
@@ -73,10 +73,11 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     super.dispose();
   }
 
-  void _performSearch(dynamic state, {bool? isCarpet}) {
+  Future<void> _performSearch(dynamic state, {bool? isCarpet}) async {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
-    final found = state.findBookingByPhoneOrPlate(query, isCarpet: isCarpet);
+    final found = await state.searchCustomerBooking(query, isCarpet: isCarpet);
+    if (!mounted) return;
     if (found != null) {
       setState(() {
         _queriedBookingId = found.id;

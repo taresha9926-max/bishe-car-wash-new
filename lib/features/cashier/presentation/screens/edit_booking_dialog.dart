@@ -653,6 +653,24 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     final cleanPhone = (phoneText.isEmpty || phoneText == '+251 9' || phoneText == '+251') ? '' : phoneText;
     final areaVal = double.tryParse(_areaController.text.trim());
 
+    // Paid cars from a closed shift: only the admin, with a reason (saved to the audit log).
+    String? adminReason;
+    if (state.isBookingInClosedShift(widget.booking)) {
+      if (state.currentRole != UserRole.admin) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(state.tr('closedShiftEditLocked')), backgroundColor: Colors.redAccent),
+        );
+        setState(() => _isSaving = false);
+        return;
+      }
+      adminReason = await _askReason(context, state.tr('editReasonRequired'));
+      if (adminReason == null || adminReason.trim().isEmpty) {
+        if (mounted) setState(() => _isSaving = false);
+        return;
+      }
+    }
+    if (!mounted) return;
+
     try {
       await state.updateBookingDetails(
         bookingId: widget.booking.id,
@@ -666,6 +684,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         carpetAreaSqMeters: areaVal,
         carpetDimensions: _dimensionsController.text.trim().isNotEmpty ? _dimensionsController.text.trim() : null,
         notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
+        adminReason: adminReason,
       );
 
       if (mounted) {
@@ -692,5 +711,23 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  Future<String?> _askReason(BuildContext context, String title) {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, style: const TextStyle(fontSize: 15)),
+        content: TextField(controller: controller, autofocus: true, maxLines: 3),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppStateProvider.read(context).tr('cancel'))),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -73,6 +73,7 @@ void main() {
         anonKey: 'mock-anon-key',
         httpClient: mockClient,
       );
+      repo.setAuthToken('desk-staff-token'); // signed-in desk (cashier/manager)
 
       final updated = await repo.updateBookingDetails(
         bookingId: '0f893b61-c039-4a96-877e-b8ebd7ea7419',

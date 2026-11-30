@@ -29,6 +29,7 @@ from sentinel.config import SentinelConfig
 from sentinel.storage.db import LocalAuditDB
 from sentinel.core.closing_auditor import ShiftClosingAuditor
 from sentinel.core.developer_projector import DeveloperProjector
+from sentinel.core.station_time import today_bounds_utc, is_local_today
 
 # Master Fixed Machinery Catalog (0 Egress - In Memory)
 MASTER_FIXED_ASSETS = [
@@ -152,9 +153,18 @@ class SuperBrainController:
         if not force_refresh and self._today_bookings_cache is not None and now_ts < self._today_bookings_expiry:
             return self._today_bookings_cache
 
-        now = datetime.now()
-        s_iso = now.strftime("%Y-%m-%dT00:00:00Z")
-        endpoint = f"wash_bookings?select=id,license_plate,car_type,total_amount,status,is_paid,payment_method,washer_1_name,washer_2_name,commission_amount,vat_amount,is_carpet,carpet_area_sq_meters,service_type,created_at,completed_at&created_at=gte.{s_iso}&order=created_at.desc&limit=60"
+        # Station-local day (UTC+3): bookings created today OR settled (completed) today
+        start_utc, end_utc = today_bounds_utc()
+        window = urllib.parse.quote(
+            f"(and(created_at.gte.{start_utc},created_at.lt.{end_utc}),and(completed_at.gte.{start_utc},completed_at.lt.{end_utc}))",
+            safe="(),.:",
+        )
+        endpoint = (
+            "wash_bookings?select=id,license_plate,car_type,total_amount,custom_total_price,status,is_paid,"
+            "payment_method,payment_category,digital_provider,booking_origin,washer_1_name,washer_2_name,"
+            "commission_amount,vat_amount,is_carpet,carpet_area_sq_meters,service_type,created_at,completed_at"
+            f"&or={window}&order=created_at.desc&limit=200"
+        )
         data = self._sb_request(endpoint)
         if data is not None and isinstance(data, list):
             # Authoritative live truth from Supabase (including empty list [] when table cleared)
@@ -163,8 +173,7 @@ class SuperBrainController:
             return data
 
         # Fallback to local SQLite events ONLY when network query fails (None)
-        events = self.db.get_recent_events(limit=100)
-        today_date_str = now.strftime("%Y-%m-%d")
+        events = self.db.get_recent_events(limit=300)
         deleted_ids = {str(e.get("record_id")) for e in events if e.get("action") == "DELETE"}
 
         local_list = []
@@ -183,8 +192,7 @@ class SuperBrainController:
                     b_id = str(rec.get("id"))
                     if b_id in deleted_ids:
                         continue
-                    rec_date = str(rec.get("created_at") or e.get("recorded_at") or "")
-                    if today_date_str not in rec_date:
+                    if not (is_local_today(rec.get("created_at")) or is_local_today(rec.get("completed_at"))):
                         continue
                     if not any(x.get("id") == rec.get("id") for x in local_list):
                         local_list.append(rec)
@@ -217,9 +225,18 @@ class SuperBrainController:
 
     def get_today_showers(self) -> list[dict]:
         """On-demand pull of shower admissions for today."""
-        now = datetime.now()
-        s_iso = now.strftime("%Y-%m-%dT00:00:00Z")
-        return self._sb_request(f"shower_records?select=id,user_count,unit_price,total_amount,payment_method,recorded_at,recorded_by&recorded_at=gte.{s_iso}&order=recorded_at.desc&limit=30")
+        start_utc, end_utc = today_bounds_utc()
+        return self._sb_request(f"shower_records?select=id,user_count,unit_price,total_amount,payment_method,recorded_at,recorded_by&recorded_at=gte.{start_utc}&recorded_at=lt.{end_utc}&order=recorded_at.desc&limit=30")
+
+    def get_today_closings(self) -> list[dict]:
+        """Today's submitted shift closings (station-local day) — source of petty cash and bank deposits."""
+        start_utc, end_utc = today_bounds_utc()
+        data = self._sb_request(
+            "daily_closings?select=id,shift_type,cashier_name,gross_revenue,cash_revenue,digital_revenue,"
+            f"petty_cash_expenses,cash_deposited,cash_remaining,closed_at&closed_at=gte.{start_utc}&closed_at=lt.{end_utc}"
+            "&order=closed_at.asc&limit=10"
+        )
+        return data if isinstance(data, list) else []
 
     def get_recent_handovers(self) -> list[dict]:
         """On-demand pull of recent shift OTP handovers."""
@@ -351,7 +368,7 @@ class SuperBrainController:
         return {"answer": local_ans, "source": "local-analytical-engine", "kpi": kpi}
 
     def _query_gemini(self, question: str, kpi: dict, bookings: list, staff: list, manual: str, anomalies: list, feedback: list, showers: list, handovers: list, bays: list) -> str | None:
-        today_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+        today_str = __import__("sentinel.core.station_time", fromlist=["now_local"]).now_local().strftime("%Y-%m-%d %H:%M (Bishoftu time)")
 
         # Bookings summary
         b_lines = ["| Plate | Vehicle / Package | Status | Amount (ETB) | Washer Assigned |", "| :--- | :--- | :--- | :--- | :--- |"]

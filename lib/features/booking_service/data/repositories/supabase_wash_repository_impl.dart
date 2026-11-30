@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
-import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
+import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart';
+import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_wash_service_item.dart';
@@ -268,17 +270,67 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     _lastClosingSyncError = null;
   }
 
+  // ------------------------------------------------------------------
+  // Staff session (Supabase Auth). Customers never sign in: they use the
+  // public RPCs (station_status, create_customer_booking, track_my_bookings).
+  // ------------------------------------------------------------------
+  StaffSession? _session;
+  String? _lastAuthFailure;
+  Future<bool>? _refreshInFlight;
+  bool _flushing = false;
+
+  /// Public queue snapshot for the customer home screen (no names or phones).
+  List<WashBooking>? _publicQueue;
+  DateTime? _publicStatusFetchedAt;
+  List<StationBay>? _publicBays;
+
+  /// Feedback ids already on the server (so customers only send new ones).
+  final Set<String> _serverFeedbackIds = {};
+
+  static const String _myBookingIdsKey = 'bishe_my_booking_ids_v1';
+
   SupabaseWashRepositoryImpl({
     required this.supabaseUrl,
     required this.anonKey,
     http.Client? httpClient,
-  }) : _httpClient = httpClient;
+  }) : _httpClient = httpClient {
+    // The app always opens on the customer side, so a stored staff session is not
+    // made active here (customers on a shared tablet must not see staff data).
+    // It is only used to send saves that were still waiting (see flushPendingWrites).
+    StaffSessionStore.purgeLegacyPlainPins();
+  }
 
-  Map<String, String> get _headers => {
+  /// Test hook only: pretend a staff member is signed in with this token.
+  @visibleForTesting
+  void setAuthToken(String? token) {
+    _session = token == null
+        ? null
+        : StaffSession(
+            role: 'cashier',
+            username: 'test',
+            fullName: 'Test',
+            accessToken: token,
+            expiresAt: DateTime.now().add(const Duration(hours: 1)),
+          );
+  }
+
+  @override
+  StaffSession? get currentStaffSession => _session;
+
+  @override
+  String? get lastAuthFailure => _lastAuthFailure;
+
+  @override
+  int get pendingWriteCount => PendingWriteQueue.length;
+
+  bool _sessionBorrowedForFlush = false;
+  bool get _isStaff => _session != null && !_sessionBorrowedForFlush;
+
+  Map<String, String> _headersFor({String? prefer, bool asAnon = false}) => {
         'apikey': anonKey,
-        'Authorization': 'Bearer $anonKey',
+        'Authorization': 'Bearer ${asAnon ? anonKey : (_session?.accessToken ?? anonKey)}',
         'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
+        'Prefer': prefer ?? 'return=representation',
       };
 
   bool _isUuid(String? str) {
@@ -287,78 +339,501 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     return uuidRegex.hasMatch(str);
   }
 
-  Future<dynamic> _get(String endpoint) async {
-    try {
-      final uri = Uri.parse('$supabaseUrl/rest/v1/$endpoint');
-      final client = _httpClient;
-      final response = client != null
-          ? await client.get(uri, headers: _headers)
-          : await http.get(uri, headers: _headers);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return jsonDecode(response.body);
-      }
-      debugPrint('Supabase GET [$endpoint] error ${response.statusCode}: ${response.body}');
-      return null;
-    } catch (e) {
-      debugPrint('Supabase GET [$endpoint] exception: $e');
-      return null;
+  Future<http.Response> _send(String method, Uri uri, Map<String, String> headers, String? body) {
+    final client = _httpClient;
+    switch (method) {
+      case 'GET':
+        return client != null ? client.get(uri, headers: headers) : http.get(uri, headers: headers);
+      case 'POST':
+        return client != null
+            ? client.post(uri, headers: headers, body: body)
+            : http.post(uri, headers: headers, body: body);
+      case 'PATCH':
+        return client != null
+            ? client.patch(uri, headers: headers, body: body)
+            : http.patch(uri, headers: headers, body: body);
+      default:
+        return client != null ? client.delete(uri, headers: headers) : http.delete(uri, headers: headers);
     }
   }
 
-  Future<dynamic> _post(String endpoint, Map<String, dynamic> data) async {
+  bool _isJwtExpired(http.Response r) =>
+      r.statusCode == 401 || (r.statusCode == 403 && r.body.contains('JWT'));
+
+  /// One REST call with: fresh token, one retry after a token refresh, and
+  /// offline queueing for staff saves. Returns the decoded body, or null on failure.
+  Future<dynamic> _request(
+    String method,
+    String endpoint, {
+    Map<String, dynamic>? data,
+    String? prefer,
+    bool queueIfOffline = true,
+  }) async {
+    final uri = Uri.parse('$supabaseUrl/rest/v1/$endpoint');
+    final body = data == null ? null : jsonEncode(data);
+
+    // Keep the order of saves: while older saves are still waiting, this one waits too
+    // (e.g. a status change must not reach the server before the booking it changes).
+    if (method != 'GET' && queueIfOffline && _isStaff && !_flushing && PendingWriteQueue.length > 0) {
+      await flushPendingWrites();
+      if (PendingWriteQueue.length > 0) {
+        _enqueue(method, endpoint, data, prefer);
+        return null;
+      }
+    }
+
     try {
-      final uri = Uri.parse('$supabaseUrl/rest/v1/$endpoint');
-      final encodedBody = jsonEncode(data);
-      final client = _httpClient;
-      final response = client != null
-          ? await client.post(uri, headers: _headers, body: encodedBody)
-          : await http.post(uri, headers: _headers, body: encodedBody);
+      if (_session != null && _session!.refreshToken != null && _session!.needsRefresh) {
+        await _refreshSession();
+      }
+      var response = await _send(method, uri, _headersFor(prefer: prefer), body);
+      if (_isJwtExpired(response) && _session?.refreshToken != null) {
+        if (await _refreshSession(force: true)) {
+          response = await _send(method, uri, _headersFor(prefer: prefer), body);
+        }
+      }
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (method == 'DELETE') return true;
         return response.body.isNotEmpty ? jsonDecode(response.body) : [];
       }
-      debugPrint('Supabase POST [$endpoint] error ${response.statusCode}: ${response.body}');
+      debugPrint('Supabase $method [$endpoint] error ${response.statusCode}: ${response.body}');
+      if (method != 'GET' && queueIfOffline && _isStaff && _isRetryableStatus(response.statusCode)) {
+        _enqueue(method, endpoint, data, prefer);
+      }
       return null;
     } catch (e) {
-      debugPrint('Supabase POST [$endpoint] exception: $e');
+      debugPrint('Supabase $method [$endpoint] exception: $e');
+      if (method != 'GET' && queueIfOffline && _isStaff) {
+        _enqueue(method, endpoint, data, prefer);
+      }
       return null;
     }
   }
 
-  Future<dynamic> _patch(String endpoint, Map<String, dynamic> data) async {
-    try {
-      final uri = Uri.parse('$supabaseUrl/rest/v1/$endpoint');
-      final encodedBody = jsonEncode(data);
-      final client = _httpClient;
-      final response = client != null
-          ? await client.patch(uri, headers: _headers, body: encodedBody)
-          : await http.patch(uri, headers: _headers, body: encodedBody);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return response.body.isNotEmpty ? jsonDecode(response.body) : [];
-      }
-      debugPrint('Supabase PATCH [$endpoint] error ${response.statusCode}: ${response.body}');
-      return null;
-    } catch (e) {
-      debugPrint('Supabase PATCH [$endpoint] exception: $e');
-      return null;
+  bool _isRetryableStatus(int code) => code == 401 || code == 408 || code == 429 || code >= 500;
+
+  void _enqueue(String method, String endpoint, Map<String, dynamic>? data, String? prefer) {
+    final ok = PendingWriteQueue.add(PendingWrite(
+      method: method,
+      endpoint: endpoint,
+      body: data,
+      prefer: prefer,
+      queuedAt: DateTime.now(),
+    ));
+    if (!ok) {
+      debugPrint('Pending write queue is full; save not queued: $method $endpoint');
     }
   }
 
-  Future<bool> _delete(String endpoint) async {
-    try {
-      final uri = Uri.parse('$supabaseUrl/rest/v1/$endpoint');
-      final client = _httpClient;
-      final response = client != null
-          ? await client.delete(uri, headers: _headers)
-          : await http.delete(uri, headers: _headers);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return true;
+  /// Sends saves that were made while offline. Stops at the first network
+  /// failure so the order is kept. Returns how many were sent.
+  @override
+  Future<int> flushPendingWrites() async {
+    if (_flushing) return 0;
+    var items = PendingWriteQueue.load();
+    if (items.isEmpty) return 0;
+    // Nobody signed in (e.g. page reloaded): borrow the stored session only to send.
+    final borrowed = _session == null;
+    if (borrowed) {
+      final stored = StaffSessionStore.loadSession();
+      if (stored?.refreshToken == null) return 0;
+      _session = stored;
+      _sessionBorrowedForFlush = true;
+    }
+    if (_session!.isOffline || _session!.needsRefresh) {
+      // An offline unlock has no fresh token. Try to get one with the refresh token.
+      if (_session!.refreshToken == null || !await _refreshSession(force: true)) {
+        if (borrowed) {
+          _session = null;
+          _sessionBorrowedForFlush = false;
+        }
+        return 0;
       }
-      debugPrint('Supabase DELETE [$endpoint] error ${response.statusCode}: ${response.body}');
-      return false;
+    }
+    _flushing = true;
+    var sent = 0;
+    try {
+      while (items.isNotEmpty) {
+        final w = items.first;
+        final current = _session;
+        if (current == null) break; // signed out meanwhile
+        final uri = Uri.parse('$supabaseUrl/rest/v1/${w.endpoint}');
+        final payload = w.body == null ? null : jsonEncode(w.body);
+        http.Response? r;
+        try {
+          if (current.needsRefresh) await _refreshSession();
+          r = await _send(w.method, uri, _headersFor(prefer: w.prefer), payload);
+          if (_isJwtExpired(r) && await _refreshSession(force: true)) {
+            r = await _send(w.method, uri, _headersFor(prefer: w.prefer), payload);
+          }
+        } catch (_) {
+          r = null;
+        }
+        if (r == null) break; // still offline
+        if (r.statusCode >= 200 && r.statusCode < 300) {
+          sent++;
+        } else if (_isRetryableStatus(r.statusCode)) {
+          break;
+        } else {
+          PendingWriteQueue.moveToFailed(w, '${r.statusCode}: ${r.body}');
+        }
+        items = items.sublist(1);
+        PendingWriteQueue.replaceAll(items);
+      }
+    } finally {
+      _flushing = false;
+      if (borrowed) {
+        _session = null;
+        _sessionBorrowedForFlush = false;
+      }
+    }
+    return sent;
+  }
+
+  Future<dynamic> _get(String endpoint) => _request('GET', endpoint);
+
+  Future<dynamic> _post(String endpoint, Map<String, dynamic> data, {String? prefer, bool queueIfOffline = true}) =>
+      _request('POST', endpoint, data: data, prefer: prefer, queueIfOffline: queueIfOffline);
+
+  Future<dynamic> _patch(String endpoint, Map<String, dynamic> data) =>
+      _request('PATCH', endpoint, data: data);
+
+  Future<bool> _delete(String endpoint) async => (await _request('DELETE', endpoint)) == true;
+
+  /// Customer RPC: always sent with the anon key, never queued.
+  Future<dynamic> _publicRpc(String fn, Map<String, dynamic> args) async {
+    try {
+      final uri = Uri.parse('$supabaseUrl/rest/v1/rpc/$fn');
+      final r = await _send('POST', uri, _headersFor(asAnon: true), jsonEncode(args));
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        return r.body.isNotEmpty ? jsonDecode(r.body) : null;
+      }
+      debugPrint('Supabase RPC [$fn] error ${r.statusCode}: ${r.body}');
     } catch (e) {
-      debugPrint('Supabase DELETE [$endpoint] exception: $e');
+      debugPrint('Supabase RPC [$fn] exception: $e');
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------
+  // Supabase Auth (GoTrue REST)
+  // ------------------------------------------------------------------
+  Future<http.Response> _authCall(String path, Map<String, dynamic> body, {String? bearer}) {
+    final uri = Uri.parse('$supabaseUrl/auth/v1/$path');
+    final headers = {
+      'apikey': anonKey,
+      'Authorization': 'Bearer ${bearer ?? anonKey}',
+      'Content-Type': 'application/json',
+    };
+    final client = _httpClient;
+    return client != null
+        ? client.post(uri, headers: headers, body: jsonEncode(body))
+        : http.post(uri, headers: headers, body: jsonEncode(body));
+  }
+
+  StaffSession? _sessionFromAuth(dynamic json, {required StaffSession? base}) {
+    if (json is! Map || json['access_token'] == null) return null;
+    final expiresIn = int.tryParse(json['expires_in']?.toString() ?? '') ?? 3600;
+    final user = json['user'] is Map ? json['user'] as Map : const {};
+    return StaffSession(
+      role: base?.role ?? '',
+      username: base?.username ?? '',
+      fullName: base?.fullName ?? '',
+      userId: user['id']?.toString() ?? base?.userId,
+      accessToken: json['access_token'].toString(),
+      refreshToken: json['refresh_token']?.toString() ?? base?.refreshToken,
+      expiresAt: DateTime.now().add(Duration(seconds: expiresIn)),
+    );
+  }
+
+  Future<bool> _refreshSession({bool force = false}) {
+    final existing = _refreshInFlight;
+    if (existing != null) return existing;
+    final future = () async {
+      final s = _session;
+      if (s == null || s.refreshToken == null) return false;
+      if (!force && !s.needsRefresh) return true;
+      try {
+        final r = await _authCall('token?grant_type=refresh_token', {'refresh_token': s.refreshToken});
+        if (r.statusCode >= 200 && r.statusCode < 300) {
+          final next = _sessionFromAuth(jsonDecode(r.body), base: s);
+          if (next != null) {
+            _session = next.copyWith(isOffline: false);
+            StaffSessionStore.saveSession(_session);
+            return true;
+          }
+        } else if (r.statusCode == 400 || r.statusCode == 401) {
+          // Refresh token revoked or expired: the staff member must sign in again online.
+          _session = s.copyWith(isOffline: true);
+          StaffSessionStore.saveSession(null);
+        }
+      } catch (_) {
+        // offline: keep the current session as it is
+      }
+      return false;
+    }();
+    _refreshInFlight = future;
+    return future.whenComplete(() => _refreshInFlight = null);
+  }
+
+  /// Signs a staff member in. Online: Supabase Auth with `<role>@staff.bishe.app`.
+  /// Only when the internet is down: the offline unlock record of this device.
+  /// A wrong PIN online NEVER falls back to anything else.
+  @override
+  Future<bool> verifyStaffPin(UserRole role, String enteredPin) async {
+    _lastAuthFailure = null;
+    final pin = enteredPin.trim();
+    if (role == UserRole.customer) return true;
+    if (pin.isEmpty) {
+      _lastAuthFailure = 'wrong_pin';
       return false;
     }
+
+    final email = '${role.name.toLowerCase()}@staff.bishe.app';
+    http.Response r;
+    try {
+      r = await _authCall('token?grant_type=password', {'email': email, 'password': pin});
+    } catch (e) {
+      debugPrint('Staff sign-in network error: $e');
+      return _unlockOffline(role, pin);
+    }
+
+    if (r.statusCode >= 500) {
+      return _unlockOffline(role, pin);
+    }
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      _lastAuthFailure = 'wrong_pin';
+      return false;
+    }
+
+    final authSession = _sessionFromAuth(jsonDecode(r.body), base: null);
+    if (authSession == null) {
+      _lastAuthFailure = 'wrong_pin';
+      return false;
+    }
+    _session = authSession;
+
+    // Which role does the server give this login?
+    final profile = await _request('POST', 'rpc/my_staff_profile', data: const {}, queueIfOffline: false);
+    if (profile is! Map || profile['is_active'] != true) {
+      _session = null;
+      _lastAuthFailure = 'not_linked';
+      try {
+        await _authCall('logout', const {}, bearer: authSession.accessToken);
+      } catch (_) {}
+      return false;
+    }
+    final serverRole = profile['role']?.toString() ?? '';
+    final expectedRoles = role == UserRole.admin ? {'admin', 'super_admin'} : {role.name};
+    if (!expectedRoles.contains(serverRole)) {
+      _session = null;
+      _lastAuthFailure = 'not_linked';
+      return false;
+    }
+
+    _session = StaffSession(
+      role: serverRole,
+      username: profile['username']?.toString() ?? role.name,
+      fullName: profile['full_name']?.toString() ?? role.name,
+      userId: authSession.userId,
+      accessToken: authSession.accessToken,
+      refreshToken: authSession.refreshToken,
+      expiresAt: authSession.expiresAt,
+    );
+    StaffSessionStore.saveSession(_session);
+    StaffSessionStore.rememberForOffline(appRole: role.name, pin: pin, session: _session!);
+    // ignore: unawaited_futures
+    flushPendingWrites();
+    return true;
+  }
+
+  bool _unlockOffline(UserRole role, String pin) {
+    final result = StaffSessionStore.unlockOffline(appRole: role.name, pin: pin);
+    if (result.session == null) {
+      _lastAuthFailure = result.failure == 'wrong_pin' || result.failure == 'locked'
+          ? result.failure
+          : 'offline_no_record';
+      return false;
+    }
+    // Keep a stored refresh token (same person, same device) so queued saves can be sent later.
+    final stored = StaffSessionStore.loadSession();
+    _session = (stored != null && stored.username == result.session!.username)
+        ? stored.copyWith(isOffline: true)
+        : result.session;
+    _lastAuthFailure = null;
+    return true;
+  }
+
+  @override
+  Future<void> signOutStaff() async {
+    // Try once more to send waiting saves while this person's token is still valid.
+    if (PendingWriteQueue.length > 0) {
+      try {
+        await flushPendingWrites();
+      } catch (_) {}
+    }
+    final s = _session;
+    if (PendingWriteQueue.length > 0) {
+      // Still offline: keep the session (not active) so the saves can be sent later.
+      _session = null;
+      return;
+    }
+    _session = null;
+    StaffSessionStore.saveSession(null);
+    _cachedBays = null;
+    _baysFetchedAt = null;
+    if (s?.accessToken != null && !(s!.isOffline)) {
+      try {
+        await _authCall('logout', const {}, bearer: s.accessToken);
+      } catch (_) {}
+    }
+  }
+
+
+  // ------------------------------------------------------------------
+  // Customer (not signed in) — public RPCs only. No names or phone numbers
+  // of other customers ever reach this device.
+  // ------------------------------------------------------------------
+  List<String> _loadMyBookingIds() {
+    try {
+      final raw = LocalStorageHelper.getString(_myBookingIdsKey);
+      if (raw == null || raw.isEmpty) return [];
+      final decoded = jsonDecode(raw);
+      return decoded is List ? decoded.map((e) => e.toString()).where(_isUuid).toList() : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  void _rememberMyBookingId(String id) {
+    if (!_isUuid(id)) return;
+    final ids = _loadMyBookingIds()..remove(id);
+    ids.insert(0, id);
+    LocalStorageHelper.setString(_myBookingIdsKey, jsonEncode(ids.take(10).toList()));
+  }
+
+  Future<WashBooking> _createCustomerBooking(WashBooking booking) async {
+    final clientId = _isUuid(booking.id) ? booking.id : StaffSessionStore.newUuid();
+    final args = {
+      'p_booking': {
+        'id': clientId,
+        'owner_name': booking.customerName,
+        'customer_phone': booking.customerPhone,
+        'car_type': booking.carType.name,
+        'service_type': booking.serviceType.name,
+        'package_id': _isUuid(booking.package.id) ? booking.package.id : null,
+        'license_plate': booking.licensePlate,
+        'delivery_location': _encodeMetaFromBooking(booking),
+        'scheduled_time': booking.scheduledTime?.toUtc().toIso8601String(),
+        'payment_method': booking.payment.method.name,
+        'total_amount': booking.totalPrice,
+        'custom_total_price': booking.customTotalPrice,
+        'is_carpet': booking.isCarpet,
+        'carpet_type': booking.carpetType,
+        'carpet_area_sq_meters': booking.carpetAreaSqMeters,
+        'carpet_dimensions': booking.carpetDimensions,
+      },
+    };
+    final res = await _publicRpc('create_customer_booking', args);
+    if (res is Map && res['id'] != null) {
+      final serverTotal = double.tryParse(res['total_amount']?.toString() ?? '');
+      final saved = booking.copyWith(
+        id: res['id'].toString(),
+        status: WashStatus.pending,
+        createdAt: DateTime.tryParse(res['created_at']?.toString() ?? '')?.toLocal() ?? booking.createdAt,
+        payment: serverTotal == null ? null : booking.payment.copyWith(amount: serverTotal),
+      );
+      _rememberMyBookingId(saved.id);
+      await _fallbackLocalRepo.createBooking(saved);
+      return saved;
+    }
+    throw StateError('Booking not sent: no connection to the station server. Try again, or call the station.');
+  }
+
+  /// This phone's own bookings, refreshed from the server (status only).
+  Future<List<WashBooking>> _getMyCustomerBookings({List<String>? onlyIds}) async {
+    final ids = (onlyIds ?? _loadMyBookingIds()).where(_isUuid).take(10).toList();
+    final local = await _fallbackLocalRepo.getBookings();
+    final localById = {for (final b in local) b.id: b};
+    if (ids.isEmpty) return local.where((b) => _isUuid(b.id)).toList();
+
+    final res = await _publicRpc('track_my_bookings', {'p_ids': ids});
+    if (res is! List) {
+      return ids.map((id) => localById[id]).whereType<WashBooking>().toList();
+    }
+    final packages = await getPackages();
+    final out = <WashBooking>[];
+    for (final row in res.whereType<Map>()) {
+      final fromServer = _mapBookingFromJson(row, packages);
+      final mine = localById[fromServer.id];
+      out.add(mine == null
+          ? fromServer
+          : mine.copyWith(
+              status: fromServer.status,
+              assignedBay: fromServer.assignedBay,
+              payment: mine.payment.copyWith(isPaid: fromServer.payment.isPaid),
+            ));
+    }
+    return out;
+  }
+
+  /// Customer search by plate or phone (only that booking's status comes back).
+  @override
+  Future<WashBooking?> findCustomerBooking(String plateOrPhone) async {
+    if (_isStaff) return null;
+    final res = await _publicRpc('track_my_bookings', {'p_search': plateOrPhone});
+    if (res is! List || res.isEmpty) return null;
+    final packages = await getPackages();
+    final found = _mapBookingFromJson(res.first, packages);
+    _rememberMyBookingId(found.id);
+    final local = await _fallbackLocalRepo.getBookings();
+    if (!local.any((b) => b.id == found.id)) {
+      await _fallbackLocalRepo.createBooking(found);
+    }
+    return found;
+  }
+
+  Future<void> _refreshPublicStationStatus() async {
+    if (_publicStatusFetchedAt != null &&
+        DateTime.now().difference(_publicStatusFetchedAt!) < const Duration(seconds: 20)) {
+      return;
+    }
+    final res = await _publicRpc('station_status', const {});
+    if (res is! Map) return;
+    _publicStatusFetchedAt = DateTime.now();
+
+    final bays = <StationBay>[];
+    for (final b in (res['bays'] is List ? res['bays'] as List : const []).whereType<Map>()) {
+      final n = int.tryParse(b['bay_number']?.toString() ?? '') ?? 1;
+      bays.add(StationBay(
+        type: n == 2 ? BayType.bay2 : (n == 3 ? BayType.mobileVan : BayType.bay1),
+        status: b['is_occupied'] == true ? BayStatus.occupied : BayStatus.vacant,
+        startedAt: DateTime.tryParse(b['started_at']?.toString() ?? '')?.toLocal(),
+      ));
+    }
+    if (bays.isNotEmpty) _publicBays = bays;
+
+    final packages = await getPackages();
+    final queue = <WashBooking>[];
+    var i = 0;
+    for (final q in (res['queue'] is List ? res['queue'] as List : const []).whereType<Map>()) {
+      i++;
+      final b = _mapBookingFromJson({...q, 'id': 'queue-$i'}, packages);
+      queue.add(b.copyWith(
+        customerName: '',
+        customerPhone: '',
+        licensePlate: '',
+        createdAt: DateTime.tryParse(q['created_at']?.toString() ?? '')?.toLocal() ?? b.createdAt,
+      ));
+    }
+    _publicQueue = queue;
+  }
+
+  @override
+  Future<List<WashBooking>?> getPublicQueueSnapshot() async {
+    if (_isStaff) return null;
+    await _refreshPublicStationStatus();
+    return _publicQueue;
   }
 
   @override
@@ -426,7 +901,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<List<CarWashServiceItem>> getServiceItems() async {
     try {
-      final dynamic data = await _get('staff_credentials?username=eq.app_config_service_items&select=*');
+      final dynamic data = await _get('staff_credentials?username=eq.app_config_service_items&select=id,username,full_name,is_active');
       if (data is List && data.isNotEmpty) {
         final rawJson = data.first['full_name']?.toString() ?? '';
         if (rawJson.isNotEmpty) {
@@ -457,7 +932,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       } else {
         await _post('staff_credentials', {
           'username': 'app_config_service_items',
-          'pin_hash': '4450',
+          'pin_hash': 'system_config',
           'role': 'admin',
           'full_name': jsonPayload,
           'is_active': true,
@@ -567,6 +1042,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<StationBay>> getBays() async {
+    if (!_isStaff) {
+      await _refreshPublicStationStatus();
+      return _publicBays ?? await _fallbackLocalRepo.getBays();
+    }
     if (_cachedBays != null &&
         _baysFetchedAt != null &&
         DateTime.now().difference(_baysFetchedAt!) < _baysCacheTtl) {
@@ -602,7 +1081,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           activeBookingId: json['current_booking_id']?.toString(),
           activeLicensePlate: json['active_license_plate'],
           assignedWasherName: json['assigned_washer_name'],
-          startedAt: json['started_at'] != null ? DateTime.tryParse(json['started_at']) : null,
+          startedAt: json['started_at'] != null ? DateTime.tryParse(json['started_at'].toString())?.toLocal() : null,
         );
       }).toList();
 
@@ -723,7 +1202,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         ? DateTime.tryParse(bookingMeta['paidAt'].toString())
         : (json['payment_meta'] != null && json['payment_meta'] is Map && json['payment_meta']['paidAt'] != null
             ? DateTime.tryParse(json['payment_meta']['paidAt'].toString())
-            : (json['completed_at'] != null ? DateTime.tryParse(json['completed_at'].toString()) : null));
+            : (json['completed_at'] != null ? DateTime.tryParse(json['completed_at'].toString())?.toLocal() : null));
     final postponedAt = bookingMeta['postponedAt'] != null
         ? DateTime.tryParse(bookingMeta['postponedAt'].toString())
         : null;
@@ -758,9 +1237,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         collectedByRole: bookingMeta['collectedByRole']?.toString(),
         collectedByName: bookingMeta['collectedByName']?.toString(),
       ),
-      createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
-      scheduledTime: json['scheduled_time'] != null ? DateTime.tryParse(json['scheduled_time'].toString()) : null,
-      completedAt: json['completed_at'] != null ? DateTime.tryParse(json['completed_at']) : null,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
+      scheduledTime: json['scheduled_time'] != null ? DateTime.tryParse(json['scheduled_time'].toString())?.toLocal() : null,
+      completedAt: json['completed_at'] != null ? DateTime.tryParse(json['completed_at'].toString())?.toLocal() : null,
       commissionLogged: json['commission_logged'] ?? false,
       isPhoneBooking: isPhone,
       gpsCoordinates: bookingMeta['gps']?.toString(),
@@ -784,6 +1263,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<WashBooking>> getBookings() async {
+    if (!_isStaff) return _getMyCustomerBookings();
     try {
       final dynamic data = await _get('wash_bookings?select=*&order=created_at.desc&limit=60');
       if (data == null || data is! List) {
@@ -803,6 +1283,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<WashBooking>> getPendingOnlineAlerts() async {
+    if (!_isStaff) return const [];
     try {
       final dynamic data = await _get(
         'wash_bookings?select=*&status=eq.pending&order=created_at.desc&limit=10',
@@ -828,6 +1309,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<WashBooking>> getOlderBookings({required int offset, int limit = 50}) async {
+    if (!_isStaff) return const [];
     try {
       final dynamic data = await _get(
         'wash_bookings?select=*&order=created_at.desc&offset=$offset&limit=$limit',
@@ -849,6 +1331,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<WashBooking>> getBookingsForDateRange(DateTime start, DateTime end) async {
+    if (!_isStaff) return const [];
     try {
       final startIso = start.toUtc().toIso8601String();
       final endIso = end.toUtc().toIso8601String();
@@ -872,6 +1355,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<WashBooking?> getBookingById(String id) async {
+    if (!_isStaff) {
+      final mine = await _getMyCustomerBookings(onlyIds: [id]);
+      return mine.where((b) => b.id == id).firstOrNull;
+    }
     final all = await getBookings();
     try {
       return all.firstWhere((b) => b.id == id);
@@ -882,6 +1369,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<WashBooking> createBooking(WashBooking booking) async {
+    if (!_isStaff) return _createCustomerBooking(booking);
+    // Client-made id: a booking saved offline keeps the same id on the server,
+    // so later status changes (also queued) reach the right row.
+    final clientId = _isUuid(booking.id) ? booking.id : StaffSessionStore.newUuid();
     try {
       final bayId = booking.assignedBay == BayType.bay1
           ? 'b0000000-0000-0000-0000-000000000001'
@@ -892,6 +1383,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
                   : null));
 
       final payload = {
+        'id': clientId,
         'owner_name': booking.customerName,
         'customer_phone': booking.customerPhone,
         'car_type': booking.carType.name,
@@ -907,7 +1399,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         'booking_origin': booking.isPhoneBooking ? 'phone_booking' : (booking.isOnlineBooking ? 'customer_app' : 'gate_walk_in'),
         'washer_1_name': booking.assignedWasherName,
         'washer_1_id': _isUuid(booking.assignedWasherId) ? booking.assignedWasherId : null,
-        'scheduled_time': booking.scheduledTime?.toIso8601String(),
+        'scheduled_time': booking.scheduledTime?.toUtc().toIso8601String(),
         'transaction_ref': booking.payment.transactionRef,
         'receipt_url': booking.payment.receiptScreenshot,
         'is_carpet': booking.isCarpet,
@@ -917,8 +1409,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         'custom_total_price': booking.customTotalPrice,
       };
 
-      dynamic res = await _post('wash_bookings', payload);
-      if (res == null && booking.isCarpet) {
+      const upsertPrefer = 'return=representation,resolution=ignore-duplicates';
+      final queuedBefore = PendingWriteQueue.length;
+      dynamic res = await _post('wash_bookings?on_conflict=id', payload, prefer: upsertPrefer);
+      var queuedOffline = res == null && PendingWriteQueue.length > queuedBefore;
+      if (res == null && !queuedOffline && booking.isCarpet) {
         // Fallback: If remote Supabase table has not run the 20261107 migration yet, omit extra columns so POST succeeds!
         final fallbackPayload = Map<String, dynamic>.from(payload)
           ..remove('is_carpet')
@@ -926,10 +1421,12 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           ..remove('carpet_area_sq_meters')
           ..remove('carpet_dimensions')
           ..remove('custom_total_price');
-        res = await _post('wash_bookings', fallbackPayload);
+        res = await _post('wash_bookings?on_conflict=id', fallbackPayload, prefer: upsertPrefer);
+        queuedOffline = res == null && PendingWriteQueue.length > queuedBefore;
       }
-      if (res != null && res is List && res.isNotEmpty) {
-        final newId = res.first['id'].toString();
+      // A list (even empty = it was already saved) means the server has it.
+      if (res is List || queuedOffline) {
+        final newId = clientId;
 
         if (booking.assignedBay != null && !booking.isCarpet) {
           _cachedBays = null;
@@ -937,10 +1434,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           final bayNum = booking.assignedBay == BayType.bay1 ? 1 : (booking.assignedBay == BayType.bay2 ? 2 : 3);
           await _patch('station_bays?bay_number=eq.$bayNum', {
             'is_occupied': true,
-            'current_booking_id': _isUuid(newId) ? newId : null,
+            'current_booking_id': newId,
             'active_license_plate': booking.licensePlate,
             'assigned_washer_name': booking.assignedWasherName,
-            'started_at': DateTime.now().toIso8601String(),
+            'started_at': DateTime.now().toUtc().toIso8601String(),
           });
         }
 
@@ -960,7 +1457,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (_isUuid(bookingId)) {
         await _patch('wash_bookings?id=eq.$bookingId', {
           'status': newStatus.name,
-          'completed_at': newStatus == WashStatus.completed ? DateTime.now().toIso8601String() : null,
+          'completed_at': newStatus == WashStatus.completed ? DateTime.now().toUtc().toIso8601String() : null,
         });
 
         final booking = await getBookingById(bookingId);
@@ -991,7 +1488,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
             'earned_amount': commissionEarned,
             'license_plate': booking.licensePlate,
             'is_settled': false,
-            'logged_at': DateTime.now().toIso8601String(),
+            'logged_at': DateTime.now().toUtc().toIso8601String(),
           });
 
           await _patch('wash_bookings?id=eq.$bookingId', {
@@ -1050,7 +1547,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           'current_booking_id': _isUuid(bookingId) ? bookingId : null,
           'active_license_plate': booking?.licensePlate,
           'assigned_washer_name': washerName,
-          'started_at': DateTime.now().toIso8601String(),
+          'started_at': DateTime.now().toUtc().toIso8601String(),
         });
 
         if (booking != null) {
@@ -1163,7 +1660,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
                 'earned_amount': commissionEarned,
                 'license_plate': booking.licensePlate,
                 'is_settled': false,
-                'logged_at': DateTime.now().toIso8601String(),
+                'logged_at': DateTime.now().toUtc().toIso8601String(),
               });
 
               await _patch('wash_bookings?id=eq.$bookingId', {
@@ -1247,7 +1744,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           );
           await _patch('wash_bookings?id=eq.$bookingId', {
             'assigned_bay_id': null,
-            'scheduled_time': nextScheduledTime.toIso8601String(),
+            'scheduled_time': nextScheduledTime.toUtc().toIso8601String(),
             'delivery_location': _encodeMetaFromBooking(updated),
           });
           try {
@@ -1507,7 +2004,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           totalWashPriceETB: 500.0,
           commissionRate: 0.15,
           commissionEarnedETB: double.tryParse(json['earned_amount']?.toString() ?? '75') ?? 75.0,
-          completedAt: DateTime.tryParse(json['logged_at'] ?? '') ?? DateTime.now(),
+          completedAt: DateTime.tryParse(json['logged_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
         );
       }).toList();
     } catch (_) {
@@ -1517,209 +2014,83 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<StaffCredential>> getStaffCredentials() async {
-    try {
-      dynamic data = await _get('staff_credentials?select=*&order=role.asc');
-      if (data is! List || data.where((j) => j is Map && !(j['username']?.toString() ?? '').startsWith('app_config_')).isEmpty) {
-        final rpcData = await _post('rpc/get_staff_credentials', {});
-        if (rpcData is List && rpcData.isNotEmpty) {
-          data = rpcData;
-        }
+    // Only signed-in staff can read staff_profiles (admin sees everyone, others see
+    // themselves). PINs never come back to the app.
+    if (!_isStaff) return const [];
+    final dynamic data = await _get('staff_profiles?select=id,username,role,full_name,is_active&order=role.asc');
+    if (data is! List) return const [];
+
+    final Map<UserRole, StaffCredential> primaryRoleCreds = {};
+    final List<StaffCredential> customStaff = [];
+    for (final json in data.whereType<Map>()) {
+      final roleStr = (json['role'] ?? 'cashier').toString().toLowerCase();
+      final UserRole role;
+      if (roleStr == 'admin' || roleStr == 'super_admin') {
+        role = UserRole.admin;
+      } else if (roleStr == 'manager') {
+        role = UserRole.manager;
+      } else if (roleStr == 'storekeeper') {
+        role = UserRole.storekeeper;
+      } else if (roleStr == 'accountant') {
+        role = UserRole.accountant;
+      } else {
+        role = UserRole.cashier;
       }
-
-      final List<StaffCredential> creds = [];
-      if (data is List) {
-        creds.addAll(data
-            .where((json) => json is Map && !(json['username']?.toString() ?? '').startsWith('app_config_'))
-            .map((json) {
-              final roleStr = (json['role'] ?? 'cashier').toString().toLowerCase();
-              final UserRole role;
-              if (roleStr == 'admin') {
-                role = UserRole.admin;
-              } else if (roleStr == 'manager') {
-                role = UserRole.manager;
-              } else if (roleStr == 'storekeeper') {
-                role = UserRole.storekeeper;
-              } else if (roleStr == 'accountant') {
-                role = UserRole.accountant;
-              } else {
-                role = UserRole.cashier;
-              }
-              final pin = (json['pin_hash'] ?? '').toString().trim();
-              return StaffCredential(
-                id: json['id'].toString(),
-                username: json['username']?.toString() ?? 'staff',
-                pin: pin,
-                role: role,
-                fullName: json['full_name']?.toString() ?? 'Staff Member',
-                isActive: json['is_active'] == true,
-              );
-            }));
+      final c = StaffCredential(
+        id: json['id'].toString(),
+        username: json['username']?.toString() ?? 'staff',
+        pin: '', // PINs are never sent to the app
+        role: role,
+        fullName: json['full_name']?.toString() ?? 'Staff Member',
+        isActive: json['is_active'] == true,
+      );
+      // Old duplicate admin test rows (e.g. tare, dawit named "Bishe Super Admin") are hidden.
+      if (c.role == UserRole.admin &&
+          c.username.toLowerCase() != 'admin' &&
+          (c.fullName.toLowerCase() == 'bishe super admin' ||
+              c.username.toLowerCase() == 'tare' ||
+              c.username.toLowerCase() == 'dawit')) {
+        continue;
       }
-
-      // Deduplicate credentials: each standard role has exactly one primary credential.
-      final Map<UserRole, StaffCredential> primaryRoleCreds = {};
-      final List<StaffCredential> customStaff = [];
-
-      for (final c in creds) {
-        // Drop duplicate / obsolete admin test rows (e.g. tare, dawit with Bishe Super Admin name)
-        if (c.role == UserRole.admin &&
-            c.username.toLowerCase() != 'admin' &&
-            (c.fullName.toLowerCase() == 'bishe super admin' ||
-                c.username.toLowerCase() == 'tare' ||
-                c.username.toLowerCase() == 'dawit')) {
-          continue;
-        }
-
-        if (c.username.toLowerCase() == c.role.name ||
-            (c.role == UserRole.admin && c.username.toLowerCase() == 'admin')) {
-          primaryRoleCreds[c.role] = c;
-        } else if (!primaryRoleCreds.containsKey(c.role)) {
-          primaryRoleCreds[c.role] = c;
-        } else {
-          if (!customStaff.any((s) => s.username.toLowerCase() == c.username.toLowerCase())) {
-            customStaff.add(c);
-          }
-        }
+      if (c.username.toLowerCase() == c.role.name || !primaryRoleCreds.containsKey(c.role)) {
+        if (primaryRoleCreds.containsKey(c.role)) customStaff.add(primaryRoleCreds[c.role]!);
+        primaryRoleCreds[c.role] = c;
+      } else {
+        customStaff.add(c);
       }
-
-      // Check fallback repository to retain locally updated credentials if unreturned by Supabase
-      final localCreds = await _fallbackLocalRepo.getStaffCredentials();
-
-      void ensureRole(UserRole role, String defaultId, String defaultUsername, String defaultPin, String defaultName) {
-        if (!primaryRoleCreds.containsKey(role)) {
-          final localMatch = localCreds.where((c) => c.role == role && c.isActive).firstOrNull;
-          if (localMatch != null) {
-            primaryRoleCreds[role] = localMatch;
-          } else {
-            primaryRoleCreds[role] = StaffCredential(
-              id: defaultId,
-              username: defaultUsername,
-              pin: defaultPin,
-              role: role,
-              fullName: defaultName,
-              isActive: true,
-            );
-          }
-        }
-      }
-
-      // Ensure default initial credentials exist for unconfigured roles:
-      // admin = 4450, cashier = 2233, manager = 7788, accountant = 3344, storekeeper = 3344
-      ensureRole(UserRole.admin, 'cred-admin', 'admin', '4450', 'Bishe Super Admin');
-      ensureRole(UserRole.cashier, 'cred-cashier', 'cashier', '2233', 'Station Gate Cashier');
-      ensureRole(UserRole.manager, 'cred-manager', 'manager', '7788', 'Operational Manager');
-      ensureRole(UserRole.accountant, 'cred-accountant', 'accountant', '3344', 'Station Accountant');
-      ensureRole(UserRole.storekeeper, 'cred-storekeeper', 'storekeeper', '3344', 'Inventory Storekeeper');
-
-      return [...primaryRoleCreds.values, ...customStaff];
-    } catch (_) {
-      return _fallbackLocalRepo.getStaffCredentials();
     }
+    return [...primaryRoleCreds.values, ...customStaff];
   }
 
-  @override
-  Future<bool> verifyStaffPin(UserRole role, String enteredPin) async {
-    try {
-      final res = await _post('rpc/verify_staff_pin', {
-        'p_role': role.name,
-        'p_pin': enteredPin.trim(),
-      });
-      if (res is bool) return res;
-      if (res is num) return res == 1;
-      if (res is String) return res.toLowerCase() == 'true';
-    } catch (e) {
-      debugPrint('Supabase verifyStaffPin exception: $e');
-    }
-    final creds = await getStaffCredentials();
-    return StaffAuthenticator.authenticate(
-      role: role,
-      enteredPin: enteredPin,
-      credentials: creds,
-    );
-  }
-
+  /// Admin changes a PIN on the server (admin_update_staff_pin). The PIN is never
+  /// kept on this device.
   @override
   Future<void> updateStaffCredential(String id, String pin, String fullName) async {
-    try {
-      String roleName = 'admin';
-      final liveCreds = await getStaffCredentials();
-      final cred = liveCreds.where((c) => c.id == id).firstOrNull;
-      if (cred != null) {
-        roleName = cred.role.name;
-      } else if (id.toLowerCase().contains('cashier')) {
-        roleName = 'cashier';
-      } else if (id.toLowerCase().contains('manager')) {
-        roleName = 'manager';
-      } else if (id.toLowerCase().contains('storekeeper')) {
-        roleName = 'storekeeper';
-      } else if (id.toLowerCase().contains('accountant')) {
-        roleName = 'accountant';
-      }
-
-      await _post('rpc/update_staff_pin', {
-        'p_role': roleName,
-        'p_new_pin': pin.trim(),
-        'p_full_name': fullName.trim(),
-      });
-
-      if (_isUuid(id)) {
-        await _patch('staff_credentials?id=eq.$id', {
-          'pin_hash': pin.trim(),
-          'full_name': fullName.trim(),
-        });
-      } else {
-        // Initial synthetic credentials (e.g. cred-admin, cred-cashier, cred-manager, cred-accountant, cred-storekeeper)
-        final defaultUsername = cred?.username ?? roleName;
-        final existing = await _get('staff_credentials?role=eq.$roleName&select=id');
-        if (existing is List && existing.isNotEmpty) {
-          final targetId = existing.first['id'];
-          await _patch('staff_credentials?id=eq.$targetId', {
-            'pin_hash': pin.trim(),
-            'full_name': fullName.trim(),
-          });
-        } else {
-          await _post('staff_credentials', {
-            'username': defaultUsername,
-            'pin_hash': pin.trim(),
-            'role': roleName,
-            'full_name': fullName.trim().isEmpty ? cred?.fullName ?? roleName : fullName.trim(),
-            'is_active': true,
-          });
-        }
-      }
-    } catch (e) {
-      debugPrint('Supabase updateStaffCredential exception: $e');
+    if (!_isUuid(id)) {
+      throw StateError('staffLoginMissing'); // translation key, shown via state.tr
     }
-    await _fallbackLocalRepo.updateStaffCredential(id, pin, fullName);
+    final res = await _post(
+      'rpc/admin_update_staff_pin',
+      {'p_staff_id': id, 'p_new_pin': pin.trim(), 'p_full_name': fullName.trim()},
+      queueIfOffline: false,
+    );
+    if (res == null) {
+      throw StateError('pinChangeFailed'); // translation key, shown via state.tr
+    }
   }
 
+  /// New staff logins are created in the Supabase dashboard (Authentication -> Add user)
+  /// and linked with supabase/setup_staff_profiles.sql. The app cannot create logins.
   @override
   Future<void> addStaffCredential(StaffCredential cred) async {
-    try {
-      await _post('staff_credentials', {
-        'username': cred.username,
-        'pin_hash': cred.pin,
-        'role': cred.role.name,
-        'full_name': cred.fullName,
-        'is_active': cred.isActive,
-      });
-    } catch (_) {}
-    await _fallbackLocalRepo.addStaffCredential(cred);
+    throw UnsupportedError('createLoginInSupabase'); // translation key, shown via state.tr
   }
 
+  /// Turns a staff login off (keeps the history). Only admin can do this.
   @override
   Future<void> deleteStaffCredential(String id) async {
-    try {
-      if (_isUuid(id)) {
-        await _delete('staff_credentials?id=eq.$id');
-      } else {
-        final roleName = id.replaceFirst('cred-', '');
-        await _delete('staff_credentials?role=eq.$roleName');
-      }
-    } catch (e) {
-      debugPrint('Supabase deleteStaffCredential exception: $e');
-    }
-    await _fallbackLocalRepo.deleteStaffCredential(id);
+    if (!_isUuid(id)) return;
+    await _patch('staff_profiles?id=eq.$id', {'is_active': false, 'updated_at': DateTime.now().toUtc().toIso8601String()});
   }
 
   @override
@@ -1769,8 +2140,8 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   Future<void> saveDailyFinancialClosing(DailyFinancialClosing closing) async {
     final payload = <String, dynamic>{
       'id': closing.id,
-      'closing_date': closing.closingDate.toIso8601String(),
-      'closed_at': closing.closedAt.toIso8601String(),
+      'closing_date': closing.closingDate.toUtc().toIso8601String(),
+      'closed_at': closing.closedAt.toUtc().toIso8601String(),
       'cashier_name': closing.cashierName,
       'gross_revenue': closing.grossRevenue,
       'cash_revenue': closing.cashRevenue,
@@ -1838,7 +2209,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<List<TikTokAdVideo>> getTikTokReels() async {
     try {
-      final dynamic data = await _get('staff_credentials?username=eq.app_config_tiktok_reels&select=*');
+      final dynamic data = await _get('staff_credentials?username=eq.app_config_tiktok_reels&select=id,username,full_name,is_active');
       if (data is List && data.isNotEmpty) {
         final rawJson = data.first['full_name']?.toString() ?? '';
         if (rawJson.isNotEmpty) {
@@ -1869,7 +2240,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       } else {
         await _post('staff_credentials', {
           'username': 'app_config_tiktok_reels',
-          'pin_hash': '4450',
+          'pin_hash': 'system_config',
           'role': 'admin',
           'full_name': jsonPayload,
           'is_active': true,
@@ -1884,7 +2255,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<String> getCustomerPhoneBookingNumber() async {
     try {
-      final dynamic data = await _get('staff_credentials?username=eq.app_config_phone_booking&select=*');
+      final dynamic data = await _get('staff_credentials?username=eq.app_config_phone_booking&select=id,username,full_name,is_active');
       if (data is List && data.isNotEmpty) {
         final phone = data.first['full_name']?.toString() ?? '';
         if (phone.isNotEmpty) return phone;
@@ -1907,7 +2278,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       } else {
         await _post('staff_credentials', {
           'username': 'app_config_phone_booking',
-          'pin_hash': '4450',
+          'pin_hash': 'system_config',
           'role': 'admin',
           'full_name': phone.trim(),
           'is_active': true,
@@ -1940,7 +2311,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   Future<void> saveRemoteGeminiApiKey(String key) async {
     try {
       await _patch('staff_credentials?username=eq.app_config_tiktok_reels', {
-        'pin_hash': '4450|GEMINI_KEY:${key.trim()}',
+        'pin_hash': 'GEMINI_KEY:${key.trim()}',
       });
     } catch (e) {
       debugPrint('Supabase saveRemoteGeminiApiKey exception: $e');
@@ -1950,7 +2321,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   Future<String?> _getStaffConfigPayload(String key) async {
     try {
-      final dynamic data = await _get('staff_credentials?username=eq.$key&select=*');
+      final dynamic data = await _get('staff_credentials?username=eq.$key&select=id,username,full_name,is_active');
       if (data is List && data.isNotEmpty) {
         final raw = data.first['full_name']?.toString() ?? '';
         if (raw.isNotEmpty) return raw;
@@ -1972,7 +2343,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       } else {
         await _post('staff_credentials', {
           'username': key,
-          'pin_hash': '4450',
+          'pin_hash': 'system_config',
           'role': 'admin',
           'full_name': payload,
           'is_active': true,
@@ -1990,9 +2361,13 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       try {
         final dynamic decoded = jsonDecode(rawJson);
         if (decoded is List) {
-          return decoded
+          final list = decoded
               .map((e) => CustomerFeedback.fromMap(Map<String, dynamic>.from(e as Map)))
               .toList();
+          _serverFeedbackIds
+            ..clear()
+            ..addAll(list.map((f) => f.id));
+          return list;
         }
       } catch (e) {
         debugPrint('Supabase decode customer feedback exception: $e');
@@ -2003,6 +2378,15 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<void> saveCustomerFeedback(List<CustomerFeedback> feedbackList) async {
+    if (!_isStaff) {
+      // Customers can only add new feedback (saved as pending for admin review).
+      for (final f in feedbackList.where((f) => !_serverFeedbackIds.contains(f.id))) {
+        final ok = await _publicRpc('submit_customer_feedback', {'p_entry': f.toMap()});
+        if (ok == true) _serverFeedbackIds.add(f.id);
+      }
+      await _fallbackLocalRepo.saveCustomerFeedback(feedbackList);
+      return;
+    }
     final jsonPayload = jsonEncode(feedbackList.map((f) => f.toMap()).toList());
     await _saveStaffConfigPayload('app_config_customer_feedback', jsonPayload);
     await _fallbackLocalRepo.saveCustomerFeedback(feedbackList);

@@ -127,14 +127,14 @@ void main() {
       );
     });
 
-    test('Default fallback PINs work when credentials list is empty', () {
+    test('Zero hardcoded default PINs: authentication strictly fails closed when credentials list is empty', () {
       expect(
         StaffAuthenticator.authenticate(
           role: UserRole.admin,
           enteredPin: '4450',
           credentials: [],
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         StaffAuthenticator.authenticate(
@@ -142,7 +142,7 @@ void main() {
           enteredPin: '2233',
           credentials: [],
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         StaffAuthenticator.authenticate(
@@ -150,7 +150,7 @@ void main() {
           enteredPin: '7788',
           credentials: [],
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         StaffAuthenticator.authenticate(
@@ -158,7 +158,7 @@ void main() {
           enteredPin: '3344',
           credentials: [],
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         StaffAuthenticator.authenticate(
@@ -166,7 +166,7 @@ void main() {
           enteredPin: '3344',
           credentials: [],
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         StaffAuthenticator.authenticate(

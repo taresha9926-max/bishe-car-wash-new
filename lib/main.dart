@@ -52,6 +52,15 @@ void main() {
     );
   };
 
+  // Fail-Safe: If SUPABASE_URL / ANON_KEY are not configured, show unconfigured screen
+  if (!AppConstants.isConfigured) {
+    runApp(const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: UnconfiguredStationScreen(),
+    ));
+    return;
+  }
+
   // Clean Architecture Dependency Injection (Live Supabase + Offline Fallback)
   final washRepository = SupabaseWashRepositoryImpl(
     supabaseUrl: AppConstants.supabaseUrl,
@@ -60,6 +69,80 @@ void main() {
   final appStateNotifier = AppStateNotifier(repository: washRepository);
 
   runApp(BisheCarWashApp(appStateNotifier: appStateNotifier));
+}
+
+/// Fall-safe screen displayed when build defines are missing
+class UnconfiguredStationScreen extends StatelessWidget {
+  const UnconfiguredStationScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0F172A),
+      body: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 520),
+          margin: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.4),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.cloud_off_rounded, color: Colors.redAccent, size: 40),
+              ),
+              const SizedBox(height: 18),
+              const Text(
+                'Station Terminal Not Configured',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'This release was launched without required backend environment variables. '
+                'For security, hard-coded project credentials have been removed.',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13, height: 1.4),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.white12),
+                ),
+                child: const Text(
+                  'Launch with environment arguments:\n'
+                  '--dart-define=SUPABASE_URL=...\n'
+                  '--dart-define=SUPABASE_ANON_KEY=...\n\n'
+                  'Or run: run_dev.bat for local testing.',
+                  style: TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontFamily: 'monospace'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class BisheCarWashApp extends StatelessWidget {

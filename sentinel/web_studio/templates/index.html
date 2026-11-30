@@ -291,6 +291,7 @@
     <div style="display: flex; gap: 10px; align-items: center;">
       <span id="syncStatus" class="badge badge-gold">SYNCING...</span>
       <button id="refreshBtn" class="btn btn-gold" onclick="triggerLiveRefresh()">🔄 REFRESH DATA</button>
+      <a href="/logout" class="btn btn-outline" style="text-decoration:none; font-size:11px; padding:6px 10px;">🔒 Lock</a>
     </div>
   </header>
 
@@ -326,6 +327,8 @@
     <button class="nav-btn" onclick="switchTab('tab-yield')">🧪 [3] Consumables Yield</button>
     <button class="nav-btn" onclick="switchTab('tab-closing')">📊 [4] Shift Closing & EBITDA</button>
     <button class="nav-btn" onclick="switchTab('tab-project')">💡 [6] Feature Projection Studio</button>
+    <button class="nav-btn" onclick="switchTab('tab-health'); loadHealth();">✅ [7] Data Health <span id="healthNavBadge"></span></button>
+    <button class="nav-btn" onclick="switchTab('tab-quota'); loadQuota();">📦 [8] Quota & Database</button>
   </div>
 
   <!-- TAB 5: AI Brain Studio (Default View) -->
@@ -383,7 +386,7 @@
         <div>
           <div class="card-title">Incremental Database Mutations (Cold Storage Stream)</div>
           <div style="font-size:12px; color:var(--text-muted);">
-            Local SQLite audit records synced from Supabase • Zero egress consumption
+            Permanent local copy of every recorded change • events cannot be deleted • times in Bishoftu time
           </div>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -393,26 +396,26 @@
             <option value="30" selected>Show 30</option>
             <option value="50">Show 50</option>
             <option value="100">Show 100</option>
+            <option value="300">Show 300</option>
           </select>
-          <button class="btn btn-outline" style="font-size:11px; padding:6px 10px;" onclick="pruneEvents(50)">✂️ Prune to 50</button>
-          <button class="btn btn-red" style="font-size:11px; padding:6px 10px;" onclick="clearAllEvents()">🗑️ Clear All Events</button>
+          <button class="btn btn-gold" id="backfillBtn" style="font-size:11px; padding:6px 10px; display:none;" onclick="restoreMissing()">♻️ Restore missing events</button>
+          <a class="btn btn-outline" style="font-size:11px; padding:6px 10px; text-decoration:none;" href="/api/events/export.csv">⬇️ Export all (CSV)</a>
         </div>
       </div>
       <table>
         <thead>
           <tr>
-            <th>Event ID</th>
-            <th>Recorded At</th>
-            <th>Table</th>
+            <th>ID</th>
+            <th>Time (Bishoftu)</th>
+            <th>Record</th>
             <th>Action</th>
-            <th>Actor</th>
+            <th>Staff</th>
+            <th>What changed</th>
             <th>Risk</th>
-            <th>Notes</th>
-            <th style="text-align:center;">Delete</th>
           </tr>
         </thead>
         <tbody id="feedTableBody">
-          <tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Awaiting events from Supabase...</td></tr>
+          <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Awaiting events from Supabase...</td></tr>
         </tbody>
       </table>
     </div>
@@ -430,7 +433,6 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span class="badge badge-gold" id="anomaliesCountBadge">0 ANOMALIES</span>
-          <button class="btn btn-red" style="font-size:11px; padding:6px 10px;" onclick="clearAllAnomalies()">🗑️ Clear All Anomalies</button>
         </div>
       </div>
       <div id="anomaliesList" style="margin-top: 14px;">
@@ -459,6 +461,47 @@
   </div>
 
   <!-- TAB 6: Feature Projection Studio -->
+  <!-- TAB 7: Data Health Checks + AI Fix Assistant -->
+  <div id="tab-health" class="tab-content">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <div class="card-title">Data Health Checks</div>
+          <div style="font-size:12px; color:var(--text-muted);">Read-only checks every 15 minutes · alerts when a check turns red · <span id="healthLastRun">not run yet</span></div>
+        </div>
+        <button class="btn" style="font-size:12px; padding:8px 14px;" onclick="runHealth()" id="healthRunBtn">▶ Run checks now</button>
+      </div>
+      <div id="healthList"><div style="color:var(--text-muted);">Loading…</div></div>
+    </div>
+    <div class="card" id="fixCard" style="display:none;">
+      <div class="card-title">🤖 AI Fix Assistant — <span id="fixTitle"></span></div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Code looked at: <span id="fixFiles"></span></div>
+      <div id="fixAnalysis" class="chat-bubble chat-bubble-ai" style="max-width:100%; white-space:pre-wrap;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+        <strong>Prompt to paste into Antigravity</strong>
+        <button class="btn btn-gold" style="font-size:11px; padding:6px 10px;" onclick="copyFixPrompt()">📋 Copy prompt</button>
+      </div>
+      <pre id="fixPrompt" style="white-space:pre-wrap; background:#0E0E17; border:1px solid var(--card-border); border-radius:8px; padding:12px; font-size:12px; margin-top:8px;"></pre>
+    </div>
+  </div>
+
+  <!-- TAB 8: Quota & Database -->
+  <div id="tab-quota" class="tab-content">
+    <div class="card">
+      <div class="card-title">Supabase free tier</div>
+      <div id="quotaSetup" style="display:none; color:var(--gold); margin:8px 0;"></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin-top:10px;">
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">Database size</div><div id="qDb" style="font-size:22px; font-weight:bold;">—</div><div id="qDbSub" style="font-size:12px; color:var(--text-muted);"></div></div>
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">Egress this month (from Supabase → Usage)</div><div id="qEg" style="font-size:22px; font-weight:bold;">—</div><div id="qEgSub" style="font-size:12px; color:var(--text-muted);"></div>
+          <div style="display:flex; gap:6px; margin-top:8px;"><input id="qEgInput" type="number" step="0.01" min="0" placeholder="GB used" aria-label="Egress used this month in GB" style="flex:1; background:#0E0E17; color:var(--text); border:1px solid var(--card-border); border-radius:6px; padding:6px;"><button class="btn" style="font-size:11px; padding:6px 10px;" onclick="saveEgress()">Save</button></div>
+        </div>
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">Bank SMS phone</div><div id="qPhone" style="font-size:16px; font-weight:bold;">—</div></div>
+      </div>
+      <div class="card-title" style="margin-top:16px;">Biggest tables</div>
+      <table><thead><tr><th>Table</th><th>Size</th><th>Rows (approx.)</th></tr></thead><tbody id="qTables"><tr><td colspan="3" style="color:var(--text-muted);">—</td></tr></tbody></table>
+    </div>
+  </div>
+
   <div id="tab-project" class="tab-content">
     <div class="card">
       <div class="card-title">Stage 5: Scaffolding Generator (.scratch/proposals/)</div>
@@ -474,16 +517,115 @@
   </div>
 
   <script>
+    // Every value from the database is shown as plain text, never as HTML.
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    // Session expired → back to the sign-in page
+    const _fetch = window.fetch.bind(window);
+    window.fetch = async (...args) => {
+      const res = await _fetch(...args);
+      if (res.status === 401) { window.location.href = '/login'; }
+      return res;
+    };
+
+    // ---------- Data Health ----------
+    let healthResults = [];
+    const HEALTH_STYLE = {ok: ['badge-green','OK'], warn: ['badge-gold','CHECK'], fail: ['badge-red','PROBLEM'], error: ['badge-cyan','NOT RUN']};
+    function renderHealth(data) {
+      healthResults = data.results || [];
+      document.getElementById('healthLastRun').innerText = data.last_run ? 'last run ' + data.last_run : 'not run yet';
+      const bad = healthResults.filter(r => r.status === 'fail' || r.status === 'warn').length;
+      const nb = document.getElementById('healthNavBadge');
+      if (nb) nb.innerHTML = bad ? `<span class="badge badge-red">${bad}</span>` : '';
+      const order = {fail: 0, warn: 1, error: 2, ok: 3};
+      const rows = [...healthResults].sort((a, b) => order[a.status] - order[b.status]);
+      document.getElementById('healthList').innerHTML = rows.map(r => {
+        const [cls, label] = HEALTH_STYLE[r.status] || HEALTH_STYLE.error;
+        const items = (r.items || []).map(i => `<li>${esc(i)}</li>`).join('');
+        const more = r.item_count > (r.items || []).length ? `<li>… and ${r.item_count - r.items.length} more</li>` : '';
+        const showFix = r.status === 'fail' || r.status === 'warn';
+        return `<div class="anomaly-card" style="align-items:flex-start;">
+          <div style="flex:1;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span class="badge ${cls}">${label}</span><strong>${esc(r.title)}</strong></div>
+            <div style="font-size:13px; margin-top:6px;">${esc(r.summary)}</div>
+            ${items ? `<ul style="font-size:12px; color:var(--text-muted); margin:6px 0 0 18px; padding:0;">${items}${more}</ul>` : ''}
+            ${showFix ? `<div style="font-size:12px; margin-top:6px;"><em>Why it matters:</em> ${esc(r.why)}</div>` : ''}
+          </div>
+          ${showFix ? `<button class="btn btn-gold" style="font-size:11px; padding:6px 10px; white-space:nowrap;" onclick="diagnose('${esc(r.id)}', this)">🤖 Diagnose & fix</button>` : ''}
+        </div>`;
+      }).join('') || '<div style="color:var(--text-muted);">No results yet.</div>';
+    }
+    async function loadHealth() {
+      try { renderHealth(await (await fetch('/api/health')).json()); } catch (e) {}
+    }
+    async function runHealth() {
+      const b = document.getElementById('healthRunBtn'); b.disabled = true; b.innerText = '⏳ Checking…';
+      try {
+        const res = await fetch('/api/health/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+        renderHealth(await res.json());
+      } catch (e) { alert('Checks failed: ' + e); }
+      b.disabled = false; b.innerText = '▶ Run checks now';
+    }
+    async function diagnose(id, btn) {
+      const check = healthResults.find(r => r.id === id);
+      btn.disabled = true; const old = btn.innerText; btn.innerText = '⏳ Thinking…';
+      try {
+        const res = await fetch('/api/health/diagnose', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({check_id: id})});
+        const d = await res.json();
+        document.getElementById('fixCard').style.display = 'block';
+        document.getElementById('fixTitle').innerText = check ? check.title : id;
+        document.getElementById('fixFiles').innerText = (d.files || []).join(', ') || 'none found';
+        document.getElementById('fixAnalysis').innerHTML = formatMarkdown(d.analysis || '');
+        document.getElementById('fixPrompt').innerText = d.antigravity_prompt || '';
+        document.getElementById('fixCard').scrollIntoView({behavior: 'smooth'});
+      } catch (e) { alert('Diagnosis failed: ' + e); }
+      btn.disabled = false; btn.innerText = old;
+    }
+    function copyFixPrompt() {
+      navigator.clipboard.writeText(document.getElementById('fixPrompt').innerText).then(() => alert('Prompt copied — paste it into Antigravity.'));
+    }
+
+    // ---------- Quota ----------
+    function fmtBytes(b) { if (b == null) return '—'; const mb = b / 1048576; return mb >= 1 ? mb.toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB'; }
+    function renderQuota(q) {
+      const setup = document.getElementById('quotaSetup');
+      setup.style.display = q.setup_hint ? 'block' : 'none'; setup.innerText = q.setup_hint || '';
+      document.getElementById('qDb').innerText = q.db_mb != null ? `${q.db_mb} MB of ${q.free_db_mb} MB (${q.db_pct}%)` : '—';
+      document.getElementById('qDbSub').innerText = q.db_growth_mb_per_day != null
+        ? `Growing ${q.db_growth_mb_per_day} MB/day` + (q.db_days_left != null ? ` · limit in ~${q.db_days_left} days` : '')
+        : 'Growth forecast appears after 2 days of readings.';
+      document.getElementById('qEg').innerText = q.egress_gb != null ? `${q.egress_gb} GB of ${q.free_egress_gb} GB (${q.egress_pct}%)` : 'Not entered yet';
+      document.getElementById('qEgSub').innerText = q.egress_gb != null
+        ? `Entered ${q.egress_entered_on} · month-end forecast ${q.egress_forecast_gb} GB (${q.egress_forecast_pct}%)`
+        : 'Open Supabase → Project Settings → Usage and type this month\'s egress here.';
+      document.getElementById('qTables').innerHTML = (q.tables || []).map(t =>
+        `<tr><td>${esc(t.table)}</td><td>${fmtBytes(t.total_bytes)}</td><td>${Number(t.approx_rows || 0).toLocaleString()}</td></tr>`).join('')
+        || '<tr><td colspan="3" style="color:var(--text-muted);">Run the setup SQL to see table sizes.</td></tr>';
+      const phone = healthResults.find(r => r.id === 'sms_phone');
+      document.getElementById('qPhone').innerText = phone ? phone.summary : 'Run Data Health checks to see the phone status.';
+    }
+    async function loadQuota() {
+      try { if (!healthResults.length) await loadHealth(); renderQuota(await (await fetch('/api/quota')).json()); } catch (e) {}
+    }
+    async function saveEgress() {
+      const gb = document.getElementById('qEgInput').value;
+      if (gb === '') return;
+      const res = await fetch('/api/quota/egress', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({gb: Number(gb)})});
+      if (res.ok) { renderQuota(await res.json()); document.getElementById('qEgInput').value = ''; } else { alert(await res.text()); }
+    }
+
     function switchTab(tabId) {
       document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
-      event.target.classList.add('active');
+      if (window.event && window.event.target) window.event.target.closest('.nav-btn')?.classList.add('active');
     }
 
     // Markdown Table to HTML Parser with Copy/Export Tools
     function formatMarkdown(text) {
       if (!text) return '';
+      text = esc(text);
       const lines = text.split('\n');
       let out = [];
       let inTable = false;
@@ -581,11 +723,15 @@
         const status = await statusRes.json();
         document.getElementById('statAnomalies').innerText = status.unresolved_anomalies_count || 0;
         document.getElementById('statAnomalies').style.color = status.unresolved_anomalies_count > 0 ? 'var(--red)' : 'var(--green)';
-        document.getElementById('syncStatus').innerText = 'ONLINE (' + (status.last_synced_id || 0) + ' EVENTS)';
+        document.getElementById('syncStatus').innerText = 'ONLINE · ' + (status.total_cached_events || 0) + ' EVENTS · ' + (status.station_time || '');
         document.getElementById('syncStatus').className = 'badge badge-green';
 
         if (document.getElementById('feedCountBadge')) {
-          document.getElementById('feedCountBadge').innerText = (status.total_cached_events || 0) + ' EVENTS IN DB';
+          const missing = status.missing_events || 0;
+          document.getElementById('feedCountBadge').innerText = (status.total_cached_events || 0) + ' EVENTS SAVED' + (missing ? ` · ${missing} MISSING` : '');
+          document.getElementById('feedCountBadge').className = missing ? 'badge badge-red' : 'badge badge-cyan';
+          const bf = document.getElementById('backfillBtn');
+          if (bf) bf.style.display = missing ? 'inline-block' : 'none';
         }
         if (document.getElementById('anomaliesCountBadge')) {
           document.getElementById('anomaliesCountBadge').innerText = (status.unresolved_anomalies_count || 0) + ' ACTIVE';
@@ -611,7 +757,7 @@
         document.getElementById('statGrossRev').innerText = (closeData.gross_revenue || 0).toLocaleString('en-US', {minimumFractionDigits: 2}) + ' ETB';
         document.getElementById('statEbitda').innerText = (closeData.ebitda || 0).toLocaleString('en-US', {minimumFractionDigits: 2}) + ' ETB';
         document.getElementById('statPaySplit').innerText = `Cash: ${(closeData.cash_drawer||0).toFixed(0)} | Telebirr: ${(closeData.telebirr_total||0).toFixed(0)} | CBE: ${(closeData.cbe_total||0).toFixed(0)}`;
-        document.getElementById('statCarsCount').innerText = `${closeData.cars_count || 0} Vehicles Registered Today`;
+        document.getElementById('statCarsCount').innerText = `${closeData.cars_count || 0} paid today · ${closeData.registered_today || 0} registered today`;
 
       } catch (e) {
         document.getElementById('syncStatus').innerText = 'STANDBY / OFFLINE';
@@ -632,74 +778,34 @@
     function renderEvents(events) {
       const tbody = document.getElementById('feedTableBody');
       if (!events || events.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">No mutations recorded in cold storage.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No changes recorded yet.</td></tr>';
         return;
       }
       tbody.innerHTML = events.map(e => `
-        <tr id="event-row-${e.id}">
-          <td><code>#${e.id}</code></td>
-          <td>${(e.recorded_at || '').substring(11, 19)}</td>
-          <td><strong>${e.table_name}</strong></td>
-          <td><span class="badge badge-cyan">${e.action}</span></td>
-          <td>${e.actor_name || 'System'}</td>
+        <tr>
+          <td><code>#${Number(e.id)}</code></td>
+          <td style="white-space:nowrap;">${esc(e.local_time)}</td>
+          <td><strong>${esc(e.record)}</strong><div style="font-size:11px; color:var(--text-muted);">${esc(e.table_name)}</div></td>
+          <td><span class="badge badge-cyan">${esc(e.action)}</span></td>
+          <td>${esc(e.actor)}</td>
+          <td style="font-size:12px;">${esc(e.changes)}${e.notes ? `<div style="color:var(--text-muted);">${esc(e.notes)}</div>` : ''}</td>
           <td><span class="badge ${e.risk_score >= 2 ? 'badge-red' : (e.risk_score === 1 ? 'badge-gold' : 'badge-green')}">${e.risk_score >= 2 ? 'CRITICAL' : (e.risk_score === 1 ? 'WARN' : 'NORMAL')}</span></td>
-          <td style="font-size:12px; color:var(--text-muted);">${e.notes || ''}</td>
-          <td style="text-align:center;">
-            <button class="btn-sm" style="color:var(--red); border-color:rgba(239,68,68,0.4);" onclick="deleteEvent(${e.id})" title="Delete event #${e.id}">🗑️</button>
-          </td>
         </tr>
       `).join('');
     }
 
-    async function deleteEvent(id) {
-      if (!confirm(`Delete audit event #${id} from local cold storage?`)) return;
+    async function restoreMissing() {
+      const btn = document.getElementById('backfillBtn');
+      if (btn) { btn.disabled = true; btn.innerText = '⏳ Restoring...'; }
       try {
-        const res = await fetch('/api/delete_event', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({event_id: id})
-        });
+        const res = await fetch('/api/backfill', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
         const data = await res.json();
-        if (data.success) {
-          const row = document.getElementById(`event-row-${id}`);
-          if (row) row.remove();
-          loadAllData();
-        }
+        alert(`Restored ${data.restored || 0} events from the server.`);
       } catch (e) {
-        alert('Error deleting event: ' + e);
+        alert('Could not restore events: ' + e);
       }
-    }
-
-    async function clearAllEvents() {
-      if (!confirm('Are you sure you want to CLEAR ALL audit events from local storage? This prevents infinite data buildup.')) return;
-      try {
-        const res = await fetch('/api/clear_events', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({})
-        });
-        const data = await res.json();
-        alert(`Cleared ${data.cleared_count || 0} events.`);
-        loadAllData();
-      } catch (e) {
-        alert('Error clearing events: ' + e);
-      }
-    }
-
-    async function pruneEvents(keepCount = 50) {
-      if (!confirm(`Prune audit events to keep only the latest ${keepCount} records? Older events will be permanently deleted.`)) return;
-      try {
-        const res = await fetch('/api/prune_events', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({keep_latest: keepCount})
-        });
-        const data = await res.json();
-        alert(`Pruned ${data.pruned_count || 0} older events.`);
-        loadAllData();
-      } catch (e) {
-        alert('Error pruning events: ' + e);
-      }
+      if (btn) { btn.disabled = false; btn.innerText = '♻️ Restore missing events'; }
+      loadAllData();
     }
 
     function renderAnomalies(anomalies) {
@@ -714,52 +820,18 @@
       container.innerHTML = anomalies.map(a => `
         <div class="anomaly-card" id="anom-${a.id}">
           <div>
-            <div style="font-weight:bold; color:var(--red);">[${a.severity}] #${a.id} ${a.category}</div>
-            <div style="font-size:13px; margin-top:4px;">${a.description}</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Actor: ${a.actor_name} | Detected: ${a.detected_at}</div>
+            <div style="font-weight:bold; color:var(--red);">[${esc(a.severity)}] #${a.id} ${esc(a.category)}</div>
+            <div style="font-size:13px; margin-top:4px;">${esc(a.description)}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Actor: ${esc(a.actor_name)} | Detected: ${esc(a.detected_at)}</div>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <button class="btn btn-gold" style="font-size:11px; padding:6px 10px;" onclick="resolveAnomaly(${a.id})">RESOLVE</button>
-            <button class="btn btn-red" style="font-size:11px; padding:6px 10px;" onclick="deleteAnomaly(${a.id})">🗑️ DELETE</button>
           </div>
         </div>
       `).join('');
     }
 
-    async function deleteAnomaly(id) {
-      if (!confirm(`Delete discrepancy alert #${id}?`)) return;
-      try {
-        const res = await fetch('/api/delete_anomaly', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({anomaly_id: id})
-        });
-        const data = await res.json();
-        if (data.success) {
-          const card = document.getElementById(`anom-${id}`);
-          if (card) card.remove();
-          loadAllData();
-        }
-      } catch (e) {
-        alert('Error deleting anomaly: ' + e);
-      }
-    }
 
-    async function clearAllAnomalies() {
-      if (!confirm('Are you sure you want to CLEAR ALL discrepancies from the list?')) return;
-      try {
-        const res = await fetch('/api/clear_anomalies', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({})
-        });
-        const data = await res.json();
-        alert(`Cleared ${data.cleared_count || 0} anomalies.`);
-        loadAllData();
-      } catch (e) {
-        alert('Error clearing anomalies: ' + e);
-      }
-    }
 
     function renderYield(y) {
       document.getElementById('statEvu').innerText = (y.total_evu || 0) + ' EVU';
@@ -811,7 +883,7 @@
           <span>👤 TARE (LEAD DEVELOPER)</span>
           <button class="btn-sm" style="padding:1px 5px; font-size:10px; color:var(--text-muted);" onclick="deleteChatMessage(this)" title="Delete bubble">✕</button>
         </div>
-        <div>${q}</div>
+        <div>${esc(q)}</div>
       `;
       thread.appendChild(userBubble);
       input.value = '';
@@ -950,6 +1022,8 @@
     // Auto-refresh every 30 seconds
     setInterval(loadAllData, 30000);
     loadAllData();
+    loadHealth();
+    setInterval(loadHealth, 5 * 60 * 1000);
   </script>
 </body>
 </html>

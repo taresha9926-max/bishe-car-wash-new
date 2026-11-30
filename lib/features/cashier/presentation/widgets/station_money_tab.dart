@@ -426,8 +426,9 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
     DailyFinancialClosing? latestDayClosing,
     bool isClosed,
   ) {
-    final methodRevenue = state.getRevenueByPaymentMethod() as Map<PaymentMethod, double>;
-    final methodCounts = state.getTransactionCountByPaymentMethod() as Map<PaymentMethod, int>;
+    // Today only (station day), from the shared totals — same as the cards above.
+    final methodRevenue = state.todayTotals.byMethod as Map<PaymentMethod, double>;
+    final methodCounts = state.todayTotals.countByMethod as Map<PaymentMethod, int>;
     final undepositedCash = state.undepositedCashTodayETB as double;
     final cashRevenue = methodRevenue[PaymentMethod.cash] ?? 0.0;
     final cashCount = methodCounts[PaymentMethod.cash] ?? 0;

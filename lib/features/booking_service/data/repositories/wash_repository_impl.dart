@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
+import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
@@ -553,6 +554,28 @@ class WashRepositoryImpl implements IWashRepository {
   }
 
   final List<DailyFinancialClosing> _dailyClosings = [];
+
+  // In-memory repository (tests / prototypes): no Supabase session, no queue.
+  @override
+  StaffSession? get currentStaffSession => null;
+
+  @override
+  String? get lastAuthFailure => null;
+
+  @override
+  int get pendingWriteCount => 0;
+
+  @override
+  Future<int> flushPendingWrites() async => 0;
+
+  @override
+  Future<void> signOutStaff() async {}
+
+  @override
+  Future<List<WashBooking>?> getPublicQueueSnapshot() async => null;
+
+  @override
+  Future<WashBooking?> findCustomerBooking(String plateOrPhone) async => null;
 
   @override
   String? get lastClosingSyncError => null;

@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/services/financial_totals_service.dart';
 import '../../../../core/utils/auto_care_assets.dart';
+import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/print_export_helper.dart';
@@ -214,19 +216,17 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
     final pettyExpenses = state.pettyCashExpenses as List<PettyCashExpense>;
     final allBookings = state.bookings as List<WashBooking>;
 
-    final now = DateTime.now();
     bool Function(DateTime) predicate;
     switch (_auditDateRange) {
       case 'Today':
-        predicate = (d) => d.year == now.year && d.month == now.month && d.day == now.day;
+        predicate = (d) => StationTime.isToday(d);
         break;
       case 'Custom Range':
         if (_auditCustomRange != null) {
-          final start = DateTime(_auditCustomRange!.start.year, _auditCustomRange!.start.month, _auditCustomRange!.start.day);
-          final end = DateTime(_auditCustomRange!.end.year, _auditCustomRange!.end.month, _auditCustomRange!.end.day, 23, 59, 59);
-          predicate = (d) => !d.isBefore(start) && !d.isAfter(end);
+          final range = _auditCustomRange!;
+          predicate = (d) => StationTime.isWithinDays(d, range.start, range.end);
         } else {
-          predicate = (d) => d.year == now.year && d.month == now.month && d.day == now.day;
+          predicate = (d) => StationTime.isToday(d);
         }
         break;
       case 'All':
@@ -315,6 +315,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     ),
                     onSelected: (_) async {
                       if (range == 'Custom Range') {
+                        final now = DateTime.now();
                         final picked = await showDateRangePicker(
                           context: context,
                           firstDate: DateTime(2022),
@@ -1677,59 +1678,34 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         break;
     }
 
+    // Station days (Bishoftu, UTC+3), same as every screen.
     bool isInRange(DateTime dt) {
       if (_pnlDateRange == 'All') return true;
-      return !dt.isBefore(rangeStart) && !dt.isAfter(rangeEnd);
+      return StationTime.isWithinDays(dt, rangeStart, rangeEnd);
     }
 
-    final bookingsList = (state.bookings as List).cast<WashBooking>();
-    final paidBookings = bookingsList.where((WashBooking b) {
-      if (!b.payment.isPaid) return false;
-      final dt = b.payment.paidAt ?? b.createdAt;
-      return isInRange(dt);
-    }).toList();
+    // One source of numbers: FinancialTotalsService.
+    final FinancialTotals totals = state.totalsFor(inPeriod: isInRange) as FinancialTotals;
 
-    // 15% VAT on Car Wash services; Carpet and Shower services are 100% VAT exempt
-    final vehicleWashRevenue = paidBookings.where((b) => !b.isCarpet).fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final vehicleVat = vehicleWashRevenue * 0.15;
+    // 15% VAT on Car Wash services; Carpet, Shower and Retail are VAT exempt
+    final vehicleWashRevenue = totals.carWashRevenue;
+    final vehicleVat = totals.vat;
     final vehicleNet = vehicleWashRevenue - vehicleVat;
-    final carpetWashRevenue = paidBookings.where((b) => b.isCarpet).fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final showerRevenue = (state.showerRecords as List)
-        .where((s) => isInRange(s.recordedAt))
-        .fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final retailRecords = (state.retailSales as List)
-        .where((r) => isInRange(r.recordedAt))
-        .toList();
-    final retailRevenue = retailRecords.fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-    final retailCash = retailRecords
-        .where((r) => r.isCash == true)
-        .fold<double>(0.0, (sum, r) => sum + r.totalAmount);
-    final retailDigital = retailRevenue - retailCash;
-    final retailCogs = retailRecords.fold<double>(0.0, (sum, r) => sum + (r.totalCost as double));
+    final paidInRange = (state.bookings as List).cast<WashBooking>().where(
+        (b) => b.payment.isPaid && isInRange(FinancialTotalsService.revenueMoment(b)));
+    final cashCarWash = paidInRange.where((b) => !b.isCarpet).fold<double>(0.0, (sum, b) => sum + FinancialTotalsService.cashPart(b));
+    final cashCarpet = paidInRange.where((b) => b.isCarpet).fold<double>(0.0, (sum, b) => sum + FinancialTotalsService.cashPart(b));
+    final carpetWashRevenue = totals.carpetRevenue;
+    final showerRevenue = totals.showerRevenue;
+    final retailRevenue = totals.retailRevenue;
+    final retailCogs = totals.retailCost;
     final grossRevenue = vehicleWashRevenue + carpetWashRevenue + showerRevenue + retailRevenue;
-    final totalNetRevenue = vehicleNet + carpetWashRevenue + showerRevenue + retailRevenue;
+    final totalNetRevenue = totals.netRevenue;
+    final totalDigitalInflows = totals.digital;
+    final totalCashOnHand = totals.cash;
 
-    final cashCarWash = paidBookings
-        .where((b) => !b.isCarpet && b.payment.method == PaymentMethod.cash)
-        .fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final digitalCarWash = paidBookings
-        .where((b) => !b.isCarpet && b.payment.method != PaymentMethod.cash)
-        .fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final cashCarpet = paidBookings
-        .where((b) => b.isCarpet && b.payment.method == PaymentMethod.cash)
-        .fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final digitalCarpet = paidBookings
-        .where((b) => b.isCarpet && b.payment.method != PaymentMethod.cash)
-        .fold<double>(0.0, (sum, b) => sum + b.totalPrice);
-    final showerCash = (state.showerRecords as List)
-        .where((s) => isInRange(s.recordedAt) && s.isCash == true)
-        .fold<double>(0.0, (sum, s) => sum + s.totalAmount);
-    final showerDigital = showerRevenue - showerCash;
-    final totalDigitalInflows = digitalCarWash + digitalCarpet + showerDigital + retailDigital;
-    final totalCashOnHand = cashCarWash + cashCarpet + showerCash + retailCash;
-
-    final carsWashedCount = paidBookings.where((b) => !b.isCarpet).length;
-    final carpetsWashedCount = paidBookings.where((b) => b.isCarpet).length;
+    final carsWashedCount = totals.carsWashed;
+    final carpetsWashedCount = totals.carpetsCleaned;
 
     // Direct commissions for the active range
     final logsInRange = (state.commissionLogs as List)
@@ -1738,7 +1714,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         .toList();
     final commissionPaid = logsInRange.isNotEmpty
         ? logsInRange.fold<double>(0.0, (sum, l) => sum + l.commissionEarnedETB)
-        : (vehicleNet + carpetWashRevenue) * (state.teamCommissionRate as double);
+        : totals.commissionPool;
 
     // COST OF GOODS SOLD (COGS): Only actual consumed soap via empty-full can exchange or bay consumption
     // NEVER deduct warehouse inventory restocks (receiveStock)
@@ -1746,9 +1722,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         .where((t) => isInRange(t.date) && (t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
 
-    final pettyCost = (state.pettyCashExpenses as List<PettyCashExpense>)
-        .where((p) => isInRange(p.loggedAt))
-        .fold<double>(0.0, (sum, p) => sum + p.amount);
+    final pettyCost = totals.pettyCash;
 
     final List<MonthlyOverheadExpense> overheads = state.monthlyOverheads;
     final dailyDepreciation = state.dailyMachineryDepreciation as double;

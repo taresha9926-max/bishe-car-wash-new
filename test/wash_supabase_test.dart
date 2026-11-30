@@ -78,6 +78,17 @@ void main() {
           }
         }
 
+        if (path.contains('staff_profiles')) {
+          // staff_profiles never has a PIN column; PINs live in Supabase Auth.
+          return http.Response(
+            jsonEncode([
+              {'id': 'a0000000-0000-4000-8000-000000000001', 'username': 'admin', 'role': 'super_admin', 'full_name': 'Bishe Super Admin', 'is_active': true},
+              {'id': 'a0000000-0000-4000-8000-000000000002', 'username': 'cashier', 'role': 'cashier', 'full_name': 'Station Gate Cashier', 'is_active': true},
+            ]),
+            200,
+          );
+        }
+
         if (path.contains('staff_credentials')) {
           if (request.url.queryParameters['username'] == 'eq.app_config_tiktok_reels') {
             if (request.method == 'PATCH') {
@@ -149,6 +160,8 @@ void main() {
         anonKey: 'mock-test-anon-key',
         httpClient: mockClient,
       );
+      // Desk tablet: a signed-in staff session (customers use the public RPCs instead).
+      repo.setAuthToken('mock-staff-token');
 
       // 1. Packages should load from mock client
       final packages = await repo.getPackages();
@@ -181,15 +194,13 @@ void main() {
       final updated = await repo.updateWashStatus(created.id, WashStatus.completed);
       expect(updated.status, WashStatus.completed);
 
-      // 4. Verify staff credentials loaded safely
+      // 4. Verify staff credentials loaded safely from staff_profiles (zero plain text PIN stored in client state)
       final creds = await repo.getStaffCredentials();
       expect(creds, isNotEmpty);
       final adminCred = creds.firstWhere((c) => c.role == UserRole.admin);
-      expect(adminCred.pin, isNotEmpty);
-      final cashierCred = creds.where((c) => c.role == UserRole.cashier).firstOrNull;
-      if (cashierCred != null) {
-        expect(cashierCred.pin, isNotEmpty);
-      }
+      expect(adminCred.username, equals('admin'));
+      expect(adminCred.fullName, isNotEmpty);
+      expect(adminCred.pin, isEmpty, reason: 'PINs are securely hashed in auth.users, never exposed plain text in staff_profiles');
 
       // 5. Test TikTok Reels cloud persistence with mock
       final initialReels = await repo.getTikTokReels();

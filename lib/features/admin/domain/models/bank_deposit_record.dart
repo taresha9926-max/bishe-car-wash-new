@@ -10,6 +10,8 @@ class BankDepositRecord {
   final DateTime depositedAt;
   final String cashierName;
   final String? notes;
+  /// 'cashier' or 'manager' (who took the cash to the bank). Null on old records.
+  final String? depositedByRole;
 
   const BankDepositRecord({
     required this.id,
@@ -23,6 +25,7 @@ class BankDepositRecord {
     required this.depositedAt,
     required this.cashierName,
     this.notes,
+    this.depositedByRole,
   });
 
   String get targetAccount => '$bankName ($accountName)';
@@ -42,6 +45,7 @@ class BankDepositRecord {
       'depositedAt': depositedAt.toIso8601String(),
       'cashierName': cashierName,
       'notes': notes,
+      'depositedByRole': depositedByRole,
     };
   }
 
@@ -58,6 +62,7 @@ class BankDepositRecord {
       depositedAt: DateTime.tryParse(map['depositedAt'] ?? '') ?? DateTime.now(),
       cashierName: map['cashierName'] ?? 'Cashier',
       notes: map['notes'],
+      depositedByRole: map['depositedByRole']?.toString(),
     );
   }
 }

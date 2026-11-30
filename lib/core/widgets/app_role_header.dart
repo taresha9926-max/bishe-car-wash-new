@@ -97,25 +97,28 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!showBackButton && leading == null) ...[
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(7),
-                      border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.45)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.liquidCyanNeon.withValues(alpha: 0.25),
-                          blurRadius: 6,
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Image.asset(
-                      'assets/images/bishe_logo.jpg',
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(Icons.local_car_wash, color: roleAccent, size: 16),
+                  GestureDetector(
+                    onLongPress: () => _openStaffPortalDialog(context, state),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.45)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.liquidCyanNeon.withValues(alpha: 0.25),
+                            blurRadius: 6,
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset(
+                        'assets/images/bishe_logo.jpg',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Icon(Icons.local_car_wash, color: roleAccent, size: 16),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -138,26 +141,29 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.45)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: roleAccent.withValues(alpha: 0.35),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Image.asset(
-                    'assets/images/bishe_logo.jpg',
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.local_car_wash, color: Colors.white, size: 22),
+                GestureDetector(
+                  onLongPress: () => _openStaffPortalDialog(context, state),
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.45)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: roleAccent.withValues(alpha: 0.35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/bishe_logo.jpg',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.local_car_wash, color: Colors.white, size: 22),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -237,121 +243,129 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
         // Language Switcher Dropdown (EN / OM / AM)
         const LanguageSwitcherAction(isDark: true),
 
-        // Role Switcher / Staff Entrance
+        // Role Switcher / Discreet Staff Entrance
         if (showRoleSwitcher) ...[
-          Container(
-            margin: EdgeInsets.symmetric(vertical: 12, horizontal: isMobile ? 2 : 6),
-            padding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(isMobile ? 10 : 20),
-              border: Border.all(color: roleAccent.withValues(alpha: 0.5), width: 1.2),
-            ),
-            child: PopupMenuButton<UserRole>(
-              initialValue: currentRole,
-              tooltip: currentRole == UserRole.customer ? state.tr('staffPortals') : state.tr('staffPortals'),
-              offset: const Offset(0, 42),
-              color: const Color(0xFF1E293B),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              onSelected: (role) async {
-                if (role == currentRole) return;
-                if (role == UserRole.customer) {
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                  state.switchRole(role);
-                  return;
-                }
-                final authenticated = await RoleAuthDialog.show(context, role);
-                if (authenticated && context.mounted) {
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                  state.switchRole(role);
-                }
-              },
-              itemBuilder: (context) {
-                return UserRole.values.map((role) {
-                  final isCurrent = role == currentRole;
-                  final itemAccent = _getRoleAccentColor(role);
-                  return PopupMenuItem(
-                    value: role,
-                    child: Row(
-                      children: [
-                        Icon(
-                          role.icon,
-                          size: 18,
-                          color: isCurrent ? itemAccent : Colors.white70,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          role.localizedName(state.currentLang),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500,
-                            color: isCurrent ? itemAccent : Colors.white,
-                          ),
-                        ),
-                        if (isCurrent) ...[
-                          const Spacer(),
-                          Icon(Icons.check, size: 16, color: itemAccent),
-                        ],
-                      ],
-                    ),
-                  );
-                }).toList();
-              },
+          if (currentRole == UserRole.customer) ...[
+            InkWell(
+              onTap: () => _openStaffPortalDialog(context, state),
+              borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: isMobile ? 6 : 8, vertical: 6),
+                padding: EdgeInsets.symmetric(horizontal: isMobile ? 6 : 10, vertical: 6),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      currentRole == UserRole.customer ? Icons.badge_outlined : currentRole.icon,
-                      size: 16,
-                      color: roleAccent,
+                    Icon(Icons.lock_outline_rounded, size: 13, color: Colors.white.withOpacity(0.35)),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Staff',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white.withOpacity(0.40),
+                        letterSpacing: 0.2,
+                      ),
                     ),
-                    if (currentRole == UserRole.customer) ...[
-                      if (!isMobile) ...[
-                        const SizedBox(width: 4),
-                        Text(
-                          state.tr('staffPortals'),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: roleAccent,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.arrow_drop_down,
-                        size: 16,
-                        color: roleAccent,
-                      ),
-                    ] else if (!isMobile) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        (state.activeStaffFullName != null && state.activeStaffFullName!.isNotEmpty)
-                            ? state.activeStaffFullName!
-                            : currentRole.localizedName(state.currentLang),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: roleAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.arrow_drop_down,
-                        size: 18,
-                        color: roleAccent,
-                      ),
-                    ],
                   ],
                 ),
               ),
             ),
-          ),
+          ] else ...[
+            Container(
+              margin: EdgeInsets.symmetric(vertical: 12, horizontal: isMobile ? 2 : 6),
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(isMobile ? 10 : 20),
+                border: Border.all(color: roleAccent.withValues(alpha: 0.5), width: 1.2),
+              ),
+              child: PopupMenuButton<UserRole>(
+                initialValue: currentRole,
+                tooltip: state.tr('staffPortals'),
+                offset: const Offset(0, 42),
+                color: const Color(0xFF1E293B),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                onSelected: (role) async {
+                  if (role == currentRole) return;
+                  if (role == UserRole.customer) {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    state.switchRole(role);
+                    return;
+                  }
+                  final authenticated = await RoleAuthDialog.show(context, role);
+                  if (authenticated && context.mounted) {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    state.switchRole(role);
+                  }
+                },
+                itemBuilder: (context) {
+                  return UserRole.values.map((role) {
+                    final isCurrent = role == currentRole;
+                    final itemAccent = _getRoleAccentColor(role);
+                    return PopupMenuItem(
+                      value: role,
+                      child: Row(
+                        children: [
+                          Icon(
+                            role.icon,
+                            size: 18,
+                            color: isCurrent ? itemAccent : Colors.white70,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            role.localizedName(state.currentLang),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w500,
+                              color: isCurrent ? itemAccent : Colors.white,
+                            ),
+                          ),
+                          if (isCurrent) ...[
+                            const Spacer(),
+                            Icon(Icons.check, size: 16, color: itemAccent),
+                          ],
+                        ],
+                      ),
+                    );
+                  }).toList();
+                },
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 6 : 8, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        currentRole.icon,
+                        size: 16,
+                        color: roleAccent,
+                      ),
+                      if (!isMobile) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          (state.activeStaffFullName != null && state.activeStaffFullName!.isNotEmpty)
+                              ? state.activeStaffFullName!
+                              : currentRole.localizedName(state.currentLang),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: roleAccent,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.arrow_drop_down,
+                          size: 18,
+                          color: roleAccent,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
         if (actions != null) ...actions!,
-        if (showLogoutButton)
+        if (showLogoutButton && currentRole != UserRole.customer)
           IconButton(
             icon: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
             tooltip: state.tr('logout'),
@@ -361,6 +375,63 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
           ),
         const SizedBox(width: 4),
       ],
+    );
+  }
+
+  void _openStaffPortalDialog(BuildContext context, dynamic state) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Row(
+          children: [
+            const Icon(Icons.shield_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            const SizedBox(width: 8),
+            Text(
+              state.tr('staffPortals'),
+              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _staffPortalOption(ctx, context, state, UserRole.cashier, Icons.point_of_sale_rounded, const Color(0xFF10B981)),
+            _staffPortalOption(ctx, context, state, UserRole.manager, Icons.manage_accounts_rounded, const Color(0xFF6366F1)),
+            _staffPortalOption(ctx, context, state, UserRole.storekeeper, Icons.inventory_2_rounded, const Color(0xFF2DD4BF)),
+            _staffPortalOption(ctx, context, state, UserRole.accountant, Icons.account_balance_wallet_rounded, const Color(0xFF38BDF8)),
+            _staffPortalOption(ctx, context, state, UserRole.admin, Icons.admin_panel_settings_rounded, const Color(0xFFF59E0B)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _staffPortalOption(BuildContext dialogCtx, BuildContext rootCtx, dynamic state, UserRole role, IconData icon, Color color) {
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      title: Text(
+        role.localizedName(state.currentLang),
+        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white38, size: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      onTap: () async {
+        Navigator.pop(dialogCtx);
+        final authenticated = await RoleAuthDialog.show(rootCtx, role);
+        if (authenticated && rootCtx.mounted) {
+          Navigator.of(rootCtx).popUntil((route) => route.isFirst);
+          state.switchRole(role);
+        }
+      },
     );
   }
 
