@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
+import 'package:bishe_car_wash/features/booking_service/data/repositories/supabase_wash_repository_impl.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_repository_impl.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/payment_info.dart';
@@ -199,6 +201,163 @@ void main() {
       expect(terminalSuperAi.recentStaffActions.isNotEmpty, isTrue);
       expect(terminalSuperAi.recentStaffActions.first.title, contains('AA-12345'));
       expect(terminalSuperAi.recentStaffActions.first.staffName, equals('Chaltu Cashier'));
+    });
+
+    test('DailyFinancialClosing and applyHandoverMetaToClosing parse String and dynamic numeric representations defensively', () {
+      final jsonMapWithStringNumbers = <String, dynamic>{
+        'id': 'closing-2026-11-29-day',
+        'closingDate': '2026-11-29T18:00:00.000Z',
+        'closedAt': '2026-11-29T18:05:00.000Z',
+        'cashierName': 'Chaltu Cashier',
+        'grossRevenue': '1440.00',
+        'cashRevenue': '1440.00',
+        'digitalRevenue': '0.00',
+        'providerBreakdown': {'CBE': '0.00', 'Telebirr': '0.00'},
+        'carsWashedCount': '1',
+        'commissionPool': '432.00',
+        'netStationProfit': '1008.00',
+        'cashDeposited': '0.00',
+        'pettyCashExpenses': '0.00',
+        'cashRemaining': '1440.00',
+        'washerDividends': {'Washer1': '432.00'},
+        'notes': 'All good',
+        'isConfirmed': true,
+        'shiftType': 'day',
+        'handoverCashAmount': '1440.00',
+        'handoverMethod': 'manager_otp',
+        'handoverOtp': '6753',
+        'carpetsCleanedCount': '2',
+        'carpetRevenue': '2880.00',
+        'retailSalesCount': '3',
+        'retailRevenue': '300.00',
+      };
+
+      final parsed = DailyFinancialClosing.fromMap(jsonMapWithStringNumbers);
+      expect(parsed.grossRevenue, equals(1440.0));
+      expect(parsed.cashRevenue, equals(1440.0));
+      expect(parsed.commissionPool, equals(432.0));
+      expect(parsed.carsWashedCount, equals(1));
+      expect(parsed.handoverOtp, equals('6753'));
+
+      // Also verify applyHandoverMetaToClosing parses correctly with string meta
+      final base = DailyFinancialClosing(
+        id: 'closing-2026-11-29-day',
+        closingDate: DateTime.now(),
+        closedAt: DateTime.now(),
+        cashierName: 'Chaltu Cashier',
+        grossRevenue: 0.0,
+        cashRevenue: 0.0,
+        digitalRevenue: 0.0,
+        providerBreakdown: {},
+        carsWashedCount: 0,
+        commissionPool: 0.0,
+        netStationProfit: 0.0,
+        cashDeposited: 0.0,
+        pettyCashExpenses: 0.0,
+        cashRemaining: 0.0,
+        washerDividends: {},
+      );
+
+      final metaNotes = '[HANDOVER_META:{"handoverOtp":"6753","handoverCashAmount":"1440.00","carpetRevenue":"2880.00","shiftType":"day"}]';
+      final hydrated = SupabaseWashRepositoryImpl.applyHandoverMetaToClosing(base, metaNotes);
+      expect(hydrated.handoverOtp, equals('6753'));
+      expect(hydrated.handoverCashAmount, equals(1440.0));
+      expect(hydrated.carpetRevenue, equals(2880.0));
+    });
+
+    test('Operational Manager on Terminal 2 closes Night Shift with OTP; Admin on Terminal 3 syncs identical OTP and accepts (Complete Symmetry)', () async {
+      final sharedCloudRepo = WashRepositoryImpl();
+      final terminal2 = AppStateNotifier(repository: sharedCloudRepo);
+      final terminalAdmin = AppStateNotifier(repository: sharedCloudRepo);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      terminal2.switchRole(UserRole.manager);
+      terminalAdmin.switchRole(UserRole.admin);
+
+      // Operational Manager closes Night Shift
+      final nightClosing = await terminal2.confirmDailyClosing(
+        cashierName: 'Dawit Manager',
+        shiftType: 'night',
+        closedByRole: 'manager',
+        handoverTo: 'Admin / Owner',
+        handoverMethod: 'admin_otp',
+      );
+      final adminOtp = nightClosing.handoverOtp;
+      expect(adminOtp, isNotNull);
+      expect(adminOtp!.isNotEmpty, isTrue);
+
+      // Admin terminal syncs
+      await terminalAdmin.syncStationState(force: true);
+
+      // Admin terminal now sees pending night handover
+      expect(terminalAdmin.pendingAdminNightHandover, isNotNull);
+      expect(terminalAdmin.pendingAdminNightHandover!.handoverOtp, equals(adminOtp));
+
+      // Admin verifies with wrong OTP -> fails
+      final wrongAccepted = await terminalAdmin.acceptAdminHandover(
+        adminName: 'Admin Bishoftu',
+        enteredOtp: '999999',
+        shiftType: 'night',
+      );
+      expect(wrongAccepted, isFalse);
+      expect(terminalAdmin.pendingAdminNightHandover!.isHandoverAccepted, isFalse);
+
+      // Admin verifies with correct OTP -> succeeds!
+      final correctAccepted = await terminalAdmin.acceptAdminHandover(
+        adminName: 'Admin Bishoftu',
+        enteredOtp: adminOtp,
+        shiftType: 'night',
+      );
+      expect(correctAccepted, isTrue);
+      expect(terminalAdmin.pendingAdminNightHandover, isNull);
+    });
+
+    test('Pending handover crossing midnight / day boundary remains visible and verifiable within 48h window', () async {
+      final sharedCloudRepo = WashRepositoryImpl();
+      final terminal2 = AppStateNotifier(repository: sharedCloudRepo);
+      await Future.delayed(const Duration(milliseconds: 50));
+
+      terminal2.switchRole(UserRole.manager);
+
+      // Closing created 18 hours ago (e.g. yesterday evening)
+      final yesterdayClosing = DailyFinancialClosing(
+        id: 'closing-yesterday-day',
+        closingDate: DateTime.now().subtract(const Duration(hours: 18)),
+        closedAt: DateTime.now().subtract(const Duration(hours: 18)),
+        cashierName: 'Chaltu Cashier',
+        grossRevenue: 800,
+        cashRevenue: 800,
+        digitalRevenue: 0,
+        providerBreakdown: {},
+        carsWashedCount: 2,
+        commissionPool: 240,
+        netStationProfit: 560,
+        cashDeposited: 0,
+        pettyCashExpenses: 0,
+        cashRemaining: 800,
+        washerDividends: {},
+        shiftType: 'day',
+        handoverMethod: 'manager_otp',
+        handoverOtp: '4567',
+        handoverCashAmount: 800,
+        isHandoverAccepted: false,
+      );
+
+      await sharedCloudRepo.saveDailyFinancialClosing(yesterdayClosing);
+      await terminal2.syncStationState(force: true);
+
+      // Terminal 2 must see it even if day numbers differ!
+      expect(terminal2.pendingCashierHandover, isNotNull);
+      expect(terminal2.pendingCashierHandover!.id, equals('closing-yesterday-day'));
+      expect(terminal2.pendingCashierHandover!.handoverOtp, equals('4567'));
+
+      // Manager can accept it
+      final accepted = await terminal2.acceptCashierHandover(
+        managerName: 'Dawit Manager',
+        enteredOtp: '4567',
+      );
+      expect(accepted, isTrue);
+      expect(terminal2.pendingCashierHandover, isNull);
     });
   });
 }

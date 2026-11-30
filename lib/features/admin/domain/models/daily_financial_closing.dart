@@ -179,41 +179,59 @@ class DailyFinancialClosing {
     };
   }
 
+  static double _safeDouble(dynamic val, [double fallback = 0.0]) {
+    if (val == null) return fallback;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? fallback;
+    return fallback;
+  }
+
+  static int _safeInt(dynamic val, [int fallback = 0]) {
+    if (val == null) return fallback;
+    if (val is num) return val.toInt();
+    if (val is String) return int.tryParse(val) ?? fallback;
+    return fallback;
+  }
+
   factory DailyFinancialClosing.fromMap(Map<String, dynamic> map) {
     return DailyFinancialClosing(
       id: map['id'] ?? '',
-      closingDate: DateTime.tryParse(map['closingDate'] ?? '') ?? DateTime.now(),
-      closedAt: DateTime.tryParse(map['closedAt'] ?? '') ?? DateTime.now(),
+      closingDate: DateTime.tryParse(map['closingDate'] ?? '')?.toLocal() ?? DateTime.now(),
+      closedAt: DateTime.tryParse(map['closedAt'] ?? '')?.toLocal() ?? DateTime.now(),
       cashierName: map['cashierName'] ?? 'Cashier',
-      grossRevenue: (map['grossRevenue'] as num?)?.toDouble() ?? 0.0,
-      cashRevenue: (map['cashRevenue'] as num?)?.toDouble() ?? 0.0,
-      digitalRevenue: (map['digitalRevenue'] as num?)?.toDouble() ?? 0.0,
-      providerBreakdown: Map<String, double>.from(map['providerBreakdown'] ?? {}),
-      carsWashedCount: map['carsWashedCount'] ?? 0,
-      commissionPool: (map['commissionPool'] as num?)?.toDouble() ?? 0.0,
-      netStationProfit: (map['netStationProfit'] as num?)?.toDouble() ?? 0.0,
-      cashDeposited: (map['cashDeposited'] as num?)?.toDouble() ?? 0.0,
-      pettyCashExpenses: (map['pettyCashExpenses'] as num?)?.toDouble() ?? 0.0,
-      cashRemaining: (map['cashRemaining'] as num?)?.toDouble() ?? 0.0,
-      washerDividends: Map<String, double>.from(map['washerDividends'] ?? {}),
+      grossRevenue: _safeDouble(map['grossRevenue']),
+      cashRevenue: _safeDouble(map['cashRevenue']),
+      digitalRevenue: _safeDouble(map['digitalRevenue']),
+      providerBreakdown: map['providerBreakdown'] is Map
+          ? (map['providerBreakdown'] as Map).map((k, v) => MapEntry(k.toString(), _safeDouble(v)))
+          : {},
+      carsWashedCount: _safeInt(map['carsWashedCount']),
+      commissionPool: _safeDouble(map['commissionPool']),
+      netStationProfit: _safeDouble(map['netStationProfit']),
+      cashDeposited: _safeDouble(map['cashDeposited']),
+      pettyCashExpenses: _safeDouble(map['pettyCashExpenses']),
+      cashRemaining: _safeDouble(map['cashRemaining']),
+      washerDividends: map['washerDividends'] is Map
+          ? (map['washerDividends'] as Map).map((k, v) => MapEntry(k.toString(), _safeDouble(v)))
+          : {},
       notes: map['notes'],
       isConfirmed: map['isConfirmed'] ?? true,
       shiftType: map['shiftType'] ?? 'day',
       closedByRole: map['closedByRole'] ?? 'cashier',
       handoverTo: map['handoverTo'] ?? 'Operational Manager',
-      handoverCashAmount: (map['handoverCashAmount'] as num?)?.toDouble() ?? 0.0,
+      handoverCashAmount: _safeDouble(map['handoverCashAmount']),
       isHandoverAccepted: map['isHandoverAccepted'] ?? false,
       acceptedByName: map['acceptedByName'],
-      acceptedAt: map['acceptedAt'] != null ? DateTime.tryParse(map['acceptedAt']) : null,
-      carriedCashAmount: (map['carriedCashAmount'] as num?)?.toDouble() ?? 0.0,
+      acceptedAt: map['acceptedAt'] != null ? DateTime.tryParse(map['acceptedAt'])?.toLocal() : null,
+      carriedCashAmount: _safeDouble(map['carriedCashAmount']),
       handoverMethod: map['handoverMethod'] ?? 'manager_otp',
       handoverOtp: map['handoverOtp'],
       bankAccountName: map['bankAccountName'],
       bankAccountNumber: map['bankAccountNumber'],
       depositSlipRef: map['depositSlipRef'],
-      retailSalesCount: (map['retailSalesCount'] as num?)?.toInt() ?? 0,
-      retailRevenue: (map['retailRevenue'] as num?)?.toDouble() ?? 0.0,
-      retailCogs: (map['retailCogs'] as num?)?.toDouble() ?? 0.0,
+      retailSalesCount: _safeInt(map['retailSalesCount']),
+      retailRevenue: _safeDouble(map['retailRevenue']),
+      retailCogs: _safeDouble(map['retailCogs']),
     );
   }
 }

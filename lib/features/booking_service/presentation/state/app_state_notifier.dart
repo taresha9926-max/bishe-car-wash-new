@@ -2231,9 +2231,10 @@ class AppStateNotifier extends ChangeNotifier {
           c.handoverMethod == 'manager_otp' &&
           !c.isHandoverAccepted &&
           (c.handoverOtp ?? '').trim().isNotEmpty &&
-          c.closingDate.year == now.year &&
-          c.closingDate.month == now.month &&
-          c.closingDate.day == now.day) {
+          ((c.closingDate.year == now.year &&
+                  c.closingDate.month == now.month &&
+                  c.closingDate.day == now.day) ||
+              now.difference(c.closingDate).inHours.abs() <= 48)) {
         return c;
       }
     }
@@ -2247,9 +2248,10 @@ class AppStateNotifier extends ChangeNotifier {
           c.handoverMethod == 'admin_otp' &&
           !c.isHandoverAccepted &&
           (c.handoverOtp ?? '').trim().isNotEmpty &&
-          c.closingDate.year == now.year &&
-          c.closingDate.month == now.month &&
-          c.closingDate.day == now.day) {
+          ((c.closingDate.year == now.year &&
+                  c.closingDate.month == now.month &&
+                  c.closingDate.day == now.day) ||
+              now.difference(c.closingDate).inHours.abs() <= 48)) {
         return c;
       }
     }
@@ -2262,9 +2264,10 @@ class AppStateNotifier extends ChangeNotifier {
       if (c.shiftType == 'night' &&
           !c.isHandoverAccepted &&
           (c.handoverOtp ?? '').trim().isNotEmpty &&
-          c.closingDate.year == now.year &&
-          c.closingDate.month == now.month &&
-          c.closingDate.day == now.day) {
+          ((c.closingDate.year == now.year &&
+                  c.closingDate.month == now.month &&
+                  c.closingDate.day == now.day) ||
+              now.difference(c.closingDate).inHours.abs() <= 48)) {
         return c;
       }
     }
@@ -2384,14 +2387,16 @@ class AppStateNotifier extends ChangeNotifier {
     String? enteredOtp,
   }) async {
     final now = DateTime.now();
+    bool isEligibleDate(DateTime d) =>
+        (d.year == now.year && d.month == now.month && d.day == now.day) ||
+        now.difference(d).inHours.abs() <= 48;
+
     int index = _dailyFinancialClosings.indexWhere(
       (c) =>
           c.shiftType == 'day' &&
           c.handoverMethod == 'manager_otp' &&
           !c.isHandoverAccepted &&
-          c.closingDate.year == now.year &&
-          c.closingDate.month == now.month &&
-          c.closingDate.day == now.day,
+          isEligibleDate(c.closingDate),
     );
 
     if (index == -1) {
@@ -2402,9 +2407,7 @@ class AppStateNotifier extends ChangeNotifier {
             c.shiftType == 'day' &&
             c.handoverMethod == 'manager_otp' &&
             !c.isHandoverAccepted &&
-            c.closingDate.year == now.year &&
-            c.closingDate.month == now.month &&
-            c.closingDate.day == now.day,
+            isEligibleDate(c.closingDate),
       );
     }
 
@@ -2456,24 +2459,24 @@ class AppStateNotifier extends ChangeNotifier {
     String? shiftType,
   }) async {
     final now = DateTime.now();
+    bool isEligibleDate(DateTime d) =>
+        (d.year == now.year && d.month == now.month && d.day == now.day) ||
+        now.difference(d).inHours.abs() <= 48;
+
     int index = -1;
     if (shiftType == null) {
       index = _dailyFinancialClosings.indexWhere(
         (c) =>
             c.shiftType == 'night' &&
             !c.isHandoverAccepted &&
-            c.closingDate.year == now.year &&
-            c.closingDate.month == now.month &&
-            c.closingDate.day == now.day,
+            isEligibleDate(c.closingDate),
       );
       if (index == -1) {
         index = _dailyFinancialClosings.indexWhere(
           (c) =>
               c.shiftType == 'day' &&
               !c.isHandoverAccepted &&
-              c.closingDate.year == now.year &&
-              c.closingDate.month == now.month &&
-              c.closingDate.day == now.day,
+              isEligibleDate(c.closingDate),
         );
       }
     } else {
@@ -2481,9 +2484,7 @@ class AppStateNotifier extends ChangeNotifier {
         (c) =>
             (shiftType == 'day' ? c.shiftType == 'day' : c.shiftType == 'night') &&
             !c.isHandoverAccepted &&
-            c.closingDate.year == now.year &&
-            c.closingDate.month == now.month &&
-            c.closingDate.day == now.day,
+            isEligibleDate(c.closingDate),
       );
     }
 
@@ -2495,18 +2496,14 @@ class AppStateNotifier extends ChangeNotifier {
           (c) =>
               c.shiftType == 'night' &&
               !c.isHandoverAccepted &&
-              c.closingDate.year == now.year &&
-              c.closingDate.month == now.month &&
-              c.closingDate.day == now.day,
+              isEligibleDate(c.closingDate),
         );
         if (index == -1) {
           index = _dailyFinancialClosings.indexWhere(
             (c) =>
                 c.shiftType == 'day' &&
                 !c.isHandoverAccepted &&
-                c.closingDate.year == now.year &&
-                c.closingDate.month == now.month &&
-                c.closingDate.day == now.day,
+                isEligibleDate(c.closingDate),
           );
         }
       } else {
@@ -2514,9 +2511,7 @@ class AppStateNotifier extends ChangeNotifier {
           (c) =>
               (shiftType == 'day' ? c.shiftType == 'day' : c.shiftType == 'night') &&
               !c.isHandoverAccepted &&
-              c.closingDate.year == now.year &&
-              c.closingDate.month == now.month &&
-              c.closingDate.day == now.day,
+              isEligibleDate(c.closingDate),
         );
       }
     }
@@ -3628,7 +3623,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> syncStationState({bool force = false}) async {
-    if (_isSyncing) return;
+    if (_isSyncing && !force) return;
     _isSyncing = true;
     try {
       bool needRefreshClosings = force;

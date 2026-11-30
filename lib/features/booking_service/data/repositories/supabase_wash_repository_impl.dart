@@ -68,6 +68,20 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     return (cleanNote == null || cleanNote.isEmpty) ? tag : '$cleanNote\n$tag';
   }
 
+  static double _safeDouble(dynamic val, [double fallback = 0.0]) {
+    if (val == null) return fallback;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? fallback;
+    return fallback;
+  }
+
+  static int _safeInt(dynamic val, [int fallback = 0]) {
+    if (val == null) return fallback;
+    if (val is num) return val.toInt();
+    if (val is String) return int.tryParse(val) ?? fallback;
+    return fallback;
+  }
+
   static DailyFinancialClosing applyHandoverMetaToClosing(
     DailyFinancialClosing base,
     String? rawNotes,
@@ -80,7 +94,8 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     if (endIdx <= jsonStart) return base;
     try {
       final decoded = jsonDecode(rawNotes.substring(jsonStart, endIdx));
-      if (decoded is Map<String, dynamic>) {
+      if (decoded is Map) {
+        final meta = Map<String, dynamic>.from(decoded);
         return DailyFinancialClosing(
           id: base.id,
           closingDate: base.closingDate,
@@ -91,14 +106,14 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           digitalRevenue: base.digitalRevenue,
           providerBreakdown: base.providerBreakdown,
           carsWashedCount: base.carsWashedCount,
-          carpetsCleanedCount: (decoded['carpetsCleanedCount'] as num?)?.toInt() ?? base.carpetsCleanedCount,
-          carpetRevenue: (decoded['carpetRevenue'] as num?)?.toDouble() ?? base.carpetRevenue,
-          showerUsersCount: (decoded['showerUsersCount'] as num?)?.toInt() ?? base.showerUsersCount,
-          showerRevenue: (decoded['showerRevenue'] as num?)?.toDouble() ?? base.showerRevenue,
-          retailSalesCount: (decoded['retailSalesCount'] as num?)?.toInt() ?? base.retailSalesCount,
-          retailRevenue: (decoded['retailRevenue'] as num?)?.toDouble() ?? base.retailRevenue,
-          retailCogs: (decoded['retailCogs'] as num?)?.toDouble() ?? base.retailCogs,
-          totalTipsAmount: (decoded['totalTipsAmount'] as num?)?.toDouble() ?? base.totalTipsAmount,
+          carpetsCleanedCount: _safeInt(meta['carpetsCleanedCount'], base.carpetsCleanedCount),
+          carpetRevenue: _safeDouble(meta['carpetRevenue'], base.carpetRevenue),
+          showerUsersCount: _safeInt(meta['showerUsersCount'], base.showerUsersCount),
+          showerRevenue: _safeDouble(meta['showerRevenue'], base.showerRevenue),
+          retailSalesCount: _safeInt(meta['retailSalesCount'], base.retailSalesCount),
+          retailRevenue: _safeDouble(meta['retailRevenue'], base.retailRevenue),
+          retailCogs: _safeDouble(meta['retailCogs'], base.retailCogs),
+          totalTipsAmount: _safeDouble(meta['totalTipsAmount'], base.totalTipsAmount),
           commissionPool: base.commissionPool,
           netStationProfit: base.netStationProfit,
           cashDeposited: base.cashDeposited,
@@ -107,19 +122,19 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           washerDividends: base.washerDividends,
           notes: extractCleanNotes(rawNotes),
           isConfirmed: base.isConfirmed,
-          shiftType: decoded['shiftType']?.toString() ?? base.shiftType,
-          closedByRole: decoded['closedByRole']?.toString() ?? base.closedByRole,
-          handoverTo: decoded['handoverTo']?.toString() ?? base.handoverTo,
-          handoverCashAmount: (decoded['handoverCashAmount'] as num?)?.toDouble() ?? base.handoverCashAmount,
-          isHandoverAccepted: decoded['isHandoverAccepted'] == true,
-          acceptedByName: decoded['acceptedByName']?.toString(),
-          acceptedAt: decoded['acceptedAt'] != null ? DateTime.tryParse(decoded['acceptedAt'].toString()) : null,
-          carriedCashAmount: (decoded['carriedCashAmount'] as num?)?.toDouble() ?? base.carriedCashAmount,
-          handoverMethod: decoded['handoverMethod']?.toString() ?? base.handoverMethod,
-          handoverOtp: decoded['handoverOtp']?.toString(),
-          bankAccountName: decoded['bankAccountName']?.toString(),
-          bankAccountNumber: decoded['bankAccountNumber']?.toString(),
-          depositSlipRef: decoded['depositSlipRef']?.toString(),
+          shiftType: meta['shiftType']?.toString() ?? base.shiftType,
+          closedByRole: meta['closedByRole']?.toString() ?? base.closedByRole,
+          handoverTo: meta['handoverTo']?.toString() ?? base.handoverTo,
+          handoverCashAmount: _safeDouble(meta['handoverCashAmount'], base.handoverCashAmount),
+          isHandoverAccepted: meta['isHandoverAccepted'] == true,
+          acceptedByName: meta['acceptedByName']?.toString(),
+          acceptedAt: meta['acceptedAt'] != null ? DateTime.tryParse(meta['acceptedAt'].toString())?.toLocal() : null,
+          carriedCashAmount: _safeDouble(meta['carriedCashAmount'], base.carriedCashAmount),
+          handoverMethod: meta['handoverMethod']?.toString() ?? base.handoverMethod,
+          handoverOtp: meta['handoverOtp']?.toString(),
+          bankAccountName: meta['bankAccountName']?.toString(),
+          bankAccountNumber: meta['bankAccountNumber']?.toString(),
+          depositSlipRef: meta['depositSlipRef']?.toString(),
         );
       }
     } catch (e) {
@@ -1713,29 +1728,29 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       final res = await _get('daily_closings?order=closing_date.desc&limit=30');
       if (res is List) {
         return res.map((item) {
-          final map = item as Map<String, dynamic>;
-          final cDate = DateTime.tryParse(map['closing_date']?.toString() ?? '') ?? DateTime.now();
-          final cClosed = DateTime.tryParse(map['closed_at']?.toString() ?? '') ?? cDate;
+          final map = item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{};
+          final cDate = (DateTime.tryParse(map['closing_date']?.toString() ?? '') ?? DateTime.now()).toLocal();
+          final cClosed = (DateTime.tryParse(map['closed_at']?.toString() ?? '') ?? cDate).toLocal();
           final rawNotes = map['notes']?.toString();
           final base = DailyFinancialClosing(
             id: map['id']?.toString() ?? '',
             closingDate: cDate,
             closedAt: cClosed,
             cashierName: map['cashier_name']?.toString() ?? 'Cashier',
-            grossRevenue: (map['gross_revenue'] as num?)?.toDouble() ?? 0.0,
-            cashRevenue: (map['cash_revenue'] as num?)?.toDouble() ?? 0.0,
-            digitalRevenue: (map['digital_revenue'] as num?)?.toDouble() ?? 0.0,
+            grossRevenue: _safeDouble(map['gross_revenue']),
+            cashRevenue: _safeDouble(map['cash_revenue']),
+            digitalRevenue: _safeDouble(map['digital_revenue']),
             providerBreakdown: map['provider_breakdown'] is Map
-                ? Map<String, double>.from((map['provider_breakdown'] as Map).map((k, v) => MapEntry(k.toString(), (v as num).toDouble())))
+                ? (map['provider_breakdown'] as Map).map((k, v) => MapEntry(k.toString(), _safeDouble(v)))
                 : {},
-            carsWashedCount: (map['cars_washed_count'] as num?)?.toInt() ?? 0,
-            commissionPool: (map['commission_pool'] as num?)?.toDouble() ?? 0.0,
-            netStationProfit: (map['net_station_profit'] as num?)?.toDouble() ?? 0.0,
-            cashDeposited: (map['cash_deposited'] as num?)?.toDouble() ?? 0.0,
-            pettyCashExpenses: (map['petty_cash_expenses'] as num?)?.toDouble() ?? 0.0,
-            cashRemaining: (map['cash_remaining'] as num?)?.toDouble() ?? 0.0,
+            carsWashedCount: _safeInt(map['cars_washed_count']),
+            commissionPool: _safeDouble(map['commission_pool']),
+            netStationProfit: _safeDouble(map['net_station_profit']),
+            cashDeposited: _safeDouble(map['cash_deposited']),
+            pettyCashExpenses: _safeDouble(map['petty_cash_expenses']),
+            cashRemaining: _safeDouble(map['cash_remaining']),
             washerDividends: map['washer_dividends'] is Map
-                ? Map<String, double>.from((map['washer_dividends'] as Map).map((k, v) => MapEntry(k.toString(), (v as num).toDouble())))
+                ? (map['washer_dividends'] as Map).map((k, v) => MapEntry(k.toString(), _safeDouble(v)))
                 : {},
             notes: extractCleanNotes(rawNotes),
             isConfirmed: map['is_confirmed'] == true,
@@ -2217,12 +2232,12 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
     try {
       // 2. Ultra-lightweight check for latest booking updates (< 100 bytes)
-      final dynamic bookings = await _get('wash_bookings?select=id,status,updated_at&order=updated_at.desc&limit=1');
+      final dynamic bookings = await _get('wash_bookings?select=id,status,created_at&order=created_at.desc&limit=1');
       if (bookings is List && bookings.isNotEmpty && bookings.first is Map) {
         final first = bookings.first as Map;
         result['bookingId'] = first['id'];
         result['bookingStatus'] = first['status'];
-        result['bookingUpdatedAt'] = first['updated_at'];
+        result['bookingUpdatedAt'] = first['created_at'];
       }
     } catch (e) {
       debugPrint('Sync timestamp bookings check: $e');
