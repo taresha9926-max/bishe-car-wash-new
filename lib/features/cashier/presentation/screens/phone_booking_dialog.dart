@@ -861,14 +861,16 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
 
       if (context.mounted) {
         Navigator.pop(context, true);
-        final tagLabel = _isCarpetMode ? 'Carpet order ${booking.licensePlate}' : 'Phone booking ${booking.licensePlate}';
+        final tagLabel = _isCarpetMode
+            ? state.tr('carpetOrderRegistered').replaceAll('{tag}', booking.licensePlate)
+            : state.tr('phoneBookingRecorded').replaceAll('{plate}', booking.licensePlate);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.statusCompleted,
-            content: Text('$tagLabel recorded successfully!'),
+            content: Text(tagLabel),
             action: _isCarpetMode
                 ? SnackBarAction(
-                    label: 'Copy SMS',
+                    label: state.tr('copySms'),
                     textColor: Colors.amberAccent,
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: state.getCarpetRegistrationSmsText(booking)));

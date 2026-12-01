@@ -101,49 +101,88 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                     ]
                   : null,
             ),
-            child: Row(
-              children: [
-                Container(
+            // Narrow spaces (e.g. a side panel or a small phone): stack the icon over the
+            // label and shrink to fit, so the card never overflows.
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final iconBox = Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     color: cfg.accent.withValues(alpha: isSelected ? 0.25 : 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(cfg.icon, size: 17, color: isSelected ? Colors.white : cfg.accent),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    cfg.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.15,
-                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
-                      color: isSelected ? Colors.white : AppColors.textSecondary,
+                );
+                final badge = cfg.badgeCount > 0
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isSelected ? cfg.accent : cfg.accent.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${cfg.badgeCount}',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            color: isSelected ? Colors.white : cfg.accent,
+                          ),
+                        ),
+                      )
+                    : null;
+                final labelStyle = TextStyle(
+                  fontSize: 11.5,
+                  height: 1.15,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                );
+
+                if (box.maxWidth < 110) {
+                  final labelWidth = box.maxWidth < 64 ? 64.0 : box.maxWidth;
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            iconBox,
+                            if (badge != null) ...[const SizedBox(width: 4), badge],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: labelWidth,
+                          child: Text(
+                            cfg.label,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: labelStyle,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                if (cfg.badgeCount > 0) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isSelected ? cfg.accent : cfg.accent.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '${cfg.badgeCount}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        color: isSelected ? Colors.white : cfg.accent,
+                  );
+                }
+
+                return Row(
+                  children: [
+                    iconBox,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        cfg.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: labelStyle,
                       ),
                     ),
-                  ),
-                ],
-              ],
+                    if (badge != null) ...[const SizedBox(width: 4), badge],
+                  ],
+                );
+              },
             ),
           ),
         ),

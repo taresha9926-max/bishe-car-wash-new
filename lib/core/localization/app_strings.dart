@@ -1647,6 +1647,21 @@ class AppStrings {
       AppLanguage.om: 'Gatii Jalqabaa Galmaa\'e',
       AppLanguage.am: 'በትዕዛዝ የተመዘገበ መነሻ ዋጋ',
     },
+    'carpetOrderRegistered': {
+      AppLanguage.en: 'Carpet order {tag} registered successfully!',
+      AppLanguage.om: 'Ajajni kaarpeetii {tag} milkaa\'inaan galmaa\'eera!',
+      AppLanguage.am: 'የምንጣፍ ትዕዛዝ {tag} በተሳካ ሁኔታ ተመዝግቧል!',
+    },
+    'gateEntryRegistered': {
+      AppLanguage.en: 'Gate entry {plate} registered at {bay}!',
+      AppLanguage.om: 'Seensi karraa {plate} {bay} irratti galmaa\'eera!',
+      AppLanguage.am: 'የበር መግቢያ {plate} በ{bay} ተመዝግቧል!',
+    },
+    'phoneBookingRecorded': {
+      AppLanguage.en: 'Phone booking {plate} recorded successfully!',
+      AppLanguage.om: 'Ajajni bilbilaa {plate} milkaa\'inaan galmaa\'eera!',
+      AppLanguage.am: 'የስልክ ትዕዛዝ {plate} በተሳካ ሁኔታ ተመዝግቧል!',
+    },
     'bookingNotSavedServer': {
       AppLanguage.en: 'Booking NOT saved: the station server refused it. Nothing was recorded. Try again, or ask the admin.',
       AppLanguage.om: 'Ajajni HIN kuufamne: sarviisiin buufataa didee jira. Homtuu hin galmoofne. Irra deebi\'ii yaali, ykn bulchaa gaafadhu.',

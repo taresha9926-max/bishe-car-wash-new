@@ -926,11 +926,15 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
       }
 
       if (mounted) {
-        final label = _isCarpetMode ? 'Carpet order ${booking.licensePlate}' : 'Gate entry ${booking.licensePlate} stationed at ${_bayType.displayName}';
+        final label = _isCarpetMode
+            ? state.tr('carpetOrderRegistered').replaceAll('{tag}', booking.licensePlate)
+            : state.tr('gateEntryRegistered')
+                .replaceAll('{plate}', booking.licensePlate)
+                .replaceAll('{bay}', state.tr(_bayType.name));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.statusCompleted,
-            content: Text('$label registered successfully!'),
+            content: Text(label),
             action: _isCarpetMode
                 ? SnackBarAction(
                     label: state.tr('copySms'),
