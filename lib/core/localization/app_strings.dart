@@ -1647,6 +1647,11 @@ class AppStrings {
       AppLanguage.om: 'Gatii Jalqabaa Galmaa\'e',
       AppLanguage.am: 'በትዕዛዝ የተመዘገበ መነሻ ዋጋ',
     },
+    'bookingNotSavedServer': {
+      AppLanguage.en: 'Booking NOT saved: the station server refused it. Nothing was recorded. Try again, or ask the admin.',
+      AppLanguage.om: 'Ajajni HIN kuufamne: sarviisiin buufataa didee jira. Homtuu hin galmoofne. Irra deebi\'ii yaali, ykn bulchaa gaafadhu.',
+      AppLanguage.am: 'ትዕዛዙ አልተቀመጠም፦ የጣቢያው ሰርቨር አልተቀበለውም። ምንም አልተመዘገበም። እንደገና ይሞክሩ ወይም አስተዳዳሪውን ይጠይቁ።',
+    },
     'bookingFailedPrefix': {
       AppLanguage.en: 'Could not complete booking',
       AppLanguage.om: 'Ajaja xumuruun hin danda\'amne',

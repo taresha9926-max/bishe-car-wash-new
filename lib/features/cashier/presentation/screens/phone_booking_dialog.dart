@@ -883,7 +883,11 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.redAccent,
-            content: Text('Failed to record phone booking: $e'),
+            duration: const Duration(seconds: 8),
+            // A refused booking is reported clearly (trilingual), never silently kept.
+            content: Text((e is StateError && e.message == 'bookingNotSavedServer')
+                ? state.tr('bookingNotSavedServer')
+                : '${state.tr('bookingFailedPrefix')}: $e'),
           ),
         );
       }

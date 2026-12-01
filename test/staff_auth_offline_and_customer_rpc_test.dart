@@ -146,6 +146,28 @@ void main() {
     expect(paths, isEmpty);
   });
 
+  test('A staff booking the server refuses is reported, not kept only on this device', () async {
+    final client = MockClient((r) async {
+      if (r.url.path.endsWith('/auth/v1/token')) return authOk();
+      if (r.url.path.endsWith('/rpc/my_staff_profile')) {
+        return http.Response(jsonEncode({'username': 'cashier', 'role': 'cashier', 'is_active': true}), 200);
+      }
+      if (r.method == 'POST' && r.url.path.endsWith('/wash_bookings')) {
+        // e.g. foreign key or policy refusal: a real "no", not a network drop
+        return http.Response(jsonEncode({'code': '23503', 'message': 'violates foreign key constraint'}), 409);
+      }
+      return http.Response('[]', 200);
+    });
+    final repo = SupabaseWashRepositoryImpl(supabaseUrl: 'https://t.local', anonKey: 'anon', httpClient: client);
+    expect(await repo.verifyStaffPin(UserRole.cashier, '482913'), isTrue);
+
+    await expectLater(
+      repo.createBooking(booking()),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', 'bookingNotSavedServer')),
+    );
+    expect(PendingWriteQueue.length, 0); // a refusal is not queued for retry either
+  });
+
   test('A login linked to another role is refused (not_linked)', () async {
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/auth/v1/token')) return authOk();

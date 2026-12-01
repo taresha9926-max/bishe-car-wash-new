@@ -946,8 +946,12 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
       }
     } catch (e) {
       if (mounted) {
+        // A refused booking is reported clearly (trilingual), never silently kept.
+        final msg = (e is StateError && e.message == 'bookingNotSavedServer')
+            ? state.tr('bookingNotSavedServer')
+            : '${state.tr('bookingFailedPrefix')}: $e';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(backgroundColor: Colors.redAccent, content: Text('Error: $e')),
+          SnackBar(backgroundColor: Colors.redAccent, duration: const Duration(seconds: 8), content: Text(msg)),
         );
       }
     } finally {

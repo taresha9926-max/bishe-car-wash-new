@@ -1481,7 +1481,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     } catch (e) {
       debugPrint('Supabase createBooking exception: $e');
     }
-    return _fallbackLocalRepo.createBooking(booking);
+    // The server refused the booking (not a network drop, which is queued above).
+    // Never keep it only on this device: it would vanish from the queue on the next
+    // refresh while staff believe it was saved. Report it so the desk shows an error.
+    throw StateError('bookingNotSavedServer');
   }
 
   @override
