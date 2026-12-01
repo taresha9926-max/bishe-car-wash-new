@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -647,6 +648,35 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     return true;
   }
 
+  /// Supervisor approval (e.g. Manager or Admin PIN typed on the Cashier desk):
+  /// checks the PIN with Supabase Auth but keeps the desk's own session. The
+  /// temporary login is ended right away on this device only (scope=local), so the
+  /// real Manager/Admin stays signed in elsewhere. Offline: the PIN must match the
+  /// one last used online on this device for that role.
+  @override
+  Future<bool> checkStaffPin(UserRole role, String enteredPin) async {
+    final pin = enteredPin.trim();
+    if (pin.isEmpty || role == UserRole.customer) return false;
+    final email = '${role.name.toLowerCase()}@staff.bishe.app';
+    http.Response r;
+    try {
+      r = await _authCall('token?grant_type=password', {'email': email, 'password': pin});
+    } catch (_) {
+      return StaffSessionStore.unlockOffline(appRole: role.name, pin: pin).session != null;
+    }
+    if (r.statusCode >= 500) {
+      return StaffSessionStore.unlockOffline(appRole: role.name, pin: pin).session != null;
+    }
+    if (r.statusCode < 200 || r.statusCode >= 300) return false;
+    final body = jsonDecode(r.body);
+    final token = body is Map ? body['access_token']?.toString() : null;
+    if (token == null || token.isEmpty) return false;
+    try {
+      await _authCall('logout?scope=local', const {}, bearer: token);
+    } catch (_) {}
+    return true;
+  }
+
   bool _unlockOffline(UserRole role, String pin) {
     final result = StaffSessionStore.unlockOffline(appRole: role.name, pin: pin);
     if (result.session == null) {
@@ -951,6 +981,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         DateTime.now().difference(_staffFetchedAt!) < _staffCacheTtl) {
       return _cachedStaff!;
     }
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return const [];
     try {
       final dynamic data = await _get('staff_members?select=*&order=created_at.asc');
       if (data == null || data is! List) {
@@ -1977,6 +2010,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<CommissionLog>> getCommissionLogs() async {
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return const [];
     try {
       final dynamic data = await _get('commission_logs?select=*&order=logged_at.desc&limit=50');
       if (data == null || data is! List) {
@@ -2095,6 +2131,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<DailyFinancialClosing>> getDailyFinancialClosings() async {
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return _fallbackLocalRepo.getDailyFinancialClosings();
     try {
       final res = await _get('daily_closings?order=closing_date.desc&limit=30');
       if (res is List) {
@@ -2134,6 +2173,29 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       debugPrint('Supabase getDailyFinancialClosings exception: $e');
     }
     return _fallbackLocalRepo.getDailyFinancialClosings();
+  }
+
+  /// Today's per-shift commission payout records (shared across devices).
+  @override
+  Future<List<CommissionDisbursement>> getCommissionDisbursements(DateTime day) async {
+    final key = CommissionDisbursement.dateKey(day);
+    final res = await _get('commission_disbursements?shift_date=eq.$key&select=*&limit=2');
+    if (res is List) {
+      final list = res.map(CommissionDisbursement.fromJson).whereType<CommissionDisbursement>().toList();
+      for (final d in list) {
+        await _fallbackLocalRepo.saveCommissionDisbursement(d);
+      }
+      return list;
+    }
+    return _fallbackLocalRepo.getCommissionDisbursements(day);
+  }
+
+  /// Records (or updates) one shift's payout. Queued and sent later when offline.
+  @override
+  Future<void> saveCommissionDisbursement(CommissionDisbursement record) async {
+    await _fallbackLocalRepo.saveCommissionDisbursement(record);
+    await _post('commission_disbursements?on_conflict=id', record.toJson(),
+        prefer: 'return=representation,resolution=merge-duplicates');
   }
 
   @override
@@ -2292,6 +2354,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<String?> getRemoteGeminiApiKey() async {
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return null;
     try {
       final dynamic data = await _get('staff_credentials?username=eq.app_config_tiktok_reels&select=pin_hash');
       if (data is List && data.isNotEmpty) {
@@ -2601,6 +2666,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<Map<String, dynamic>> checkStationSyncTimestamps() async {
     final result = <String, dynamic>{};
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return result;
     try {
       // 1. Ultra-lightweight check for latest shift closing & OTP status (< 150 bytes)
       final dynamic closings = await _get('daily_closings?select=id,closed_at,notes&order=closed_at.desc&limit=1');
@@ -2633,6 +2701,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   // --- DIGITAL PAYMENTS & SENTINEL (SUPABASE + CACHED FALLBACK) ---
   @override
   Future<List<BankIncomingTransaction>> getBankIncomingTransactions() async {
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return const [];
     try {
       final dynamic data = await _get('bank_incoming_transactions?select=*&order=received_at.desc&limit=60');
       if (data is List) {
@@ -2741,6 +2812,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<SentinelConfig> getSentinelConfig() async {
+    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
+    // skip the request instead of sending one that is always refused (saves egress).
+    if (!_isStaff) return _fallbackLocalRepo.getSentinelConfig();
     try {
       final dynamic data = await _get('app_config_sentinel?id=eq.primary&select=*');
       if (data is List && data.isNotEmpty && data.first is Map) {

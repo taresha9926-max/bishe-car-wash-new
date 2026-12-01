@@ -105,6 +105,98 @@ void main() {
       expect(state.requiresDailyCommissionDisbursementBeforeClosing, isFalse);
     });
 
+    Future<void> washAndPay(String plate, double price) async {
+      final b = await state.registerWalkIn(
+        customerName: 'Driver $plate',
+        licensePlate: plate,
+        customerPhone: '0911000000',
+        carType: CarType.automobile,
+        package: state.packages.first,
+        paymentMethod: PaymentMethod.cash,
+        customTotalPrice: price,
+      );
+      await state.updateWashStatus(b.id, WashStatus.completed);
+      await state.processPayment(bookingId: b.id, method: PaymentMethod.cash, amount: price);
+    }
+
+    test('Each desk disburses only its own collections: Cashier day, Manager night', () async {
+      // Cashier collects 1000, disburses, then closes and hands over.
+      state.switchRole(UserRole.cashier);
+      await washAndPay('OR-30303', 1000);
+      expect(state.shiftCommissionPoolTodayETB, 127.5); // 1000 * 0.85 * 0.15
+      state.markDailyCommissionDisbursed();
+      final washer = state.availableWashers.first;
+      final afterCashier = state.getWasherAttendanceForDate(washer.id, DateTime.now())!.commissionEarnedETB;
+      expect(afterCashier, greaterThan(0));
+      await state.confirmDailyClosing(cashierName: 'Cashier', shiftType: 'day', closedByRole: 'cashier');
+
+      // Manager: the Cashier's collections are not his to disburse.
+      state.switchRole(UserRole.manager);
+      expect(state.shiftCommissionPoolTodayETB, 0.0);
+      expect(state.requiresDailyCommissionDisbursementBeforeClosing, isFalse);
+
+      // He washes and collects one car (500): only that car's commission is his.
+      await washAndPay('OR-40404', 500);
+      expect(state.shiftCommissionPoolTodayETB, 63.75); // 500 * 0.85 * 0.15
+      expect(state.undisbursedCommissionPoolTodayETB, 63.75);
+      final managerShare = state.washerDividendsThisShift[washer.id]!.earnedETB;
+      state.markDailyCommissionDisbursed();
+      expect(state.requiresDailyCommissionDisbursementBeforeClosing, isFalse);
+
+      // Washer total = Cashier's share + Manager's share (nothing disbursed twice).
+      final total = state.getWasherAttendanceForDate(washer.id, DateTime.now())!.commissionEarnedETB;
+      expect(total, closeTo(afterCashier + managerShare, 0.01));
+      // Admin / Accountant still see the whole day.
+      expect(state.teamCommissionPoolTodayETB, 191.25);
+    });
+
+    test('Rush day: both desks collect in the day shift, each disburses only its own', () async {
+      state.switchRole(UserRole.cashier);
+      await washAndPay('OR-50505', 1000);
+      state.switchRole(UserRole.manager); // collecting at the same time during the day
+      await washAndPay('OR-60606', 500);
+
+      state.switchRole(UserRole.cashier);
+      expect(state.shiftCommissionPoolTodayETB, 127.5); // only the Cashier's car
+      state.markDailyCommissionDisbursed();
+      await state.confirmDailyClosing(cashierName: 'Cashier', shiftType: 'day', closedByRole: 'cashier');
+
+      // The Manager still owes commission on the car HE collected, and only that.
+      state.switchRole(UserRole.manager);
+      expect(state.shiftCommissionPoolTodayETB, 63.75);
+      expect(state.requiresDailyCommissionDisbursementBeforeClosing, isTrue);
+      state.markDailyCommissionDisbursed();
+      expect(state.requiresDailyCommissionDisbursementBeforeClosing, isFalse);
+      expect(state.teamCommissionPoolTodayETB, 191.25);
+    });
+
+    test('A recorded payout survives a reload of the desk', () async {
+      final repo = WashRepositoryImpl();
+      final desk1 = AppStateNotifier(repository: repo);
+      await desk1.loadData();
+      desk1.switchRole(UserRole.cashier);
+      final b = await desk1.registerWalkIn(
+        customerName: 'Reload Driver',
+        licensePlate: 'OR-70707',
+        customerPhone: '0911000001',
+        carType: CarType.automobile,
+        package: desk1.packages.first,
+        paymentMethod: PaymentMethod.cash,
+        customTotalPrice: 1000,
+      );
+      await desk1.updateWashStatus(b.id, WashStatus.completed);
+      await desk1.processPayment(bookingId: b.id, method: PaymentMethod.cash, amount: 1000);
+      desk1.markDailyCommissionDisbursed();
+      await Future<void>.delayed(Duration.zero);
+
+      // Same station data, fresh app (page reload / second device).
+      final desk2 = AppStateNotifier(repository: repo);
+      await desk2.loadData();
+      desk2.switchRole(UserRole.cashier);
+      expect(desk2.isDailyCommissionDisbursedToday, isTrue);
+      expect(desk2.requiresDailyCommissionDisbursementBeforeClosing, isFalse);
+    });
+
     testWidgets('Cashier closing action shows strict prerequisite modal until commissions disbursed', (tester) async {
       tester.view.physicalSize = const Size(375, 812);
       tester.view.devicePixelRatio = 1.0;

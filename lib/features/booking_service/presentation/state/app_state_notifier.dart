@@ -12,6 +12,7 @@ import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart
 import 'package:bishe_car_wash/core/utils/url_launcher_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
@@ -719,6 +720,11 @@ class AppStateNotifier extends ChangeNotifier {
     return true;
   }
 
+  /// Supervisor approval on a desk (e.g. Manager/Admin PIN to unlock a closed shift):
+  /// checks the PIN WITHOUT signing in as that person, so the desk stays signed in
+  /// as itself.
+  Future<bool> verifyPinWithoutSignIn(UserRole role, String pin) => _repository.checkStaffPin(role, pin);
+
   /// Why the last sign-in failed: wrong_pin, not_linked, offline_no_record, locked.
   String? get lastAuthFailure => _repository.lastAuthFailure;
 
@@ -779,8 +785,7 @@ class AppStateNotifier extends ChangeNotifier {
     _consumables = List.from(InitialInventorySeed.getConsumables());
     _showerRecords.clear();
     _retailSales.clear();
-    _isDailyCommissionDisbursedToday = false;
-    _disbursedCommissionPoolAmount = 0.0;
+    _todayDisbursements.clear();
     _hasNewCashierClosingAlert = false;
     _latestClosingAlert = null;
     _repository.clearClosingSyncError();
@@ -2018,49 +2023,127 @@ class AppStateNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Daily Commission Disbursement Idempotency Lock
-  bool _isDailyCommissionDisbursedToday = false;
-  double _disbursedCommissionPoolAmount = 0.0;
+  // Daily Commission Disbursement, per desk.
+  // The Cashier and the Operational Manager work like two cashiers: each is
+  // responsible for the payments THEY collected (cars, carpets, retail, showers;
+  // cash or digital), whether in the day shift or, for the manager, the night shift.
+  // Washer commission follows the same rule: each desk disburses the commission on
+  // its own collections only, so no payment is ever disbursed twice. Each desk's
+  // payout is recorded in commission_disbursements so a reload or another device
+  // sees it. The desk only records the payout; the money is paid later by the
+  // Accountant / Admin on payroll.
+  static const String cashierDesk = 'cashier';
+  static const String managerDesk = 'manager';
+  final Map<String, CommissionDisbursement> _todayDisbursements = {};
+  String _todayDisbursementsKey = '';
 
-  /// True when daily washer commissions were disbursed and no additional
-  /// undisbursed commission pool accrued afterwards (e.g. from night-shift washes).
-  bool get isDailyCommissionDisbursedToday {
-    if (!_isDailyCommissionDisbursedToday) return false;
-    return teamCommissionPoolTodayETB <= _disbursedCommissionPoolAmount + 0.01;
+  /// The desk that is signed in: Operational Manager, otherwise the Cashier.
+  String get currentCommissionDesk => _currentRole == UserRole.manager ? managerDesk : cashierDesk;
+
+  MoneyScope _scopeOfDesk(String desk) => desk == managerDesk ? MoneyScope.manager : MoneyScope.cashier;
+
+  /// Commission pool (rate x net service after VAT, plus tips) on one desk's own
+  /// collections today.
+  double shiftCommissionPoolETB(String desk) => totalsForDay(scope: _scopeOfDesk(desk)).commissionPoolWithTips;
+
+  /// Commission pool on the signed-in desk's own collections today.
+  double get shiftCommissionPoolTodayETB => shiftCommissionPoolETB(currentCommissionDesk);
+
+  List<WashBooking> _paidBookingsTodayForShift(String desk) => _paidBookingsToday
+      .where((b) => FinancialTotalsService.inScope(_scopeOfDesk(desk), b.payment.collectedByRole))
+      .toList();
+
+  /// Washer dividends from one desk's pool only (tips: that desk's bookings only).
+  Map<String, WasherDividend> washerDividendsForShift(String desk) =>
+      calculateWasherDividends(shiftCommissionPoolETB(desk), tipBookings: _paidBookingsTodayForShift(desk));
+
+  /// Washer dividends for the signed-in desk.
+  Map<String, WasherDividend> get washerDividendsThisShift => washerDividendsForShift(currentCommissionDesk);
+
+  CommissionDisbursement? _disbursementFor(String desk) {
+    final key = CommissionDisbursement.dateKey(StationTime.now());
+    if (_todayDisbursementsKey != key) {
+      _todayDisbursements.clear();
+      _todayDisbursementsKey = key;
+    }
+    return _todayDisbursements[desk];
   }
 
-  /// Remaining today's commission pool not yet disbursed to washers.
+  /// Loads today's payout records (saved by any device). Local records not yet on
+  /// the server (e.g. made offline) are kept.
+  Future<void> _refreshTodayDisbursements() async {
+    // Signed-out customers cannot read payouts; skip the request instead of a refused call.
+    if (_currentRole == UserRole.customer && _repository.currentStaffSession == null && !_isTestEnvironment()) return;
+    try {
+      final today = StationTime.now();
+      final list = await _repository.getCommissionDisbursements(today);
+      _disbursementFor(cashierDesk); // drops yesterday's records
+      for (final d in list) {
+        if (d.desk == cashierDesk || d.desk == managerDesk) _todayDisbursements[d.desk] = d;
+      }
+    } catch (e) {
+      debugPrint('Commission payouts refresh error: $e');
+    }
+  }
+
+  /// True when this desk's commission was disbursed and nothing new was collected since.
+  bool get isDailyCommissionDisbursedToday {
+    final rec = _disbursementFor(currentCommissionDesk);
+    if (rec == null) return false;
+    return shiftCommissionPoolTodayETB <= rec.poolAmount + 0.01;
+  }
+
+  /// This desk's commission not yet disbursed.
   double get undisbursedCommissionPoolTodayETB {
-    if (!_isDailyCommissionDisbursedToday) return teamCommissionPoolTodayETB;
-    final extra = teamCommissionPoolTodayETB - _disbursedCommissionPoolAmount;
+    final paid = _disbursementFor(currentCommissionDesk)?.poolAmount ?? 0.0;
+    final extra = shiftCommissionPoolTodayETB - paid;
     return extra > 0.01 ? extra : 0.0;
   }
 
-  /// Strict shift-closing prerequisite: Cashier & Manager must disburse
-  /// today's daily commission pool before closing or handing over a shift.
+  /// Strict shift-closing prerequisite: each desk disburses the commission on its
+  /// own collections before closing or handing over.
   bool get requiresDailyCommissionDisbursementBeforeClosing =>
       undisbursedCommissionPoolTodayETB > 0.01;
 
-  void markDailyCommissionDisbursed() {
-    _isDailyCommissionDisbursedToday = true;
-    _disbursedCommissionPoolAmount = teamCommissionPoolTodayETB;
+  void markDailyCommissionDisbursed({String? disbursedBy}) {
+    final desk = currentCommissionDesk;
     final now = DateTime.now();
-    final dividends = washerDividendsToday;
-    final carsCount = bookings.where((b) => b.payment.isPaid).length;
+    final dividends = washerDividendsForShift(desk);
+    final previous = _disbursementFor(desk);
+    final shares = <String, double>{};
 
     for (final w in availableWashers) {
       final isPres = isWasherPresentToday(w.id);
       final div = dividends[w.id];
-      final earned = (isPres && div != null) ? div.earnedETB : 0.0;
+      final shiftEarned = (isPres && div != null) ? div.earnedETB : 0.0;
+      shares[w.id] = shiftEarned;
+      // Only the part of this desk's payout not recorded before; the other desk's amounts are kept.
+      final delta = shiftEarned - (previous?.washerShares[w.id] ?? 0.0);
+      final existing = getWasherAttendanceForDate(w.id, now);
       recordWasherDailyAttendance(
         washerId: w.id,
         washerName: w.name,
         date: now,
-        isPresent: isPres,
-        carsWashedCount: isPres ? carsCount : 0,
-        commissionEarnedETB: earned,
+        isPresent: isPres || (existing?.isPresent ?? false),
+        carsWashedCount: isPres ? _paidBookingsToday.length : (existing?.carsWashedCount ?? 0),
+        commissionEarnedETB: (existing?.commissionEarnedETB ?? 0.0) + (delta > 0 ? delta : 0.0),
       );
     }
+
+    final record = CommissionDisbursement(
+      id: CommissionDisbursement.idFor(StationTime.now(), desk),
+      shiftDate: StationTime.now(),
+      desk: desk,
+      poolAmount: shiftCommissionPoolETB(desk),
+      washerShares: shares,
+      disbursedBy: disbursedBy ?? _activeStaffFullName ?? (_currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier'),
+      disbursedByRole: _currentRole == UserRole.manager ? 'manager' : 'cashier',
+      disbursedAt: now,
+    );
+    _todayDisbursements[desk] = record;
+    _repository.saveCommissionDisbursement(record).catchError((Object e) {
+      debugPrint('Commission payout save error: $e');
+    });
     notifyListeners();
   }
 
@@ -2780,6 +2863,7 @@ class AppStateNotifier extends ChangeNotifier {
     final gross = t.grossRevenue;
     final cash = t.cash;
     final digital = t.digital;
+    // Washer commission on this desk's own collections (same rule as the money above).
     final comm = t.commissionPoolWithTips;
     final net = (t.netServiceRevenue - t.commissionPool) + showerRev + (retailRev - retailCogs);
     final deposited = t.bankDeposits;
@@ -2791,7 +2875,8 @@ class AppStateNotifier extends ChangeNotifier {
       if (amt > 0) breakdown[m.shortName] = amt;
     });
 
-    final divMap = calculateWasherDividends(comm, tipBookings: paidToday);
+    final divMap = calculateWasherDividends(comm,
+        tipBookings: _paidBookingsTodayForShift(isManager ? managerDesk : cashierDesk));
     final divSummary = <String, double>{};
     divMap.forEach((id, div) {
       if (div.isPresent && div.earnedETB > 0) {
@@ -3066,7 +3151,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> disburseAndReportDailyCommissionToAdmin({required String cashierName}) async {
-    markDailyCommissionDisbursed();
+    markDailyCommissionDisbursed(disbursedBy: cashierName);
     notifyListeners();
   }
 
@@ -3706,6 +3791,14 @@ class AppStateNotifier extends ChangeNotifier {
 
       bool stateChanged = false;
 
+      // 0. Today's commission payout records (tiny, filtered query; staff only)
+      if (_currentRole != UserRole.customer) {
+        final before = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',');
+        await _refreshTodayDisbursements();
+        final after = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',');
+        if (before != after) stateChanged = true;
+      }
+
       // 1. Refresh Daily Financial Closings & Shift Handover OTPs
       if (needRefreshClosings) {
         try {
@@ -3950,6 +4043,7 @@ class AppStateNotifier extends ChangeNotifier {
         _dailyFinancialClosings
           ..clear()
           ..addAll(closings);
+        await _refreshTodayDisbursements();
         if (pendingCashierHandover == null &&
             pendingCashierAdminHandover == null &&
             pendingAdminNightHandover == null) {

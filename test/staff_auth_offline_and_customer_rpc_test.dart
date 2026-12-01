@@ -89,6 +89,63 @@ void main() {
     expect(storage.values.join(), isNot(contains('482913')));
   });
 
+  test('Supervisor PIN check (Manager/Admin approval) keeps the desk signed in as itself', () async {
+    final emails = <String>[];
+    String? logoutUrl;
+    final client = MockClient((r) async {
+      if (r.url.path.endsWith('/auth/v1/token')) {
+        final email = (jsonDecode(r.body) as Map)['email']?.toString() ?? '';
+        emails.add(email);
+        if (email == 'cashier@staff.bishe.app') return authOk();
+        if (email == 'admin@staff.bishe.app') {
+          return http.Response(jsonEncode({'access_token': 'admin-temp', 'expires_in': 3600}), 200);
+        }
+        return http.Response('{"error":"invalid_grant"}', 400);
+      }
+      if (r.url.path.endsWith('/auth/v1/logout')) {
+        logoutUrl = r.url.toString();
+        expect(r.headers['Authorization'], 'Bearer admin-temp');
+        return http.Response('', 204);
+      }
+      if (r.url.path.endsWith('/rpc/my_staff_profile')) {
+        return http.Response(
+            jsonEncode({'username': 'cashier', 'full_name': 'Station Cashier', 'role': 'cashier', 'is_active': true}), 200);
+      }
+      return http.Response('[]', 200);
+    });
+    final repo = SupabaseWashRepositoryImpl(supabaseUrl: 'https://t.local', anonKey: 'anon', httpClient: client);
+
+    expect(await repo.verifyStaffPin(UserRole.cashier, '482913'), isTrue);
+    expect(repo.currentStaffSession?.role, 'cashier');
+
+    // Wrong Manager PIN, then correct Admin PIN: the cashier's session is untouched.
+    expect(await repo.checkStaffPin(UserRole.manager, '000000'), isFalse);
+    expect(await repo.checkStaffPin(UserRole.admin, '915273'), isTrue);
+    expect(repo.currentStaffSession?.role, 'cashier');
+    expect(repo.currentStaffSession?.accessToken, 'access-1');
+    // The temporary admin login is ended on this device only.
+    expect(logoutUrl, contains('scope=local'));
+    expect(emails, ['cashier@staff.bishe.app', 'manager@staff.bishe.app', 'admin@staff.bishe.app']);
+  });
+
+  test('Signed-out visitors send no requests for staff-only data (saves egress)', () async {
+    final paths = <String>[];
+    final client = MockClient((r) async {
+      paths.add(r.url.path);
+      return http.Response('[]', 200);
+    });
+    final repo = SupabaseWashRepositoryImpl(supabaseUrl: 'https://t.local', anonKey: 'anon', httpClient: client);
+
+    expect(await repo.getStaffMembers(), isEmpty);
+    expect(await repo.getCommissionLogs(), isEmpty);
+    expect(await repo.getBankIncomingTransactions(), isEmpty);
+    expect(await repo.getRemoteGeminiApiKey(), isNull);
+    expect(await repo.checkStationSyncTimestamps(), isEmpty);
+    await repo.getDailyFinancialClosings();
+    await repo.getSentinelConfig();
+    expect(paths, isEmpty);
+  });
+
   test('A login linked to another role is refused (not_linked)', () async {
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/auth/v1/token')) return authOk();

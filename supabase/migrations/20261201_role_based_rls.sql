@@ -39,6 +39,14 @@ CREATE TABLE IF NOT EXISTS public.staff_profiles (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ALTER TABLE public.staff_profiles ENABLE ROW LEVEL SECURITY;
+-- Older drafts created staff_profiles without some columns: add any that are missing.
+ALTER TABLE public.staff_profiles ADD COLUMN IF NOT EXISTS username TEXT;
+ALTER TABLE public.staff_profiles ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE public.staff_profiles ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.staff_profiles ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE public.staff_profiles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+-- setup_staff_profiles.sql uses ON CONFLICT (username), which needs a unique rule on username.
+CREATE UNIQUE INDEX IF NOT EXISTS staff_profiles_username_uidx ON public.staff_profiles (username);
 
 -- Antigravity's first draft allowed 'customer' in the role check; tighten it if present.
 DO $$
@@ -61,10 +69,12 @@ RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 -- admin and super_admin pass every role check except is_super_admin()
-CREATE OR REPLACE FUNCTION public.has_role(required_roles TEXT[])
+-- Parameter is named "roles" to match the version already in some projects
+-- (Postgres cannot rename a parameter with CREATE OR REPLACE).
+CREATE OR REPLACE FUNCTION public.has_role(roles TEXT[])
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     SELECT COALESCE(
-        (SELECT role IN ('admin','super_admin') OR role = ANY(required_roles)
+        (SELECT role IN ('admin','super_admin') OR role = ANY(roles)
            FROM public.staff_profiles
           WHERE id = auth.uid() AND is_active = TRUE
           LIMIT 1),
@@ -200,6 +210,30 @@ BEGIN
         END IF;
     END LOOP;
 END $$;
+
+-- Table permissions. Supabase normally grants these by default, but some projects
+-- (e.g. the TEST project) do not. RLS policies below still decide which rows each
+-- role can see or change; these grants only let the request reach the policies.
+DO $$
+DECLARE
+    t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['wash_packages','staff_profiles','wash_bookings','station_bays',
+        'daily_closings','commission_logs','cash_handovers','bank_deposits','urgent_cash_expenses',
+        'bank_incoming_transactions','staff_members','staff_credentials','app_config_sentinel',
+        'sms_outbox','user_profiles','sentinel_audit_ledger']
+    LOOP
+        IF to_regclass('public.' || t) IS NOT NULL THEN
+            EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated', t);
+            EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
+        END IF;
+    END LOOP;
+    IF to_regclass('public.wash_packages') IS NOT NULL THEN
+        GRANT SELECT ON public.wash_packages TO anon;
+    END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
 
 -- 5.1 wash_packages: everyone reads, admin edits
 CREATE POLICY wash_packages_read ON public.wash_packages FOR SELECT TO anon, authenticated USING (TRUE);

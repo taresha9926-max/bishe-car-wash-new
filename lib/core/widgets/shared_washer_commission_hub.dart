@@ -101,10 +101,12 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
     final state = widget.state;
     final isMobile = widget.isMobile;
     final washers = (state.availableWashers as List).cast<StaffMember>();
-    final pool = state.teamCommissionPoolTodayETB as double;
-    final weeklyPool = state.weeklyTotalCommissionPool as double;
-    final dividends = state.washerDividendsToday as Map<String, dynamic>;
     final isCashier = widget.role == WasherHubRole.cashier;
+    // Station desks (Cashier / Operational Manager) see and pay commission on their own collections;
+    // Accountant and Admin see the whole day.
+    final pool = (isCashier ? state.shiftCommissionPoolTodayETB : state.teamCommissionPoolTodayETB) as double;
+    final weeklyPool = state.weeklyTotalCommissionPool as double;
+    final dividends = (isCashier ? state.washerDividendsThisShift : state.washerDividendsToday) as Map<String, dynamic>;
 
     final periodRange = _resolvedPayoutRange;
     final periodPool = !isCashier

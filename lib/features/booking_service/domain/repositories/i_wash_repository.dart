@@ -1,4 +1,5 @@
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -109,6 +110,10 @@ abstract class IStaffRepository {
   // Staff Credentials & Authentication
   Future<List<StaffCredential>> getStaffCredentials();
   Future<bool> verifyStaffPin(UserRole role, String enteredPin);
+
+  /// Checks a staff PIN (e.g. Manager/Admin approval on a desk) WITHOUT signing in
+  /// as that person: the signed-in session on this device stays as it is.
+  Future<bool> checkStaffPin(UserRole role, String enteredPin);
   Future<void> updateStaffCredential(String id, String pin, String fullName);
   Future<void> addStaffCredential(StaffCredential cred);
   Future<void> deleteStaffCredential(String id);
@@ -126,6 +131,10 @@ abstract class IStaffRepository {
   Future<List<DailyFinancialClosing>> getDailyFinancialClosings();
   Future<void> saveDailyFinancialClosing(DailyFinancialClosing closing);
   Future<void> deleteDailyFinancialClosing(String id);
+
+  // Per-shift washer commission payout records (one per station day per shift)
+  Future<List<CommissionDisbursement>> getCommissionDisbursements(DateTime day);
+  Future<void> saveCommissionDisbursement(CommissionDisbursement record);
 }
 
 /// Domain port for commercial marketing assets and TikTok reel configurations.

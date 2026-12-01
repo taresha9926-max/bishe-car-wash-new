@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -524,6 +525,9 @@ class WashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<bool> checkStaffPin(UserRole role, String enteredPin) => verifyStaffPin(role, enteredPin);
+
+  @override
   Future<void> updateStaffCredential(String id, String pin, String fullName) async {
     int index = _credentials.indexWhere((c) => c.id == id);
     if (index == -1) {
@@ -597,6 +601,20 @@ class WashRepositoryImpl implements IWashRepository {
   @override
   Future<void> deleteDailyFinancialClosing(String id) async {
     _dailyClosings.removeWhere((c) => c.id == id);
+  }
+
+  final List<CommissionDisbursement> _commissionDisbursements = [];
+
+  @override
+  Future<List<CommissionDisbursement>> getCommissionDisbursements(DateTime day) async {
+    final key = CommissionDisbursement.dateKey(day);
+    return _commissionDisbursements.where((d) => CommissionDisbursement.dateKey(d.shiftDate) == key).toList();
+  }
+
+  @override
+  Future<void> saveCommissionDisbursement(CommissionDisbursement record) async {
+    _commissionDisbursements.removeWhere((d) => d.id == record.id);
+    _commissionDisbursements.add(record);
   }
 
   // --- Helper state management methods ---

@@ -59,14 +59,16 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     final gross = widget.isManagerClosing ? state.managerTodayRevenueETB : state.cashierTodayRevenueETB;
     final cash = widget.isManagerClosing ? state.managerTodayCashETB : state.cashierTodayCashETB;
     final digital = widget.isManagerClosing ? state.managerTodayDigitalETB : state.cashierTodayDigitalETB;
-    final comm = state.teamCommissionPoolTodayETB;
+    // Commission on this desk's own collections only (Cashier / Operational Manager).
+    final commissionShift = widget.isManagerClosing ? 'manager' : 'cashier';
+    final comm = state.shiftCommissionPoolETB(commissionShift);
     final net = gross - comm;
     // Same service as every screen; this shift's own cash only.
     final shift = widget.isManagerClosing ? state.managerTodayTotals : state.cashierTodayTotals;
     final deposited = shift.bankDeposits;
     final petty = shift.pettyCash;
     final remainingCash = widget.isManagerClosing ? state.managerCustodyCashETB : state.cashierDrawerBalanceETB;
-    final dividends = state.washerDividendsToday;
+    final dividends = state.washerDividendsForShift(commissionShift);
     final isAlreadyClosed = widget.isManagerClosing ? state.isTodayNightShiftClosed : state.isTodayDayShiftClosed;
     final needsCommissionDisbursement = !isAlreadyClosed && state.requiresDailyCommissionDisbursementBeforeClosing;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
@@ -1002,13 +1004,14 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
   }
 
   Future<bool> _showUnlockShiftPinDialog(BuildContext context, dynamic state) async {
-    final pinController = TextEditingController();
     String? errorMessage;
     bool isVerifying = false;
 
+    // The PIN box's controller lives in _PinControllerHost, which disposes it only
+    // after the dialog is fully gone (disposing it here crashed during the close animation).
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => _PinControllerHost(builder: (pinController) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1064,8 +1067,9 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                           errorMessage = null;
                         });
 
-                        final isMgr = await state.authenticateRoleAsync(UserRole.manager, pin);
-                        final isAdmin = isMgr ? false : await state.authenticateRoleAsync(UserRole.admin, pin);
+                        // Check the supervisor PIN without signing the desk out of its own session.
+                        final isMgr = await state.verifyPinWithoutSignIn(UserRole.manager, pin);
+                        final isAdmin = isMgr ? false : await state.verifyPinWithoutSignIn(UserRole.admin, pin);
 
                         if (isMgr || isAdmin) {
                           if (widget.isManagerClosing) {
@@ -1093,10 +1097,9 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
             ],
           );
         },
-      ),
+      )),
     );
 
-    pinController.dispose();
     return result ?? false;
   }
 
@@ -1184,4 +1187,27 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
       ),
     );
   }
+}
+
+/// Owns a TextEditingController for a dialog and disposes it only when the dialog's
+/// widget is removed for good (after the close animation), never while it still draws.
+class _PinControllerHost extends StatefulWidget {
+  final Widget Function(TextEditingController controller) builder;
+  const _PinControllerHost({required this.builder});
+
+  @override
+  State<_PinControllerHost> createState() => _PinControllerHostState();
+}
+
+class _PinControllerHostState extends State<_PinControllerHost> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_controller);
 }
