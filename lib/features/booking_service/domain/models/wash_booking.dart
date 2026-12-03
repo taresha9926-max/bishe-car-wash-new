@@ -18,7 +18,18 @@ class WashBooking {
   final WashStatus status;
   final BayType? assignedBay;
   final String? assignedWasherId;
-  final String? assignedWasherName;
+  final String? assignedWasherName; // all assigned names, e.g. "abebe, kebede"
+  /// Washers responsible for this car (tips, damage, missed spots). One or more.
+  /// Null on older bookings: then [assignedWasherId] alone is the assigned washer.
+  final List<String>? assignedWasherIds;
+  /// Washers present when Start Wash was pressed: they share this car's commission.
+  final List<String>? crewWasherIds;
+  final DateTime? washStartedAt;
+  /// Missed car approved on a later day: its commission goes into the reporting
+  /// desk's payout on this day (yyyy-mm-dd). Null for normal bookings.
+  final String? lateCommissionDay;
+  /// Missed car note, e.g. "Late entry: reported by Cashier, approved by Admin".
+  final String? lateNote;
   final PaymentInfo payment;
   final DateTime createdAt;
   final DateTime? scheduledTime;
@@ -55,6 +66,11 @@ class WashBooking {
     this.assignedBay,
     this.assignedWasherId,
     this.assignedWasherName,
+    this.assignedWasherIds,
+    this.crewWasherIds,
+    this.washStartedAt,
+    this.lateCommissionDay,
+    this.lateNote,
     required this.payment,
     required this.createdAt,
     this.scheduledTime,
@@ -78,6 +94,13 @@ class WashBooking {
     this.handoverNote,
     this.handedOverAt,
   });
+
+  /// Assigned washer ids (one or more; empty when none).
+  List<String> get assignedWasherIdList {
+    if (assignedWasherIds != null && assignedWasherIds!.isNotEmpty) return assignedWasherIds!;
+    if (assignedWasherId != null && assignedWasherId!.isNotEmpty) return [assignedWasherId!];
+    return const [];
+  }
 
   double get totalPrice {
     if (customTotalPrice != null && customTotalPrice! > 0) return customTotalPrice!;
@@ -129,6 +152,11 @@ class WashBooking {
     BayType? assignedBay,
     String? assignedWasherId,
     String? assignedWasherName,
+    List<String>? assignedWasherIds,
+    List<String>? crewWasherIds,
+    DateTime? washStartedAt,
+    String? lateCommissionDay,
+    String? lateNote,
     PaymentInfo? payment,
     DateTime? createdAt,
     DateTime? scheduledTime,
@@ -166,6 +194,11 @@ class WashBooking {
       assignedBay: clearAssignedBay ? null : (assignedBay ?? this.assignedBay),
       assignedWasherId: assignedWasherId ?? this.assignedWasherId,
       assignedWasherName: assignedWasherName ?? this.assignedWasherName,
+      assignedWasherIds: assignedWasherIds ?? this.assignedWasherIds,
+      crewWasherIds: crewWasherIds ?? this.crewWasherIds,
+      washStartedAt: washStartedAt ?? this.washStartedAt,
+      lateCommissionDay: lateCommissionDay ?? this.lateCommissionDay,
+      lateNote: lateNote ?? this.lateNote,
       payment: payment ?? this.payment,
       createdAt: createdAt ?? this.createdAt,
       scheduledTime: scheduledTime ?? this.scheduledTime,

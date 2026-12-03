@@ -3,6 +3,8 @@ import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -281,6 +283,7 @@ class WashRepositoryImpl implements IWashRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    DateTime? paidAt,
   }) async {
     final index = _bookings.indexWhere((b) => b.id == bookingId);
     if (index == -1) {
@@ -295,7 +298,7 @@ class WashRepositoryImpl implements IWashRepository {
       tipAmount: tipAmount,
       transactionRef: transactionRef,
       receiptScreenshot: receiptScreenshot,
-      paidAt: DateTime.now(),
+      paidAt: paidAt ?? DateTime.now(),
       splitCashAmount: splitCashAmount,
       splitDigitalAmount: splitDigitalAmount,
       overpaymentAction: overpaymentAction,
@@ -617,6 +620,57 @@ class WashRepositoryImpl implements IWashRepository {
     _commissionDisbursements.add(record);
   }
 
+  @override
+  Future<void> saveBookingTeam(WashBooking booking) async {
+    final i = _bookings.indexWhere((b) => b.id == booking.id);
+    if (i == -1) return;
+    _bookings[i] = _bookings[i].copyWith(
+      assignedWasherId: booking.assignedWasherId,
+      assignedWasherName: booking.assignedWasherName,
+      assignedWasherIds: booking.assignedWasherIds,
+      crewWasherIds: booking.crewWasherIds,
+      washStartedAt: booking.washStartedAt,
+      lateCommissionDay: booking.lateCommissionDay,
+      lateNote: booking.lateNote,
+    );
+  }
+
+  final List<MissedCarRequest> _missedCars = [];
+
+  @override
+  Future<List<MissedCarRequest>> getMissedCarRequests() async {
+    final list = List<MissedCarRequest>.from(_missedCars);
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  @override
+  Future<void> addMissedCarRequest(MissedCarRequest request) async {
+    _missedCars.removeWhere((r) => r.id == request.id);
+    _missedCars.add(request);
+  }
+
+  @override
+  Future<void> updateMissedCarRequest(MissedCarRequest request) async {
+    _missedCars.removeWhere((r) => r.id == request.id);
+    _missedCars.add(request);
+  }
+
+  final Map<String, WasherShiftAttendance> _shiftAttendance = {};
+
+  @override
+  Future<List<WasherShiftAttendance>> getWasherShiftAttendance(DateTime day) async {
+    final key = WasherShiftAttendance.dateKey(day);
+    return _shiftAttendance.values.where((a) => WasherShiftAttendance.dateKey(a.shiftDate) == key).toList();
+  }
+
+  @override
+  Future<void> saveWasherShiftAttendance(List<WasherShiftAttendance> records) async {
+    for (final r in records) {
+      _shiftAttendance[r.id] = r;
+    }
+  }
+
   // --- Helper state management methods ---
 
   void _occupyBay(BayType bayType, WashBooking booking) {
@@ -733,15 +787,9 @@ class WashRepositoryImpl implements IWashRepository {
     _customerFeedback = List.from(feedbackList);
   }
 
-  String? _geminiApiKey;
-
+  /// No AI server in the in-memory repository: the local engine answers.
   @override
-  Future<String?> getRemoteGeminiApiKey() async => _geminiApiKey;
-
-  @override
-  Future<void> saveRemoteGeminiApiKey(String key) async {
-    _geminiApiKey = key.trim();
-  }
+  Future<Map<String, dynamic>?> askAiServer(Map<String, dynamic> request) async => null;
 
   @override
   Future<List<FixedAsset>> getFixedAssets() async {

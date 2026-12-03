@@ -139,7 +139,7 @@ void main() {
     expect(await repo.getStaffMembers(), isEmpty);
     expect(await repo.getCommissionLogs(), isEmpty);
     expect(await repo.getBankIncomingTransactions(), isEmpty);
-    expect(await repo.getRemoteGeminiApiKey(), isNull);
+    expect(await repo.askAiServer({'contents': []}), isNull);
     expect(await repo.checkStationSyncTimestamps(), isEmpty);
     await repo.getDailyFinancialClosings();
     await repo.getSentinelConfig();

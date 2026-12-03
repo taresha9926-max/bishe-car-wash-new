@@ -1,5 +1,7 @@
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -52,6 +54,7 @@ abstract class IBookingRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    DateTime? paidAt, // when the money was taken (a missed car approved later); default now
   });
   Future<WashBooking> postponeBooking({
     required String bookingId,
@@ -135,6 +138,20 @@ abstract class IStaffRepository {
   // Per-shift washer commission payout records (one per station day per shift)
   Future<List<CommissionDisbursement>> getCommissionDisbursements(DateTime day);
   Future<void> saveCommissionDisbursement(CommissionDisbursement record);
+
+  /// Missed cars (washed and paid, never registered): newest first.
+  Future<List<MissedCarRequest>> getMissedCarRequests();
+  /// A desk reports a missed car (new request).
+  Future<void> addMissedCarRequest(MissedCarRequest request);
+  /// The Admin's decision (approve / reject) on a request.
+  Future<void> updateMissedCarRequest(MissedCarRequest request);
+
+  /// Saves a car's assigned washers and its Start Wash crew (who share its commission).
+  Future<void> saveBookingTeam(WashBooking booking);
+
+  /// Washer attendance for one station day.
+  Future<List<WasherShiftAttendance>> getWasherShiftAttendance(DateTime day);
+  Future<void> saveWasherShiftAttendance(List<WasherShiftAttendance> records);
 }
 
 /// Domain port for commercial marketing assets and TikTok reel configurations.
@@ -145,8 +162,10 @@ abstract class IMarketingRepository {
   Future<void> saveCustomerPhoneBookingNumber(String phone);
   Future<List<CustomerFeedback>> getCustomerFeedback();
   Future<void> saveCustomerFeedback(List<CustomerFeedback> feedbackList);
-  Future<String?> getRemoteGeminiApiKey();
-  Future<void> saveRemoteGeminiApiKey(String key);
+  /// Sends one Gemini request to the `ai-executive` server function. The Gemini key
+  /// lives only on the server. Returns Gemini's answer, `{'error': ...}` when the
+  /// server refused, or null when the server cannot be used here (signed out / no server).
+  Future<Map<String, dynamic>?> askAiServer(Map<String, dynamic> request);
 }
 
 /// Domain port for fixed assets, consumables stock, and washer team daily handovers.

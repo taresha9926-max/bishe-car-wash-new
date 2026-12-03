@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -188,9 +190,15 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     String verificationStatus = 'unverified',
     String? collectedByRole,
     String? collectedByName,
+    List<String>? washerIds,
+    List<String>? crewIds,
+    DateTime? washStartedAt,
+    String? lateDay,
+    String? lateNote,
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
-    if (!isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty)) {
+    final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || washStartedAt != null || lateDay != null || lateNote != null;
+    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty)) {
       return clean;
     }
     final meta = <String, dynamic>{
@@ -211,6 +219,14 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (verificationStatus != 'unverified') 'verifStatus': verificationStatus,
       if (collectedByRole != null && collectedByRole.isNotEmpty) 'collectedByRole': collectedByRole,
       if (collectedByName != null && collectedByName.isNotEmpty) 'collectedByName': collectedByName,
+      // Several assigned washers (one washer is kept in assigned_washer_id as before).
+      if (washerIds != null && washerIds.length > 1) 'washerIds': washerIds,
+      // Washers present at Start Wash: they share this car's commission.
+      if (crewIds != null) 'crewIds': crewIds,
+      if (washStartedAt != null) 'washStartedAt': washStartedAt.toIso8601String(),
+      // Missed car approved later: commission goes into that day's payout.
+      if (lateDay != null) 'lateDay': lateDay,
+      if (lateNote != null) 'lateNote': lateNote,
     };
     final tag = '$_bookingMetaPrefix${jsonEncode(meta)}]';
     return (clean == null || clean.isEmpty) ? tag : '$clean\n$tag';
@@ -240,8 +256,16 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       verificationStatus: b.payment.verificationStatus,
       collectedByRole: b.payment.collectedByRole,
       collectedByName: b.payment.collectedByName,
+      washerIds: b.assignedWasherIds,
+      crewIds: b.crewWasherIds,
+      washStartedAt: b.washStartedAt,
+      lateDay: b.lateCommissionDay,
+      lateNote: b.lateNote,
     );
   }
+
+  static List<String>? _idList(dynamic raw) =>
+      raw is List ? raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() : null;
 
   final String supabaseUrl;
   final String anonKey;
@@ -1256,6 +1280,13 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       assignedBay: assignedBay,
       assignedWasherId: json['assigned_washer_id']?.toString(),
       assignedWasherName: json['washer_1_name'] ?? json['washer_2_name'],
+      assignedWasherIds: _idList(bookingMeta['washerIds']),
+      crewWasherIds: _idList(bookingMeta['crewIds']),
+      washStartedAt: bookingMeta['washStartedAt'] != null
+          ? DateTime.tryParse(bookingMeta['washStartedAt'].toString())?.toLocal()
+          : null,
+      lateCommissionDay: bookingMeta['lateDay']?.toString(),
+      lateNote: bookingMeta['lateNote']?.toString(),
       payment: PaymentInfo(
         isPaid: json['is_paid'] ?? false,
         method: pMethod,
@@ -1629,10 +1660,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    DateTime? paidAt,
   }) async {
     try {
       if (_isUuid(bookingId)) {
-        final now = DateTime.now();
+        final now = paidAt ?? DateTime.now();
         final existing = await getBookingById(bookingId);
         final updatedPayment = (existing?.payment ?? const PaymentInfo(amount: 0)).copyWith(
           isPaid: true,
@@ -2201,6 +2233,30 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         prefer: 'return=representation,resolution=merge-duplicates');
   }
 
+  /// One station day's washer attendance per shift (small, filtered query; staff only).
+  @override
+  Future<List<WasherShiftAttendance>> getWasherShiftAttendance(DateTime day) async {
+    if (!_isStaff) return _fallbackLocalRepo.getWasherShiftAttendance(day);
+    final key = WasherShiftAttendance.dateKey(day);
+    final res = await _get('washer_shift_attendance?shift_date=eq.$key&select=*&limit=200');
+    if (res is List) {
+      final list = res.map(WasherShiftAttendance.fromJson).whereType<WasherShiftAttendance>().toList();
+      await _fallbackLocalRepo.saveWasherShiftAttendance(list);
+      return list;
+    }
+    return _fallbackLocalRepo.getWasherShiftAttendance(day);
+  }
+
+  /// Saves attendance changes. Queued and sent later when offline.
+  @override
+  Future<void> saveWasherShiftAttendance(List<WasherShiftAttendance> records) async {
+    await _fallbackLocalRepo.saveWasherShiftAttendance(records);
+    for (final r in records) {
+      await _post('washer_shift_attendance?on_conflict=id', r.toJson(),
+          prefer: 'return=representation,resolution=merge-duplicates');
+    }
+  }
+
   @override
   Future<void> saveDailyFinancialClosing(DailyFinancialClosing closing) async {
     final payload = <String, dynamic>{
@@ -2355,36 +2411,87 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     await _fallbackLocalRepo.saveCustomerPhoneBookingNumber(phone);
   }
 
+  /// Missed cars (staff only, newest 60).
   @override
-  Future<String?> getRemoteGeminiApiKey() async {
-    // Signed-out visitors (customers) cannot read this staff table (RLS refuses them):
-    // skip the request instead of sending one that is always refused (saves egress).
-    if (!_isStaff) return null;
-    try {
-      final dynamic data = await _get('staff_credentials?username=eq.app_config_tiktok_reels&select=pin_hash');
-      if (data is List && data.isNotEmpty) {
-        final pin = data.first['pin_hash']?.toString() ?? '';
-        if (pin.contains('GEMINI_KEY:')) {
-          final extracted = pin.substring(pin.indexOf('GEMINI_KEY:') + 'GEMINI_KEY:'.length).trim();
-          if (extracted.isNotEmpty) return extracted;
-        }
+  Future<List<MissedCarRequest>> getMissedCarRequests() async {
+    if (!_isStaff) return _fallbackLocalRepo.getMissedCarRequests();
+    final res = await _get('missed_car_requests?select=*&order=created_at.desc&limit=60');
+    if (res is List) {
+      final list = res.map(MissedCarRequest.fromJson).whereType<MissedCarRequest>().toList();
+      for (final r in list) {
+        await _fallbackLocalRepo.updateMissedCarRequest(r);
       }
-    } catch (e) {
-      debugPrint('Supabase getRemoteGeminiApiKey exception: $e');
+      return list;
     }
-    return _fallbackLocalRepo.getRemoteGeminiApiKey();
+    return _fallbackLocalRepo.getMissedCarRequests();
   }
 
+  /// A desk reports a missed car. Queued and sent later when offline.
   @override
-  Future<void> saveRemoteGeminiApiKey(String key) async {
+  Future<void> addMissedCarRequest(MissedCarRequest request) async {
+    await _fallbackLocalRepo.addMissedCarRequest(request);
+    await _post('missed_car_requests', request.toJson(), prefer: 'return=representation');
+  }
+
+  /// The Admin's decision on a missed car.
+  @override
+  Future<void> updateMissedCarRequest(MissedCarRequest request) async {
+    await _fallbackLocalRepo.updateMissedCarRequest(request);
+    await _patch('missed_car_requests?id=eq.${Uri.encodeComponent(request.id)}', {
+      'status': request.status,
+      'decided_by': request.decidedBy,
+      'decided_at': request.decidedAt?.toUtc().toIso8601String(),
+      'decision_note': request.decisionNote,
+      'booking_id': request.bookingId,
+    });
+  }
+
+  /// Saves who is responsible for a car (assigned washers) and who shares its
+  /// commission (crew present at Start Wash). Queued and sent later when offline.
+  @override
+  Future<void> saveBookingTeam(WashBooking booking) async {
+    await _fallbackLocalRepo.saveBookingTeam(booking);
+    if (!_isStaff || !_isUuid(booking.id)) return;
+    // Start from the server copy so other details saved meanwhile (payment etc.) are kept.
+    WashBooking? fresh;
     try {
-      await _patch('staff_credentials?username=eq.app_config_tiktok_reels', {
-        'pin_hash': 'GEMINI_KEY:${key.trim()}',
-      });
-    } catch (e) {
-      debugPrint('Supabase saveRemoteGeminiApiKey exception: $e');
+      final rows = await _get('wash_bookings?id=eq.${booking.id}&select=*&limit=1');
+      if (rows is List && rows.isNotEmpty) fresh = _mapBookingFromJson(rows.first, await getPackages());
+    } catch (_) {}
+    final merged = (fresh ?? booking).copyWith(
+      assignedWasherId: booking.assignedWasherId,
+      assignedWasherName: booking.assignedWasherName,
+      assignedWasherIds: booking.assignedWasherIds,
+      crewWasherIds: booking.crewWasherIds,
+      washStartedAt: booking.washStartedAt,
+      lateCommissionDay: booking.lateCommissionDay,
+      lateNote: booking.lateNote,
+    );
+    await _patch('wash_bookings?id=eq.${booking.id}', {
+      'delivery_location': _encodeMetaFromBooking(merged),
+      'assigned_washer_id': _isUuid(merged.assignedWasherId) ? merged.assignedWasherId : null,
+      'washer_1_name': merged.assignedWasherName,
+    });
+  }
+
+  /// Gemini runs on the Supabase server function `ai-executive`, which holds the key as
+  /// a secret and checks the caller is signed-in staff. The key never reaches a browser.
+  @override
+  Future<Map<String, dynamic>?> askAiServer(Map<String, dynamic> request) async {
+    // Signed-out visitors (customers) use the local engine: no request is sent.
+    if (!_isStaff) return null;
+    final uri = Uri.parse('$supabaseUrl/functions/v1/ai-executive');
+    final res = await _send('POST', uri, _headersFor(), jsonEncode(request)).timeout(const Duration(seconds: 40));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      if (data is Map<String, dynamic>) return data;
+      return {'error': 'Empty answer from the AI server'};
     }
-    await _fallbackLocalRepo.saveRemoteGeminiApiKey(key);
+    try {
+      final err = jsonDecode(res.body);
+      if (err is Map && err['error'] != null) return {'error': err['error'].toString()};
+    } catch (_) {}
+    return {'error': 'AI server HTTP ${res.statusCode}'};
   }
 
   Future<String?> _getStaffConfigPayload(String key) async {

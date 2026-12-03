@@ -5,7 +5,6 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/services/bishe_ai_executive_service.dart';
 import '../../../../core/utils/sound_helper.dart';
-import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../booking_service/domain/models/car_type.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
@@ -375,93 +374,48 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
     );
   }
 
+  /// The Gemini key is kept on the BISHE server only (Supabase function ai-executive),
+  /// so there is nothing to type here: this only shows whether deep chat is on.
   void _showApiKeyDialog() {
     final state = AppStateProvider.read(context);
-    final keyCtrl = TextEditingController(text: state.geminiApiKey ?? '');
+    final on = state.aiCloudAvailable;
 
     showDialog(
       context: context,
       builder: (ctx) => AppStateProvider(
         notifier: state,
         child: AlertDialog(
-        backgroundColor: const Color(0xFF111827),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0x3300E5FF), width: 1.2),
-        ),
-        title: Row(
-          children: [
-            const Icon(Icons.key_rounded, color: AppColors.liquidCyanNeon, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                state.tr('configureApiKey'),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+          backgroundColor: const Color(0xFF111827),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: Color(0x3300E5FF), width: 1.2),
+          ),
+          title: Row(
+            children: [
+              Icon(on ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                  color: on ? const Color(0xFF10B981) : AppColors.liquidCyanNeon, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  state.tr('aiServerKeyTitle'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
               ),
+            ],
+          ),
+          content: Text(
+            state.tr(on ? 'aiServerKeyOn' : 'aiServerKeyOff'),
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(state.tr('close'), style: const TextStyle(color: AppColors.liquidCyanNeon)),
             ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              state.tr('apiKeyNotice'),
-              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: keyCtrl,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: 'AIzaSy...',
-                hintStyle: const TextStyle(color: AppColors.textMuted),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear, size: 16),
-                  onPressed: () => keyCtrl.clear(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.liquidCyanNeon,
-                side: const BorderSide(color: Color(0x5500E5FF)),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 15),
-              label: Text(state.tr('getFreeKeyBtn'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              onPressed: () => UrlLauncherHelper.openUrl('https://aistudio.google.com'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(state.tr('cancel'), style: const TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              state.setGeminiApiKey(keyCtrl.text);
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(keyCtrl.text.trim().isNotEmpty ? 'Gemini API Key saved.' : 'Key cleared. Using Local Station Analytics.'),
-                  backgroundColor: AppColors.statusCompleted,
-                ),
-              );
-            },
-            child: Text(state.tr('save')),
-          ),
-        ],
       ),
-    ),
-  );
+    );
   }
 
   @override
@@ -469,7 +423,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
     final state = AppStateProvider.of(context);
     final media = MediaQuery.of(context);
     final isDesktop = media.size.width >= 900;
-    final hasKey = state.geminiApiKey != null && state.geminiApiKey!.isNotEmpty;
+    final hasKey = state.aiCloudAvailable;
 
     return Center(
       child: ConstrainedBox(
@@ -695,7 +649,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
               icon: const Icon(Icons.key_rounded, size: 18, color: AppColors.liquidCyanNeon),
-              tooltip: state.tr('configureApiKey'),
+              tooltip: state.tr('aiServerKeyTitle'),
               onPressed: _showApiKeyDialog,
             ),
           IconButton(

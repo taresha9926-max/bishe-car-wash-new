@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import '../../features/admin/domain/models/monthly_overhead_expense.dart';
 import '../../features/auth_roles/domain/models/user_role.dart';
 import '../../features/booking_service/domain/models/bay_station.dart';
@@ -62,14 +60,6 @@ class CustomerLoyaltyInfo {
 class BisheAiExecutiveService {
   BisheAiExecutiveService._();
 
-  static const List<String> _geminiModels = [
-    'gemini-flash-lite-latest',
-    'gemini-3.1-flash-lite',
-    'gemini-3.5-flash-lite',
-    'gemini-flash-latest',
-    'gemini-3.8-flash',
-  ];
-
   /// Primary query entry point
   static Future<String> askExecutive({
     required String userQuestion,
@@ -78,11 +68,12 @@ class BisheAiExecutiveService {
     UserRole callerRole = UserRole.admin,
     List<Map<String, String>>? conversationHistory,
   }) async {
-    final apiKey = state.geminiApiKey;
     String? cloudErrorNotice;
 
-    // 1. If Gemini API key is provided, query Gemini with full grounded knowledge & multi-turn history
-    if (apiKey != null && apiKey.isNotEmpty) {
+    // 1. Signed-in staff: ask Gemini through the BISHE AI server (Supabase function
+    //    ai-executive) with full grounded knowledge & multi-turn history. The Gemini key
+    //    lives only on the server; it never reaches this browser.
+    if (state.aiCloudAvailable) {
       try {
         final isCustomer = callerRole == UserRole.customer;
         final systemContext = isCustomer
@@ -222,32 +213,21 @@ class BisheAiExecutiveService {
           }
         ];
 
-        final payload = jsonEncode({
+        final payload = <String, dynamic>{
           'contents': contents,
           'tools': tools,
           'generationConfig': {
             'temperature': isCustomer ? 0.5 : 0.7,
             'maxOutputTokens': 1500,
           },
-        });
+        };
 
-        // Try models in order with graceful fallback
-        for (final modelName in _geminiModels) {
-          final url = Uri.parse(
-            'https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey',
-          );
-
-          try {
-            final response = await http
-                .post(
-                  url,
-                  headers: {'Content-Type': 'application/json'},
-                  body: payload,
-                )
-                .timeout(const Duration(seconds: 15));
-
-            if (response.statusCode == 200) {
-              final data = jsonDecode(response.body) as Map<String, dynamic>;
+        // The server tries the Gemini models in order and returns the first answer.
+        final data = await state.askAiServer(payload);
+        if (data != null && data['error'] != null) {
+          cloudErrorNotice = '⚠️ *[Gemini Cloud Note: ${data['error']}. Falling back to live local calculation engine]*\n\n';
+        } else if (data != null) {
+            {
               final candidates = data['candidates'] as List?;
               if (candidates != null && candidates.isNotEmpty) {
                 final content = candidates[0]['content'] as Map<String, dynamic>?;
@@ -317,16 +297,7 @@ class BisheAiExecutiveService {
                   }
                 }
               }
-            } else if (response.statusCode == 404 || response.statusCode == 503) {
-              // Model unavailable or retired; try next model in list
-              continue;
-            } else {
-              cloudErrorNotice = '⚠️ *[Gemini Cloud Note: HTTP ${response.statusCode} from $modelName. Falling back to live local calculation engine]*\n\n';
-              break;
             }
-          } catch (_) {
-            continue;
-          }
         }
       } catch (e) {
         cloudErrorNotice = '⚠️ *[Gemini Cloud Note: Connection error. Falling back to live local calculation engine]*\n\n';

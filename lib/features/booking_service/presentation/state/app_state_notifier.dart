@@ -13,6 +13,8 @@ import 'package:bishe_car_wash/core/utils/url_launcher_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
@@ -70,6 +72,7 @@ class AppStateNotifier extends ChangeNotifier {
   // Active Role & Welcome Portal State
   UserRole _currentRole = UserRole.customer;
   UserRole get currentRole => _currentRole;
+  bool get isAdminRole => _currentRole == UserRole.admin;
 
   bool _isWelcomeActive = true;
   bool get isWelcomeActive => _isWelcomeActive;
@@ -486,17 +489,13 @@ class AppStateNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  // BISHE AI Executive Engine
-  String? _geminiApiKey;
-  String? get geminiApiKey => _geminiApiKey;
-  void setGeminiApiKey(String? key) {
-    _geminiApiKey = (key == null || key.trim().isEmpty) ? null : key.trim();
-    LocalStorageHelper.setString(LocalStorageHelper.keyGeminiApiKey, _geminiApiKey);
-    if (_geminiApiKey != null && _geminiApiKey!.isNotEmpty) {
-      _repository.saveRemoteGeminiApiKey(_geminiApiKey!);
-    }
-    notifyListeners();
-  }
+  // BISHE AI Executive Engine. Gemini runs on the Supabase server function
+  // `ai-executive`; the Gemini key is a server secret and never reaches a browser.
+  /// True when deep chat can use the AI server (a staff member is signed in).
+  bool get aiCloudAvailable => _repository.currentStaffSession != null;
+
+  /// Sends one Gemini request through the AI server (null: not available here).
+  Future<Map<String, dynamic>?> askAiServer(Map<String, dynamic> request) => _repository.askAiServer(request);
 
   DailyHandover? get activeHandover => _dailyHandovers.cast<DailyHandover?>().firstWhere(
     (h) => h?.status == HandoverStatus.active,
@@ -704,7 +703,19 @@ class AppStateNotifier extends ChangeNotifier {
       _isSuperAdmin = role == UserRole.admin && session.isSuperAdmin;
       notifyListeners();
       if (!session.isOffline) {
-        await _refreshCredentials();
+        // Staff-only lists (washers, commission logs) are not readable while signed out,
+        // so a fresh sign-in must load them now (otherwise the desk shows 0 washers).
+        // Each step on its own: one failing must not stop the other or the sign-in.
+        try {
+          await _refreshStaff();
+        } catch (e) {
+          debugPrint('Staff list refresh after sign-in failed: $e');
+        }
+        try {
+          await _refreshCredentials();
+        } catch (e) {
+          debugPrint('Credentials refresh after sign-in failed: $e');
+        }
       }
       return true;
     }
@@ -786,6 +797,8 @@ class AppStateNotifier extends ChangeNotifier {
     _showerRecords.clear();
     _retailSales.clear();
     _todayDisbursements.clear();
+    _shiftAttendance.clear();
+    _unsavedAttendanceKeys.clear();
     _hasNewCashierClosingAlert = false;
     _latestClosingAlert = null;
     _repository.clearClosingSyncError();
@@ -1813,22 +1826,90 @@ class AppStateNotifier extends ChangeNotifier {
   // Shower has 0% VAT and 0% washer commission; tips go 100% directly to each booking's assigned washer
   double get teamCommissionPoolTodayETB => teamWashCommissionTodayETB + todayCustomerTipsETB;
 
-  // Daily Washer Attendance: washerId -> isPresent (defaults to true)
-  final Map<String, bool> _washerAttendanceToday = {};
-  Map<String, bool> get washerAttendanceToday => Map.unmodifiable(_washerAttendanceToday);
+  // Washer attendance: who is at work RIGHT NOW. Marked by the Cashier or Manager
+  // whenever a washer leaves or comes back. Start Wash records this list on the car,
+  // and that car's commission is shared by those washers only. Saved in
+  // washer_shift_attendance (one row per day per washer; the shift column is always
+  // 'day') so every device sees the same list. A washer with no record counts as present.
+  static const String dayShift = 'day';
+  final Map<String, bool> _shiftAttendance = {}; // '<shift>|<washerId>' -> present
+  final Set<String> _unsavedAttendanceKeys = {};
+  String _shiftAttendanceDateKey = '';
 
-  bool isWasherPresentToday(String washerId) => _washerAttendanceToday[washerId] ?? true;
-
-  void setWasherAttendance(String washerId, bool isPresent) {
-    _washerAttendanceToday[washerId] = isPresent;
-    notifyListeners();
+  void _resetShiftAttendanceIfNewDay() {
+    final key = WasherShiftAttendance.dateKey(StationTime.now());
+    if (_shiftAttendanceDateKey != key) {
+      _shiftAttendance.clear();
+      _unsavedAttendanceKeys.clear();
+      _shiftAttendanceDateKey = key;
+    }
   }
 
-  void markAllWashersPresent() {
-    for (final w in availableWashers) {
-      _washerAttendanceToday[w.id] = true;
-    }
+  /// Attendance is one list per station day (stored with shift 'day').
+  String get currentWorkShift => dayShift;
+
+  bool isWasherPresentInShift(String washerId, String shift) {
+    _resetShiftAttendanceIfNewDay();
+    return _shiftAttendance['$shift|$washerId'] ?? true;
+  }
+
+  /// Attendance now: washerId -> present.
+  Map<String, bool> get washerAttendanceToday =>
+      Map.unmodifiable({for (final w in availableWashers) w.id: isWasherPresentToday(w.id)});
+
+  /// Present now.
+  bool isWasherPresentToday(String washerId) => isWasherPresentInShift(washerId, currentWorkShift);
+
+  /// Marks a washer present / absent from now on (cars already started keep their crew).
+  void setWasherAttendance(String washerId, bool isPresent) => _setShiftAttendance({washerId: isPresent});
+
+  void markAllWashersPresent() => _setShiftAttendance({for (final w in availableWashers) w.id: true});
+
+  void _setShiftAttendance(Map<String, bool> changes) {
+    _resetShiftAttendanceIfNewDay();
+    final shift = currentWorkShift;
+    final day = StationTime.now();
+    final now = DateTime.now();
+    final by = _activeStaffFullName ?? _currentRole.name;
+    final records = <WasherShiftAttendance>[];
+    changes.forEach((washerId, present) {
+      final key = '$shift|$washerId';
+      _shiftAttendance[key] = present;
+      _unsavedAttendanceKeys.add(key);
+      records.add(WasherShiftAttendance(
+        id: WasherShiftAttendance.idFor(day, shift, washerId),
+        shiftDate: day,
+        shift: shift,
+        washerId: washerId,
+        isPresent: present,
+        updatedBy: by,
+        updatedAt: now,
+      ));
+    });
     notifyListeners();
+    _repository.saveWasherShiftAttendance(records).then((_) {
+      for (final r in records) {
+        _unsavedAttendanceKeys.remove('${r.shift}|${r.washerId}');
+      }
+    }).catchError((Object e) {
+      debugPrint('Shift attendance save error: $e');
+    });
+  }
+
+  /// Loads today's attendance (saved by any device). Changes not yet saved here are kept.
+  Future<void> _refreshShiftAttendance() async {
+    if (_currentRole == UserRole.customer && _repository.currentStaffSession == null && !_isTestEnvironment()) return;
+    try {
+      final list = await _repository.getWasherShiftAttendance(StationTime.now());
+      _resetShiftAttendanceIfNewDay();
+      for (final r in list) {
+        final key = '${r.shift}|${r.washerId}';
+        if (_unsavedAttendanceKeys.contains(key)) continue;
+        _shiftAttendance[key] = r.isPresent;
+      }
+    } catch (e) {
+      debugPrint('Shift attendance refresh error: $e');
+    }
   }
 
   List<StaffMember> get presentWashersToday =>
@@ -1861,34 +1942,43 @@ class AppStateNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tips credited to one washer: each tip is shared equally by that car's assigned washers.
   double getDirectTipsForWasher(String washerId, List<WashBooking> bookings) {
-    return bookings
-        .where((b) => b.payment.isPaid && b.payment.tipAmount > 0 && b.assignedWasherId == washerId)
-        .fold<double>(0.0, (sum, b) => sum + b.payment.tipAmount);
+    double total = 0.0;
+    for (final b in bookings) {
+      if (!b.payment.isPaid || b.payment.tipAmount <= 0) continue;
+      final assigned = b.assignedWasherIdList;
+      if (assigned.contains(washerId)) total += b.payment.tipAmount / assigned.length;
+    }
+    return total;
   }
 
   double getTodayDirectTipsForWasher(String washerId) =>
       getDirectTipsForWasher(washerId, _paidBookingsToday);
 
   /// Calculates individual dividend for each active washer based on their assigned commission percentage
-  /// and today's attendance. Only washers PRESENT today divide the shared wash commission pool.
-  /// When [tipBookings] is supplied, 100% of each paid booking's tip is credited directly and solely
-  /// to its assigned washer (`assignedWasherId`) instead of being split across the team.
+  /// and attendance now. Only washers PRESENT now divide the shared commission [pool].
+  /// When [tipBookings] is supplied, each paid booking's tip goes only to its assigned
+  /// washers, shared equally, instead of being split across the team.
   Map<String, WasherDividend> calculateWasherDividends(
     double pool, {
     List<WashBooking>? tipBookings,
   }) {
     final washers = availableWashers;
+    bool presentInShift(String id) => isWasherPresentToday(id);
     final directTipsByWasher = <String, double>{};
     double attributedTipsTotal = 0.0;
     if (tipBookings != null) {
       final washerIds = washers.map((w) => w.id).toSet();
       for (final b in tipBookings) {
-        if (b.payment.isPaid && b.payment.tipAmount > 0 && b.assignedWasherId != null && washerIds.contains(b.assignedWasherId)) {
-          directTipsByWasher[b.assignedWasherId!] =
-              (directTipsByWasher[b.assignedWasherId!] ?? 0.0) + b.payment.tipAmount;
-          attributedTipsTotal += b.payment.tipAmount;
+        if (!b.payment.isPaid || b.payment.tipAmount <= 0) continue;
+        final assigned = b.assignedWasherIdList.where(washerIds.contains).toList();
+        if (assigned.isEmpty) continue;
+        final each = b.payment.tipAmount / assigned.length;
+        for (final id in assigned) {
+          directTipsByWasher[id] = (directTipsByWasher[id] ?? 0.0) + each;
         }
+        attributedTipsTotal += b.payment.tipAmount;
       }
     }
 
@@ -1902,7 +1992,7 @@ class AppStateNotifier extends ChangeNotifier {
           washerId: w.id,
           washerName: w.name,
           skillLevel: w.skillSeniorityLevel,
-          isPresent: isWasherPresentToday(w.id),
+          isPresent: presentInShift(w.id),
           percentageShare: 0.0,
           earnedETB: 0.0,
           customTierName: '${basePct.toStringAsFixed(1)}% Base',
@@ -1911,7 +2001,7 @@ class AppStateNotifier extends ChangeNotifier {
       return emptyResult;
     }
 
-    final present = presentWashersToday;
+    final present = washers.where((w) => presentInShift(w.id)).toList();
     if (present.isEmpty) {
       final Map<String, WasherDividend> allAbsent = {};
       for (final w in washers) {
@@ -1941,7 +2031,7 @@ class AppStateNotifier extends ChangeNotifier {
     final Map<String, WasherDividend> result = {};
 
     for (final w in washers) {
-      final isPresent = isWasherPresentToday(w.id);
+      final isPresent = presentInShift(w.id);
       final baseRate = (w.commissionRate > 0 ? w.commissionRate : (1.0 / washers.length));
       final basePct = baseRate * 100.0;
       final personalTip = directTipsByWasher[w.id] ?? 0.0;
@@ -1977,8 +2067,9 @@ class AppStateNotifier extends ChangeNotifier {
     return result;
   }
 
-  Map<String, WasherDividend> get washerDividendsToday =>
-      calculateWasherDividends(teamCommissionPoolTodayETB, tipBookings: _paidBookingsToday);
+  /// Whole-day dividends (Admin / Accountant): every car's commission goes to the
+  /// washers present when its wash started.
+  Map<String, WasherDividend> get washerDividendsToday => teamDividendsFor(_paidBookingsToday);
 
   // --- Owner Bank Accounts for Cash Deposits ---
   static const String ownerAccountAName = 'Commercial Bank of Ethiopia (CBE)';
@@ -2044,18 +2135,319 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Commission pool (rate x net service after VAT, plus tips) on one desk's own
   /// collections today.
-  double shiftCommissionPoolETB(String desk) => totalsForDay(scope: _scopeOfDesk(desk)).commissionPoolWithTips;
+  double shiftCommissionPoolETB(String desk) =>
+      totalsForDay(scope: _scopeOfDesk(desk)).commissionPoolWithTips +
+      _lateCarsForDesk(desk).fold<double>(0.0, (sum, b) => sum + bookingCommissionETB(b) + b.payment.tipAmount);
+
+  /// Missed cars washed on an earlier day and approved today: their commission is
+  /// paid in this desk's payout today (the desk that took the cash, or that reported
+  /// a car paid into the Admin's bank account).
+  List<WashBooking> _lateCarsForDesk(String desk) {
+    final now = DateTime.now();
+    final key = CommissionDisbursement.dateKey(StationTime.now());
+    return _bookings
+        .where((b) =>
+            b.lateCommissionDay == key &&
+            b.payment.isPaid &&
+            b.status != WashStatus.cancelled &&
+            !StationTime.isSameDay(FinancialTotalsService.revenueMoment(b), now) &&
+            FinancialTotalsService.inScope(_scopeOfDesk(desk), b.payment.collectedByRole))
+        .toList();
+  }
 
   /// Commission pool on the signed-in desk's own collections today.
   double get shiftCommissionPoolTodayETB => shiftCommissionPoolETB(currentCommissionDesk);
 
-  List<WashBooking> _paidBookingsTodayForShift(String desk) => _paidBookingsToday
-      .where((b) => FinancialTotalsService.inScope(_scopeOfDesk(desk), b.payment.collectedByRole))
-      .toList();
+  List<WashBooking> _paidBookingsTodayForShift(String desk) => [
+        ..._paidBookingsToday.where((b) => FinancialTotalsService.inScope(_scopeOfDesk(desk), b.payment.collectedByRole)),
+        ..._lateCarsForDesk(desk),
+      ];
 
-  /// Washer dividends from one desk's pool only (tips: that desk's bookings only).
+  /// Washer dividends from one desk's own collections (the cars and carpets it took
+  /// payment for). Each car's commission goes to the washers present at its Start Wash.
   Map<String, WasherDividend> washerDividendsForShift(String desk) =>
-      calculateWasherDividends(shiftCommissionPoolETB(desk), tipBookings: _paidBookingsTodayForShift(desk));
+      teamDividendsFor(_paidBookingsTodayForShift(desk));
+
+  /// Commission of one paid car or carpet (tips not included): team rate x price after
+  /// 15% VAT for cars, x full price for carpets (VAT exempt). Adds up to the totals'
+  /// commission pool.
+  double bookingCommissionETB(WashBooking b) {
+    final amount = FinancialTotalsService.bookingAmount(b);
+    final net = b.isCarpet ? amount : amount * (1 - FinancialTotalsService.vatRate);
+    return net * _teamCommissionRate;
+  }
+
+  /// Washers who share one car's commission: the crew recorded at Start Wash (or at
+  /// payment when no Start Wash was pressed), else the washers present now.
+  List<String> washCrewOf(WashBooking b) {
+    final crew = b.crewWasherIds;
+    if (crew != null && crew.isNotEmpty) return crew;
+    return presentWashersToday.map((w) => w.id).toList();
+  }
+
+  /// Dividends for a set of paid cars / carpets. Per car: its commission is shared by
+  /// its crew by seniority %; its tip goes to its assigned washers, shared equally (no
+  /// assigned washer: the tip is shared by the crew like commission).
+  /// percentageShare = the washer's part of the commission (tips not included).
+  Map<String, WasherDividend> teamDividendsFor(List<WashBooking> bookings) {
+    final washers = availableWashers;
+    final byId = {for (final w in washers) w.id: w};
+    double rateOf(StaffMember w) => w.commissionRate > 0 ? w.commissionRate : 1.0 / (washers.isEmpty ? 1 : washers.length);
+    final commission = <String, double>{};
+    final tips = <String, double>{};
+    double totalCommission = 0.0;
+
+    for (final b in bookings) {
+      if (!b.payment.isPaid || b.status == WashStatus.cancelled) continue;
+      var share = bookingCommissionETB(b);
+      totalCommission += share;
+      final tip = b.payment.tipAmount;
+      final assigned = b.assignedWasherIdList.where(byId.containsKey).toList();
+      if (tip > 0) {
+        if (assigned.isNotEmpty) {
+          for (final id in assigned) {
+            tips[id] = (tips[id] ?? 0.0) + tip / assigned.length;
+          }
+        } else {
+          share += tip;
+        }
+      }
+      final crew = washCrewOf(b).where(byId.containsKey).toList();
+      if (crew.isEmpty) continue;
+      final weight = crew.fold<double>(0.0, (sum, id) => sum + rateOf(byId[id]!));
+      if (weight <= 0) continue;
+      for (final id in crew) {
+        commission[id] = (commission[id] ?? 0.0) + share * rateOf(byId[id]!) / weight;
+      }
+    }
+
+    final result = <String, WasherDividend>{};
+    for (final w in washers) {
+      final c = commission[w.id] ?? 0.0;
+      final t = tips[w.id] ?? 0.0;
+      final basePct = rateOf(w) * 100.0;
+      result[w.id] = WasherDividend(
+        washerId: w.id,
+        washerName: w.name,
+        skillLevel: w.skillSeniorityLevel,
+        isPresent: isWasherPresentToday(w.id) || c > 0 || t > 0,
+        percentageShare: totalCommission > 0 ? (c / totalCommission) * 100.0 : 0.0,
+        earnedETB: c + t,
+        customTierName: '${basePct.toStringAsFixed(1)}% Base',
+      );
+    }
+    return result;
+  }
+
+  // --- Missed cars: washed and paid, but never registered at the desk ---
+  final List<MissedCarRequest> _missedCars = [];
+  List<MissedCarRequest> get missedCarRequests => List.unmodifiable(_missedCars);
+  List<MissedCarRequest> get pendingMissedCars => _missedCars.where((r) => r.isPending).toList();
+
+  Future<void> _refreshMissedCars() async {
+    if (_currentRole == UserRole.customer && _repository.currentStaffSession == null && !_isTestEnvironment()) return;
+    try {
+      final list = await _repository.getMissedCarRequests();
+      _missedCars
+        ..clear()
+        ..addAll(list);
+    } catch (e) {
+      debugPrint('Missed cars refresh error: $e');
+    }
+  }
+
+  String get _myStaffRoleKey => _currentRole == UserRole.manager
+      ? 'manager'
+      : (_currentRole == UserRole.admin ? 'admin' : 'cashier');
+
+  /// Reports a car that was washed and paid but never registered, for any past
+  /// date. Desks: waits for Admin approval. Admin: approved at once (after CCTV).
+  /// Throws StateError('missedCarFutureTime') for a time in the future.
+  Future<MissedCarRequest> reportMissedCar({
+    required String plate,
+    required bool isCarpet,
+    required WashPackage package,
+    required CarType carType,
+    required double price,
+    double tip = 0.0,
+    required DateTime washedAt,
+    required PaymentMethod method,
+    required String receivedBy,
+    String? transactionRef,
+    required List<String> washerIds,
+    required String reason,
+    ServiceType serviceType = ServiceType.walkInStation,
+    List<String>? selectedServices,
+    String? carpetType,
+    double? carpetAreaSqMeters,
+    String? carpetDimensions,
+  }) async {
+    final isAdmin = _currentRole == UserRole.admin;
+    if (washedAt.isAfter(DateTime.now().add(const Duration(minutes: 5)))) {
+      throw StateError('missedCarFutureTime');
+    }
+    final by = _activeStaffFullName ?? _currentRole.name;
+    final request = MissedCarRequest(
+      id: 'mc-${DateTime.now().microsecondsSinceEpoch}',
+      createdAt: DateTime.now(),
+      requestedBy: by,
+      requestedRole: _myStaffRoleKey,
+      status: MissedCarRequest.pending,
+      plate: plate.trim().toUpperCase(),
+      isCarpet: isCarpet,
+      packageId: package.id,
+      packageName: package.name,
+      carType: carType.name,
+      price: price,
+      tip: tip,
+      washedAt: washedAt,
+      paymentMethod: method.name,
+      receivedBy: receivedBy,
+      transactionRef: (transactionRef == null || transactionRef.trim().isEmpty) ? null : transactionRef.trim(),
+      washerIds: washerIds,
+      reason: reason.trim(),
+      serviceType: serviceType.name,
+      selectedServices: isCarpet ? null : selectedServices,
+      carpetType: isCarpet ? carpetType : null,
+      carpetAreaSqMeters: isCarpet ? carpetAreaSqMeters : null,
+      carpetDimensions: isCarpet ? carpetDimensions : null,
+    );
+    _missedCars.insert(0, request);
+    notifyListeners();
+    await _repository.addMissedCarRequest(request);
+    logStaffAction(
+      staffName: by,
+      role: _currentRole,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Missed car or carpet service reported',
+      stepTrail: ['Plate: ${request.plate}', 'Price: ${request.price} ETB', 'Reason: ${request.reason}'],
+      relatedEntityId: request.id,
+      metadata: {'missedCarId': request.id, 'plate': request.plate},
+    );
+    if (isAdmin) {
+      return approveMissedCar(request.id, note: 'Recorded by Admin');
+    }
+    return request;
+  }
+
+  /// Admin approves a missed car: it becomes a normal paid booking dated on the day
+  /// it was washed. If washed on an earlier day, its washer commission is added to
+  /// the collecting desk's payout today.
+  Future<MissedCarRequest> approveMissedCar(String requestId, {String? note}) async {
+    final i = _missedCars.indexWhere((r) => r.id == requestId);
+    if (i == -1) throw StateError('missedCarNotFound');
+    final r = _missedCars[i];
+    if (!r.isPending) return r;
+    final adminName = _activeStaffFullName ?? 'Admin';
+    final package = _packages.firstWhere((p) => p.id == r.packageId, orElse: () => _packages.first);
+    final carType = CarType.values.firstWhere((c) => c.name == r.carType, orElse: () => CarType.automobile);
+    final method = PaymentMethod.values.firstWhere((m) => m.name == r.paymentMethod, orElse: () => PaymentMethod.cash);
+    final washers = availableWashers.where((w) => r.washerIds.contains(w.id)).toList();
+    final serviceType = ServiceType.values.firstWhere((s) => s.name == r.serviceType, orElse: () => ServiceType.walkInStation);
+    final washedToday = StationTime.isSameDay(r.washedAt, DateTime.now());
+    final lateNote = 'Late entry: reported by ${r.requestedBy} (${r.requestedRole}), approved by $adminName'
+        '${r.reason.isEmpty ? '' : ' — ${r.reason}'}';
+
+    final draft = WashBooking(
+      id: r.isCarpet ? 'CPT-${(100 + _bookings.length + 1)}' : 'BSH-${(100 + _bookings.length + 1)}',
+      customerName: r.isCarpet ? 'Carpet Client (${r.plate})' : 'Walk-In (${r.plate})',
+      customerPhone: '',
+      serviceType: serviceType,
+      carType: carType,
+      licensePlate: r.plate,
+      package: package,
+      status: WashStatus.completed,
+      assignedWasherId: washers.isEmpty ? null : washers.first.id,
+      assignedWasherName: washers.isEmpty ? null : washers.map((w) => w.name).join(', '),
+      assignedWasherIds: washers.isEmpty ? null : washers.map((w) => w.id).toList(),
+      crewWasherIds: washers.map((w) => w.id).toList(),
+      washStartedAt: r.washedAt,
+      completedAt: r.washedAt,
+      lateCommissionDay: washedToday ? null : CommissionDisbursement.dateKey(StationTime.now()),
+      lateNote: lateNote,
+      payment: PaymentInfo(isPaid: false, method: method, amount: r.price),
+      createdAt: r.washedAt,
+      isCarpet: r.isCarpet,
+      carpetType: r.carpetType,
+      carpetAreaSqMeters: r.carpetAreaSqMeters,
+      carpetDimensions: r.carpetDimensions,
+      selectedServices: r.selectedServices,
+      customTotalPrice: r.price,
+    );
+    final created = await _repository.createBooking(draft);
+    final paid = await _repository.processPayment(
+      bookingId: created.id,
+      method: method,
+      amount: r.price,
+      tipAmount: r.tip,
+      transactionRef: r.transactionRef,
+      collectedByRole: r.collectingRole,
+      collectedByName: r.requestedBy,
+      paidAt: r.washedAt,
+    );
+    // Keep the crew / late-entry details on the server copy too.
+    await _repository.saveBookingTeam(paid.copyWith(
+      assignedWasherId: draft.assignedWasherId,
+      assignedWasherName: draft.assignedWasherName,
+      assignedWasherIds: draft.assignedWasherIds,
+      crewWasherIds: draft.crewWasherIds,
+      washStartedAt: draft.washStartedAt,
+      lateCommissionDay: draft.lateCommissionDay,
+      lateNote: draft.lateNote,
+    ));
+
+    final decided = r.decide(status: MissedCarRequest.approved, by: adminName, note: note, bookingId: created.id);
+    _missedCars[i] = decided;
+    await _repository.updateMissedCarRequest(decided);
+    logStaffAction(
+      staffName: adminName,
+      role: UserRole.admin,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Missed car or carpet service approved',
+      stepTrail: ['Plate: ${r.plate}', 'Price: ${r.price} ETB', 'Washed: ${r.washedAt.toIso8601String()}'],
+      relatedEntityId: created.id,
+      metadata: {'missedCarId': r.id, 'bookingId': created.id},
+    );
+    await _refreshBookingsAndBays();
+    return decided;
+  }
+
+  /// Admin rejects a missed car report (nothing is counted).
+  Future<void> rejectMissedCar(String requestId, {String? note}) async {
+    final i = _missedCars.indexWhere((r) => r.id == requestId);
+    if (i == -1 || !_missedCars[i].isPending) return;
+    final decided = _missedCars[i].decide(
+      status: MissedCarRequest.rejected,
+      by: _activeStaffFullName ?? 'Admin',
+      note: note,
+    );
+    _missedCars[i] = decided;
+    notifyListeners();
+    await _repository.updateMissedCarRequest(decided);
+  }
+
+  /// Today's cars and carpets (wash started or paid today), newest first: the crew log
+  /// showing which washers shared each car.
+  List<WashBooking> get todayCrewLog {
+    final now = DateTime.now();
+    final list = _bookings
+        .where((b) =>
+            b.status != WashStatus.cancelled &&
+            ((b.washStartedAt != null && StationTime.isSameDay(b.washStartedAt!, now)) || _isBookingPaidOnDate(b, now)))
+        .toList();
+    list.sort((a, b) => (b.washStartedAt ?? b.createdAt).compareTo(a.washStartedAt ?? a.createdAt));
+    return list;
+  }
+
+  /// Washer names for ids (unknown ids are skipped).
+  String washerNamesFor(List<String> ids) {
+    final names = <String>[];
+    for (final id in ids) {
+      final w = _staff.where((s) => s.id == id).firstOrNull;
+      if (w != null) names.add(w.name);
+    }
+    return names.join(', ');
+  }
 
   /// Washer dividends for the signed-in desk.
   Map<String, WasherDividend> get washerDividendsThisShift => washerDividendsForShift(currentCommissionDesk);
@@ -2113,8 +2505,9 @@ class AppStateNotifier extends ChangeNotifier {
     final shares = <String, double>{};
 
     for (final w in availableWashers) {
-      final isPres = isWasherPresentToday(w.id);
       final div = dividends[w.id];
+      // Present in the shift(s) this desk's money was collected in, not only the current one.
+      final isPres = div?.isPresent ?? isWasherPresentToday(w.id);
       final shiftEarned = (isPres && div != null) ? div.earnedETB : 0.0;
       shares[w.id] = shiftEarned;
       // Only the part of this desk's payout not recorded before; the other desk's amounts are kept.
@@ -2175,10 +2568,11 @@ class AppStateNotifier extends ChangeNotifier {
   bool isWasherPresentOnDate(String washerId, DateTime date) {
     final now = DateTime.now();
     if (date.year == now.year && date.month == now.month && date.day == now.day) {
-      return isWasherPresentToday(washerId);
+      // Worked today if present now OR shared any car today (e.g. left after car 5).
+      return isWasherPresentToday(washerId) || (washerDividendsToday[washerId]?.earnedETB ?? 0.0) > 0;
     }
     final record = getWasherAttendanceForDate(washerId, date);
-    if (record != null) return record.isPresent;
+    if (record != null) return record.isPresent || record.commissionEarnedETB > 0;
 
     // Reconcile from stored DailyFinancialClosing dividends on that date across reloads.
     final dayClosings = _dailyFinancialClosings.where(
@@ -2198,11 +2592,12 @@ class AppStateNotifier extends ChangeNotifier {
   double getWasherCommissionForDate(String washerId, DateTime date) {
     final now = DateTime.now();
     if (date.year == now.year && date.month == now.month && date.day == now.day) {
-      return isWasherPresentToday(washerId) ? (washerDividendsToday[washerId]?.earnedETB ?? 0.0) : 0.0;
+      // What the washer earned from today's cars, even if marked absent later.
+      return washerDividendsToday[washerId]?.earnedETB ?? 0.0;
     }
     final record = getWasherAttendanceForDate(washerId, date);
     if (record != null) {
-      return record.isPresent ? record.commissionEarnedETB : 0.0;
+      return record.commissionEarnedETB;
     }
     final washer = _staff.where((s) => s.id == washerId).firstOrNull;
     if (washer == null) return 0.0;
@@ -2875,8 +3270,7 @@ class AppStateNotifier extends ChangeNotifier {
       if (amt > 0) breakdown[m.shortName] = amt;
     });
 
-    final divMap = calculateWasherDividends(comm,
-        tipBookings: _paidBookingsTodayForShift(isManager ? managerDesk : cashierDesk));
+    final divMap = washerDividendsForShift(isManager ? managerDesk : cashierDesk);
     final divSummary = <String, double>{};
     divMap.forEach((id, div) {
       if (div.isPresent && div.earnedETB > 0) {
@@ -3543,6 +3937,8 @@ class AppStateNotifier extends ChangeNotifier {
       assignedBay: bay,
       assignedWasherId: washerId,
       assignedWasherName: washerName,
+      // A correction to one washer replaces the whole assigned list.
+      assignedWasherIds: washerId != old.assignedWasherId && washerId != null ? [washerId] : null,
       status: status,
       carpetAreaSqMeters: carpetArea,
     );
@@ -3793,9 +4189,13 @@ class AppStateNotifier extends ChangeNotifier {
 
       // 0. Today's commission payout records (tiny, filtered query; staff only)
       if (_currentRole != UserRole.customer) {
-        final before = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',');
+        final before = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',') +
+            _shiftAttendance.entries.map((e) => '${e.key}=${e.value}').join(',');
         await _refreshTodayDisbursements();
-        final after = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',');
+        await _refreshShiftAttendance();
+        await _refreshMissedCars();
+        final after = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',') +
+            _shiftAttendance.entries.map((e) => '${e.key}=${e.value}').join(',');
         if (before != after) stateChanged = true;
       }
 
@@ -3961,7 +4361,8 @@ class AppStateNotifier extends ChangeNotifier {
   // --- Actions ---
 
   Future<void> loadData() async {
-    _geminiApiKey = LocalStorageHelper.getString(LocalStorageHelper.keyGeminiApiKey);
+    // The Gemini key no longer lives in browsers: wipe any copy saved by older versions.
+    LocalStorageHelper.setString(LocalStorageHelper.keyGeminiApiKey, null);
     _loadDeletedIdsFromStorage();
     _isLoading = true;
     _errorMessage = null;
@@ -3982,7 +4383,6 @@ class AppStateNotifier extends ChangeNotifier {
         _repository.getDailyHandovers(),
         _repository.getStockTransactions(),
         _repository.getPricingAndCommissionConfig(),
-        _repository.getRemoteGeminiApiKey(),
       ]);
       _packages = List.from(results[0] as List<WashPackage>);
       _staff = List.from(results[1] as List<StaffMember>);
@@ -4030,20 +4430,14 @@ class AppStateNotifier extends ChangeNotifier {
           ..addAll(loadedRetailSales);
       } catch (_) {}
 
-      if (_geminiApiKey == null || _geminiApiKey!.isEmpty) {
-        final remoteKey = results[12] as String?;
-        if (remoteKey != null && remoteKey.isNotEmpty) {
-          _geminiApiKey = remoteKey;
-          LocalStorageHelper.setString(LocalStorageHelper.keyGeminiApiKey, remoteKey);
-        }
-      }
-
       try {
         final closings = await _repository.getDailyFinancialClosings();
         _dailyFinancialClosings
           ..clear()
           ..addAll(closings);
         await _refreshTodayDisbursements();
+        await _refreshShiftAttendance();
+        await _refreshMissedCars();
         if (pendingCashierHandover == null &&
             pendingCashierAdminHandover == null &&
             pendingAdminNightHandover == null) {
@@ -4128,6 +4522,7 @@ class AppStateNotifier extends ChangeNotifier {
     double tipAmount = 0.0,
     String? assignedWasherId,
     String? assignedWasherName,
+    List<String>? assignedWasherIds,
   }) async {
     final bookingId = isCarpet
         ? 'CPT-${(100 + _bookings.length + 1)}'
@@ -4146,6 +4541,7 @@ class AppStateNotifier extends ChangeNotifier {
       status: WashStatus.pending,
       assignedWasherId: assignedWasherId,
       assignedWasherName: assignedWasherName,
+      assignedWasherIds: assignedWasherIds,
       payment: PaymentInfo(
         isPaid: false,
         method: paymentMethod,
@@ -4181,6 +4577,7 @@ class AppStateNotifier extends ChangeNotifier {
     BayType? assignedBay,
     String? washerId,
     String? washerName,
+    List<String>? washerIds,
     required PaymentMethod paymentMethod,
     bool markPaid = false,
     String? transactionRef,
@@ -4217,6 +4614,7 @@ class AppStateNotifier extends ChangeNotifier {
       assignedBay: assignedBay,
       assignedWasherId: washerId,
       assignedWasherName: washerName ?? 'Team Washers',
+      assignedWasherIds: washerIds,
       payment: PaymentInfo(
         isPaid: markPaid,
         method: paymentMethod,
@@ -4518,6 +4916,43 @@ class AppStateNotifier extends ChangeNotifier {
     );
 
     await _refreshBookingsAndBays();
+    // Start Wash: the washers present now share this car's commission.
+    if (newStatus == WashStatus.washing) {
+      await _saveWashTeam(bookingId);
+    }
+  }
+
+  /// Records on a car who is responsible for it ([assigned], one or more washers) and,
+  /// the first time it starts washing (or is paid without a Start Wash), the washers
+  /// present now: they share its commission. Later attendance changes do not change it.
+  Future<void> _saveWashTeam(String bookingId, {List<StaffMember>? assigned, bool recordCrew = true}) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) return;
+    var b = _bookings[i];
+    var changed = false;
+    if (assigned != null && assigned.isNotEmpty) {
+      b = b.copyWith(
+        assignedWasherId: assigned.first.id,
+        assignedWasherName: assigned.map((w) => w.name).join(', '),
+        assignedWasherIds: assigned.map((w) => w.id).toList(),
+      );
+      changed = true;
+    }
+    if (recordCrew && (b.crewWasherIds == null || b.crewWasherIds!.isEmpty)) {
+      final crew = presentWashersToday.map((w) => w.id).toList();
+      if (crew.isNotEmpty) {
+        b = b.copyWith(crewWasherIds: crew, washStartedAt: DateTime.now());
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _bookings[i] = b;
+    notifyListeners();
+    try {
+      await _repository.saveBookingTeam(b);
+    } catch (e) {
+      debugPrint('Wash team save error: $e');
+    }
   }
 
   /// Cashier assigns car to Bay 1, Bay 2 or Mobile Van
@@ -4526,7 +4961,13 @@ class AppStateNotifier extends ChangeNotifier {
     required BayType bay,
     String? washerId,
     String? washerName,
+    List<StaffMember>? washers,
   }) async {
+    // Several washers can be assigned; the first one is also kept as the main washer.
+    if (washers != null && washers.isNotEmpty) {
+      washerId = washers.first.id;
+      washerName = washers.map((w) => w.name).join(', ');
+    }
     await _repository.assignBayAndWasher(
       bookingId: bookingId,
       bay: bay,
@@ -4549,6 +4990,10 @@ class AppStateNotifier extends ChangeNotifier {
     );
 
     await _refreshBookingsAndBays();
+    // Record the assigned washers. When assigning the bay also starts the wash, the crew
+    // present now is recorded too; otherwise it is recorded at Start Wash.
+    final startedNow = _bookings.any((b) => b.id == bookingId && b.status == WashStatus.washing);
+    await _saveWashTeam(bookingId, assigned: washers, recordCrew: startedNow);
   }
 
   /// Cashier or Operational Manager collects payment (Cash, Digital Money Transfer - Telebirr, CBE Birr, or Split Payment)
@@ -4661,6 +5106,8 @@ class AppStateNotifier extends ChangeNotifier {
     );
 
     await _refreshBookingsAndBays();
+    // Paid without a Start Wash (e.g. older cars): the washers present now share it.
+    await _saveWashTeam(bookingId);
     await fetchBankIncomingTransactions();
   }
 
@@ -4929,6 +5376,7 @@ class AppStateNotifier extends ChangeNotifier {
     BayType? assignedBay,
     String? assignedWasherId,
     String? assignedWasherName,
+    List<String>? assignedWasherIds,
     required PaymentMethod paymentMethod,
     bool markPaid = false,
     String? transactionRef,
@@ -4951,6 +5399,7 @@ class AppStateNotifier extends ChangeNotifier {
     assignedBay: assignedBay,
     washerId: assignedWasherId,
     washerName: assignedWasherName ?? 'Team Washers',
+    washerIds: assignedWasherIds,
     paymentMethod: paymentMethod,
     markPaid: markPaid,
     transactionRef: transactionRef,

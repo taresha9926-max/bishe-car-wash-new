@@ -154,7 +154,8 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
 
     final scannedRef = await ReceiptOcrService.scanReferenceFromBase64(
       base64Image: base64Data,
-      geminiApiKey: widget.state.geminiApiKey as String?,
+      askAiServer: (Map<String, dynamic> request) async =>
+          (await widget.state.askAiServer(request)) as Map<String, dynamic>?,
     );
     if (!mounted) return;
     setState(() {

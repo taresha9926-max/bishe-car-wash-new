@@ -23,6 +23,7 @@ import '../../../welcome/domain/models/tiktok_ad_video.dart';
 import '../widgets/admin_feedback_moderation_card.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
+import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
 import 'accountant_dashboard_screen.dart';
 import 'credentials_management_screen.dart';
 import 'pricing_management_screen.dart';
@@ -95,6 +96,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   bool _isPnlExpanded = false;
   bool _isSentinelExpanded = false;
   bool _isCommissionPoolExpanded = false;
+  bool _isMissedCarsExpanded = false;
   bool _isFeedbackAndMediaExpanded = false;
 
   @override
@@ -1044,6 +1046,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             initiallyExpanded: true,
             respectInitiallyExpanded: true,
           ),
+        ),
+
+        // Missed cars: washed and paid but never registered — Admin approves / records
+        _buildExpandableAccordionCard(
+          title: state.tr('missedCarTitle'),
+          subtitle: state.tr('missedCarDesc'),
+          icon: Icons.car_crash_rounded,
+          color: AppColors.oromiaGold,
+          badgeText: '${(state.pendingMissedCars as List).length} ${state.tr('missedCarPending')}',
+          isExpanded: _isMissedCarsExpanded,
+          onToggle: () => setState(() => _isMissedCarsExpanded = !_isMissedCarsExpanded),
+          isMobile: isMobile,
+          child: const MissedCarsAdminPanel(),
         ),
 
         // Collapsible Accordion 4: Customer Feedback Moderation & TikTok Commercials

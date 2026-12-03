@@ -93,7 +93,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
       try {
         final scannedRef = await ReceiptOcrService.scanReferenceFromBase64(
           base64Image: img.base64Data!,
-          geminiApiKey: state.geminiApiKey,
+          askAiServer: state.askAiServer,
         );
         if (mounted && scannedRef != null && scannedRef.isNotEmpty) {
           setState(() {

@@ -5,6 +5,7 @@ import '../../../admin/domain/models/staff_member.dart';
 import '../../../booking_service/domain/models/bay_station.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
+import '../widgets/staff_intake_helpers.dart';
 
 class BayAssignmentModal extends StatefulWidget {
   final WashBooking booking;
@@ -29,30 +30,21 @@ class BayAssignmentModal extends StatefulWidget {
 
 class _BayAssignmentModalState extends State<BayAssignmentModal> {
   late BayType _selectedBay;
-  StaffMember? _selectedWasher;
+  // One or more washers responsible for this car (tips shared equally among them).
+  late Set<String> _selectedWasherIds;
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
     _selectedBay = widget.booking.assignedBay ?? BayType.bay1;
+    _selectedWasherIds = widget.booking.assignedWasherIdList.toSet();
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
     final washers = state.availableWashers;
-
-    if (_selectedWasher == null && washers.isNotEmpty) {
-      if (widget.booking.assignedWasherId != null) {
-        _selectedWasher = washers.firstWhere(
-          (w) => w.id == widget.booking.assignedWasherId,
-          orElse: () => washers.first,
-        );
-      } else {
-        _selectedWasher = washers.first;
-      }
-    }
 
     return Container(
       decoration: const BoxDecoration(
@@ -71,7 +63,8 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
         top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: Column(
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -183,46 +176,11 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           ),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<StaffMember>(
-                isExpanded: true,
-                dropdownColor: const Color(0xFF1E293B),
-                style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600),
-                value: _selectedWasher,
-                items: washers.map((washer) {
-                  return DropdownMenuItem<StaffMember>(
-                    value: washer,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          washer.name,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
-                        ),
-                        Text(
-                          '${washer.role.localizedName(state.currentLang)} • 15% Split',
-                          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() {
-                      _selectedWasher = val;
-                    });
-                  }
-                },
-              ),
-            ),
+          WasherTickList(
+            state: state,
+            washers: washers,
+            selectedIds: _selectedWasherIds,
+            onChanged: (ids) => setState(() => _selectedWasherIds = ids),
           ),
           const SizedBox(height: 24),
 
@@ -233,6 +191,7 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
             onPressed: () => _handleAssign(context),
           ),
         ],
+        ),
       ),
     );
   }
@@ -245,11 +204,13 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
     try {
       final state = AppStateProvider.read(context);
 
+      final picked = (state.availableWashers as List<StaffMember>)
+          .where((w) => _selectedWasherIds.contains(w.id))
+          .toList();
       await state.assignBayAndWasher(
         bookingId: widget.booking.id,
         bay: _selectedBay,
-        washerId: _selectedWasher?.id ?? 'stf-01',
-        washerName: _selectedWasher?.name ?? 'Washer',
+        washers: picked.isEmpty ? null : picked,
       );
 
       if (mounted) {

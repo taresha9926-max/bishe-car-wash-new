@@ -1652,6 +1652,203 @@ class AppStrings {
       AppLanguage.om: 'Ajajni kaarpeetii {tag} milkaa\'inaan galmaa\'eera!',
       AppLanguage.am: 'የምንጣፍ ትዕዛዝ {tag} በተሳካ ሁኔታ ተመዝግቧል!',
     },
+    'carCrewLogTitle': {
+      AppLanguage.en: "Today's cars: who shared each one",
+      AppLanguage.om: 'Konkolaattota har\'aa: eenyutu tokkoon tokkoon isaanii qoode',
+      AppLanguage.am: 'የዛሬ መኪኖች፡ እያንዳንዱን ማን ተካፈለ',
+    },
+    'carCrewLogEmpty': {
+      AppLanguage.en: 'No car has started or been paid today yet.',
+      AppLanguage.om: 'Har\'a konkolaataan jalqabe ykn kaffalame hin jiru.',
+      AppLanguage.am: 'ዛሬ እስካሁን የተጀመረ ወይም የተከፈለ መኪና የለም።',
+    },
+    'colStarted': {AppLanguage.en: 'Started', AppLanguage.om: 'Jalqabe', AppLanguage.am: 'የተጀመረ'},
+    'colCar': {AppLanguage.en: 'Car / Carpet', AppLanguage.om: 'Konkolaataa / Kaarpeetii', AppLanguage.am: 'መኪና / ምንጣፍ'},
+    'colPrice': {AppLanguage.en: 'Price', AppLanguage.om: 'Gatii', AppLanguage.am: 'ዋጋ'},
+    'colCommission': {AppLanguage.en: 'Commission', AppLanguage.om: 'Komishinii', AppLanguage.am: 'ኮሚሽን'},
+    'colSharedBy': {AppLanguage.en: 'Shared by (on duty)', AppLanguage.om: 'Kan qoodan (hojirra)', AppLanguage.am: 'የተካፈሉት (በስራ ላይ)'},
+    'colAssigned': {AppLanguage.en: 'Assigned (tips)', AppLanguage.om: 'Kan ramadaman (tippii)', AppLanguage.am: 'የተመደቡ (ቲፕ)'},
+    'notPaidYet': {AppLanguage.en: 'Not paid yet', AppLanguage.om: 'Ammallee hin kaffalamne', AppLanguage.am: 'ገና አልተከፈለም'},
+    'missedCarTitle': {
+      AppLanguage.en: 'Missed car or carpet services',
+      AppLanguage.om: 'Tajaajila konkolaataa ykn kaarpeetii irraanfatame',
+      AppLanguage.am: 'የተረሱ የመኪና ወይም የምንጣፍ አገልግሎቶች',
+    },
+    'missedCarRecord': {
+      AppLanguage.en: 'Record a missed car or carpet service',
+      AppLanguage.om: 'Tajaajila konkolaataa ykn kaarpeetii irraanfatame galmeessi',
+      AppLanguage.am: 'የተረሳ የመኪና ወይም የምንጣፍ አገልግሎት መዝግብ',
+    },
+    'missedCarDesc': {
+      AppLanguage.en: 'Washed and paid, but never registered? Report it here. The Admin checks it and approves it.',
+      AppLanguage.om: 'Dhiqamee kaffalame garuu hin galmoofne? Asitti gabaasi. Bulchaan ilaalee ni mirkaneessa.',
+      AppLanguage.am: 'ታጥቦ ተከፍሎ ግን ያልተመዘገበ? እዚህ ያሳውቁ። አስተዳዳሪው አይቶ ያጸድቃል።',
+    },
+    'missedCarAdminHint': {
+      AppLanguage.en: 'Check each one (e.g. on CCTV) before approving. An approved car or carpet counts on the day it was washed; its washer commission goes into the desk\'s next payout.',
+      AppLanguage.om: 'Tokkoon tokkoon isaa (fkn CCTV irratti) mirkaneessuun dura ilaali. Konkolaataan mirkanaa\'e guyyaa itti dhiqame lakkaa\'ama; komishiniin isaa kaffaltii itti aanu keessa seena.',
+      AppLanguage.am: 'ከማጽደቅዎ በፊት እያንዳንዱን (ለምሳሌ በCCTV) ያረጋግጡ። የጸደቀ መኪና በታጠበበት ቀን ይቆጠራል፤ የአጣቢዎቹ ኮሚሽን በሚቀጥለው ክፍያ ይጨመራል።',
+    },
+    'missedCarPlate': {
+      AppLanguage.en: 'Plate / carpet tag',
+      AppLanguage.om: 'Lakkoofsa gabatee / mallattoo kaarpeetii',
+      AppLanguage.am: 'ታርጋ / የምንጣፍ መለያ',
+    },
+    'missedCarKindCar': {
+      AppLanguage.en: 'Car wash',
+      AppLanguage.om: 'Dhiqannaa konkolaataa',
+      AppLanguage.am: 'የመኪና እጥበት',
+    },
+    'missedCarIsCarpet': {
+      AppLanguage.en: 'Carpet',
+      AppLanguage.om: 'Kaarpeetii',
+      AppLanguage.am: 'ምንጣፍ',
+    },
+    'missedCarService': {
+      AppLanguage.en: 'Service',
+      AppLanguage.om: 'Tajaajila',
+      AppLanguage.am: 'አገልግሎት',
+    },
+    'missedCarPrice': {
+      AppLanguage.en: 'Price paid (ETB)',
+      AppLanguage.om: 'Gatii kaffalame (ETB)',
+      AppLanguage.am: 'የተከፈለ ዋጋ (ብር)',
+    },
+    'missedCarTip': {
+      AppLanguage.en: 'Tip (ETB)',
+      AppLanguage.om: 'Tippii (ETB)',
+      AppLanguage.am: 'ቲፕ (ብር)',
+    },
+    'missedCarWashedAt': {
+      AppLanguage.en: 'Washed at',
+      AppLanguage.om: 'Yeroo itti dhiqame',
+      AppLanguage.am: 'የታጠበበት ሰዓት',
+    },
+    'missedCarTime': {
+      AppLanguage.en: 'Change time',
+      AppLanguage.om: 'Yeroo jijjiiri',
+      AppLanguage.am: 'ሰዓት ቀይር',
+    },
+    'missedCarDate': {
+      AppLanguage.en: 'Change date & time',
+      AppLanguage.om: 'Guyyaa fi yeroo jijjiiri',
+      AppLanguage.am: 'ቀን እና ሰዓት ቀይር',
+    },
+    'missedCarPaidHow': {
+      AppLanguage.en: 'Paid by',
+      AppLanguage.om: 'Akkaataa kaffaltii',
+      AppLanguage.am: 'የክፍያ ዘዴ',
+    },
+    'missedCarReceivedBy': {
+      AppLanguage.en: 'Money received by',
+      AppLanguage.om: 'Maallaqa kan fudhate',
+      AppLanguage.am: 'ገንዘቡን የተቀበለው',
+    },
+    'receivedCashier': {
+      AppLanguage.en: 'Cashier',
+      AppLanguage.om: 'Kaashiyeera',
+      AppLanguage.am: 'ገንዘብ ተቀባይ',
+    },
+    'receivedManager': {
+      AppLanguage.en: 'Operational Manager',
+      AppLanguage.om: 'Hoji-gaggeessaa',
+      AppLanguage.am: 'ኦፕሬሽን ማኔጀር',
+    },
+    'receivedAdminBank': {
+      AppLanguage.en: 'Admin\'s bank account',
+      AppLanguage.om: 'Herrega baankii Bulchaa',
+      AppLanguage.am: 'የአስተዳዳሪው የባንክ ሂሳብ',
+    },
+    'missedCarRef': {
+      AppLanguage.en: 'Transaction reference (digital)',
+      AppLanguage.om: 'Lakkoofsa daldalaa (dijitaalaa)',
+      AppLanguage.am: 'የግብይት ቁጥር (ዲጂታል)',
+    },
+    'missedCarWashers': {
+      AppLanguage.en: 'Washers who washed it',
+      AppLanguage.om: 'Dhiqaa kan dhiqan',
+      AppLanguage.am: 'ያጠቡት አጣቢዎች',
+    },
+    'missedCarReason': {
+      AppLanguage.en: 'What happened? (e.g. forgot to register)',
+      AppLanguage.om: 'Maaltu ta\'e? (fkn galmeessuu irraanfate)',
+      AppLanguage.am: 'ምን ሆነ? (ለምሳሌ መመዝገብ ተረስቷል)',
+    },
+    'missedCarSubmit': {
+      AppLanguage.en: 'Send for approval',
+      AppLanguage.om: 'Mirkaneessaaf ergi',
+      AppLanguage.am: 'ለማጽደቅ ላክ',
+    },
+    'missedCarSaveAdmin': {
+      AppLanguage.en: 'Record (approved)',
+      AppLanguage.om: 'Galmeessi (mirkanaa\'eera)',
+      AppLanguage.am: 'መዝግብ (ጸድቋል)',
+    },
+    'missedCarSent': {
+      AppLanguage.en: 'Sent to the Admin for approval.',
+      AppLanguage.om: 'Mirkaneessaaf Bulchaatti ergameera.',
+      AppLanguage.am: 'ለማጽደቅ ለአስተዳዳሪው ተልኳል።',
+    },
+    'missedCarApproved': {
+      AppLanguage.en: 'Approved and recorded.',
+      AppLanguage.om: 'Mirkanaa\'ee galmaa\'eera.',
+      AppLanguage.am: 'ጸድቆ ተመዝግቧል።',
+    },
+    'missedCarFutureTime': {
+      AppLanguage.en: 'The wash time cannot be in the future.',
+      AppLanguage.om: 'Yeroon dhiqannaa kan gara fuulduraa ta\'uu hin danda\'u.',
+      AppLanguage.am: 'የእጥበት ሰዓት ወደፊት ሊሆን አይችልም።',
+    },
+    'missedCarTodayOnly': {
+      AppLanguage.en: 'Desks can only report a car washed today. Ask the Admin for older days.',
+      AppLanguage.om: 'Deeskiin konkolaataa har\'a dhiqame qofa gabaasuu danda\'a. Guyyoota darbaniif Bulchaa gaafadhu.',
+      AppLanguage.am: 'ዴስኮች የዛሬ መኪና ብቻ ማሳወቅ ይችላሉ። ለቀደሙት ቀናት አስተዳዳሪውን ይጠይቁ።',
+    },
+    'missedCarNotFound': {
+      AppLanguage.en: 'This report was not found.',
+      AppLanguage.om: 'Gabaasni kun hin argamne.',
+      AppLanguage.am: 'ይህ ሪፖርት አልተገኘም።',
+    },
+    'missedCarPending': {
+      AppLanguage.en: 'Waiting for Admin',
+      AppLanguage.om: 'Bulchaa eegaa jira',
+      AppLanguage.am: 'አስተዳዳሪውን በመጠበቅ ላይ',
+    },
+    'missedCarStatusApproved': {
+      AppLanguage.en: 'Approved',
+      AppLanguage.om: 'Mirkanaa\'eera',
+      AppLanguage.am: 'ጸድቋል',
+    },
+    'missedCarStatusRejected': {
+      AppLanguage.en: 'Rejected',
+      AppLanguage.om: 'Didameera',
+      AppLanguage.am: 'ውድቅ ተደርጓል',
+    },
+    'missedCarApprove': {
+      AppLanguage.en: 'Approve',
+      AppLanguage.om: 'Mirkaneessi',
+      AppLanguage.am: 'አጽድቅ',
+    },
+    'missedCarReject': {
+      AppLanguage.en: 'Reject',
+      AppLanguage.om: 'Didi',
+      AppLanguage.am: 'ውድቅ አድርግ',
+    },
+    'missedCarNote': {
+      AppLanguage.en: 'Note (optional)',
+      AppLanguage.om: 'Yaada (filannoo)',
+      AppLanguage.am: 'ማስታወሻ (አማራጭ)',
+    },
+    'missedCarNone': {
+      AppLanguage.en: 'No missed car or carpet services.',
+      AppLanguage.om: 'Tajaajilli konkolaataa ykn kaarpeetii irraanfatame hin jiru.',
+      AppLanguage.am: 'የተረሳ የመኪና ወይም የምንጣፍ አገልግሎት የለም።',
+    },
+    'missedCarFillAll': {
+      AppLanguage.en: 'Fill in the plate, service, price and what happened.',
+      AppLanguage.om: 'Lakkoofsa gabatee, tajaajila, gatii fi maaltu akka ta\'e guuti.',
+      AppLanguage.am: 'ታርጋ፣ አገልግሎት፣ ዋጋ እና ምን እንደሆነ ይሙሉ።',
+    },
     'gateEntryRegistered': {
       AppLanguage.en: 'Gate entry {plate} registered at {bay}!',
       AppLanguage.om: 'Seensi karraa {plate} {bay} irratti galmaa\'eera!',
@@ -3616,9 +3813,9 @@ class AppStrings {
       AppLanguage.am: 'ቀሪ',
     },
     'absentWashersProtection': {
-      AppLanguage.en: '100% of the commission pool is distributed strictly among washers on duty today. Absent washers receive 0 ETB.',
-      AppLanguage.om: '100% kuusaa komishiinii qulqullinaan hojjettoota guyyaa kana hojirra jiran qofaaf raabsama. Kanneen hin jirre 0 ETB argatu.',
-      AppLanguage.am: '100% የኮሚሽን ገቢ ዛሬ በስራ ላይ ላሉ አጣቢዎች ብቻ ይከፋፈላል። የቀሩ አጣቢዎች 0 ብር ያገኛሉ።',
+      AppLanguage.en: "Each car's commission is shared by the washers on duty when its wash started. A washer marked absent gets nothing from cars started while away.",
+      AppLanguage.om: 'Komishiniin konkolaataa tokkoo hojjettoota yeroo dhiqaan jalqabe hojirra turan qofaaf qoodama. Dhiqaan hin jirre jedhame konkolaattota yeroo inni hin jirre jalqaban irraa homaa hin argatu.',
+      AppLanguage.am: 'የእያንዳንዱ መኪና ኮሚሽን እጥበቱ ሲጀመር በስራ ላይ ለነበሩ አጣቢዎች ይከፋፈላል። ቀሪ የተባለ አጣቢ በሌለበት ጊዜ ከተጀመሩ መኪኖች ምንም አያገኝም።',
     },
     'disbursedToday': {
       AppLanguage.en: 'Disbursed Today',
@@ -6080,9 +6277,9 @@ class AppStrings {
       AppLanguage.am: 'የተስማሙበት የመጨረሻ ዋጋ (ብር)',
     },
     'assignWasherDuringBooking': {
-      AppLanguage.en: 'Assign Washer (Tips go 100% to assigned washer)',
-      AppLanguage.om: 'Dhiqaa Ramadi (Tippiin 100% isaaf kenna)',
-      AppLanguage.am: 'አጣቢ ይመድቡ (ቲፕ 100% ለተመደበው አጣቢ ይሆናል)',
+      AppLanguage.en: 'Assign Washers (tick one or more; tips are shared equally)',
+      AppLanguage.om: 'Dhiqaa Ramadi (tokko ykn isaa ol filadhu; tippiin walqixa qoodama)',
+      AppLanguage.am: 'አጣቢዎችን ይመድቡ (አንድ ወይም ከዚያ በላይ ይምረጡ፤ ቲፕ በእኩል ይከፈላል)',
     },
     'noWasherAssignedOption': {
       AppLanguage.en: 'Assign Later / No Washer Selected',
@@ -6193,6 +6390,21 @@ class AppStrings {
       AppLanguage.en: 'Get Free Key',
       AppLanguage.om: 'Furtuu Tolaa Fudhadhu',
       AppLanguage.am: 'ነጻ ቁልፍ ይውሰዱ',
+    },
+    'aiServerKeyTitle': {
+      AppLanguage.en: 'Gemini AI Cloud (server)',
+      AppLanguage.om: 'Gemini AI Duumessa (sarvara)',
+      AppLanguage.am: 'የGemini AI ደመና (ሰርቨር)',
+    },
+    'aiServerKeyOn': {
+      AppLanguage.en: 'Deep chat runs on the BISHE server. The Gemini key is kept there only and never reaches this device. The owner changes it in Supabase under Edge Functions > Secrets (GEMINI_API_KEY).',
+      AppLanguage.om: 'Haasaan gadi fagoo sarvara BISHE irratti hojjeta. Furtuun Gemini achuma qofa jira, meeshaa kana hin geessu. Abbaan qabeenyaa Supabase keessatti Edge Functions > Secrets (GEMINI_API_KEY) jijjiira.',
+      AppLanguage.am: 'ጥልቅ ውይይቱ በBISHE ሰርቨር ላይ ይሰራል። የGemini ቁልፉ እዚያው ብቻ ይቀመጣል፤ ወደዚህ መሳሪያ አይመጣም። ባለቤቱ በSupabase ውስጥ Edge Functions > Secrets (GEMINI_API_KEY) ይቀይረዋል።',
+    },
+    'aiServerKeyOff': {
+      AppLanguage.en: 'Sign in as staff to use Gemini AI Cloud. Until then the Local Station Analytics engine answers.',
+      AppLanguage.om: 'Gemini AI Duumessa fayyadamuuf akka hojjetaatti seeni. Hanga sanaatti Xiinxalli Iddoo Dhiqaa deebisa.',
+      AppLanguage.am: 'የGemini AI ደመናን ለመጠቀም እንደ ሰራተኛ ይግቡ። እስከዚያው የማዕከሉ የቀጥታ ትንተና ይመልሳል።',
     },
     'aiLocalEngineBadge': {
       AppLanguage.en: 'Local Station Analytics',

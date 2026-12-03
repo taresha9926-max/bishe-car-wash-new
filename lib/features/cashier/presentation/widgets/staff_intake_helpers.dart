@@ -89,25 +89,103 @@ class StaffNegotiatedPriceCard extends StatelessWidget {
   }
 }
 
-/// Shared Washer picker used during Walk-In & Phone booking intake so
-/// customer tips credit 100% to that booking's assigned washer.
-class StaffWasherPickerCard extends StatelessWidget {
+/// Tick one or more washers for a car or carpet. Washers marked absent are greyed
+/// out but can still be ticked (attendance may not be updated yet).
+class WasherTickList extends StatelessWidget {
   final dynamic state;
   final List<StaffMember> washers;
-  final String? selectedWasherId;
-  final ValueChanged<StaffMember?> onChanged;
+  final Set<String> selectedIds;
+  final ValueChanged<Set<String>> onChanged;
 
-  const StaffWasherPickerCard({
+  const WasherTickList({
     super.key,
     required this.state,
     required this.washers,
-    required this.selectedWasherId,
+    required this.selectedIds,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    final validSelected = washers.any((w) => w.id == selectedWasherId) ? selectedWasherId : null;
+    return Column(
+      children: washers.map((w) {
+        final ticked = selectedIds.contains(w.id);
+        final present = state.isWasherPresentToday(w.id) as bool;
+        return InkWell(
+          key: ValueKey('washer-tick-${w.id}'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            final next = Set<String>.from(selectedIds);
+            ticked ? next.remove(w.id) : next.add(w.id);
+            onChanged(next);
+          },
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: ticked ? AppColors.liquidCyanNeon.withOpacity(0.10) : const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: ticked ? AppColors.liquidCyanNeon : AppColors.cardBorder),
+            ),
+            child: Row(
+              children: [
+                Checkbox(
+                  value: ticked,
+                  activeColor: AppColors.liquidCyanNeon,
+                  checkColor: Colors.black,
+                  onChanged: (_) {
+                    final next = Set<String>.from(selectedIds);
+                    ticked ? next.remove(w.id) : next.add(w.id);
+                    onChanged(next);
+                  },
+                ),
+                Expanded(
+                  child: Text(
+                    w.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: present ? Colors.white : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  state.tr(present ? 'onDutyBadge' : 'absentBadge'),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: present ? AppColors.statusReady : AppColors.statusCancelled,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+/// Shared Washer picker used during Walk-In & Phone booking intake: tick one or more
+/// washers responsible for the booking. Its tip is shared equally among them.
+class StaffWasherPickerCard extends StatelessWidget {
+  final dynamic state;
+  final List<StaffMember> washers;
+  final Set<String> selectedWasherIds;
+  final ValueChanged<List<StaffMember>> onChanged;
+
+  const StaffWasherPickerCard({
+    super.key,
+    required this.state,
+    required this.washers,
+    required this.selectedWasherIds,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -131,52 +209,19 @@ class StaffWasherPickerCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          DropdownButtonFormField<String?>(
-            initialValue: validSelected,
-            isExpanded: true,
-            dropdownColor: const Color(0xFF1E293B),
-            style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: const Color(0xFF1E293B),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.cardBorder),
+          if (selectedWasherIds.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                state.tr('noWasherAssignedOption'),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
               ),
             ),
-            items: [
-              DropdownMenuItem<String?>(
-                value: null,
-                child: Text(
-                  state.tr('noWasherAssignedOption'),
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
-                ),
-              ),
-              ...washers.map((w) {
-                final busyTag = w.isAvailable ? '' : ' • ${state.tr("busyLabel")}';
-                return DropdownMenuItem<String?>(
-                  value: w.id,
-                  child: Text(
-                    '${w.name}$busyTag',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
-                  ),
-                );
-              }),
-            ],
-            onChanged: (val) {
-              if (val == null) {
-                onChanged(null);
-              } else {
-                onChanged(washers.firstWhere((w) => w.id == val));
-              }
-            },
+          WasherTickList(
+            state: state,
+            washers: washers,
+            selectedIds: selectedWasherIds,
+            onChanged: (ids) => onChanged(washers.where((w) => ids.contains(w.id)).toList()),
           ),
         ],
       ),

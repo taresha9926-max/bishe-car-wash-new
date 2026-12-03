@@ -55,8 +55,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
   bool _useCustomChecklist = true;
   final Set<String> _selectedServiceIds = {'srv_body_wash', 'srv_tire_clean'};
   final _negotiatedPriceController = TextEditingController();
-  String? _selectedWasherId;
-  String? _selectedWasherName;
+  List<StaffMember> _selectedWashers = [];
 
   bool _isPaidNow = false;
   PaymentMethod _paymentMethod = PaymentMethod.cash;
@@ -837,11 +836,8 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
               StaffWasherPickerCard(
                 state: state,
                 washers: state.availableWashers,
-                selectedWasherId: _selectedWasherId,
-                onChanged: (washer) => setState(() {
-                  _selectedWasherId = washer?.id;
-                  _selectedWasherName = washer?.name;
-                }),
+                selectedWasherIds: _selectedWashers.map((w) => w.id).toSet(),
+                onChanged: (washers) => setState(() => _selectedWashers = washers),
               ),
               const SizedBox(height: 16),
 
@@ -907,8 +903,9 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         carType: _isCarpetMode ? CarType.automobile : _carType,
         package: effectivePackage,
         assignedBay: _isCarpetMode ? null : _bayType,
-        assignedWasherId: _selectedWasherId,
-        assignedWasherName: _selectedWasherName,
+        assignedWasherId: _selectedWashers.isEmpty ? null : _selectedWashers.first.id,
+        assignedWasherName: _selectedWashers.isEmpty ? null : _selectedWashers.map((w) => w.name).join(', '),
+        assignedWasherIds: _selectedWashers.isEmpty ? null : _selectedWashers.map((w) => w.id).toList(),
         paymentMethod: PaymentMethod.cash,
         markPaid: false,
         transactionRef: null,

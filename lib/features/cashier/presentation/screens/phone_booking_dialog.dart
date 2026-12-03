@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../admin/domain/models/staff_member.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -54,8 +55,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
   bool _useCustomChecklist = true;
   final Set<String> _selectedServiceIds = {'srv_body_wash', 'srv_tire_clean'};
   final _negotiatedPriceController = TextEditingController();
-  String? _selectedWasherId;
-  String? _selectedWasherName;
+  List<StaffMember> _selectedWashers = [];
 
   double _baseWashSuggested(dynamic state) => _useCustomChecklist
       ? _calculateSuggestedServicesTotal(state)
@@ -650,11 +650,8 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                       StaffWasherPickerCard(
                         state: state,
                         washers: state.availableWashers,
-                        selectedWasherId: _selectedWasherId,
-                        onChanged: (washer) => setState(() {
-                          _selectedWasherId = washer?.id;
-                          _selectedWasherName = washer?.name;
-                        }),
+                        selectedWasherIds: _selectedWashers.map((w) => w.id).toSet(),
+                        onChanged: (washers) => setState(() => _selectedWashers = washers),
                       ),
                       const SizedBox(height: 14),
 
@@ -851,8 +848,9 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
         carpetDimensions: _isCarpetMode ? '${_lengthController.text.trim()}m x ${_widthController.text.trim()}m' : null,
         customTotalPrice: _isCarpetMode ? carpetPrice : negotiatedPrice,
         selectedServices: selectedServiceNames,
-        assignedWasherId: _selectedWasherId,
-        assignedWasherName: _selectedWasherName,
+        assignedWasherId: _selectedWashers.isEmpty ? null : _selectedWashers.first.id,
+        assignedWasherName: _selectedWashers.isEmpty ? null : _selectedWashers.map((w) => w.name).join(', '),
+        assignedWasherIds: _selectedWashers.isEmpty ? null : _selectedWashers.map((w) => w.id).toList(),
       );
 
       if (_isCarpetMode) {

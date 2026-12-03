@@ -8,6 +8,7 @@ import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../screens/bank_deposit_dialog.dart';
 import '../screens/daily_closing_dialog.dart';
 import '../screens/petty_cash_dialog.dart';
+import 'missed_car_widgets.dart';
 
 /// Shared Station Money & Shift Closing workbench used by both Cashier
 /// (day shift closing, no custody carry) and Operational Manager
@@ -189,6 +190,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           latestDayClosing,
           isClosed,
         ),
+        const SizedBox(height: 14),
+
+        // 4. Missed cars: washed and paid but never registered (Admin approves)
+        const MissedCarsDeskCard(),
         const SizedBox(height: 14),
 
         // 5. Shift Closing Logs & Bank Deposits (Admin net profit / salary hidden for floor staff)

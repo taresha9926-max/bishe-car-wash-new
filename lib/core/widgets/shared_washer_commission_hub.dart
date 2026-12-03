@@ -277,7 +277,8 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                     // Button to disburse & report daily commission to accountant & admin
                     ElevatedButton.icon(
                       onPressed: (pool > 0 && !state.isDailyCommissionDisbursedToday)
-                          ? () => _showDisburseDailyDialog(context, state, pool, state.presentWashersCount)
+                          ? () => _showDisburseDailyDialog(context, state, pool,
+                              dividends.values.where((d) => ((d as dynamic).earnedETB as double) > 0).length)
                           : null,
                       icon: Icon(
                         state.isDailyCommissionDisbursedToday
@@ -785,6 +786,8 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             ),
           );
         }),
+        const SizedBox(height: 14),
+        _buildCarCrewLog(state),
       ],
     );
   }
@@ -1119,6 +1122,84 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             ),
           ),
         ),
+        if (_selectedWeekOffset == 0) ...[
+          const SizedBox(height: 14),
+          _buildCarCrewLog(state),
+        ],
+      ],
+    );
+  }
+
+  /// Today's cars and carpets: who shared each car's commission (washers on duty at its
+  /// Start Wash) and who is assigned to it (tips, responsibility). Absent washers are
+  /// simply not in a car's list.
+  Widget _buildCarCrewLog(dynamic state) {
+    final cars = (state.todayCrewLog as List).cast<dynamic>();
+    TextStyle head() => const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textPrimary);
+    const cell = TextStyle(fontSize: 11, color: AppColors.textSecondary);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.local_car_wash_rounded, size: 16, color: AppColors.liquidCyanNeon),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                state.tr('carCrewLogTitle'),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (cars.isEmpty)
+          Text(state.tr('carCrewLogEmpty'), style: cell)
+        else
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              headingRowHeight: 36,
+              dataRowMinHeight: 34,
+              dataRowMaxHeight: 52,
+              columnSpacing: 18,
+              columns: [
+                DataColumn(label: Text(state.tr('colStarted'), style: head())),
+                DataColumn(label: Text(state.tr('colCar'), style: head())),
+                DataColumn(label: Text(state.tr('colPrice'), style: head()), numeric: true),
+                DataColumn(label: Text(state.tr('colCommission'), style: head()), numeric: true),
+                DataColumn(label: Text(state.tr('colSharedBy'), style: head())),
+                DataColumn(label: Text(state.tr('colAssigned'), style: head())),
+              ],
+              rows: cars.map((b) {
+                final DateTime? started = b.washStartedAt as DateTime?;
+                final bool paid = b.payment.isPaid as bool;
+                final crew = state.washerNamesFor(state.washCrewOf(b) as List<String>) as String;
+                final assigned = state.washerNamesFor(b.assignedWasherIdList as List<String>) as String;
+                final double tip = (b.payment.tipAmount as num).toDouble();
+                return DataRow(cells: [
+                  DataCell(Text(started == null ? '—' : '${two(started.hour)}:${two(started.minute)}', style: cell)),
+                  DataCell(Text('${b.licensePlate}${b.isCarpet == true ? ' (carpet)' : ''}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
+                  DataCell(Text(paid ? CurrencyFormatter.format((b.payment.amount as num).toDouble()) : state.tr('notPaidYet') as String, style: cell)),
+                  DataCell(Text(paid ? CurrencyFormatter.format(state.bookingCommissionETB(b) as double) : '—',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.green))),
+                  DataCell(ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Text(crew.isEmpty ? '—' : crew, style: cell),
+                  )),
+                  DataCell(ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 200),
+                    child: Text(
+                      assigned.isEmpty ? '—' : (tip > 0 ? '$assigned · tip ${CurrencyFormatter.format(tip)}' : assigned),
+                      style: cell,
+                    ),
+                  )),
+                ]);
+              }).toList(),
+            ),
+          ),
       ],
     );
   }
@@ -1136,7 +1217,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
           ],
         ),
         content: Text(
-          'Confirm distribution of ${CurrencyFormatter.format(pool)} team commission dividends among the $washerCount washer(s) on duty today, and officially report it to the Accountant and Admin?',
+          'Confirm distribution of ${CurrencyFormatter.format(pool)} team commission dividends among the $washerCount washer(s) who shared these cars, and officially report it to the Accountant and Admin?',
           style: const TextStyle(fontSize: 12.5, height: 1.4),
         ),
         actions: [

@@ -324,7 +324,7 @@ void main() {
       expect(find.textContaining('NET OPERATING PROFIT'), findsOneWidget);
     });
 
-    testWidgets('Opens Gemini API Key configuration dialog and saves key', (tester) async {
+    testWidgets('Gemini key is server-side: the key button only shows the AI server status', (tester) async {
       tester.view.physicalSize = const Size(1200, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -335,26 +335,20 @@ void main() {
       await tester.tap(find.text('Open AI Co-Pilot'));
       await tester.pumpAndSettle();
 
-      // Tap API Key settings button (key icon)
       final keyBtn = find.byIcon(Icons.key_rounded);
       expect(keyBtn, findsOneWidget);
       await tester.tap(keyBtn);
       await tester.pumpAndSettle();
 
-      // Verify dialog opened
-      expect(find.text('Configure Gemini API Key'), findsWidgets);
+      // No key can be typed in the browser any more.
+      expect(find.text('Gemini AI Cloud (server)'), findsWidgets);
+      expect(find.textContaining('Sign in as staff'), findsOneWidget);
+      expect(find.text('AIzaSy...'), findsNothing);
 
-      // Enter test API key
-      final inputField = find.byType(TextField).last;
-      await tester.enterText(inputField, 'AIzaSyTestApiKey123456');
+      await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
-
-      // Save
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-
-      expect(state.geminiApiKey, equals('AIzaSyTestApiKey123456'));
-      expect(find.textContaining('Gemini AI Cloud'), findsOneWidget);
+      expect(state.aiCloudAvailable, isFalse);
+      expect(find.textContaining('Local Station Analytics'), findsWidgets);
     });
 
     testWidgets('Renders structured mobile tables with horizontal scroll and export actions', (tester) async {
