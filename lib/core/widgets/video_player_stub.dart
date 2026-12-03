@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../utils/url_launcher_helper.dart';
 
@@ -26,7 +27,7 @@ Widget createPlatformVideoPlayer({required String videoUrl, required VoidCallbac
         children: [
           const Opacity(
             opacity: 0.08,
-            child: Icon(Icons.local_car_wash_rounded, size: 160, color: Colors.white),
+            child: Icon(PhosphorIconsRegular.carProfile, size: 160, color: Colors.white),
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -45,7 +46,7 @@ Widget createPlatformVideoPlayer({required String videoUrl, required VoidCallbac
                     ),
                   ],
                 ),
-                child: const Icon(Icons.play_arrow_rounded, size: 44, color: Colors.white),
+                child: const Icon(PhosphorIconsRegular.play, size: 44, color: Colors.white),
               ),
               const SizedBox(height: 12),
               const Text(

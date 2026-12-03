@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../../features/booking_service/presentation/state/app_state_notifier.dart';
 import '../../features/booking_service/presentation/state/app_state_provider.dart';
@@ -26,8 +27,10 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         key: const ValueKey('desk_service_card_car'),
         division: StationDeskDivision.carWash,
         label: state.tr('carWashingService'),
-        icon: Icons.directions_car_filled_rounded,
-        accent: AppColors.primary,
+        icon: PhosphorIconsRegular.car,
+        fillIcon: PhosphorIconsFill.car,
+        duoIcon: PhosphorIconsDuotone.car,
+        accent: const Color(0xFF22D3EE),
         badgeCount: state.bookings
             .where((b) => !b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
             .length,
@@ -36,7 +39,9 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         key: const ValueKey('desk_service_card_carpet'),
         division: StationDeskDivision.carpetWash,
         label: state.tr('carpetWashingService'),
-        icon: Icons.texture_rounded,
+        icon: PhosphorIconsRegular.rug,
+        fillIcon: PhosphorIconsFill.rug,
+        duoIcon: PhosphorIconsDuotone.rug,
         accent: const Color(0xFF7C3AED),
         badgeCount: state.bookings
             .where((b) => b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
@@ -46,7 +51,9 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         key: const ValueKey('desk_service_card_shower'),
         division: StationDeskDivision.shower,
         label: state.tr('stationShowerService'),
-        icon: Icons.shower_rounded,
+        icon: PhosphorIconsRegular.shower,
+        fillIcon: PhosphorIconsFill.shower,
+        duoIcon: PhosphorIconsDuotone.shower,
         accent: const Color(0xFF0EA5E9),
         badgeCount: state.todayShowerUserCount,
       ),
@@ -54,7 +61,9 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         key: const ValueKey('desk_service_card_retail'),
         division: StationDeskDivision.retail,
         label: state.tr('retailSalesTitle'),
-        icon: Icons.shopping_bag_rounded,
+        icon: PhosphorIconsRegular.shoppingBag,
+        fillIcon: PhosphorIconsFill.shoppingBag,
+        duoIcon: PhosphorIconsDuotone.shoppingBag,
         accent: const Color(0xFFD97706),
         badgeCount: state.todayRetailSalesCount,
       ),
@@ -85,10 +94,10 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                       end: Alignment.bottomRight,
                     )
                   : null,
-              color: isSelected ? null : const Color(0xFF111827),
+              color: isSelected ? null : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isSelected ? cfg.accent : AppColors.cardBorder,
+                color: isSelected ? cfg.accent : Colors.transparent,
                 width: isSelected ? 1.6 : 1.0,
               ),
               boxShadow: isSelected
@@ -111,7 +120,9 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                     color: cfg.accent.withValues(alpha: isSelected ? 0.25 : 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(cfg.icon, size: 17, color: isSelected ? Colors.white : cfg.accent),
+                  child: isSelected
+                      ? Icon(cfg.fillIcon, size: 20, color: Colors.white)
+                      : PhosphorIcon(cfg.duoIcon, size: 20, color: cfg.accent),
                 );
                 final badge = cfg.badgeCount > 0
                     ? Container(
@@ -123,7 +134,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                         child: Text(
                           '${cfg.badgeCount}',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w900,
                             color: isSelected ? Colors.white : cfg.accent,
                           ),
@@ -131,7 +142,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                       )
                     : null;
                 final labelStyle = TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 13.5,
                   height: 1.15,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
                   color: isSelected ? Colors.white : AppColors.textSecondary,
@@ -191,14 +202,21 @@ class DualServiceEntranceTabBar extends StatelessWidget {
 
     return Padding(
       padding: padding ?? EdgeInsets.zero,
-      child: LayoutBuilder(
+      child: Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.cardBorder, width: 1.1),
+        ),
+        child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth >= 680) {
             return Row(
               children: [
                 for (int i = 0; i < cards.length; i++) ...[
                   Expanded(child: buildCard(cards[i])),
-                  if (i < cards.length - 1) const SizedBox(width: 8),
+                  if (i < cards.length - 1) const SizedBox(width: 6),
                 ],
               ],
             );
@@ -208,21 +226,22 @@ class DualServiceEntranceTabBar extends StatelessWidget {
               Row(
                 children: [
                   Expanded(child: buildCard(cards[0])),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(child: buildCard(cards[1])),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Row(
                 children: [
                   Expanded(child: buildCard(cards[2])),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(child: buildCard(cards[3])),
                 ],
               ),
             ],
           );
         },
+      ),
       ),
     );
   }
@@ -233,6 +252,8 @@ class _ServiceCardConfig {
   final StationDeskDivision division;
   final String label;
   final IconData icon;
+  final IconData fillIcon;
+  final IconData duoIcon;
   final Color accent;
   final int badgeCount;
 
@@ -241,6 +262,8 @@ class _ServiceCardConfig {
     required this.division,
     required this.label,
     required this.icon,
+    required this.fillIcon,
+    required this.duoIcon,
     required this.accent,
     required this.badgeCount,
   });

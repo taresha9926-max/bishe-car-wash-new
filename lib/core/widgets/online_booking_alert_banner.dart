@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../utils/currency_formatter.dart';
@@ -82,7 +83,7 @@ class _OnlineBookingAlertBannerState extends State<OnlineBookingAlertBanner> {
               color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 22),
+            child: const Icon(PhosphorIconsRegular.bellRinging, color: Colors.white, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(

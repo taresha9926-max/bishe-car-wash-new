@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/widgets/language_switcher_action.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
@@ -65,7 +66,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
       leading: (showBackButton || leading != null)
           ? (leading ??
               IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+                icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white, size: 20),
                 tooltip: state.tr('back'),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -117,7 +118,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                       child: Image.asset(
                         'assets/images/bishe_logo.jpg',
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Icon(Icons.local_car_wash, color: roleAccent, size: 16),
+                        errorBuilder: (_, __, ___) => Icon(PhosphorIconsRegular.carProfile, color: roleAccent, size: 16),
                       ),
                     ),
                   ),
@@ -162,7 +163,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                     child: Image.asset(
                       'assets/images/bishe_logo.jpg',
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.local_car_wash, color: Colors.white, size: 22),
+                      errorBuilder: (_, __, ___) => const Icon(PhosphorIconsRegular.carProfile, color: Colors.white, size: 22),
                     ),
                   ),
                 ),
@@ -226,7 +227,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         // Return to Welcome Hub / Back to Root
         IconButton(
-          icon: const Icon(Icons.home_rounded, color: Colors.white70, size: 21),
+          icon: const Icon(PhosphorIconsRegular.house, color: Colors.white70, size: 21),
           tooltip: state.tr('home'),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -254,7 +255,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.lock_outline_rounded, size: 13, color: Colors.white.withOpacity(0.35)),
+                    Icon(PhosphorIconsRegular.lock, size: 13, color: Colors.white.withOpacity(0.35)),
                     const SizedBox(width: 4),
                     Text(
                       'Staff',
@@ -321,7 +322,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                           ),
                           if (isCurrent) ...[
                             const Spacer(),
-                            Icon(Icons.check, size: 16, color: itemAccent),
+                            Icon(PhosphorIconsRegular.check, size: 16, color: itemAccent),
                           ],
                         ],
                       ),
@@ -352,7 +353,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                         ),
                         const SizedBox(width: 2),
                         Icon(
-                          Icons.arrow_drop_down,
+                          PhosphorIconsRegular.caretDown,
                           size: 18,
                           color: roleAccent,
                         ),
@@ -367,7 +368,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
         if (actions != null) ...actions!,
         if (showLogoutButton && currentRole != UserRole.customer)
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
+            icon: const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFEF4444), size: 20),
             tooltip: state.tr('logout'),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -386,7 +387,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            const Icon(Icons.shield_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            const Icon(PhosphorIconsRegular.shield, color: AppColors.liquidCyanNeon, size: 22),
             const SizedBox(width: 8),
             Text(
               state.tr('staffPortals'),
@@ -397,11 +398,11 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _staffPortalOption(ctx, context, state, UserRole.cashier, Icons.point_of_sale_rounded, const Color(0xFF10B981)),
-            _staffPortalOption(ctx, context, state, UserRole.manager, Icons.manage_accounts_rounded, const Color(0xFF6366F1)),
-            _staffPortalOption(ctx, context, state, UserRole.storekeeper, Icons.inventory_2_rounded, const Color(0xFF2DD4BF)),
-            _staffPortalOption(ctx, context, state, UserRole.accountant, Icons.account_balance_wallet_rounded, const Color(0xFF38BDF8)),
-            _staffPortalOption(ctx, context, state, UserRole.admin, Icons.admin_panel_settings_rounded, const Color(0xFFF59E0B)),
+            _staffPortalOption(ctx, context, state, UserRole.cashier, PhosphorIconsRegular.cashRegister, const Color(0xFF10B981)),
+            _staffPortalOption(ctx, context, state, UserRole.manager, PhosphorIconsRegular.userGear, const Color(0xFF6366F1)),
+            _staffPortalOption(ctx, context, state, UserRole.storekeeper, PhosphorIconsRegular.package, const Color(0xFF2DD4BF)),
+            _staffPortalOption(ctx, context, state, UserRole.accountant, PhosphorIconsRegular.wallet, const Color(0xFF38BDF8)),
+            _staffPortalOption(ctx, context, state, UserRole.admin, PhosphorIconsRegular.shieldCheck, const Color(0xFFF59E0B)),
           ],
         ),
       ),
@@ -422,7 +423,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
         role.localizedName(state.currentLang),
         style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
       ),
-      trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white38, size: 16),
+      trailing: const Icon(PhosphorIconsRegular.lock, color: Colors.white38, size: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       onTap: () async {
         Navigator.pop(dialogCtx);
@@ -446,7 +447,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
         ),
         title: Row(
           children: [
-            const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 22),
+            const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFEF4444), size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

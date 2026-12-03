@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -182,7 +183,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
             runSpacing: 4,
             children: [
               TextButton.icon(
-                icon: const Icon(Icons.print_rounded, size: 16, color: AppColors.primary),
+                icon: const Icon(PhosphorIconsRegular.printer, size: 16, color: AppColors.primary),
                 label: Text(state.tr('printReport'), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
                 onPressed: () {
                   PrintExportHelper.printTableReport(
@@ -210,7 +211,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
               ),
               const SizedBox(width: 8),
               TextButton.icon(
-                icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFF38BDF8)),
+                icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 16, color: Color(0xFF38BDF8)),
                 label: Text(state.tr('exportCsv'), style: const TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.bold, fontSize: 12)),
                 onPressed: () {
                   PrintExportHelper.exportCsv(
@@ -247,7 +248,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         _buildTabularSectionCard(
           title: dynamicTitle,
           badge: rangeCaption,
-          icon: Icons.assessment_rounded,
+          icon: PhosphorIconsRegular.chartBar,
           accentColor: AppColors.primary,
           table: _buildDivisionTable(
             context: context,
@@ -269,7 +270,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         _buildTabularSectionCard(
           title: state.tr('paymentSummaryTableTitle'),
           badge: '${periodBookings.length} ${state.tr("carsWashed")}',
-          icon: Icons.table_chart_rounded,
+          icon: PhosphorIconsRegular.table,
           accentColor: AppColors.cashGreen,
           table: _buildCollectionsTable(
             context: context,
@@ -322,7 +323,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           tooltip: state.tr('back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -643,7 +644,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     return _buildTabularSectionCard(
       title: state.tr('closingAndFinancialReports'),
       badge: '${closings.length} Shift Reports',
-      icon: Icons.fact_check_rounded,
+      icon: PhosphorIconsRegular.listChecks,
       accentColor: AppColors.statusCompleted,
       table: closings.isEmpty
           ? const Padding(
@@ -772,7 +773,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     return _buildTabularSectionCard(
       title: state.tr('bankDepositsLog'),
       badge: '${deposits.length} Deposits',
-      icon: Icons.account_balance_rounded,
+      icon: PhosphorIconsRegular.bank,
       accentColor: Colors.indigo,
       table: deposits.isEmpty
           ? const Padding(
@@ -816,7 +817,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                               TextButton.icon(
                                 onPressed: () => _showReceiptSlipModal(context, d),
                                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
-                                icon: const Icon(Icons.image_outlined, size: 13),
+                                icon: const Icon(PhosphorIconsRegular.image, size: 13),
                                 label: Text(state.tr('viewDepositReceipt'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                               ),
                             ],
@@ -851,7 +852,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                     DataCell(
                       TextButton.icon(
                         onPressed: () => _showReceiptSlipModal(context, d),
-                        icon: const Icon(Icons.image_outlined, size: 13),
+                        icon: const Icon(PhosphorIconsRegular.image, size: 13),
                         label: Text(state.tr('viewDepositReceipt'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                       ),
                     ),
@@ -869,7 +870,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            const Icon(Icons.fact_check_rounded, color: AppColors.primary, size: 22),
+            const Icon(PhosphorIconsRegular.listChecks, color: AppColors.primary, size: 22),
             const SizedBox(width: 8),
             Text(
               'Shift Closing: ${c.closingDate.year}-${c.closingDate.month}-${c.closingDate.day}',
@@ -943,7 +944,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final fallbackInfo = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.verified_rounded, size: 48, color: AppColors.cashGreen),
+        const Icon(PhosphorIconsRegular.sealCheck, size: 48, color: AppColors.cashGreen),
         const SizedBox(height: 8),
         Text(
           'Official Deposit Slip: ${d.referenceSlipNumber}',
@@ -968,7 +969,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            const Icon(Icons.receipt_long_rounded, color: Colors.indigo, size: 22),
+            const Icon(PhosphorIconsRegular.receipt, color: Colors.indigo, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text('Bank Slip: ${d.referenceSlipNumber}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),

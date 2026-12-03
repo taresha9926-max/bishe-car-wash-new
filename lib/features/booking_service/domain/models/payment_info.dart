@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 
@@ -74,19 +75,19 @@ enum PaymentMethod {
   IconData get icon {
     switch (this) {
       case PaymentMethod.cash:
-        return Icons.payments_rounded;
+        return PhosphorIconsRegular.money;
       case PaymentMethod.telebirr:
-        return Icons.phone_android_rounded;
+        return PhosphorIconsRegular.deviceMobile;
       case PaymentMethod.cbeBirr:
-        return Icons.account_balance_rounded;
+        return PhosphorIconsRegular.bank;
       case PaymentMethod.bankOfAbyssinia:
-        return Icons.account_balance_wallet_rounded;
+        return PhosphorIconsRegular.wallet;
       case PaymentMethod.awashBank:
-        return Icons.account_balance_rounded;
+        return PhosphorIconsRegular.bank;
       case PaymentMethod.dashenBank:
-        return Icons.credit_card_rounded;
+        return PhosphorIconsRegular.creditCard;
       case PaymentMethod.otherBankTransfer:
-        return Icons.sync_alt_rounded;
+        return PhosphorIconsRegular.arrowsLeftRight;
     }
   }
 

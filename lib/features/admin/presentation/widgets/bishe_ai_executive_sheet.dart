@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -392,7 +393,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           ),
           title: Row(
             children: [
-              Icon(on ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+              Icon(on ? PhosphorIconsRegular.cloudCheck : PhosphorIconsRegular.cloudSlash,
                   color: on ? const Color(0xFF10B981) : AppColors.liquidCyanNeon, size: 22),
               const SizedBox(width: 8),
               Expanded(
@@ -537,7 +538,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                 ),
               ],
             ),
-            child: const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
+            child: const Icon(PhosphorIconsRegular.sparkle, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -571,7 +572,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.circle,
+                              PhosphorIconsFill.circle,
                               size: 5,
                               color: hasKey ? const Color(0xFF10B981) : AppColors.liquidCyanNeon,
                             ),
@@ -610,7 +611,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 30, height: 30),
             icon: Icon(
-              _autoVoiceEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+              _autoVoiceEnabled ? PhosphorIconsRegular.speakerHigh : PhosphorIconsRegular.speakerSlash,
               size: 18,
               color: _autoVoiceEnabled ? AppColors.liquidCyanNeon : AppColors.textMuted,
             ),
@@ -628,7 +629,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-            icon: const Icon(Icons.refresh_rounded, size: 18, color: AppColors.liquidCyanNeon),
+            icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 18, color: AppColors.liquidCyanNeon),
             tooltip: state.tr('refresh'),
             onPressed: () async {
               await state.loadData();
@@ -648,7 +649,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-              icon: const Icon(Icons.key_rounded, size: 18, color: AppColors.liquidCyanNeon),
+              icon: const Icon(PhosphorIconsRegular.key, size: 18, color: AppColors.liquidCyanNeon),
               tooltip: state.tr('aiServerKeyTitle'),
               onPressed: _showApiKeyDialog,
             ),
@@ -656,7 +657,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-            icon: const Icon(Icons.cleaning_services_rounded, size: 16, color: AppColors.textMuted),
+            icon: const Icon(PhosphorIconsRegular.broom, size: 16, color: AppColors.textMuted),
             tooltip: state.tr('clearChat'),
             onPressed: () {
               _stopSpeaking();
@@ -673,7 +674,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-            icon: const Icon(Icons.close_rounded, size: 18, color: Colors.white70),
+            icon: const Icon(PhosphorIconsRegular.x, size: 18, color: Colors.white70),
             onPressed: () => Navigator.pop(context),
           ),
         ],
@@ -699,7 +700,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
       ),
       child: Row(
         children: [
-          Icon(hasDanger ? Icons.warning_rounded : Icons.info_outline_rounded, color: color, size: 16),
+          Icon(hasDanger ? PhosphorIconsRegular.warning : PhosphorIconsRegular.info, color: color, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -845,7 +846,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.5)),
               ),
-              child: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon, size: 14),
+              child: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon, size: 14),
             ),
             const SizedBox(width: 8),
           ],
@@ -915,8 +916,8 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                               children: [
                                 Icon(
                                   _speakingText == message.text
-                                      ? Icons.stop_rounded
-                                      : Icons.volume_up_rounded,
+                                      ? PhosphorIconsRegular.stop
+                                      : PhosphorIconsRegular.speakerHigh,
                                   size: 13,
                                   color: _speakingText == message.text
                                       ? Colors.redAccent
@@ -953,7 +954,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.copy_rounded, size: 11, color: AppColors.textSecondary),
+                                const Icon(PhosphorIconsRegular.copy, size: 11, color: AppColors.textSecondary),
                                 const SizedBox(width: 4),
                                 Text(
                                   state.tr('aiCopyAll'),
@@ -989,7 +990,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.download_rounded, size: 12, color: AppColors.statusCompleted),
+                                  const Icon(PhosphorIconsRegular.downloadSimple, size: 12, color: AppColors.statusCompleted),
                                   const SizedBox(width: 4),
                                   Text(
                                     state.tr('aiExportCsv'),
@@ -1025,7 +1026,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.table_chart_rounded, size: 12, color: AppColors.liquidCyanNeon),
+                                  const Icon(PhosphorIconsRegular.table, size: 12, color: AppColors.liquidCyanNeon),
                                   const SizedBox(width: 4),
                                   Text(
                                     state.tr('aiCopyTable'),
@@ -1054,7 +1055,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                 color: Colors.white.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.person, color: Colors.white, size: 14),
+              child: const Icon(PhosphorIconsRegular.user, color: Colors.white, size: 14),
             ),
           ],
         ],
@@ -1125,7 +1126,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.touch_app_rounded, color: Color(0xFF021B2B), size: 18),
+                const Icon(PhosphorIconsRegular.handTap, color: Color(0xFF021B2B), size: 18),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -1140,7 +1141,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(Icons.arrow_forward_rounded, color: Color(0xFF021B2B), size: 16),
+                const Icon(PhosphorIconsRegular.arrowRight, color: Color(0xFF021B2B), size: 16),
               ],
             ),
           ),
@@ -1371,7 +1372,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.table_chart_rounded, size: 13, color: AppColors.liquidCyanNeon),
+                const Icon(PhosphorIconsRegular.table, size: 13, color: AppColors.liquidCyanNeon),
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
@@ -1393,7 +1394,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: AppColors.statusCompleted.withOpacity(0.4)),
                     ),
-                    child: const Icon(Icons.download_rounded, size: 13, color: AppColors.statusCompleted),
+                    child: const Icon(PhosphorIconsRegular.downloadSimple, size: 13, color: AppColors.statusCompleted),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -1410,7 +1411,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: const Color(0xFF334155)),
                     ),
-                    child: const Icon(Icons.copy_rounded, size: 12, color: AppColors.liquidCyanNeon),
+                    child: const Icon(PhosphorIconsRegular.copy, size: 12, color: AppColors.liquidCyanNeon),
                   ),
                 ),
               ],
@@ -1701,7 +1702,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
         children: [
           IconButton(
             icon: Icon(
-              _isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+              _isListening ? PhosphorIconsRegular.microphone : PhosphorIconsRegular.microphone,
               size: 20,
               color: _isListening ? Colors.redAccent : AppColors.liquidCyanNeon,
             ),
@@ -1756,7 +1757,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            icon: const Icon(Icons.send_rounded, size: 18),
+            icon: const Icon(PhosphorIconsRegular.paperPlaneTilt, size: 18),
             onPressed: () => _handleSend(),
           ),
         ],
@@ -1776,7 +1777,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           Expanded(
             child: ChoiceChip(
               showCheckmark: false,
-              avatar: const Icon(Icons.auto_awesome_rounded, size: 16, color: AppColors.liquidCyanNeon),
+              avatar: const Icon(PhosphorIconsRegular.sparkle, size: 16, color: AppColors.liquidCyanNeon),
               label: Center(
                 child: Text(
                   state.tr('aiExecutiveChat'),
@@ -1800,7 +1801,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           Expanded(
             child: ChoiceChip(
               showCheckmark: false,
-              avatar: const Icon(Icons.stream_rounded, size: 16, color: Colors.redAccent),
+              avatar: const Icon(PhosphorIconsRegular.waveform, size: 16, color: Colors.redAccent),
               label: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1856,7 +1857,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
         children: [
           Expanded(
             child: _buildVitalItem(
-              icon: Icons.payments_rounded,
+              icon: PhosphorIconsRegular.money,
               color: AppColors.cashGreen,
               label: state.tr('stationVitalsRevenue'),
               value: '${state.todayGrossRevenue.toStringAsFixed(0)} ETB',
@@ -1865,7 +1866,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           Container(height: 26, width: 1, color: const Color(0xFF1E293B)),
           Expanded(
             child: _buildVitalItem(
-              icon: Icons.timer_outlined,
+              icon: PhosphorIconsRegular.timer,
               color: AppColors.liquidCyanNeon,
               label: state.tr('stationVitalsTurnaround'),
               value: '${state.averageTurnaroundMinutes.toStringAsFixed(0)}m',
@@ -1874,7 +1875,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           Container(height: 26, width: 1, color: const Color(0xFF1E293B)),
           Expanded(
             child: _buildVitalItem(
-              icon: Icons.verified_user_rounded,
+              icon: PhosphorIconsRegular.shieldCheck,
               color: const Color(0xFF10B981),
               label: state.tr('stationVitalsCompliance'),
               value: '${state.todayComplianceScore.toStringAsFixed(0)}%',
@@ -1883,7 +1884,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           Container(height: 26, width: 1, color: const Color(0xFF1E293B)),
           Expanded(
             child: _buildVitalItem(
-              icon: Icons.local_car_wash_rounded,
+              icon: PhosphorIconsRegular.carProfile,
               color: const Color(0xFFF59E0B),
               label: state.tr('stationVitalsActiveBays'),
               value: state.activeBaysSummary.toString(),
@@ -1966,7 +1967,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               color: AppColors.liquidCyanNeon.withOpacity(0.15),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 16),
+            child: const Icon(PhosphorIconsRegular.brain, color: AppColors.liquidCyanNeon, size: 16),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -2100,7 +2101,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 18),
+              const Icon(PhosphorIconsRegular.brain, color: AppColors.liquidCyanNeon, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2137,7 +2138,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.radar_rounded, size: 48, color: AppColors.textMuted),
+                        const Icon(PhosphorIconsRegular.target, size: 48, color: AppColors.textMuted),
                         const SizedBox(height: 12),
                         Text(
                           state.tr('noStaffActionsRecorded'),
@@ -2291,7 +2292,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           ),
-                          icon: const Icon(Icons.edit_note_rounded, size: 13),
+                          icon: const Icon(PhosphorIconsRegular.notePencil, size: 13),
                           label: Text(state.tr('fixStaffError'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
                           onPressed: () {
                             if (event.category == StaffActionCategory.retailSale) {
@@ -2304,7 +2305,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                           },
                         ),
                       ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted, size: 18),
+                    const Icon(PhosphorIconsRegular.caretRight, color: AppColors.textMuted, size: 18),
                   ],
                 ),
               ),
@@ -2330,7 +2331,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.local_offer_rounded, size: 13, color: Color(0xFFF59E0B)),
+                      const Icon(PhosphorIconsRegular.tag, size: 13, color: Color(0xFFF59E0B)),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
@@ -2355,7 +2356,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle_outline_rounded, size: 13, color: Color(0xFF10B981)),
+                      const Icon(PhosphorIconsRegular.checkCircle, size: 13, color: Color(0xFF10B981)),
                       const SizedBox(width: 4),
                       Text(
                         'Collected: ${event.actualCollectedPrice!.toStringAsFixed(0)} ETB',
@@ -2379,7 +2380,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.lightbulb_rounded, size: 13, color: AppColors.liquidCyanNeon),
+                      const Icon(PhosphorIconsRegular.lightbulb, size: 13, color: AppColors.liquidCyanNeon),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
@@ -2407,7 +2408,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 15),
+                      const Icon(PhosphorIconsRegular.warning, color: Colors.redAccent, size: 15),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -2449,7 +2450,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.visibility_outlined, size: 12, color: AppColors.liquidCyanNeon),
+                    const Icon(PhosphorIconsRegular.eye, size: 12, color: AppColors.liquidCyanNeon),
                     const SizedBox(width: 4),
                     Text(
                       state.tr('tapToInspectAudit'),
@@ -2525,7 +2526,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           ),
           title: Row(
             children: [
-              const Icon(Icons.edit_note_rounded, color: AppColors.liquidCyanNeon, size: 24),
+              const Icon(PhosphorIconsRegular.notePencil, color: AppColors.liquidCyanNeon, size: 24),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -2960,7 +2961,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
                   ),
-                  child: const Icon(Icons.manage_search_rounded, color: AppColors.liquidCyanNeon, size: 20),
+                  child: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.liquidCyanNeon, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -2979,7 +2980,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                  icon: const Icon(PhosphorIconsRegular.x, color: Colors.white70, size: 20),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -3031,7 +3032,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: const Icon(Icons.psychology_rounded, size: 18),
+                    icon: const Icon(PhosphorIconsRegular.brain, size: 18),
                     label: Text(
                       state.tr('askAiAuditAction'),
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -3051,7 +3052,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: const Icon(Icons.edit_note_rounded, size: 18),
+                    icon: const Icon(PhosphorIconsRegular.notePencil, size: 18),
                     label: Text(
                       state.tr('fixStaffError'),
                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
@@ -3128,7 +3129,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 20),
+                const Icon(PhosphorIconsRegular.warning, color: Colors.redAccent, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -3161,7 +3162,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                 Row(
                   children: [
                     Icon(
-                      event.isNegotiatedPrice ? Icons.local_offer_rounded : Icons.price_check_rounded,
+                      event.isNegotiatedPrice ? PhosphorIconsRegular.tag : PhosphorIconsRegular.sealCheck,
                       color: event.isNegotiatedPrice ? const Color(0xFFF59E0B) : const Color(0xFF10B981),
                       size: 16,
                     ),
@@ -3319,7 +3320,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.psychology_rounded, color: AppColors.liquidCyanNeon, size: 18),
+                  const Icon(PhosphorIconsRegular.brain, color: AppColors.liquidCyanNeon, size: 18),
                   const SizedBox(width: 6),
                   Text(
                     state.tr('aiMentorTitle'),
@@ -3350,7 +3351,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.school_rounded, color: Color(0xFFF59E0B), size: 16),
+                  const Icon(PhosphorIconsRegular.graduationCap, color: Color(0xFFF59E0B), size: 16),
                   const SizedBox(width: 6),
                   const Expanded(
                     child: Text(
@@ -3380,7 +3381,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.copy_rounded, size: 12, color: AppColors.liquidCyanNeon),
+                          const Icon(PhosphorIconsRegular.copy, size: 12, color: AppColors.liquidCyanNeon),
                           const SizedBox(width: 4),
                           Text(
                             state.tr('copyCoachingScript'),
@@ -3443,7 +3444,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
       children: [
         Row(
           children: [
-            const Icon(Icons.code_rounded, color: AppColors.liquidCyanNeon, size: 18),
+            const Icon(PhosphorIconsRegular.code, color: AppColors.liquidCyanNeon, size: 18),
             const SizedBox(width: 6),
             const Expanded(
               child: Text(
@@ -3475,7 +3476,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.copy_rounded, size: 12, color: AppColors.textSecondary),
+                    Icon(PhosphorIconsRegular.copy, size: 12, color: AppColors.textSecondary),
                     SizedBox(width: 4),
                     Text(
                       'Copy JSON',

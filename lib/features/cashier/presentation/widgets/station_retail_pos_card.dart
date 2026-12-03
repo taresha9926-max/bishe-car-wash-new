@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
@@ -90,7 +91,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 24),
+                const Icon(PhosphorIconsRegular.shoppingBag, color: Colors.white, size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -202,10 +203,10 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                     if ((r.receiptScreenshot ?? '').isNotEmpty)
                       const Padding(
                         padding: EdgeInsets.only(right: 6),
-                        child: Icon(Icons.verified_rounded, size: 14, color: AppColors.cashGreen),
+                        child: Icon(PhosphorIconsRegular.sealCheck, size: 14, color: AppColors.cashGreen),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.remove_circle_outline_rounded, size: 16, color: Colors.orangeAccent),
+                      icon: const Icon(PhosphorIconsRegular.minusCircle, size: 16, color: Colors.orangeAccent),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       tooltip: state.tr('cancelRetailPurchase'),
@@ -248,7 +249,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                   color: Colors.redAccent.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.remove_circle_outline_rounded, color: Colors.redAccent, size: 20),
+                child: const Icon(PhosphorIconsRegular.minusCircle, color: Colors.redAccent, size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -327,7 +328,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
               child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white70)),
             ),
             ElevatedButton.icon(
-              icon: const Icon(Icons.undo_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.arrowCounterClockwise, size: 16),
               label: Text(
                 state.tr('confirmCancellation'),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
@@ -413,7 +414,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         color: accent.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(9),
                       ),
-                      child: Icon(Icons.shopping_bag_outlined, color: accent, size: 17),
+                      child: Icon(PhosphorIconsRegular.shoppingBag, color: accent, size: 17),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -459,7 +460,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                     ),
                     const SizedBox(width: 6),
                     Icon(
-                      isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                      isExpanded ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                       color: isExpanded ? accent : AppColors.textSecondary,
                     ),
                   ],
@@ -493,7 +494,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         IconButton(
                           constraints: const BoxConstraints(),
                           padding: const EdgeInsets.all(6),
-                          icon: const Icon(Icons.remove_circle_outline, color: Colors.white70, size: 20),
+                          icon: const Icon(PhosphorIconsRegular.minusCircle, color: Colors.white70, size: 20),
                           onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
                         ),
                         Padding(
@@ -506,7 +507,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         IconButton(
                           constraints: const BoxConstraints(),
                           padding: const EdgeInsets.all(6),
-                          icon: const Icon(Icons.add_circle_outline, color: Color(0xFFFCD34D), size: 20),
+                          icon: const Icon(PhosphorIconsRegular.plusCircle, color: Color(0xFFFCD34D), size: 20),
                           onPressed: () => setState(() => _quantity++),
                         ),
                         const SizedBox(width: 8),
@@ -535,7 +536,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                     decoration: InputDecoration(
                       hintText: state.tr('buyerOptionalHint'),
                       hintStyle: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                      prefixIcon: const Icon(Icons.directions_car_outlined, size: 17, color: AppColors.textSecondary),
+                      prefixIcon: const Icon(PhosphorIconsRegular.car, size: 17, color: AppColors.textSecondary),
                       filled: true,
                       fillColor: const Color(0xFF0F172A),
                       isDense: true,
@@ -611,7 +612,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      icon: const Icon(Icons.point_of_sale_rounded, size: 18),
+                      icon: const Icon(PhosphorIconsRegular.cashRegister, size: 18),
                       label: Text(
                         '${state.tr("recordRetailSale")} • ${CurrencyFormatter.format(totalAmount)}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),

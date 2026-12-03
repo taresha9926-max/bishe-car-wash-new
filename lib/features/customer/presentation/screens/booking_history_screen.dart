@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -85,7 +86,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.directions_car_rounded, size: 16, color: !_isCarpetTab ? Colors.white : AppColors.textSecondary),
+                            Icon(PhosphorIconsRegular.car, size: 16, color: !_isCarpetTab ? Colors.white : AppColors.textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               state.tr('myCarWashes'),
@@ -117,7 +118,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.texture_rounded, size: 16, color: _isCarpetTab ? Colors.white : AppColors.textSecondary),
+                            Icon(PhosphorIconsRegular.rug, size: 16, color: _isCarpetTab ? Colors.white : AppColors.textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               state.tr('myCarpetCleanings'),
@@ -189,7 +190,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                 width: 52,
                                 height: 52,
                                 borderRadius: 12,
-                                fallbackIcon: isCarpet ? Icons.texture_rounded : Icons.directions_car_rounded,
+                                fallbackIcon: isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -263,7 +264,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                           style: const TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
-                                            color: AppColors.primaryDark,
+                                            color: Colors.white,
                                           ),
                                         ),
                                       ],
@@ -274,7 +275,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                         alignment: Alignment.centerRight,
                                         child: TextButton.icon(
                                           onPressed: () => ReceiptImageHelper.showDigitalReceiptDialog(context, booking, state: state),
-                                          icon: const Icon(Icons.receipt_long_rounded, size: 14, color: AppColors.telebirrBlue),
+                                          icon: const Icon(PhosphorIconsRegular.receipt, size: 14, color: AppColors.telebirrBlue),
                                           label: Text(
                                             state.tr('viewDigitalReceipt'),
                                             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.telebirrBlue),

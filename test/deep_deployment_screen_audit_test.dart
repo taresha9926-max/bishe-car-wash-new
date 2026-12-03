@@ -180,9 +180,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AdminDashboardScreen), findsOneWidget);
 
-      final tabs = find.byType(Tab);
-      for (int i = 0; i < tabs.evaluate().length; i++) {
-        await tester.tap(tabs.at(i), warnIfMissed: false);
+      // Every "Open details" section opens and returns to the overview cleanly
+      for (final id in ['money', 'team', 'catalog', 'customers', 'history']) {
+        final tile = find.byKey(ValueKey('admin_section_$id'));
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('admin_back_to_overview')), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const ValueKey('admin_back_to_overview')));
+        await tester.tap(find.byKey(const ValueKey('admin_back_to_overview')));
         await tester.pumpAndSettle();
       }
     });

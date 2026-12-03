@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../utils/currency_formatter.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
@@ -137,7 +138,7 @@ class StorekeeperChemicalReconciliationCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
                 ),
-                child: const Icon(Icons.compare_arrows_rounded, color: Colors.amber, size: 22),
+                child: const Icon(PhosphorIconsRegular.arrowsLeftRight, color: Colors.amber, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -187,9 +188,9 @@ class StorekeeperChemicalReconciliationCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildVolumeKpi(state.tr('carsWashedCount'), '$carsWashedCount Cars', Icons.directions_car_rounded, Colors.cyan),
+                _buildVolumeKpi(state.tr('carsWashedCount'), '$carsWashedCount Cars', PhosphorIconsRegular.car, Colors.cyan),
                 Container(height: 28, width: 1, color: AppColors.cardBorder),
-                _buildVolumeKpi(state.tr('carpetsWashedCount'), '$carpetsWashedCount Carpets', Icons.layers_rounded, Colors.purpleAccent),
+                _buildVolumeKpi(state.tr('carpetsWashedCount'), '$carpetsWashedCount Carpets', PhosphorIconsRegular.stack, Colors.purpleAccent),
               ],
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/auto_care_assets.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
@@ -90,7 +91,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         backgroundColor: const Color(0xFF1E293B),
         elevation: 1.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
         ),
         title: Column(
@@ -108,7 +109,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+            icon: const Icon(PhosphorIconsRegular.trashSimple, color: Colors.redAccent),
             tooltip: state.tr('cancelBookingCustomerLeft'),
             onPressed: _isSaving ? null : () => _handleDelete(context),
           ),
@@ -140,7 +141,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
-                          isCarpet ? Icons.texture_rounded : Icons.local_car_wash_rounded,
+                          isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.carProfile,
                           color: isCarpet ? const Color(0xFFA78BFA) : const Color(0xFF38BDF8),
                           size: 24,
                         ),
@@ -176,7 +177,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   controller: _plateController,
                   label: isCarpet ? state.tr('carpetTrackingTag') : state.tr('licensePlate'),
                   hint: isCarpet ? 'e.g. CPT-8941' : 'e.g. ET-3-B98124',
-                  prefixIcon: isCarpet ? Icons.tag_rounded : Icons.badge_outlined,
+                  prefixIcon: isCarpet ? PhosphorIconsRegular.hash : PhosphorIconsRegular.identificationBadge,
                   validator: (val) => val == null || val.trim().isEmpty
                       ? (isCarpet ? 'Enter tracking code' : state.tr('enterPlate'))
                       : null,
@@ -188,7 +189,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   controller: _nameController,
                   label: state.tr('fullNameOrCarType'),
                   hint: 'e.g. Abebe Kebede / Toyota V8',
-                  prefixIcon: Icons.person_outline_rounded,
+                  prefixIcon: PhosphorIconsRegular.user,
                   validator: (val) => val == null || val.trim().isEmpty ? state.tr('enterNameOrCarType') : null,
                 ),
                 const SizedBox(height: 12),
@@ -199,7 +200,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   label: '${state.tr('customerPhone')} (${state.tr('optional')})',
                   hint: '+251 91 123 4567',
                   keyboardType: TextInputType.phone,
-                  prefixIcon: Icons.phone_android,
+                  prefixIcon: PhosphorIconsRegular.deviceMobile,
                   validator: (val) {
                     if (val == null || val.trim().isEmpty || val.trim() == '+251 9' || val.trim() == '+251') {
                       return null;
@@ -309,7 +310,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                                       child: Row(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Icon(Icons.check_circle_outline, size: 13, color: AppColors.primary),
+                                          const Icon(PhosphorIconsRegular.checkCircle, size: 13, color: AppColors.primary),
                                           const SizedBox(width: 5),
                                           Expanded(
                                             child: Text(
@@ -327,7 +328,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                             const SizedBox(width: 8),
                             Text(
                               CurrencyFormatter.format(pkgPrice),
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
                             ),
                           ],
                         ),
@@ -406,7 +407,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                           controller: _dimensionsController,
                           label: 'Dimensions',
                           hint: 'e.g. 3m x 2m',
-                          prefixIcon: Icons.straighten_rounded,
+                          prefixIcon: PhosphorIconsRegular.ruler,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -416,7 +417,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                           label: 'Area (m²)',
                           hint: 'e.g. 6.0',
                           keyboardType: TextInputType.number,
-                          prefixIcon: Icons.aspect_ratio_rounded,
+                          prefixIcon: PhosphorIconsRegular.frameCorners,
                         ),
                       ),
                     ],
@@ -430,7 +431,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   label: '${state.tr('price')} (ETB)',
                   hint: 'e.g. 350',
                   keyboardType: TextInputType.number,
-                  prefixIcon: Icons.attach_money_rounded,
+                  prefixIcon: PhosphorIconsRegular.money,
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) return 'Enter price';
                     final parsed = double.tryParse(val.trim());
@@ -445,7 +446,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   controller: _notesController,
                   label: state.tr('notesOrSpecialInstructions'),
                   hint: 'Optional notes, service adjustments...',
-                  prefixIcon: Icons.notes_rounded,
+                  prefixIcon: PhosphorIconsRegular.notepad,
                 ),
                 const SizedBox(height: 24),
 
@@ -465,7 +466,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                           color: Colors.redAccent.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.no_crash_rounded, color: Colors.redAccent, size: 22),
+                        child: const Icon(PhosphorIconsRegular.carProfile, color: Colors.redAccent, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -495,7 +496,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           elevation: 0,
                         ),
-                        icon: const Icon(Icons.delete_forever_rounded, size: 16),
+                        icon: const Icon(PhosphorIconsRegular.trashSimple, size: 16),
                         label: Text(
                           state.tr('cancelBooking'),
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
@@ -535,7 +536,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
               flex: 2,
               child: CustomButton(
                 text: state.tr('saveChanges'),
-                icon: Icons.check_circle_rounded,
+                icon: PhosphorIconsFill.checkCircle,
                 backgroundColor: const Color(0xFF0284C7),
                 isLoading: _isSaving,
                 onPressed: _isSaving ? null : () => _handleSave(context),
@@ -559,7 +560,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         ),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 22),
+            const Icon(PhosphorIconsRegular.warning, color: Colors.redAccent, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -65,11 +66,11 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     final categories = [
-      {'key': 'fuel', 'label': state.tr('pettyCategoryFuel'), 'icon': Icons.local_gas_station_rounded},
-      {'key': 'plumbing', 'label': state.tr('pettyCategoryPlumbing'), 'icon': Icons.plumbing_rounded},
-      {'key': 'supplies', 'label': state.tr('pettyCategorySupplies'), 'icon': Icons.inventory_2_rounded},
-      {'key': 'staff_lunch', 'label': state.tr('pettyCategoryStaffLunch'), 'icon': Icons.restaurant_rounded},
-      {'key': 'other', 'label': state.tr('pettyCategoryOther'), 'icon': Icons.receipt_long_rounded},
+      {'key': 'fuel', 'label': state.tr('pettyCategoryFuel'), 'icon': PhosphorIconsRegular.gasPump},
+      {'key': 'plumbing', 'label': state.tr('pettyCategoryPlumbing'), 'icon': PhosphorIconsRegular.wrench},
+      {'key': 'supplies', 'label': state.tr('pettyCategorySupplies'), 'icon': PhosphorIconsRegular.package},
+      {'key': 'staff_lunch', 'label': state.tr('pettyCategoryStaffLunch'), 'icon': PhosphorIconsRegular.forkKnife},
+      {'key': 'other', 'label': state.tr('pettyCategoryOther'), 'icon': PhosphorIconsRegular.receipt},
     ];
 
     return Dialog(
@@ -95,7 +96,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                           width: 44,
                           height: 44,
                           borderRadius: 12,
-                          fallbackIcon: Icons.outbox_rounded,
+                          fallbackIcon: PhosphorIconsRegular.tray,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -117,7 +118,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                    icon: const Icon(PhosphorIconsRegular.x, color: AppColors.textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -158,7 +159,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                 value: _selectedCategory,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.category_rounded, size: 20, color: AppColors.primary),
+                  prefixIcon: const Icon(PhosphorIconsRegular.squaresFour, size: 20, color: AppColors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
@@ -192,7 +193,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                 label: '${state.tr('expenseAmount')} *',
                 hint: 'e.g. 350',
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                prefixIcon: Icons.attach_money_rounded,
+                prefixIcon: PhosphorIconsRegular.money,
               ),
               const SizedBox(height: 12),
 
@@ -201,7 +202,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                 controller: _reasonController,
                 label: '${state.tr('pettyCashReason')} *',
                 hint: 'e.g. Generator diesel fuel for power cut',
-                prefixIcon: Icons.description_outlined,
+                prefixIcon: PhosphorIconsRegular.fileText,
               ),
               const SizedBox(height: 12),
 
@@ -234,7 +235,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        _uploadedReceiptName != null ? Icons.check_circle_rounded : Icons.camera_alt_outlined,
+                        _uploadedReceiptName != null ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.camera,
                         color: _uploadedReceiptName != null ? AppColors.cashGreen : Colors.red.shade700,
                         size: 20,
                       ),
@@ -262,14 +263,14 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                 controller: _cashierNameController,
                 label: state.tr('reportedByCashier'),
                 hint: 'Abebech Tadesse',
-                prefixIcon: Icons.badge_outlined,
+                prefixIcon: PhosphorIconsRegular.identificationBadge,
               ),
               const SizedBox(height: 18),
 
               // Submit Button
               CustomButton(
                 text: state.tr('logPettyCash'),
-                icon: Icons.check_circle_outline,
+                icon: PhosphorIconsRegular.checkCircle,
                 backgroundColor: Colors.deepOrange,
                 isLoading: _isSubmitting,
                 onPressed: _isSubmitting ? null : _handlePettyCashSubmit,

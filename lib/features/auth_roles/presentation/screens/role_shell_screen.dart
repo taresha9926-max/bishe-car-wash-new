@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/widgets/responsive_layout.dart';
 import 'package:bishe_car_wash/features/admin/presentation/screens/admin_dashboard_screen.dart';
@@ -65,7 +66,7 @@ class RoleShellScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Row(
                   children: [
-                    const Icon(Icons.cloud_off_rounded, size: 16, color: Colors.black87),
+                    const Icon(PhosphorIconsRegular.cloudSlash, size: 16, color: Colors.black87),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -135,7 +136,7 @@ class RoleShellScreen extends StatelessWidget {
                   color: AppColors.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.local_car_wash_rounded, color: AppColors.primary, size: 24),
+                child: const Icon(PhosphorIconsRegular.carProfile, color: AppColors.primary, size: 24),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -159,7 +160,7 @@ class RoleShellScreen extends StatelessWidget {
           ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             tileColor: AppColors.primary.withOpacity(0.08),
-            leading: const Icon(Icons.home_rounded, color: AppColors.primary, size: 20),
+            leading: const Icon(PhosphorIconsRegular.house, color: AppColors.primary, size: 20),
             title: const Text(
               'Welcome Hub',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primary),
@@ -215,7 +216,7 @@ class RoleShellScreen extends StatelessWidget {
           ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             tileColor: const Color(0xFFEF4444).withValues(alpha: 0.08),
-            leading: const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
+            leading: const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFEF4444), size: 20),
             title: Text(
               state.tr('logout'),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFEF4444)),
@@ -231,7 +232,7 @@ class RoleShellScreen extends StatelessWidget {
                   ),
                   title: Row(
                     children: [
-                      const Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 22),
+                      const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFEF4444), size: 22),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -280,7 +281,7 @@ class RoleShellScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.location_on_outlined, size: 16, color: AppColors.primary),
+                const Icon(PhosphorIconsRegular.mapPin, size: 16, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

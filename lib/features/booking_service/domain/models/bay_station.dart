@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 
@@ -47,9 +48,9 @@ enum BayType {
     switch (this) {
       case BayType.bay1:
       case BayType.bay2:
-        return Icons.garage_rounded;
+        return PhosphorIconsRegular.garage;
       case BayType.mobileVan:
-        return Icons.airport_shuttle_rounded;
+        return PhosphorIconsRegular.van;
     }
   }
 }

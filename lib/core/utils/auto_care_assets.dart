@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/receipt_image_helper.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
@@ -10,8 +11,7 @@ class AutoCareAssets {
   // Service Station Facilities
   static const String stationBayUrl =
       'https://images.unsplash.com/photo-1563720223185-11003d516935?w=600&auto=format&fit=crop&q=80';
-  static const String mobileVanUrl =
-      'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=600&auto=format&fit=crop&q=80';
+  static const String mobileVanUrl = 'assets/thumbs/van.webp';
   static const String valetDriverUrl =
       'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&auto=format&fit=crop&q=80';
   static const String welcomeHeroUrl =
@@ -24,44 +24,30 @@ class AutoCareAssets {
   static const String phase4CompletedShowroomAsset = 'assets/images/phase4_completed_showroom.jpg';
 
   // Vehicle Categories
-  static const String carSedanUrl =
-      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=400&auto=format&fit=crop&q=80';
-  static const String carMinibusUrl =
-      'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=400&auto=format&fit=crop&q=80';
-  static const String carTruckUrl =
-      'https://images.unsplash.com/photo-1559416523-140ddc3d238c?w=400&auto=format&fit=crop&q=80';
+  static const String carSedanUrl = 'assets/thumbs/car_small.webp';
+  static const String carMinibusUrl = 'assets/thumbs/minibus.webp';
+  static const String carTruckUrl = 'assets/thumbs/truck.webp';
   static const String carCockpitUrl =
       'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=400&auto=format&fit=crop&q=80';
 
   // Carpet Cleaning & Facility Assets
-  static const String carpetTypeAUrl =
-      'https://images.unsplash.com/photo-1600121848594-d8644e57abab?w=600&auto=format&fit=crop&q=80';
-  static const String carpetTypeBUrl =
-      'https://images.unsplash.com/photo-1527515637462-cff94eecc1ac?w=600&auto=format&fit=crop&q=80';
-  static const String carpetStationWashUrl =
-      'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600&auto=format&fit=crop&q=80';
-  static const String carpetHomeWashUrl =
-      'https://images.unsplash.com/photo-1558317374-067fb5f30001?w=600&auto=format&fit=crop&q=80';
+  static const String carpetTypeAUrl = 'assets/thumbs/carpet_a.webp';
+  static const String carpetTypeBUrl = 'assets/thumbs/carpet_b.webp';
+  static const String carpetStationWashUrl = 'assets/thumbs/carpet_wash.webp';
+  static const String carpetHomeWashUrl = 'assets/thumbs/carpet_wash.webp';
   static const String carpetValetPickupUrl =
       'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=600&auto=format&fit=crop&q=80';
   static const String carpetDryingRackUrl =
       'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600&auto=format&fit=crop&q=80';
-  static const String publicShowerUrl =
-      'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600&auto=format&fit=crop&q=80';
+  static const String publicShowerUrl = 'assets/thumbs/shower.webp';
 
   // Detailing Service Tiers
-  static const String packageFoamUrl =
-      'https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?w=600&auto=format&fit=crop&q=80';
-  static const String packageVacuumUrl =
-      'https://images.unsplash.com/photo-1507136566006-cfc505b114fc?w=600&auto=format&fit=crop&q=80';
-  static const String packageDeluxeSpaUrl =
-      'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?w=600&auto=format&fit=crop&q=80';
-  static const String packageMobileVanUrl =
-      'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=600&auto=format&fit=crop&q=80';
-  static const String packageSteamEngineUrl =
-      'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?w=600&auto=format&fit=crop&q=80';
-  static const String packageTireRimUrl =
-      'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=600&auto=format&fit=crop&q=80';
+  static const String packageFoamUrl = 'assets/thumbs/body_wash.webp';
+  static const String packageVacuumUrl = 'assets/thumbs/interior.webp';
+  static const String packageDeluxeSpaUrl = 'assets/thumbs/polish.webp';
+  static const String packageMobileVanUrl = 'assets/thumbs/van.webp';
+  static const String packageSteamEngineUrl = 'assets/thumbs/engine.webp';
+  static const String packageTireRimUrl = 'assets/thumbs/tire.webp';
 
   // Inventory & Consumable Supplies (Legacy & Base)
   static const String assetShampooUrl =
@@ -434,16 +420,16 @@ class AutoCareAssets {
   /// High-accuracy fallback icon based on inventory item type
   static IconData getInventoryFallbackIcon(String itemName, {String? id}) {
     final lower = itemName.toLowerCase();
-    if (lower.contains('vacuum')) return Icons.cleaning_services_rounded;
-    if (lower.contains('drill') || lower.contains('grinder')) return Icons.build_rounded;
-    if (lower.contains('weld')) return Icons.handyman_rounded;
-    if (lower.contains('sewing')) return Icons.content_cut_rounded;
-    if (lower.contains('towel') || lower.contains('cloth')) return Icons.dry_cleaning_rounded;
-    if (lower.contains('shampoo') || lower.contains('foam')) return Icons.local_car_wash_rounded;
-    if (lower.contains('router') || lower.contains('wifi')) return Icons.router_rounded;
-    if (lower.contains('first aid')) return Icons.medical_services_rounded;
-    if (lower.contains('cash') || lower.contains('register')) return Icons.point_of_sale_rounded;
-    return Icons.inventory_2_rounded;
+    if (lower.contains('vacuum')) return PhosphorIconsRegular.broom;
+    if (lower.contains('drill') || lower.contains('grinder')) return PhosphorIconsRegular.wrench;
+    if (lower.contains('weld')) return PhosphorIconsRegular.wrench;
+    if (lower.contains('sewing')) return PhosphorIconsRegular.scissors;
+    if (lower.contains('towel') || lower.contains('cloth')) return PhosphorIconsRegular.tShirt;
+    if (lower.contains('shampoo') || lower.contains('foam')) return PhosphorIconsRegular.carProfile;
+    if (lower.contains('router') || lower.contains('wifi')) return PhosphorIconsRegular.wifiHigh;
+    if (lower.contains('first aid')) return PhosphorIconsRegular.firstAid;
+    if (lower.contains('cash') || lower.contains('register')) return PhosphorIconsRegular.cashRegister;
+    return PhosphorIconsRegular.package;
   }
 
   static String getCarTypeImage(CarType type) {
@@ -479,6 +465,42 @@ class AutoCareAssets {
     return packageFoamUrl;
   }
 
+  /// Folder of the built-in drawn thumbnails (bundled with the app, so they
+  /// cost no Supabase or network egress).
+  static const String drawnThumbPrefix = 'assets/thumbs/';
+
+  static Widget _buildDrawnThumbnail(
+    String path,
+    double width,
+    double height,
+    double borderRadius,
+    Color fallbackColor,
+    IconData fallbackIcon,
+  ) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        gradient: const RadialGradient(
+          center: Alignment(0, -0.2),
+          radius: 0.9,
+          colors: [Color(0x1A00E5FF), Color(0xFF0B1220)],
+        ),
+        border: Border.all(color: AppColors.cardBorder, width: 1.0),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: width * 0.06, vertical: height * 0.06),
+      child: Image.asset(
+        path,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => Center(
+          child: Icon(fallbackIcon, color: fallbackColor, size: width * 0.45),
+        ),
+      ),
+    );
+  }
+
   static Widget _buildThumbnailFallback(Color color, IconData icon, double width) {
     return Container(
       color: color.withOpacity(0.12),
@@ -495,7 +517,7 @@ class AutoCareAssets {
     required double width,
     required double height,
     double borderRadius = 12.0,
-    IconData fallbackIcon = Icons.directions_car_rounded,
+    IconData fallbackIcon = PhosphorIconsRegular.car,
     Color fallbackColor = AppColors.primary,
     String? durationBadge,
   }) {
@@ -504,6 +526,10 @@ class AutoCareAssets {
 
     if (trimmed.isEmpty) {
       imageChild = _buildThumbnailFallback(fallbackColor, fallbackIcon, width);
+    } else if (trimmed.startsWith(drawnThumbPrefix)) {
+      // Built-in drawings (transparent WebP, a few KB each, no network):
+      // shown whole on the dark navy tile, without the photo scrim.
+      return _buildDrawnThumbnail(trimmed, width, height, borderRadius, fallbackColor, fallbackIcon);
     } else if (trimmed.startsWith('assets/')) {
       imageChild = Image.asset(
         trimmed,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/motion.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_role_header.dart';
@@ -74,87 +76,118 @@ class _OperationalManagerDashboardScreenState
             : state.tr('operationalManagerTitle'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon, size: 21),
+            icon: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon, size: 21),
             tooltip: state.tr('aiExecutiveTitle'),
             onPressed: () => BisheAiExecutiveSheet.show(context),
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => state.loadData(),
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isDesktop ? 28 : (isMobile ? 12 : 20),
-            vertical: isMobile ? 10 : 16,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DualServiceEntranceTabBar(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    onServiceSelected: () => _selectBottomTab(0),
-                  ),
-                  _buildHandoverStatusBanners(context, state, isMobile),
-                  const ClosingSyncWarningBanner(),
-                  if (_selectedTabIndex == 0) ...[
-                    if (isWashDivision) ...[
-                      const OnlineBookingAlertBanner(),
-                      PrimaryIntakeActionRow(isMobile: isMobile),
-                      const SizedBox(height: 12),
-                      StationQueueTab(
-                        divisionQueue: activeDivisionQueue,
-                        bay1: bay1,
-                        bay2: bay2,
-                        van: van,
-                        isMobile: isMobile,
-                        isManager: true,
-                      ),
-                    ] else if (deskDivision == StationDeskDivision.shower)
-                      const StationShowerCard(isManager: true)
-                    else
-                      const StationRetailPosCard(isManager: true),
-                  ] else if (_selectedTabIndex == 1)
-                    StationMoneyTab(
-                      isManager: true,
-                      isMobile: isMobile,
-                      onSwitchToTeamTab: () => setState(() => _selectedTabIndex = 2),
-                    )
-                  else if (_selectedTabIndex == 2)
-                    SharedWasherCommissionHub(
-                      state: state,
-                      role: WasherHubRole.cashier,
-                      isMobile: isMobile,
-                      initiallyExpanded: true,
-                      respectInitiallyExpanded: true,
-                      showAssignedShareList: false,
-                    )
-                  else
-                    VehicleHistoryScreen(
-                      isEmbedded: true,
-                      isCarpetFilter: state.isCarpetDivisionActive,
-                      allowClearAll: false,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isDesktop)
+            StationBottomNavBar(
+              selectedIndex: _selectedTabIndex,
+              onTap: _selectBottomTab,
+              isCarpet: state.isCarpetDivisionActive,
+              activeQueueCount: activeDivisionQueue.length,
+              drawerOrCustodyCash: state.managerCustodyCashETB,
+              isManager: true,
+              state: state,
+              vertical: true,
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => state.loadData(),
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 28 : (isMobile ? 12 : 20),
+                  vertical: isMobile ? 10 : 16,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DualServiceEntranceTabBar(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          onServiceSelected: () => _selectBottomTab(0),
+                        ),
+                        _buildHandoverStatusBanners(context, state, isMobile),
+                        const ClosingSyncWarningBanner(),
+                        SoftSwitcher(
+                          childKey: '$_selectedTabIndex-${state.stationDeskDivision}',
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                              if (_selectedTabIndex == 0) ...[
+                                if (isWashDivision) ...[
+                                  const OnlineBookingAlertBanner(),
+                                  PrimaryIntakeActionRow(isMobile: isMobile),
+                                  const SizedBox(height: 12),
+                                  StationQueueTab(
+                                    divisionQueue: activeDivisionQueue,
+                                    bay1: bay1,
+                                    bay2: bay2,
+                                    van: van,
+                                    isMobile: isMobile,
+                                    isManager: true,
+                                  ),
+                                ] else if (deskDivision == StationDeskDivision.shower)
+                                  const StationShowerCard(isManager: true)
+                                else
+                                  const StationRetailPosCard(isManager: true),
+                              ] else if (_selectedTabIndex == 1)
+                                StationMoneyTab(
+                                  isManager: true,
+                                  isMobile: isMobile,
+                                  onSwitchToTeamTab: () => setState(() => _selectedTabIndex = 2),
+                                )
+                              else if (_selectedTabIndex == 2)
+                                SharedWasherCommissionHub(
+                                  state: state,
+                                  role: WasherHubRole.cashier,
+                                  isMobile: isMobile,
+                                  initiallyExpanded: true,
+                                  respectInitiallyExpanded: true,
+                                  showAssignedShareList: false,
+                                )
+                              else
+                                VehicleHistoryScreen(
+                                  isEmbedded: true,
+                                  isCarpetFilter: state.isCarpetDivisionActive,
+                                  allowClearAll: false,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                      ],
                     ),
-                  const SizedBox(height: 28),
-                ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
-      bottomNavigationBar: StationBottomNavBar(
-        selectedIndex: _selectedTabIndex,
-        onTap: _selectBottomTab,
-        isCarpet: state.isCarpetDivisionActive,
-        activeQueueCount: activeDivisionQueue.length,
-        drawerOrCustodyCash: state.managerCustodyCashETB,
-        isManager: true,
-        state: state,
-      ),
+      bottomNavigationBar: isDesktop
+          ? null
+          : StationBottomNavBar(
+              selectedIndex: _selectedTabIndex,
+              onTap: _selectBottomTab,
+              isCarpet: state.isCarpetDivisionActive,
+              activeQueueCount: activeDivisionQueue.length,
+              drawerOrCustodyCash: state.managerCustodyCashETB,
+              isManager: true,
+              state: state,
+            ),
     );
   }
 
@@ -199,7 +232,7 @@ class _OperationalManagerDashboardScreenState
                   color: const Color(0xFFD97706).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.notifications_active_rounded, color: Color(0xFFB45309), size: 22),
+                child: const Icon(PhosphorIconsRegular.bellRinging, color: Color(0xFFB45309), size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -222,7 +255,7 @@ class _OperationalManagerDashboardScreenState
           const SizedBox(height: 6),
           Text(
             '${pending.cashierName} • ${state.tr("cashierOtpSubmitPrompt")}',
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFF78350F), fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFFFCD34D), fontWeight: FontWeight.w600),
           ),
           if ((state.handedOverToManagerBookings as List).isNotEmpty ||
               (pending.notes != null && pending.notes.toString().trim().isNotEmpty)) ...[
@@ -275,7 +308,7 @@ class _OperationalManagerDashboardScreenState
                   height: 48,
                   child: ElevatedButton.icon(
                     onPressed: () => _handleInlineManagerVerify(context, state),
-                    icon: const Icon(Icons.verified_rounded, size: 18),
+                    icon: const Icon(PhosphorIconsRegular.sealCheck, size: 18),
                     label: Text(
                       state.tr('verifyAndTakeCustody'),
                       maxLines: 1,
@@ -317,7 +350,7 @@ class _OperationalManagerDashboardScreenState
                   color: const Color(0xFF38BDF8).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.pin_rounded, color: Color(0xFF38BDF8), size: 22),
+                child: const Icon(PhosphorIconsRegular.password, color: Color(0xFF38BDF8), size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -376,7 +409,7 @@ class _OperationalManagerDashboardScreenState
             children: [
               OutlinedButton.icon(
                 onPressed: () => _confirmAndUnlockNightShift(context, state),
-                icon: const Icon(Icons.lock_open_rounded, size: 13, color: Color(0xFF38BDF8)),
+                icon: const Icon(PhosphorIconsRegular.lockOpen, size: 13, color: Color(0xFF38BDF8)),
                 label: Text(
                   state.tr('cancelHandoverAndAddCars'),
                   style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8)),
@@ -390,7 +423,7 @@ class _OperationalManagerDashboardScreenState
               ),
               ElevatedButton.icon(
                 onPressed: () => DailyClosingDialog.show(context, isManagerClosing: true),
-                icon: const Icon(Icons.receipt_long_rounded, size: 13),
+                icon: const Icon(PhosphorIconsRegular.receipt, size: 13),
                 label: Text(
                   state.tr('viewClosingVoucher'),
                   style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
@@ -418,7 +451,7 @@ class _OperationalManagerDashboardScreenState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.lock_open_rounded, color: AppColors.primary),
+            const Icon(PhosphorIconsRegular.lockOpen, color: AppColors.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

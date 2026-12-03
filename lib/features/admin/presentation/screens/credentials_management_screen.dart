@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/widgets/language_switcher_action.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
@@ -23,7 +24,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.phone_forwarded_rounded, color: AppColors.primary, size: 22),
+            Icon(PhosphorIconsRegular.phoneOutgoing, color: AppColors.primary, size: 22),
             SizedBox(width: 8),
             Text('Customer Booking Hotline', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -42,7 +43,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: 'Customer Hotline Number',
-                prefixIcon: const Icon(Icons.call_rounded),
+                prefixIcon: const Icon(PhosphorIconsRegular.phone),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
@@ -91,7 +92,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.sms_rounded, color: AppColors.primary, size: 22),
+            Icon(PhosphorIconsRegular.chatText, color: AppColors.primary, size: 22),
             SizedBox(width: 8),
             Text('Cashier SMS Phone Number', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -110,7 +111,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: 'Cashier Phone Number',
-                prefixIcon: const Icon(Icons.phone_android_rounded),
+                prefixIcon: const Icon(PhosphorIconsRegular.deviceMobile),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
@@ -188,9 +189,9 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   labelText: state.tr('securityPin'),
                   hintText: state.tr('enterNewPinHint'),
                   counterText: '',
-                  prefixIcon: const Icon(Icons.pin, size: 20),
+                  prefixIcon: const Icon(PhosphorIconsRegular.password, size: 20),
                   suffixIcon: IconButton(
-                    icon: Icon(obscure ? Icons.visibility_off : Icons.visibility, size: 20),
+                    icon: Icon(obscure ? PhosphorIconsRegular.eyeSlash : PhosphorIconsRegular.eye, size: 20),
                     onPressed: () => setDialogState(() => obscure = !obscure),
                   ),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -371,9 +372,9 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   decoration: InputDecoration(
                     labelText: 'Security PIN (4-6 Digits)',
                     counterText: '',
-                    prefixIcon: const Icon(Icons.pin, size: 20),
+                    prefixIcon: const Icon(PhosphorIconsRegular.password, size: 20),
                     suffixIcon: IconButton(
-                      icon: Icon(obscure ? Icons.visibility_off : Icons.visibility, size: 20),
+                      icon: Icon(obscure ? PhosphorIconsRegular.eyeSlash : PhosphorIconsRegular.eye, size: 20),
                       onPressed: () => setDialogState(() => obscure = !obscure),
                     ),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -458,7 +459,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           tooltip: state.tr('back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -495,7 +496,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.lock_person_rounded, color: Colors.amber.shade900, size: 20),
+                        Icon(PhosphorIconsRegular.lockKey, color: Colors.amber.shade900, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -519,7 +520,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.security_rounded, color: AppColors.primary, size: 24),
+                      const Icon(PhosphorIconsRegular.shieldCheck, color: AppColors.primary, size: 24),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -547,7 +548,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                             color: AppColors.primary.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.phone_forwarded_rounded, color: AppColors.primary, size: 24),
+                          child: const Icon(PhosphorIconsRegular.phoneOutgoing, color: AppColors.primary, size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -572,7 +573,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
+                          icon: const Icon(PhosphorIconsRegular.pencilSimple, color: AppColors.primary),
                           tooltip: 'Edit Booking Hotline',
                           onPressed: () => _showEditCustomerPhoneBookingDialog(context),
                         ),
@@ -596,7 +597,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                             color: AppColors.primary.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.sms_rounded, color: AppColors.primary, size: 24),
+                          child: const Icon(PhosphorIconsRegular.chatText, color: AppColors.primary, size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -621,7 +622,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
+                          icon: const Icon(PhosphorIconsRegular.pencilSimple, color: AppColors.primary),
                           tooltip: 'Edit SMS Phone',
                           onPressed: () => _showEditCashierPhoneDialog(context),
                         ),
@@ -692,7 +693,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                               children: [
                                 OutlinedButton.icon(
                                   onPressed: () => _showEditPinDialog(context, cred),
-                                  icon: const Icon(Icons.edit, size: 16),
+                                  icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 16),
                                   label: Text(state.tr('changePin')),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: color,
@@ -702,7 +703,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                 ),
                                 const SizedBox(width: 4),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                                  icon: const Icon(PhosphorIconsRegular.trashSimple, color: Colors.redAccent, size: 20),
                                   tooltip: 'Delete PIN',
                                   onPressed: () => _showDeleteCredentialDialog(context, cred),
                                 ),
@@ -719,7 +720,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.shield_rounded, size: 14, color: Colors.grey.shade600),
+                                  Icon(PhosphorIconsRegular.shield, size: 14, color: Colors.grey.shade600),
                                   const SizedBox(width: 4),
                                   Text(
                                     state.tr('superAdminManagedBadge'),
@@ -742,7 +743,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       floatingActionButton: state.isSuperAdmin
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
-              icon: const Icon(Icons.add, color: Colors.white),
+              icon: const Icon(PhosphorIconsRegular.plus, color: Colors.white),
               label: const Text('Assign PIN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               onPressed: () => _showAddCredentialDialog(context),
             )

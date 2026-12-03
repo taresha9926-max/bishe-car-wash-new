@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'core/constants/app_constants.dart';
 import 'core/constants/app_theme.dart';
 import 'features/auth_roles/presentation/screens/role_shell_screen.dart';
@@ -20,7 +21,7 @@ void main() {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.local_car_wash_rounded, color: Color(0xFF007791), size: 48),
+              const Icon(PhosphorIconsRegular.carProfile, color: Color(0xFF007791), size: 48),
               const SizedBox(height: 16),
               const Text(
                 'BISHE Car Wash Station',
@@ -42,7 +43,7 @@ void main() {
                 onPressed: () {
                   // Soft reset
                 },
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 18),
                 label: const Text('Refresh Screen'),
               ),
             ],
@@ -105,7 +106,7 @@ class UnconfiguredStationScreen extends StatelessWidget {
                   color: Colors.redAccent.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.cloud_off_rounded, color: Colors.redAccent, size: 40),
+                child: const Icon(PhosphorIconsRegular.cloudSlash, color: Colors.redAccent, size: 40),
               ),
               const SizedBox(height: 18),
               const Text(

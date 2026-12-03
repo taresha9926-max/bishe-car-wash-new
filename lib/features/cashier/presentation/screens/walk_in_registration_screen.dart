@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -159,7 +160,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.door_sliding_rounded, color: Colors.white, size: 24),
+                    const Icon(PhosphorIconsRegular.door, color: Colors.white, size: 24),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -195,7 +196,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                     }
                   },
                   icon: Icon(
-                    Icons.phone_in_talk_rounded,
+                    PhosphorIconsRegular.phoneCall,
                     size: 18,
                     color: _isCarpetMode ? const Color(0xFFA78BFA) : AppColors.liquidCyanNeon,
                   ),
@@ -234,7 +235,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                 controller: _nameController,
                 label: state.tr('fullNameOrCarType'),
                 hint: 'e.g. Abebe Kebede / Toyota V8',
-                prefixIcon: Icons.person_outline_rounded,
+                prefixIcon: PhosphorIconsRegular.user,
                 validator: (val) => val == null || val.trim().isEmpty ? state.tr('enterNameOrCarType') : null,
               ),
               const SizedBox(height: 12),
@@ -243,7 +244,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                 label: '${state.tr('customerPhone')} (${state.tr('optional')})',
                 hint: '+251 91 123 4567',
                 keyboardType: TextInputType.phone,
-                prefixIcon: Icons.phone_android,
+                prefixIcon: PhosphorIconsRegular.deviceMobile,
                 validator: (val) {
                   if (val == null || val.trim().isEmpty || val.trim() == '+251 9' || val.trim() == '+251') {
                     return null;
@@ -256,7 +257,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                 controller: _plateController,
                 label: _isCarpetMode ? state.tr('carpetTrackingTag') : state.tr('licensePlate'),
                 hint: _isCarpetMode ? 'e.g. CPT-8941' : 'e.g. ET-3-B98124 or 3-B98124',
-                prefixIcon: _isCarpetMode ? Icons.tag_rounded : Icons.badge_outlined,
+                prefixIcon: _isCarpetMode ? PhosphorIconsRegular.hash : PhosphorIconsRegular.identificationBadge,
                 validator: (val) => val == null || val.trim().isEmpty ? (_isCarpetMode ? 'Enter tracking code' : state.tr('enterPlate')) : null,
               ),
               const SizedBox(height: 18),
@@ -322,7 +323,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.checklist_rounded, size: 16, color: _useCustomChecklist ? Colors.white : AppColors.textSecondary),
+                              Icon(PhosphorIconsRegular.listChecks, size: 16, color: _useCustomChecklist ? Colors.white : AppColors.textSecondary),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
@@ -364,7 +365,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.inventory_2_outlined, size: 16, color: !_useCustomChecklist ? Colors.white : AppColors.textSecondary),
+                              Icon(PhosphorIconsRegular.package, size: 16, color: !_useCustomChecklist ? Colors.white : AppColors.textSecondary),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
@@ -443,7 +444,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                               ),
                               child: Text(
                                 CurrencyFormatter.format(itemPrice),
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
                               ),
                             ),
                           ],
@@ -535,7 +536,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                                       child: Row(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Icon(Icons.check_circle_outline, size: 12, color: AppColors.primary),
+                                          const Icon(PhosphorIconsRegular.checkCircle, size: 12, color: AppColors.primary),
                                           const SizedBox(width: 4),
                                           Expanded(
                                             child: Text(
@@ -553,7 +554,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                             const SizedBox(width: 8),
                             Text(
                               CurrencyFormatter.format(pkgPrice),
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
                             ),
                           ],
                         ),
@@ -602,7 +603,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                                     width: 38,
                                     height: 38,
                                     borderRadius: 8,
-                                    fallbackIcon: Icons.cleaning_services_rounded,
+                                    fallbackIcon: PhosphorIconsRegular.broom,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -620,7 +621,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 '${state.getCarpetPricePerSqM("type_a", _carpetDeliveryMethod).toStringAsFixed(0)} ETB / m²',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF4338CA)),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFA5B4FC)),
                               ),
                               Text(state.tr('carpetTypeADesc'), style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
                             ],
@@ -652,7 +653,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                                     width: 38,
                                     height: 38,
                                     borderRadius: 8,
-                                    fallbackIcon: Icons.auto_awesome_rounded,
+                                    fallbackIcon: PhosphorIconsRegular.sparkle,
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -670,7 +671,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                               const SizedBox(height: 6),
                               Text(
                                 '${state.getCarpetPricePerSqM("type_b", _carpetDeliveryMethod).toStringAsFixed(0)} ETB / m²',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFB91C1C)),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFCA5A5)),
                               ),
                               Text(state.tr('carpetTypeBDesc'), style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted)),
                             ],
@@ -749,11 +750,11 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                           children: [
                             Text(
                               '${state.tr("carpetTotalArea")}: ${_carpetArea.toStringAsFixed(1)} m²',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4338CA)),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFA5B4FC)),
                             ),
                             Text(
                               'ETB ${(_calculateCarpetPrice(_carpetType == "type_b" ? state.carpetTypeBPricePerSqM : state.carpetTypeAPricePerSqM, addonFee: carpetDeliveryFee)).toStringAsFixed(2)}',
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF312E81)),
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
                             ),
                           ],
                         ),
@@ -844,7 +845,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
               // Submit Action
               CustomButton(
                 text: 'Book Now • ${CurrencyFormatter.format(_isCarpetMode ? _calculateCarpetPrice(_carpetType == "type_b" ? state.carpetTypeBPricePerSqM : state.carpetTypeAPricePerSqM, addonFee: carpetDeliveryFee) : price)}',
-                icon: Icons.bookmark_added_rounded,
+                icon: PhosphorIconsRegular.bookmarkSimple,
                 isLoading: _isSubmitting,
                 onPressed: () => _handleSubmitWalkIn(context),
               ),

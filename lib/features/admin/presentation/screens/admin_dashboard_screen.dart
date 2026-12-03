@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/financial_totals_service.dart';
@@ -9,8 +10,8 @@ import '../../../../core/utils/receipt_image_helper.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../../core/widgets/app_role_header.dart';
 import '../../../../core/widgets/closing_sync_warning_banner.dart';
-import '../../../../core/widgets/combined_service_header_banner.dart';
 import '../../../../core/widgets/financial_pnl_statement_card.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../core/widgets/shared_washer_commission_hub.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
@@ -21,6 +22,7 @@ import '../../../booking_service/presentation/screens/vehicle_history_screen.dar
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../welcome/domain/models/tiktok_ad_video.dart';
 import '../widgets/admin_feedback_moderation_card.dart';
+import '../widgets/admin_glance_widgets.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
 import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
@@ -81,9 +83,11 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  /// null = the "at a glance" home; otherwise the open detail section
+  /// ('money', 'team', 'catalog', 'customers', 'history').
+  String? _openSection;
+  final ScrollController _scrollController = ScrollController();
   AdminTimeFilter _selectedFilter = AdminTimeFilter.today;
   DateTimeRange? _selectedCustomRange;
   late final TextEditingController _cashierPhoneController;
@@ -102,19 +106,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
-    _tabController.addListener(() {
-      if (!_tabController.indexIsChanging && mounted) {
-        setState(() {});
-      }
-    });
     _cashierPhoneController = TextEditingController();
     _customerPhoneController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _scrollController.dispose();
     _cashierPhoneController.dispose();
     _customerPhoneController.dispose();
     _adminCashierOtpController.dispose();
@@ -230,16 +228,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     // and Manager Night Handover card ONLY when Manager submitted Night Closing OTP.
     final anyPendingDay = state.pendingCashierAdminHandover;
     final pendingNight = state.pendingAdminNightHandover;
-    final hasActiveOtpPending = anyPendingDay != null || pendingNight != null;
 
-    return Scaffold(
+    return PopScope(
+      canPop: _openSection == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _openSection != null) {
+          _openSectionNamed(null);
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppRoleHeader(
         title: state.tr('adminTitle'),
         showBackButton: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon),
+            icon: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon),
             tooltip: state.tr('aiExecutiveTitle'),
             onPressed: () => BisheAiExecutiveSheet.show(context),
           ),
@@ -248,6 +252,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       body: RefreshIndicator(
         onRefresh: () => state.loadData(),
         child: SingleChildScrollView(
+          controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.symmetric(
             horizontal: isDesktop ? 28 : (isMobile ? 12 : 20),
@@ -259,62 +264,60 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CombinedServiceHeaderBanner(
-                    title: state.tr('adminCombinedHeader'),
-                    subtitle: state.tr('adminCombinedSub'),
-                    badgeText: state.tr('unifiedDesk'),
-                    padding: const EdgeInsets.only(bottom: 12),
-                  ),
-
                   if (state.hasNewCashierClosingAlert &&
                       state.latestClosingAlert != null &&
                       state.latestClosingAlert!.isHandoverAccepted)
                     _buildClosingAlertBanner(context, state),
 
-                  // Actionable Handover OTP Card(s) — only pinned at top when verification is pending
-                  if (hasActiveOtpPending) ...[
-                    _buildActiveHandoverCards(context, state, anyPendingDay, pendingNight),
-                    const SizedBox(height: 12),
-                  ],
-
-                  // Pending Secondary Admin Approvals (only when present)
-                  _buildPendingApprovalsBanner(context, state),
-
-                  // Clean 3-Tab Executive Action Bar
-                  _buildAdminTabBar(state, digitalBookings.length, isMobile),
-                  const SizedBox(height: 14),
-
-                  if (_tabController.index == 0)
-                    _buildOverviewAndCashTab(
-                      context,
-                      state,
-                      isMobile,
-                      completedCars: completedCars,
-                      carpetsWashedCount: carpetsWashedCount,
-                      showerUserCount: showerUserCount,
-                      retailItemsCount: retailItemsCount,
-                      totalRevenue: totalRevenue,
-                      vehicleWashRev: vehicleWashRev,
-                      carpetWashRev: carpetWashRev,
-                      showerRevenue: showerRevenue,
-                      retailRevenue: retailRevenue,
-                      commissionPool: commissionPool,
-                      totalPettyCash: totalPettyCash,
-                      totalSupplies: totalSupplies,
-                      totalCashRevenue: totalCashRevenue,
-                      totalDigitalRevenue: totalDigitalRevenue,
-                      digitalBookings: digitalBookings,
-                      vatDeducted: vatDeducted,
-                    )
-                  else if (_tabController.index == 1)
-                    _buildPricingAndTeamTab(context, state, isMobile)
-                  else if (_tabController.index == 2)
-                    _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings)
-                  else
-                    const VehicleHistoryScreen(
-                      isEmbedded: true,
-                      allowClearAll: false,
+                  SoftSwitcher(
+                    childKey: _openSection ?? 'home',
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: _openSection == null
+                          ? _buildGlanceHome(
+                              context,
+                              state,
+                              isMobile,
+                              anyPendingDay: anyPendingDay,
+                              pendingNight: pendingNight,
+                              completedCars: completedCars,
+                              carpetsWashedCount: carpetsWashedCount,
+                              showerUserCount: showerUserCount,
+                              retailItemsCount: retailItemsCount,
+                              totalRevenue: totalRevenue,
+                              vehicleWashRev: vehicleWashRev,
+                              carpetWashRev: carpetWashRev,
+                              showerRevenue: showerRevenue,
+                              retailRevenue: retailRevenue,
+                              commissionPool: commissionPool,
+                              totalPettyCash: totalPettyCash,
+                              totalCashRevenue: totalCashRevenue,
+                              totalDigitalRevenue: totalDigitalRevenue,
+                              digitalBookings: digitalBookings,
+                            )
+                          : _buildOpenSection(
+                              context,
+                              state,
+                              isMobile,
+                              completedCars: completedCars,
+                              carpetsWashedCount: carpetsWashedCount,
+                              showerUserCount: showerUserCount,
+                              retailItemsCount: retailItemsCount,
+                              totalRevenue: totalRevenue,
+                              vehicleWashRev: vehicleWashRev,
+                              carpetWashRev: carpetWashRev,
+                              showerRevenue: showerRevenue,
+                              retailRevenue: retailRevenue,
+                              commissionPool: commissionPool,
+                              totalPettyCash: totalPettyCash,
+                              totalSupplies: totalSupplies,
+                              totalCashRevenue: totalCashRevenue,
+                              totalDigitalRevenue: totalDigitalRevenue,
+                              digitalBookings: digitalBookings,
+                              vatDeducted: vatDeducted,
+                            ),
                     ),
+                  ),
 
                   const SizedBox(height: 28),
                 ],
@@ -323,6 +326,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
         ),
       ),
+    ),
     );
   }
 
@@ -342,7 +346,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
       child: Row(
         children: [
-          const Icon(Icons.verified_rounded, color: Colors.greenAccent, size: 22),
+          const Icon(PhosphorIconsRegular.sealCheck, color: Colors.greenAccent, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -361,7 +365,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           ),
           IconButton(
             onPressed: () => state.dismissCashierClosingAlert(),
-            icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 18),
+            icon: const Icon(PhosphorIconsRegular.x, color: Colors.white70, size: 18),
             tooltip: state.tr('close'),
           ),
         ],
@@ -394,7 +398,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ].join('\n'),
             buttonLabel: state.tr('confirmCashierHandover'),
             accentColor: const Color(0xFFD97706),
-            icon: Icons.wb_sunny_rounded,
+            icon: PhosphorIconsRegular.sun,
             onVerify: () => _handleInlineAdminVerifyCashier(context, state),
           ),
         if (isDayPending && isNightPending) const SizedBox(height: 10),
@@ -412,7 +416,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ].join('\n'),
             buttonLabel: state.tr('confirmManagerNightCash'),
             accentColor: const Color(0xFF4338CA),
-            icon: Icons.shield_moon_rounded,
+            icon: PhosphorIconsRegular.shield,
             onVerify: () => _handleInlineAdminVerifyNight(context, state),
           ),
       ],
@@ -503,7 +507,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: onVerify,
-                  icon: const Icon(Icons.vpn_key_rounded, size: 16),
+                  icon: const Icon(PhosphorIconsRegular.lockKey, size: 16),
                   label: Text(
                     buttonLabel,
                     maxLines: 1,
@@ -526,78 +530,406 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
   }
 
-  Widget _buildAdminTabBar(dynamic state, int digitalCount, bool isMobile) {
-    final pendingFeedbackCount = (state.pendingCustomerFeedback as List).length;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+  // ===========================================================================
+  // AT A GLANCE HOME — what happened + what needs the admin, on one screen.
+  // The old tabs are now the "Open details" tiles (nothing removed).
+  // ===========================================================================
+
+  /// Opens a detail section (or the overview when [id] is null) from the top.
+  void _openSectionNamed(String? id) {
+    setState(() => _openSection = id);
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
+  Widget _buildGlanceHome(
+    BuildContext context,
+    dynamic state,
+    bool isMobile, {
+    required dynamic anyPendingDay,
+    required dynamic pendingNight,
+    required int completedCars,
+    required int carpetsWashedCount,
+    required int showerUserCount,
+    required int retailItemsCount,
+    required double totalRevenue,
+    required double vehicleWashRev,
+    required double carpetWashRev,
+    required double showerRevenue,
+    required double retailRevenue,
+    required double commissionPool,
+    required double totalPettyCash,
+    required double totalCashRevenue,
+    required double totalDigitalRevenue,
+    required List<WashBooking> digitalBookings,
+  }) {
+    final missedPending = (state.pendingMissedCars as List).length;
+    final reviewsPending = (state.pendingCustomerFeedback as List).length;
+    final approvalsPending = (state.pendingApprovals as List).length;
+    final hasOtp = anyPendingDay != null || pendingNight != null;
+    final actionCount = (anyPendingDay != null ? 1 : 0) +
+        (pendingNight != null ? 1 : 0) +
+        approvalsPending +
+        (missedPending > 0 ? 1 : 0) +
+        (reviewsPending > 0 ? 1 : 0);
+
+    final sentinel = state.sentinelConfig;
+    final isSentinelOnline = sentinel?.isOnline == true;
+    final sentinelBattery = sentinel?.batteryLevel ?? 100;
+
+    // Live queue (same stages as the desks' queue board).
+    final active = (state.bookings as List<WashBooking>).where((b) => b.status != WashStatus.cancelled);
+    final waiting = active
+        .where((b) => b.status == WashStatus.pending || b.status == WashStatus.confirmed || b.status == WashStatus.assignedToBay)
+        .length;
+    final washing = active.where((b) => b.status == WashStatus.washing || b.status == WashStatus.drying).length;
+    final readyToPay = active
+        .where((b) => (b.status == WashStatus.completed || b.status == WashStatus.readyForPickup) && !b.payment.isPaid)
+        .length;
+
+    final bookingsInPeriod = (state.bookings as List<WashBooking>)
+        .where((b) => _matchesFilter(FinancialTotalsService.revenueMoment(b)))
+        .length;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final wide = w >= 900;
+        final medium = w >= 600;
+
+        final revenueCard = GlanceRevenueCard(
+          title: '${state.tr('kpiTotalRevenue')} · ${_selectedFilter.localizedLabel(state, _selectedCustomRange)}',
+          total: totalRevenue,
+          isMobile: isMobile,
+          parts: [
+            GlanceSplitPart(state.tr('glanceCarWash'), vehicleWashRev, AppColors.liquidCyanNeon),
+            GlanceSplitPart(state.tr('glanceCarpet'), carpetWashRev, const Color(0xFF38BDF8)),
+            GlanceSplitPart(state.tr('glanceShower'), showerRevenue, const Color(0xFF34D399)),
+            GlanceSplitPart(state.tr('glanceShop'), retailRevenue, const Color(0xFFFCD34D)),
+          ],
+          boxes: [
+            (state.tr('glanceCash') as String, totalCashRevenue, Colors.white),
+            (state.tr('glanceDigital') as String, totalDigitalRevenue, Colors.white),
+            (state.tr('kpiWasherCommission') as String, commissionPool, const Color(0xFFFCD34D)),
+          ],
+        );
+
+        final tiles = <Widget>[
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.car,
+            color: AppColors.liquidCyanNeon,
+            label: state.tr('kpiCarsWashed'),
+            value: completedCars.toDouble(),
           ),
-        ],
-      ),
-      child: TabBar(
-        controller: _tabController,
-        dividerColor: Colors.transparent,
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        labelColor: Colors.white,
-        unselectedLabelColor: AppColors.textSecondary,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-        tabs: [
-          _buildCompactTab(
-            icon: Icons.insights_rounded,
-            label: state.tr('adminTabOverviewCash'),
-            isMobile: isMobile,
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.stack,
+            color: const Color(0xFF38BDF8),
+            label: state.tr('kpiCarpetsWashed'),
+            value: carpetsWashedCount.toDouble(),
           ),
-          _buildCompactTab(
-            icon: Icons.tune_rounded,
-            label: state.tr('adminTabPricingTeam'),
-            isMobile: isMobile,
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.shower,
+            color: const Color(0xFF34D399),
+            label: state.tr('kpiShowersTaken'),
+            value: showerUserCount.toDouble(),
           ),
-          _buildCompactTab(
-            icon: Icons.campaign_rounded,
-            label: pendingFeedbackCount > 0
-                ? '${state.tr("adminTabCustomersAds")} ($pendingFeedbackCount)'
-                : '${state.tr("adminTabCustomersAds")} ($digitalCount)',
-            isMobile: isMobile,
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.shoppingBag,
+            color: const Color(0xFFFCD34D),
+            label: state.tr('kpiRetailSold'),
+            value: retailItemsCount.toDouble(),
           ),
-          _buildCompactTab(
-            icon: Icons.history_rounded,
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.receipt,
+            color: const Color(0xFFF87171),
+            label: state.tr('glancePettyCash'),
+            value: totalPettyCash,
+            format: CurrencyFormatter.format,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.shieldCheck,
+            color: isSentinelOnline ? const Color(0xFF34D399) : const Color(0xFFEF4444),
+            label: state.tr('kpiStationHealth'),
+            textValue: isSentinelOnline ? 'Sentinel Online' : 'Sentinel Idle',
+            sub: 'Battery $sentinelBattery%',
+          ),
+        ];
+
+        final stationNow = GlanceStationNow(
+          title: state.tr('glanceStationNow'),
+          queue: [
+            (state.tr('cashierFilterWaiting') as String, waiting, const Color(0xFFF59E0B)),
+            (state.tr('cashierFilterInProgress') as String, washing, const Color(0xFF06B6D4)),
+            (state.tr('cashierFilterPayReady') as String, readyToPay, AppColors.cashGreen),
+          ],
+          desks: [
+            (state.tr('glanceCashierDrawer') as String, (state.cashierDrawerBalanceETB as num).toDouble()),
+            (state.tr('glanceManagerCash') as String, (state.managerCustodyCashETB as num).toDouble()),
+          ],
+        );
+
+        final sections = <Widget>[
+          GlanceSectionTile(
+            key: const ValueKey('admin_section_money'),
+            icon: PhosphorIconsDuotone.wallet,
+            color: AppColors.liquidCyanNeon,
+            label: state.tr('sectionMoneyReports'),
+            fact1: '${state.tr('glanceClosings')}: ${(state.dailyFinancialClosings as List).length}',
+            fact2: '${state.tr('glanceDigitalPayments')}: ${digitalBookings.length}',
+            onTap: () => _openSectionNamed('money'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('admin_section_team'),
+            icon: PhosphorIconsDuotone.usersThree,
+            color: const Color(0xFFFCD34D),
+            label: state.tr('sectionTeamPayroll'),
+            fact1: '${state.tr('glanceStaff')}: ${(state.staff as List).length}',
+            fact2: '${state.tr('kpiWasherCommission')}: ${CurrencyFormatter.format(commissionPool)}',
+            onTap: () => _openSectionNamed('team'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('admin_section_catalog'),
+            icon: PhosphorIconsDuotone.shoppingBag,
+            color: const Color(0xFFD8B4FE),
+            label: state.tr('sectionPricesStock'),
+            fact1: '${state.tr('glancePrices')}: ${(state.serviceItems as List).length}',
+            fact2: '${state.tr('glanceShopItems')}: ${(state.allRetailItems as List).length}',
+            onTap: () => _openSectionNamed('catalog'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('admin_section_customers'),
+            icon: PhosphorIconsRegular.megaphone,
+            color: const Color(0xFF6EE7B7),
+            label: state.tr('sectionCustomersMedia'),
+            fact1: '${state.tr('glanceReviewsWaiting')}: $reviewsPending',
+            fact2: '${state.tr('glanceDigitalPayments')}: ${digitalBookings.length}',
+            onTap: () => _openSectionNamed('customers'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('admin_section_history'),
+            icon: PhosphorIconsDuotone.clockCounterClockwise,
+            color: const Color(0xFF94A3B8),
             label: state.tr('cashierTabHistory'),
-            isMobile: isMobile,
+            fact1: '${state.tr('glanceBookings')}: $bookingsInPeriod',
+            fact2: state.tr('glanceSearchHint'),
+            onTap: () => _openSectionNamed('history'),
           ),
-        ],
-      ),
+        ];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FadeSlideIn(index: 0, child: _buildExecutiveBanner(state, isMobile)),
+            const SizedBox(height: 16),
+
+            // 1. Needs your action
+            GlanceHeading(
+              title: state.tr('needsYourAction'),
+              count: actionCount,
+              countColor: actionCount > 0 ? const Color(0xFFFCD34D) : const Color(0xFF34D399),
+            ),
+            if (hasOtp) ...[
+              _buildActiveHandoverCards(context, state, anyPendingDay, pendingNight),
+              const SizedBox(height: 4),
+            ],
+            _buildPendingApprovalsBanner(context, state),
+            if (missedPending > 0)
+              FadeSlideIn(
+                index: 1,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsRegular.carProfile,
+                  color: AppColors.oromiaGold,
+                  title: '${state.tr('glanceMissedPending')} ($missedPending)',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_missed'),
+                  onTap: () {
+                    _isMissedCarsExpanded = true;
+                    _openSectionNamed('money');
+                  },
+                ),
+              ),
+            if (reviewsPending > 0)
+              FadeSlideIn(
+                index: 2,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsFill.star,
+                  color: const Color(0xFF6EE7B7),
+                  title: '${state.tr('glanceReviewsWaiting')} ($reviewsPending)',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_reviews'),
+                  onTap: () => _openSectionNamed('customers'),
+                ),
+              ),
+            if (actionCount == 0) GlanceAllClear(label: state.tr('allClearNothingWaiting')),
+            const SizedBox(height: 18),
+
+            // 2. Period + key numbers
+            _buildTimeFilterBar(state),
+            const SizedBox(height: 12),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 5, child: FadeSlideIn(index: 1, child: revenueCard)),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 6, child: GlanceGrid(columns: 3, children: tiles)),
+                ],
+              )
+            else ...[
+              FadeSlideIn(index: 1, child: revenueCard),
+              const SizedBox(height: 12),
+              GlanceGrid(columns: medium ? 3 : 2, children: tiles),
+            ],
+            const SizedBox(height: 12),
+
+            // 3. Station right now
+            FadeSlideIn(index: 3, child: stationNow),
+            const SizedBox(height: 20),
+
+            // 4. Details (the old tabs)
+            GlanceHeading(title: state.tr('glanceOpenDetails')),
+            GlanceGrid(columns: wide ? 5 : (medium ? 3 : 2), children: sections),
+            const SizedBox(height: 12),
+            const ClosingSyncWarningBanner(),
+          ],
+        );
+      },
     );
   }
 
-  Tab _buildCompactTab({required IconData icon, required String label, required bool isMobile}) {
-    return Tab(
-      height: 40,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+  Widget _buildOpenSection(
+    BuildContext context,
+    dynamic state,
+    bool isMobile, {
+    required int completedCars,
+    required int carpetsWashedCount,
+    required int showerUserCount,
+    required int retailItemsCount,
+    required double totalRevenue,
+    required double vehicleWashRev,
+    required double carpetWashRev,
+    required double showerRevenue,
+    required double retailRevenue,
+    required double commissionPool,
+    required double totalPettyCash,
+    required double totalSupplies,
+    required double totalCashRevenue,
+    required double totalDigitalRevenue,
+    required List<WashBooking> digitalBookings,
+    required double vatDeducted,
+  }) {
+    final id = _openSection!;
+    final (String title, IconData icon, Color color) = switch (id) {
+      'money' => (state.tr('sectionMoneyReports') as String, PhosphorIconsDuotone.wallet, AppColors.liquidCyanNeon),
+      'team' => (state.tr('sectionTeamPayroll') as String, PhosphorIconsDuotone.usersThree, const Color(0xFFFCD34D)),
+      'catalog' => (state.tr('sectionPricesStock') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFFD8B4FE)),
+      'customers' => (state.tr('sectionCustomersMedia') as String, PhosphorIconsRegular.megaphone, const Color(0xFF6EE7B7)),
+      _ => (state.tr('cashierTabHistory') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
+    };
+
+    Widget content;
+    switch (id) {
+      case 'money':
+        content = _buildOverviewAndCashTab(
+          context,
+          state,
+          isMobile,
+          completedCars: completedCars,
+          carpetsWashedCount: carpetsWashedCount,
+          showerUserCount: showerUserCount,
+          retailItemsCount: retailItemsCount,
+          totalRevenue: totalRevenue,
+          vehicleWashRev: vehicleWashRev,
+          carpetWashRev: carpetWashRev,
+          showerRevenue: showerRevenue,
+          retailRevenue: retailRevenue,
+          commissionPool: commissionPool,
+          totalPettyCash: totalPettyCash,
+          totalSupplies: totalSupplies,
+          totalCashRevenue: totalCashRevenue,
+          totalDigitalRevenue: totalDigitalRevenue,
+          digitalBookings: digitalBookings,
+          vatDeducted: vatDeducted,
+          sectionMode: true,
+        );
+        break;
+      case 'team':
+        content = _buildPricingAndTeamTab(context, state, isMobile, group: 'team');
+        break;
+      case 'catalog':
+        content = _buildPricingAndTeamTab(context, state, isMobile, group: 'catalog');
+        break;
+      case 'customers':
+        content = _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings);
+        break;
+      default:
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: isMobile ? 15 : 16),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: isMobile ? 12 : 12.5),
+            if (state.isSuperAdmin)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _buildResponsiveActionGrid([
+                  _AdminActionItem(
+                    title: state.tr('clearAllBookings'),
+                    subtitle: state.tr('clearAllBookingsSubtitle'),
+                    icon: PhosphorIconsRegular.broom,
+                    imageUrl: AutoCareAssets.packageSteamEngineUrl,
+                    color: Colors.red.shade700,
+                    badge: '${state.bookings.length}',
+                    onTap: () => _confirmClearAllBookings(context, state),
+                  ),
+                ], isMobile),
+              ),
+            const VehicleHistoryScreen(
+              isEmbedded: true,
+              allowClearAll: false,
+            ),
+          ],
+        );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            PressScale(
+              child: OutlinedButton.icon(
+                key: const ValueKey('admin_back_to_overview'),
+                onPressed: () => _openSectionNamed(null),
+                icon: const Icon(PhosphorIconsRegular.arrowLeft, size: 18),
+                label: Text(state.tr('backToOverview'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: AppColors.cardBorder),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+              child: PhosphorIcon(icon, color: color, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(fontSize: isMobile ? 20 : 22, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        content,
+      ],
     );
   }
 
@@ -717,7 +1049,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiTotalRevenue'),
         value: CurrencyFormatter.format(totalRevenue),
         subtitle: 'Car: ${CurrencyFormatter.format(vehicleWashRev)} • Carpet: ${CurrencyFormatter.format(carpetWashRev)} • Retail: ${CurrencyFormatter.format(retailRevenue)}',
-        icon: Icons.account_balance_wallet_rounded,
+        icon: PhosphorIconsRegular.wallet,
         color: const Color(0xFFF59E0B),
         isMobile: isMobile,
       ),
@@ -725,7 +1057,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiWasherCommission'),
         value: CurrencyFormatter.format(commissionPool),
         subtitle: '15% on Net Car + Carpet',
-        icon: Icons.groups_rounded,
+        icon: PhosphorIconsRegular.usersThree,
         color: const Color(0xFF10B981),
         isMobile: isMobile,
       ),
@@ -733,7 +1065,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiCarsWashed'),
         value: '$completedCars Cars',
         subtitle: '15% VAT Inclusive',
-        icon: Icons.directions_car_rounded,
+        icon: PhosphorIconsRegular.car,
         color: const Color(0xFF06B6D4),
         isMobile: isMobile,
       ),
@@ -741,7 +1073,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiCarpetsWashed'),
         value: '$carpetsWashedCount Carpets',
         subtitle: '0% VAT Exempt',
-        icon: Icons.layers_rounded,
+        icon: PhosphorIconsRegular.stack,
         color: const Color(0xFF8B5CF6),
         isMobile: isMobile,
       ),
@@ -749,7 +1081,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiShowersTaken'),
         value: '$showerUserCount Users',
         subtitle: '0% VAT Exempt',
-        icon: Icons.shower_rounded,
+        icon: PhosphorIconsRegular.shower,
         color: const Color(0xFF38BDF8),
         isMobile: isMobile,
       ),
@@ -757,7 +1089,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiRetailSold'),
         value: '$retailItemsCount Items',
         subtitle: '0% VAT Exempt',
-        icon: Icons.shopping_bag_rounded,
+        icon: PhosphorIconsRegular.shoppingBag,
         color: const Color(0xFFF97316),
         isMobile: isMobile,
       ),
@@ -765,7 +1097,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiLiquidity'),
         value: CurrencyFormatter.format(totalCashRevenue + totalDigitalRevenue),
         subtitle: 'Drawer: ${CurrencyFormatter.format(state.cashierDrawerBalanceETB)} • Bank: ${CurrencyFormatter.format(totalDigitalRevenue)}',
-        icon: Icons.monetization_on_rounded,
+        icon: PhosphorIconsRegular.coins,
         color: const Color(0xFF22C55E),
         isMobile: isMobile,
       ),
@@ -773,7 +1105,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         title: state.tr('kpiStationHealth'),
         value: isSentinelOnline ? 'Sentinel Online' : 'Sentinel Idle',
         subtitle: 'Battery $sentinelBattery% • Bays Online',
-        icon: Icons.verified_user_rounded,
+        icon: PhosphorIconsRegular.shieldCheck,
         color: isSentinelOnline ? const Color(0xFF34D399) : const Color(0xFFEF4444),
         isMobile: isMobile,
       ),
@@ -884,7 +1216,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   ),
                   const SizedBox(width: 8),
                   Icon(
-                    isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    isExpanded ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                     color: Colors.white70,
                     size: 22,
                   ),
@@ -924,18 +1256,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     required double totalDigitalRevenue,
     List<WashBooking> digitalBookings = const [],
     double vatDeducted = 0.0,
+    bool sectionMode = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (!sectionMode) ...[
         _buildExecutiveBanner(state, isMobile),
         const SizedBox(height: 12),
+        ],
 
         _buildTimeFilterBar(state),
         const SizedBox(height: 12),
 
-        // 8-Card Executive KPI Glance Grid
-        _buildKpiGrid(
+        // 8-Card Executive KPI Glance Grid (the glance home shows these numbers)
+        if (!sectionMode) _buildKpiGrid(
           context: context,
           state: state,
           isMobile: isMobile,
@@ -952,7 +1287,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           totalCashRevenue: totalCashRevenue,
           totalDigitalRevenue: totalDigitalRevenue,
         ),
-        const SizedBox(height: 14),
+        if (!sectionMode) const SizedBox(height: 14),
 
         // Action Toolbar: Financial Reports & Accountant Audit Hub
         _buildActionPairRow(
@@ -961,7 +1296,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             _AdminActionItem(
               title: state.tr('closingAndFinancialReports'),
               subtitle: state.tr('financialReportsAuditDesc'),
-              icon: Icons.fact_check_rounded,
+              icon: PhosphorIconsRegular.listChecks,
               imageUrl: AutoCareAssets.packageTireRimUrl,
               color: AppColors.cashGreen,
               badge: '${state.dailyFinancialClosings.length}',
@@ -978,7 +1313,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             _AdminActionItem(
               title: state.tr('openAccountantHub'),
               subtitle: '4-Service Live Audit & VAT Segregation',
-              icon: Icons.account_balance_rounded,
+              icon: PhosphorIconsRegular.bank,
               imageUrl: AutoCareAssets.cbeLogoUrl,
               color: AppColors.primary,
               badge: 'Audit Hub',
@@ -997,7 +1332,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         _buildExpandableAccordionCard(
           title: state.tr('pnlStatementTitle'),
           subtitle: 'Period: ${_selectedRangeSubtitle(state)} • VAT: 15% Car, 0% Exempt Carpet/Shower/Retail',
-          icon: Icons.analytics_rounded,
+          icon: PhosphorIconsRegular.chartBar,
           color: AppColors.primary,
           badgeText: _isPnlExpanded ? state.tr('collapseSection') : state.tr('expandSection'),
           isExpanded: _isPnlExpanded,
@@ -1020,7 +1355,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         _buildExpandableAccordionCard(
           title: 'Sentinel Bank SMS & Receipts Reconciler',
           subtitle: 'CBE, Awash & Telebirr automated SMS reconciliation',
-          icon: Icons.phonelink_ring_rounded,
+          icon: PhosphorIconsRegular.deviceMobileSpeaker,
           color: AppColors.liquidCyanNeon,
           badgeText: '${digitalBookings.length} Digital Txns',
           isExpanded: _isSentinelExpanded,
@@ -1030,10 +1365,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         ),
 
         // Collapsible Accordion 3: Daily Washer Commission Pool & Attendance
-        _buildExpandableAccordionCard(
+        // (in section mode it lives in "Team & payroll")
+        if (!sectionMode) _buildExpandableAccordionCard(
           title: state.tr('teamCommissionDistribution'),
           subtitle: 'Washer dividends calculation & attendance roster',
-          icon: Icons.groups_rounded,
+          icon: PhosphorIconsRegular.usersThree,
           color: AppColors.oromiaGold,
           badgeText: CurrencyFormatter.format(commissionPool),
           isExpanded: _isCommissionPoolExpanded,
@@ -1052,7 +1388,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         _buildExpandableAccordionCard(
           title: state.tr('missedCarTitle'),
           subtitle: state.tr('missedCarDesc'),
-          icon: Icons.car_crash_rounded,
+          icon: PhosphorIconsRegular.carProfile,
           color: AppColors.oromiaGold,
           badgeText: '${(state.pendingMissedCars as List).length} ${state.tr('missedCarPending')}',
           isExpanded: _isMissedCarsExpanded,
@@ -1062,10 +1398,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         ),
 
         // Collapsible Accordion 4: Customer Feedback Moderation & TikTok Commercials
-        _buildExpandableAccordionCard(
+        // (in section mode it lives in "Customers & media")
+        if (!sectionMode) _buildExpandableAccordionCard(
           title: state.tr('adminTabCustomersAds'),
           subtitle: 'Customer reviews approval, TikTok reels, and cashier SMS config',
-          icon: Icons.campaign_rounded,
+          icon: PhosphorIconsRegular.megaphone,
           color: AppColors.secondary,
           badgeText: '${(state.pendingCustomerFeedback as List).length} Reviews',
           isExpanded: _isFeedbackAndMediaExpanded,
@@ -1092,48 +1429,55 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   // TAB 1: PRICING & TEAM
   // ===========================================================================
 
-  Widget _buildPricingAndTeamTab(BuildContext context, dynamic state, bool isMobile) {
+  /// [group]: 'all' (old tab), 'catalog' (prices & stock) or 'team' (team & payroll).
+  Widget _buildPricingAndTeamTab(BuildContext context, dynamic state, bool isMobile, {String group = 'all'}) {
+    final showCatalog = group == 'all' || group == 'catalog';
+    final showTeam = group == 'all' || group == 'team';
     final coreActions = [
+      if (showCatalog)
       _AdminActionItem(
         title: state.tr('masterPricingAndInventory'),
         subtitle: state.tr('editTariffsInventorySub'),
-        icon: Icons.tune_rounded,
+        icon: PhosphorIconsRegular.slidersHorizontal,
         imageUrl: AutoCareAssets.carSedanUrl,
         color: AppColors.primary,
         badge: '${state.serviceItems.length + state.consumables.length + state.fixedAssets.length}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PricingManagementScreen())),
       ),
+      if (showCatalog)
       _AdminActionItem(
         title: state.tr('manageRetailItemsCard'),
         subtitle: state.tr('manageRetailItemsSub'),
-        icon: Icons.shopping_bag_rounded,
+        icon: PhosphorIconsRegular.shoppingBag,
         imageUrl: AutoCareAssets.carCockpitUrl,
         color: const Color(0xFFD97706),
         badge: '${state.allRetailItems.length}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PricingManagementScreen(initialTabIndex: 5))),
       ),
+      if (showTeam)
       _AdminActionItem(
         title: state.tr('staffPayroll'),
         subtitle: state.tr('staffPayrollSub'),
-        icon: Icons.badge_rounded,
+        icon: PhosphorIconsRegular.identificationBadge,
         imageUrl: AutoCareAssets.mobileVanUrl,
         color: AppColors.secondary,
         badge: '${state.staff.length}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StaffManagementScreen())),
       ),
+      if (showTeam)
       _AdminActionItem(
         title: state.tr('staffPins'),
         subtitle: state.tr('staffPinsSub'),
-        icon: Icons.pin_outlined,
+        icon: PhosphorIconsRegular.password,
         imageUrl: AutoCareAssets.carCockpitUrl,
         color: AppColors.accent,
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CredentialsManagementScreen())),
       ),
-      if (state.isSuperAdmin)
+      if (group == 'all' && state.isSuperAdmin)
         _AdminActionItem(
           title: state.tr('clearAllBookings'),
           subtitle: state.tr('clearAllBookingsSubtitle'),
-          icon: Icons.delete_sweep_rounded,
+          icon: PhosphorIconsRegular.broom,
           imageUrl: AutoCareAssets.packageSteamEngineUrl,
           color: Colors.red.shade700,
           badge: '${state.bookings.length}',
@@ -1145,6 +1489,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildResponsiveActionGrid(coreActions, isMobile),
+        if (showTeam) ...[
         const SizedBox(height: 14),
         SharedWasherCommissionHub(
           state: state,
@@ -1153,6 +1498,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
           initiallyExpanded: true,
           respectInitiallyExpanded: true,
         ),
+        ],
       ],
     );
   }
@@ -1376,7 +1722,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.phone_android_rounded,
+                    PhosphorIconsRegular.deviceMobile,
                     size: 14,
                     color: isOnline ? Colors.greenAccent : Colors.redAccent,
                   ),
@@ -1458,7 +1804,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 children: [
                   if (filter == AdminTimeFilter.customRange) ...[
                     Icon(
-                      Icons.date_range_rounded,
+                      PhosphorIconsRegular.calendar,
                       size: 15,
                       color: isSelected ? Colors.white : AppColors.primary,
                     ),
@@ -1501,7 +1847,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         children: [
           Row(
             children: [
-              const Icon(Icons.pending_actions_rounded, color: Colors.orange, size: 22),
+              const Icon(PhosphorIconsRegular.clipboardText, color: Colors.orange, size: 22),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1726,7 +2072,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   color: AppColors.telebirrBlue.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.receipt_long_rounded, color: AppColors.telebirrBlue, size: 19),
+                child: const Icon(PhosphorIconsRegular.receipt, color: AppColors.telebirrBlue, size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1817,7 +2163,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     if (hasScreenshot)
                       ElevatedButton.icon(
                         onPressed: () => _showScreenshotDialog(context, state, b),
-                        icon: const Icon(Icons.image_rounded, size: 13),
+                        icon: const Icon(PhosphorIconsRegular.image, size: 13),
                         label: Text(state.tr('viewReceipt'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.telebirrBlue,
@@ -1890,7 +2236,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20),
+                        icon: const Icon(PhosphorIconsRegular.x, size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -1939,7 +2285,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                      icon: const Icon(PhosphorIconsRegular.x, color: Colors.white, size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -1991,7 +2337,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.phone_forwarded_rounded, color: AppColors.primary, size: 20),
+                child: const Icon(PhosphorIconsRegular.phoneOutgoing, color: AppColors.primary, size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -2011,7 +2357,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   keyboardType: TextInputType.phone,
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.call_rounded, size: 18, color: AppColors.primary),
+                    prefixIcon: const Icon(PhosphorIconsRegular.phone, size: 18, color: AppColors.primary),
                     labelText: state.tr('hotlineBookingLabel'),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -2051,7 +2397,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   keyboardType: TextInputType.phone,
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.phone_android_rounded, size: 18, color: AppColors.cashGreen),
+                    prefixIcon: const Icon(PhosphorIconsRegular.deviceMobile, size: 18, color: AppColors.cashGreen),
                     labelText: state.tr('cashierSmsPhoneLabel'),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -2112,7 +2458,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(color: const Color(0xFFFE2C55).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.video_library_rounded, color: Color(0xFFFE2C55), size: 20),
+                child: const Icon(PhosphorIconsRegular.filmStrip, color: Color(0xFFFE2C55), size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -2157,7 +2503,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     elevation: 0,
                   ),
-                  icon: const Icon(Icons.tune_rounded, size: 15),
+                  icon: const Icon(PhosphorIconsRegular.slidersHorizontal, size: 15),
                   label: Text(state.tr('manageReelsBtn'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)),
                   onPressed: () => _showSuperAdminReelsDialog(context, state),
                 ),
@@ -2176,7 +2522,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   elevation: 0,
                 ),
-                icon: const Icon(Icons.tune_rounded, size: 15),
+                icon: const Icon(PhosphorIconsRegular.slidersHorizontal, size: 15),
                 label: Text(state.tr('manageReelsBtn'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                 onPressed: () => _showSuperAdminReelsDialog(context, state),
               ),
@@ -2215,7 +2561,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red.shade700, size: 24),
+            Icon(PhosphorIconsRegular.warning, color: Colors.red.shade700, size: 24),
             const SizedBox(width: 8),
             Expanded(child: Text(state.tr('clearAllBookingsConfirm'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           ],
@@ -2256,7 +2602,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ),
             title: Row(
               children: [
-                const Icon(Icons.video_library_rounded, color: Color(0xFFFE2C55), size: 24),
+                const Icon(PhosphorIconsRegular.filmStrip, color: Color(0xFFFE2C55), size: 24),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -2294,7 +2640,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.open_in_new_rounded, size: 12, color: Color(0xFFFE2C55)),
+                              Icon(PhosphorIconsRegular.arrowSquareOut, size: 12, color: Color(0xFFFE2C55)),
                               SizedBox(width: 4),
                               Text('@bishecarwash', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFFE2C55))),
                             ],
@@ -2328,9 +2674,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                   color: const Color(0xFF0F172A),
                                   child: reel.thumbnailUrl.isNotEmpty
                                       ? (reel.thumbnailUrl.startsWith('assets/')
-                                          ? Image.asset(reel.thumbnailUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.music_note, color: Colors.grey))
-                                          : Image.network(reel.thumbnailUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.music_note, color: Colors.grey)))
-                                      : const Icon(Icons.music_note, color: Colors.grey),
+                                          ? Image.asset(reel.thumbnailUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(PhosphorIconsRegular.musicNote, color: Colors.grey))
+                                          : Image.network(reel.thumbnailUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(PhosphorIconsRegular.musicNote, color: Colors.grey)))
+                                      : const Icon(PhosphorIconsRegular.musicNote, color: Colors.grey),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -2355,12 +2701,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.edit_rounded, size: 18, color: AppColors.liquidCyanNeon),
+                                icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 18, color: AppColors.liquidCyanNeon),
                                 onPressed: () => _editReelPopup(context, reel, (updated) => setDialogState(() => reels[index] = updated)),
                               ),
                               if (reels.length > 1)
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                                  icon: const Icon(PhosphorIconsRegular.trash, size: 18, color: Colors.redAccent),
                                   onPressed: () => setDialogState(() => reels.removeAt(index)),
                                 ),
                             ],
@@ -2376,7 +2722,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     children: [
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFE2C55), foregroundColor: Colors.white),
-                        icon: const Icon(Icons.sync_rounded, size: 16),
+                        icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16),
                         label: const Text('Sync @bishecarwash', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                         onPressed: () async {
                           final synced = <TikTokAdVideo>[];
@@ -2404,7 +2750,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           side: const BorderSide(color: Color(0xFF334155)),
                         ),
                         onPressed: () => _showBatchImportDialog(context, reels, setDialogState, state),
-                        icon: const Icon(Icons.playlist_add_rounded, size: 16),
+                        icon: const Icon(PhosphorIconsRegular.listPlus, size: 16),
                         label: const Text('Batch Paste', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       ),
                       OutlinedButton.icon(
@@ -2424,7 +2770,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           );
                           _editReelPopup(context, newReel, (created) => setDialogState(() => reels.add(created)));
                         },
-                        icon: const Icon(Icons.add_rounded, size: 16),
+                        icon: const Icon(PhosphorIconsRegular.plus, size: 16),
                         label: const Text('Add Reel', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                       ),
                     ],
@@ -2489,8 +2835,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: p['url']!.startsWith('assets/')
-                          ? Image.asset(p['url']!, width: 24, height: 24, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.photo, size: 14))
-                          : Image.network(p['url']!, width: 24, height: 24, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.photo, size: 14)),
+                          ? Image.asset(p['url']!, width: 24, height: 24, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(PhosphorIconsRegular.image, size: 14))
+                          : Image.network(p['url']!, width: 24, height: 24, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(PhosphorIconsRegular.image, size: 14)),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -2544,7 +2890,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          icon: const Icon(Icons.open_in_new_rounded, size: 20),
+                          icon: const Icon(PhosphorIconsRegular.arrowSquareOut, size: 20),
                           onPressed: () {
                             final testUrl = UrlLauncherHelper.cleanUrl(linkCtrl.text);
                             if (testUrl.isNotEmpty) UrlLauncherHelper.openUrl(testUrl);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -55,8 +56,8 @@ class StationTypeCard extends StatelessWidget {
             : (isValet ? AutoCareAssets.valetDriverUrl : AutoCareAssets.mobileVanUrl));
     final fallbackIcon = isCarpet
         ? (isStation
-            ? Icons.wash_rounded
-            : (isValet ? Icons.local_shipping_rounded : Icons.home_repair_service_rounded))
+            ? PhosphorIconsRegular.handSoap
+            : (isValet ? PhosphorIconsRegular.truck : PhosphorIconsRegular.toolbox))
         : serviceType.icon;
     final badgeText = availableCapacity > 0 ? state.tr('availableNow') : state.tr('busyWashing');
 
@@ -174,7 +175,7 @@ class StationTypeCard extends StatelessWidget {
                 ),
               ),
               child: isSelected
-                  ? const Icon(Icons.check, size: 14, color: Colors.white)
+                  ? const Icon(PhosphorIconsRegular.check, size: 14, color: Colors.white)
                   : null,
             ),
           ],

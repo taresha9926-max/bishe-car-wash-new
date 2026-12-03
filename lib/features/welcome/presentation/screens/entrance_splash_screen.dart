@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -111,7 +112,7 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            const Icon(Icons.shield_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            const Icon(PhosphorIconsRegular.shield, color: AppColors.liquidCyanNeon, size: 22),
             const SizedBox(width: 8),
             Text(
               state.tr('staffPortals'),
@@ -122,11 +123,11 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _staffPortalOption(ctx, context, state, UserRole.cashier, Icons.point_of_sale_rounded, const Color(0xFF10B981)),
-            _staffPortalOption(ctx, context, state, UserRole.manager, Icons.manage_accounts_rounded, const Color(0xFF6366F1)),
-            _staffPortalOption(ctx, context, state, UserRole.storekeeper, Icons.inventory_2_rounded, const Color(0xFF2DD4BF)),
-            _staffPortalOption(ctx, context, state, UserRole.accountant, Icons.account_balance_wallet_rounded, const Color(0xFF38BDF8)),
-            _staffPortalOption(ctx, context, state, UserRole.admin, Icons.admin_panel_settings_rounded, const Color(0xFFF59E0B)),
+            _staffPortalOption(ctx, context, state, UserRole.cashier, PhosphorIconsRegular.cashRegister, const Color(0xFF10B981)),
+            _staffPortalOption(ctx, context, state, UserRole.manager, PhosphorIconsRegular.userGear, const Color(0xFF6366F1)),
+            _staffPortalOption(ctx, context, state, UserRole.storekeeper, PhosphorIconsRegular.package, const Color(0xFF2DD4BF)),
+            _staffPortalOption(ctx, context, state, UserRole.accountant, PhosphorIconsRegular.wallet, const Color(0xFF38BDF8)),
+            _staffPortalOption(ctx, context, state, UserRole.admin, PhosphorIconsRegular.shieldCheck, const Color(0xFFF59E0B)),
           ],
         ),
       ),
@@ -147,7 +148,7 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
         role.localizedName(state.currentLang),
         style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
       ),
-      trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white38, size: 16),
+      trailing: const Icon(PhosphorIconsRegular.lock, color: Colors.white38, size: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       onTap: () async {
         Navigator.pop(dialogCtx);
@@ -296,7 +297,7 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
                                     errorBuilder: (context, error, stackTrace) {
                                       return const Center(
                                         child: Icon(
-                                          Icons.local_car_wash_rounded,
+                                          PhosphorIconsRegular.carProfile,
                                           size: 110,
                                           color: AppColors.liquidCyanNeon,
                                         ),
@@ -328,28 +329,28 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 _buildSocialPill(
-                                  icon: Icons.play_arrow_rounded,
+                                  icon: PhosphorIconsRegular.play,
                                   label: 'TikTok',
                                   color: Colors.white,
                                   onTap: () => UrlLauncherHelper.openUrl(state.tiktokUrl),
                                 ),
                                 const SizedBox(width: 8),
                                 _buildSocialPill(
-                                  icon: Icons.send_rounded,
+                                  icon: PhosphorIconsRegular.paperPlaneTilt,
                                   label: 'Telegram',
                                   color: const Color(0xFF29B6F6),
                                   onTap: () => UrlLauncherHelper.openUrl('https://t.me/bishecarwash'),
                                 ),
                                 const SizedBox(width: 8),
                                 _buildSocialPill(
-                                  icon: Icons.phone_in_talk_rounded,
+                                  icon: PhosphorIconsRegular.phoneCall,
                                   label: 'Call',
                                   color: AppColors.warmAmberSunset,
                                   onTap: () => UrlLauncherHelper.openUrl('tel:${AppConstants.stationPhoneNumber}'),
                                 ),
                                 const SizedBox(width: 8),
                                 _buildSocialPill(
-                                  icon: Icons.map_rounded,
+                                  icon: PhosphorIconsRegular.mapTrifold,
                                   label: 'Maps',
                                   color: AppColors.liquidCyanNeon,
                                   onTap: () => UrlLauncherHelper.openUrl(AppConstants.googleMapsLocationUrl),
@@ -372,7 +373,7 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Icon(
-                                    Icons.touch_app_rounded,
+                                    PhosphorIconsRegular.handTap,
                                     size: 15,
                                     color: AppColors.liquidCyanNeon,
                                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../admin/domain/models/staff_member.dart';
@@ -39,12 +40,12 @@ class StaffNegotiatedPriceCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.handshake_outlined, size: 16, color: AppColors.primary),
+              const Icon(PhosphorIconsRegular.handshake, size: 16, color: AppColors.primary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   state.tr('negotiatedTotalPriceTitle'),
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
               ),
               TextButton(
@@ -198,7 +199,7 @@ class StaffWasherPickerCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.cleaning_services_rounded, size: 16, color: AppColors.liquidCyanNeon),
+              const Icon(PhosphorIconsRegular.broom, size: 16, color: AppColors.liquidCyanNeon),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -250,19 +251,19 @@ class StaffDeliveryModeSelector extends StatelessWidget {
       (
         ServiceType.walkInStation,
         isCarpet ? state.tr('carpetStationService') : state.tr('walkInStation'),
-        Icons.storefront_rounded,
+        PhosphorIconsRegular.storefront,
         isCarpet ? const Color(0xFF4F46E5) : AppColors.bay1Color,
       ),
       (
         ServiceType.valetPickUp,
         isCarpet ? state.tr('carpetValetTitle') : state.tr('serviceValetPickUp'),
-        Icons.directions_car_rounded,
+        PhosphorIconsRegular.car,
         const Color(0xFF7C3AED),
       ),
       (
         ServiceType.atHomeMobile,
         isCarpet ? state.tr('carpetHomeTitle') : state.tr('atHomeMobile'),
-        Icons.home_repair_service_rounded,
+        PhosphorIconsRegular.toolbox,
         const Color(0xFF0D9488),
       ),
     ];

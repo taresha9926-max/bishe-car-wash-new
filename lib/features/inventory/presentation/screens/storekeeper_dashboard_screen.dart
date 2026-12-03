@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -81,7 +82,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         showBackButton: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon, size: 21),
+            icon: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon, size: 21),
             tooltip: state.tr('aiExecutiveTitle'),
             onPressed: () => BisheAiExecutiveSheet.show(context),
           ),
@@ -137,15 +138,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
               tabs: [
                 Tab(
-                  icon: const Icon(Icons.autorenew_rounded, size: 17),
+                  icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 17),
                   text: state.tr('rapidRefillTab'),
                 ),
                 Tab(
-                  icon: const Icon(Icons.inventory_2_rounded, size: 17),
+                  icon: const Icon(PhosphorIconsRegular.package, size: 17),
                   text: state.tr('storeroomStockTab'),
                 ),
                 Tab(
-                  icon: const Icon(Icons.build_circle_rounded, size: 17),
+                  icon: const Icon(PhosphorIconsRegular.wrench, size: 17),
                   text: state.tr('fixedAssetsTab'),
                 ),
               ],
@@ -207,7 +208,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         color: const Color(0xFF0D9488).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.flash_on_rounded, color: Color(0xFF14B8A6), size: 18),
+                      child: const Icon(PhosphorIconsRegular.lightning, color: Color(0xFF14B8A6), size: 18),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -235,7 +236,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   runSpacing: 6,
                   children: [
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.playlist_add_rounded, size: 15, color: Color(0xFF38BDF8)),
+                      icon: const Icon(PhosphorIconsRegular.listPlus, size: 15, color: Color(0xFF38BDF8)),
                       label: Text(state.tr('issueInitialFloat'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -245,7 +246,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       onPressed: () => _showInitialFloatDialog(context, state, allConsumables),
                     ),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                      icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                       label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -271,7 +272,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             ),
             child: Row(
               children: [
-                const Icon(Icons.person_pin_rounded, color: Color(0xFF14B8A6), size: 18),
+                const Icon(PhosphorIconsRegular.userFocus, color: Color(0xFF14B8A6), size: 18),
                 const SizedBox(width: 6),
                 Flexible(
                   flex: 2,
@@ -305,7 +306,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary, size: 18),
+                          const Icon(PhosphorIconsRegular.caretDown, color: AppColors.textSecondary, size: 18),
                         ],
                       ),
                     ),
@@ -319,7 +320,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           // 3. Fast-Turnover Cards Grid (⚡ CS-009, CS-004, CS-003, CS-010A, CS-006, CS-013)
           Row(
             children: [
-              const Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
+              const Icon(PhosphorIconsRegular.lightning, color: Colors.amber, size: 20),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -361,7 +362,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               width: 40,
               height: 40,
               borderRadius: 8,
-              fallbackIcon: Icons.access_time_rounded,
+              fallbackIcon: PhosphorIconsRegular.clock,
               fallbackColor: Colors.deepPurpleAccent,
             ),
             iconPadding: EdgeInsets.zero,
@@ -386,7 +387,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               width: 40,
               height: 40,
               borderRadius: 8,
-              fallbackIcon: Icons.compare_arrows_rounded,
+              fallbackIcon: PhosphorIconsRegular.arrowsLeftRight,
               fallbackColor: Colors.amber,
             ),
             iconPadding: EdgeInsets.zero,
@@ -415,7 +416,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           // 6. Today's Returned Empties & Exchanges Audit Timeline
           Row(
             children: [
-              const Icon(Icons.history_rounded, color: Color(0xFF38BDF8), size: 18),
+              const Icon(PhosphorIconsRegular.clockCounterClockwise, color: Color(0xFF38BDF8), size: 18),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -434,7 +435,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           ),
           const SizedBox(height: 10),
           todayExchanges.isEmpty
-              ? _buildEmptyState('No container refill exchanges logged yet today.', Icons.autorenew_rounded)
+              ? _buildEmptyState('No container refill exchanges logged yet today.', PhosphorIconsRegular.arrowsClockwise)
               : Column(
                   children: todayExchanges.map((ex) => _buildTodayExchangeTile(context, state, ex)).toList(),
                 ),
@@ -553,7 +554,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       },
                       child: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        child: Icon(Icons.remove, size: 13, color: Colors.white70),
+                        child: Icon(PhosphorIconsRegular.minus, size: 13, color: Colors.white70),
                       ),
                     ),
                     Container(
@@ -569,7 +570,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       },
                       child: const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        child: Icon(Icons.add, size: 13, color: Colors.white70),
+                        child: Icon(PhosphorIconsRegular.plus, size: 13, color: Colors.white70),
                       ),
                     ),
                   ],
@@ -595,7 +596,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               onPressed: isOutOfStock
                   ? null
                   : () => _executeFastExchange(context, state, item, qty),
-              icon: const Icon(Icons.autorenew_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16),
               label: Text(
                 state.tr('confirmExchangeBtn'),
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
@@ -728,7 +729,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 onPressed: item.currentStock <= 0
                     ? null
                     : () => _showSlowItemExchangeDialog(context, state, item),
-                icon: const Icon(Icons.swap_horiz_rounded, size: 14),
+                icon: const Icon(PhosphorIconsRegular.arrowsLeftRight, size: 14),
                 label: const Text('Exchange', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0D9488),
@@ -760,7 +761,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           width: 38,
           height: 38,
           borderRadius: 8,
-          fallbackIcon: Icons.autorenew_rounded,
+          fallbackIcon: PhosphorIconsRegular.arrowsClockwise,
           fallbackColor: const Color(0xFF14B8A6),
         ),
         title: Text(
@@ -772,7 +773,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
         ),
         trailing: OutlinedButton.icon(
-          icon: const Icon(Icons.undo_rounded, size: 13, color: Colors.amberAccent),
+          icon: const Icon(PhosphorIconsRegular.arrowCounterClockwise, size: 13, color: Colors.amberAccent),
           label: Text(state.tr('undoExchange'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.amberAccent)),
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -793,7 +794,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 22),
+            const Icon(PhosphorIconsRegular.warning, color: Colors.amber, size: 22),
             const SizedBox(width: 8),
             Text(state.tr('undoExchange'), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
           ],
@@ -878,7 +879,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   if (lowStockCount > 0)
                     Row(
                       children: [
-                        const Icon(Icons.warning_amber_rounded, size: 13, color: Colors.redAccent),
+                        const Icon(PhosphorIconsRegular.warning, size: 13, color: Colors.redAccent),
                         const SizedBox(width: 4),
                         Text(
                           '$lowStockCount item(s) below reorder threshold',
@@ -889,7 +890,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   else
                     Row(
                       children: [
-                        const Icon(Icons.check_circle_rounded, size: 13, color: Colors.green),
+                        const Icon(PhosphorIconsFill.checkCircle, size: 13, color: Colors.green),
                         const SizedBox(width: 4),
                         Text(state.tr('healthyStock'), style: const TextStyle(fontSize: 11, color: Colors.green)),
                       ],
@@ -903,7 +904,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 children: [
                   ElevatedButton.icon(
                     onPressed: () => _showReceiveDeliveryForAnyItemDialog(context, state, consumables),
-                    icon: const Icon(Icons.add_business_rounded, size: 15),
+                    icon: const Icon(PhosphorIconsRegular.storefront, size: 15),
                     label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green.shade700,
@@ -913,7 +914,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     ),
                   ),
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                     label: Text(state.tr('print'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -930,7 +931,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    icon: const Icon(Icons.add, size: 15),
+                    icon: const Icon(PhosphorIconsRegular.plus, size: 15),
                     label: const Text('Add Item', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
                   ),
                 ],
@@ -949,10 +950,10 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             decoration: InputDecoration(
               hintText: state.tr('searchInventoryHint'),
               hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-              prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary, size: 18),
+              prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.textSecondary, size: 18),
               suffixIcon: _consumableSearchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, color: AppColors.textSecondary, size: 16),
+                      icon: const Icon(PhosphorIconsRegular.xCircle, color: AppColors.textSecondary, size: 16),
                       onPressed: () => setState(() => _consumableSearchCtrl.clear()),
                     )
                   : null,
@@ -1030,7 +1031,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         Padding(
           padding: EdgeInsets.all(isMobile ? 12 : 16),
           child: filtered.isEmpty
-              ? _buildEmptyState('No inventory items match your search filter.', Icons.inventory_2_outlined)
+              ? _buildEmptyState('No inventory items match your search filter.', PhosphorIconsRegular.package)
               : Column(
                   children: filtered.map((item) => _buildConsumableItemTile(context, state, item, isMobile)).toList(),
                 ),
@@ -1143,7 +1144,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             children: [
               OutlinedButton.icon(
                 onPressed: () => _showReceiveStockDialog(context, state, item),
-                icon: const Icon(Icons.add_shopping_cart, size: 14),
+                icon: const Icon(PhosphorIconsRegular.shoppingCart, size: 14),
                 label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1153,13 +1154,13 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               ),
               TextButton.icon(
                 onPressed: () => _showDecommissionConsumableDialog(context, state, item),
-                icon: const Icon(Icons.archive_outlined, size: 14),
+                icon: const Icon(PhosphorIconsRegular.archive, size: 14),
                 label: const Text('Decommission', style: TextStyle(fontSize: 11)),
                 style: TextButton.styleFrom(foregroundColor: Colors.orange.shade400),
               ),
               if (state.isSuperAdmin)
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 17, color: Colors.redAccent),
+                  icon: const Icon(PhosphorIconsRegular.trashSimple, size: 17, color: Colors.redAccent),
                   tooltip: 'Super Admin Permanent Delete',
                   onPressed: () => _showDeleteConsumableDialog(context, state, item),
                 ),
@@ -1218,7 +1219,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                     label: Text(state.tr('print'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1235,7 +1236,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    icon: const Icon(Icons.add, size: 15),
+                    icon: const Icon(PhosphorIconsRegular.plus, size: 15),
                     label: const Text('Add Asset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
                   ),
                 ],
@@ -1254,10 +1255,10 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             decoration: InputDecoration(
               hintText: 'Search machinery by name, ID, or bay...',
               hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-              prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary, size: 18),
+              prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.textSecondary, size: 18),
               suffixIcon: _assetSearchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, color: AppColors.textSecondary, size: 16),
+                      icon: const Icon(PhosphorIconsRegular.xCircle, color: AppColors.textSecondary, size: 16),
                       onPressed: () => setState(() => _assetSearchCtrl.clear()),
                     )
                   : null,
@@ -1301,7 +1302,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         Padding(
           padding: EdgeInsets.all(isMobile ? 12 : 16),
           child: filtered.isEmpty
-              ? _buildEmptyState('No machinery or tools match your search.', Icons.build_circle_outlined)
+              ? _buildEmptyState('No machinery or tools match your search.', PhosphorIconsRegular.wrench)
               : Column(
                   children: filtered.map((asset) => _buildFixedAssetCard(context, state, asset, isMobile)).toList(),
                 ),
@@ -1385,7 +1386,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.location_on_outlined, size: 13, color: Color(0xFF14B8A6)),
+              const Icon(PhosphorIconsRegular.mapPin, size: 13, color: Color(0xFF14B8A6)),
               const SizedBox(width: 4),
               Text(asset.assignedLocation, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
               const SizedBox(width: 12),
@@ -1425,7 +1426,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   }
                 },
                 icon: Icon(
-                  isOperational ? Icons.build_rounded : Icons.check_circle_rounded,
+                  isOperational ? PhosphorIconsRegular.wrench : PhosphorIconsFill.checkCircle,
                   size: 14,
                 ),
                 label: Text(
@@ -1442,7 +1443,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => _showUpdateAssetConditionDialog(context, state, asset),
-                icon: const Icon(Icons.tune, size: 14),
+                icon: const Icon(PhosphorIconsRegular.slidersHorizontal, size: 14),
                 label: Text(state.tr('editAssetDetails'), style: const TextStyle(fontSize: 11)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1453,7 +1454,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               if (state.isSuperAdmin) ...[
                 const SizedBox(width: 6),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 17, color: Colors.redAccent),
+                  icon: const Icon(PhosphorIconsRegular.trashSimple, size: 17, color: Colors.redAccent),
                   tooltip: 'Super Admin Permanent Delete',
                   onPressed: () => _showDeleteAssetDialog(context, state, asset),
                 ),
@@ -1485,7 +1486,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.person_pin_rounded, color: Color(0xFF14B8A6), size: 20),
+            const Icon(PhosphorIconsRegular.userFocus, color: Color(0xFF14B8A6), size: 20),
             const SizedBox(width: 8),
             Text(state.tr('receiverLabel'), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
           ],
@@ -1563,7 +1564,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.swap_horiz_rounded, color: Color(0xFF14B8A6), size: 20),
+            const Icon(PhosphorIconsRegular.arrowsLeftRight, color: Color(0xFF14B8A6), size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -1658,7 +1659,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             title: Row(
               children: [
-                const Icon(Icons.playlist_add_rounded, color: Color(0xFF38BDF8), size: 20),
+                const Icon(PhosphorIconsRegular.listPlus, color: Color(0xFF38BDF8), size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(state.tr('issueInitialFloat'), style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800)),
@@ -1783,7 +1784,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             title: Row(
               children: [
-                const Icon(Icons.add_business_rounded, color: Colors.greenAccent, size: 20),
+                const Icon(PhosphorIconsRegular.storefront, color: Colors.greenAccent, size: 20),
                 const SizedBox(width: 8),
                 Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
               ],
@@ -1893,7 +1894,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         ),
                         child: Row(
                           children: [
-                            Icon(invoiceName != null ? Icons.check_circle : Icons.camera_alt_outlined, size: 16, color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary),
+                            Icon(invoiceName != null ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.camera, size: 16, color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -2044,7 +2045,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         ),
                         child: Row(
                           children: [
-                            Icon(invoiceName != null ? Icons.check_circle : Icons.camera_alt_outlined, size: 16, color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary),
+                            Icon(invoiceName != null ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.camera, size: 16, color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -2490,7 +2491,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B), size: 20),
+                  child: const Icon(PhosphorIconsRegular.shoppingBag, color: Color(0xFFF59E0B), size: 20),
                 ),
                 title: Text(
                   '${state.tr("retailStockSection")} (${retailItems.length})',
@@ -2509,7 +2510,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   children: [
                     ElevatedButton.icon(
                       onPressed: () => _showAddOrEditRetailItemDialog(context, state),
-                      icon: const Icon(Icons.add, size: 14),
+                      icon: const Icon(PhosphorIconsRegular.plus, size: 14),
                       label: Text(
                         state.tr('addRetailItem'),
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
@@ -2525,7 +2526,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     ),
                     const SizedBox(width: 8),
                     Icon(
-                      _showRetailShopStock ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                      _showRetailShopStock ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                       color: AppColors.textSecondary,
                     ),
                   ],
@@ -2550,7 +2551,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 18),
+                            const Icon(PhosphorIconsRegular.warning, color: Colors.orange, size: 18),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -2569,7 +2570,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         child: Center(
                           child: Column(
                             children: [
-                              Icon(Icons.shopping_bag_outlined, size: 36, color: Colors.white.withValues(alpha: 0.3)),
+                              Icon(PhosphorIconsRegular.shoppingBag, size: 36, color: Colors.white.withValues(alpha: 0.3)),
                               const SizedBox(height: 8),
                               Text(
                                 state.tr('noRetailItemsAvailable'),
@@ -2578,7 +2579,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                               const SizedBox(height: 12),
                               ElevatedButton.icon(
                                 onPressed: () => _showAddOrEditRetailItemDialog(context, state),
-                                icon: const Icon(Icons.add, size: 14),
+                                icon: const Icon(PhosphorIconsRegular.plus, size: 14),
                                 label: Text(
                                   state.tr('addRetailItem'),
                                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
@@ -2613,7 +2614,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                 width: 36,
                                 height: 36,
                                 borderRadius: 8,
-                                fallbackIcon: Icons.shopping_bag_rounded,
+                                fallbackIcon: PhosphorIconsRegular.shoppingBag,
                                 fallbackColor: const Color(0xFFF59E0B),
                               ),
                               const SizedBox(width: 10),
@@ -2675,7 +2676,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                               ),
                               const SizedBox(width: 6),
                               IconButton(
-                                icon: const Icon(Icons.edit_rounded, size: 16, color: Colors.white60),
+                                icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: Colors.white60),
                                 tooltip: state.tr('editRetailItem'),
                                 visualDensity: VisualDensity.compact,
                                 padding: EdgeInsets.zero,
@@ -2685,7 +2686,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                               const SizedBox(width: 4),
                               OutlinedButton.icon(
                                 onPressed: () => _showRestockRetailItemDialog(context, state, item),
-                                icon: const Icon(Icons.add_box_rounded, size: 14, color: Color(0xFFF59E0B)),
+                                icon: const Icon(PhosphorIconsRegular.plusSquare, size: 14, color: Color(0xFFF59E0B)),
                                 label: Text(
                                   state.tr('restockRetailItem'),
                                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
@@ -2745,7 +2746,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 color: const Color(0xFFD97706).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B), size: 18),
+              child: const Icon(PhosphorIconsRegular.shoppingBag, color: Color(0xFFF59E0B), size: 18),
             ),
             const SizedBox(width: 8),
             Expanded(

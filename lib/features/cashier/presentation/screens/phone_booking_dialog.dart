@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../admin/domain/models/staff_member.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -149,7 +150,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.phone_in_talk_rounded,
+                      PhosphorIconsRegular.phoneCall,
                       color: _isCarpetMode ? const Color(0xFF7C3AED) : AppColors.primary,
                       size: 22,
                     ),
@@ -175,7 +176,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.textMuted),
+                    icon: const Icon(PhosphorIconsRegular.x, color: AppColors.textMuted),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -193,7 +194,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         controller: _callerNameController,
                         label: state.tr('phoneBookingCallerName'),
                         hint: state.tr('callerNameHint'),
-                        prefixIcon: Icons.person_outline,
+                        prefixIcon: PhosphorIconsRegular.user,
                         validator: (v) => v == null || v.trim().isEmpty ? state.tr('enterCallerName') : null,
                       ),
                       const SizedBox(height: 12),
@@ -203,7 +204,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         label: '${state.tr('customerPhone')} (${state.tr('optional')})',
                         hint: '+251 91 234 5678',
                         keyboardType: TextInputType.phone,
-                        prefixIcon: Icons.phone_android,
+                        prefixIcon: PhosphorIconsRegular.deviceMobile,
                         validator: (v) {
                           if (v == null || v.trim().isEmpty || v.trim() == '+251 9' || v.trim() == '+251') {
                             return null;
@@ -218,7 +219,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         controller: _plateController,
                         label: _isCarpetMode ? state.tr('carpetTagNumber') : state.tr('licensePlate'),
                         hint: _isCarpetMode ? 'e.g. CPT-8941' : 'e.g. 3-A12345 ET',
-                        prefixIcon: _isCarpetMode ? Icons.tag_rounded : Icons.badge_outlined,
+                        prefixIcon: _isCarpetMode ? PhosphorIconsRegular.hash : PhosphorIconsRegular.identificationBadge,
                         validator: (v) => v == null || v.trim().isEmpty ? (_isCarpetMode ? 'Enter tracking code' : 'Please enter license plate') : null,
                       ),
                       const SizedBox(height: 14),
@@ -254,7 +255,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                         width: double.infinity,
                                         height: 50,
                                         borderRadius: 6,
-                                        fallbackIcon: Icons.texture_rounded,
+                                        fallbackIcon: PhosphorIconsRegular.rug,
                                       ),
                                       const SizedBox(height: 6),
                                       Text(state.tr('carpetTypeA'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
@@ -286,7 +287,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                         width: double.infinity,
                                         height: 50,
                                         borderRadius: 6,
-                                        fallbackIcon: Icons.texture_rounded,
+                                        fallbackIcon: PhosphorIconsRegular.rug,
                                       ),
                                       const SizedBox(height: 6),
                                       Text(state.tr('carpetTypeB'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
@@ -390,7 +391,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.checklist_rounded, size: 15, color: _useCustomChecklist ? Colors.white : AppColors.textSecondary),
+                                      Icon(PhosphorIconsRegular.listChecks, size: 15, color: _useCustomChecklist ? Colors.white : AppColors.textSecondary),
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
@@ -428,7 +429,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.inventory_2_outlined, size: 15, color: !_useCustomChecklist ? Colors.white : AppColors.textSecondary),
+                                      Icon(PhosphorIconsRegular.package, size: 15, color: !_useCustomChecklist ? Colors.white : AppColors.textSecondary),
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
@@ -499,7 +500,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                       ),
                                       Text(
                                         CurrencyFormatter.format(itemPrice),
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
                                       ),
                                     ],
                                   ),
@@ -559,7 +560,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                         ),
                                         Text(
                                           CurrencyFormatter.format(pkgPrice),
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                                         ),
                                       ],
                                     ),
@@ -602,7 +603,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         type: ServiceType.walkInStation,
                         title: _isCarpetMode ? state.tr('atStationService') : state.tr('driveInStation'),
                         subtitle: _isCarpetMode ? state.tr('carpetStationSub') : state.tr('driveInSub'),
-                        icon: Icons.local_car_wash_rounded,
+                        icon: PhosphorIconsRegular.carProfile,
                         color: _isCarpetMode ? const Color(0xFF7C3AED) : AppColors.primary,
                       ),
                       const SizedBox(height: 6),
@@ -610,7 +611,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         type: ServiceType.atHomeMobile,
                         title: _isCarpetMode ? state.tr('atHomeService') : state.tr('atHomeMobile'),
                         subtitle: _isCarpetMode ? state.tr('carpetHomeSub') : state.tr('atHomeSub'),
-                        icon: Icons.rv_hookup_rounded,
+                        icon: PhosphorIconsRegular.van,
                         color: AppColors.mobileVanColor,
                       ),
                       const SizedBox(height: 6),
@@ -618,7 +619,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         type: ServiceType.valetPickUp,
                         title: _isCarpetMode ? state.tr('valetPickupReturn') : state.tr('serviceValetPickUp'),
                         subtitle: _isCarpetMode ? state.tr('carpetValetSub') : state.tr('serviceValetPickUpSub'),
-                        icon: Icons.car_rental_rounded,
+                        icon: PhosphorIconsRegular.carProfile,
                         color: const Color(0xFF7C3AED),
                       ),
                       const SizedBox(height: 14),
@@ -642,7 +643,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         controller: _arrivalSlotController,
                         label: state.tr('phoneBookingArrival'),
                         hint: 'e.g. Today 3:00 PM',
-                        prefixIcon: Icons.schedule,
+                        prefixIcon: PhosphorIconsRegular.clock,
                       ),
                       const SizedBox(height: 16),
 
@@ -728,7 +729,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
         child: Row(
           children: [
             Icon(
-              selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+              selected ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle,
               size: 18,
               color: selected ? color : AppColors.textMuted,
             ),

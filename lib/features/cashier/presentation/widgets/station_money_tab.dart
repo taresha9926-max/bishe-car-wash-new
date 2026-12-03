@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/motion.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../admin/domain/models/daily_financial_closing.dart';
@@ -218,13 +220,13 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                 clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   onTap: () => setState(() => _showShiftReports = !_showShiftReports),
-                  leading: const Icon(Icons.summarize_rounded, color: AppColors.primary),
+                  leading: const Icon(PhosphorIconsRegular.fileText, color: AppColors.primary),
                   title: Text(
                     state.tr('dailyFinancialReportsTab'),
                     style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
                   ),
                   trailing: Icon(
-                    _showShiftReports ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    _showShiftReports ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                   ),
                 ),
               ),
@@ -248,10 +250,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
         : '${state.totalCompletedCarsToday} ${state.tr("carsWashed")}';
 
     final cols = [
-      _buildKPIColumn(state.tr('todayRevenue'), CurrencyFormatter.formatShort(state.totalRevenueTodayETB), revenueSub, AppColors.primary, isMobile),
-      _buildKPIColumn(state.tr('digitalPay'), CurrencyFormatter.formatShort(state.totalDigitalRevenueETB), state.tr('digitalPayments'), AppColors.telebirrBlue, isMobile),
-      _buildKPIColumn(state.tr('cashCollected'), CurrencyFormatter.formatShort(state.totalCashRevenueETB), state.tr('atFrontDesk'), AppColors.cashGreen, isMobile),
-      _buildKPIColumn(commissionTitle, CurrencyFormatter.formatShort(state.teamCommissionPoolTodayETB as double), commissionSub, AppColors.oromiaGold, isMobile),
+      _buildKPIColumn(state.tr('todayRevenue'), (state.totalRevenueTodayETB as num).toDouble(), revenueSub, AppColors.liquidCyanNeon, isMobile),
+      _buildKPIColumn(state.tr('digitalPay'), (state.totalDigitalRevenueETB as num).toDouble(), state.tr('digitalPayments'), const Color(0xFF38BDF8), isMobile),
+      _buildKPIColumn(state.tr('cashCollected'), (state.totalCashRevenueETB as num).toDouble(), state.tr('atFrontDesk'), const Color(0xFF34D399), isMobile),
+      _buildKPIColumn(commissionTitle, (state.teamCommissionPoolTodayETB as num).toDouble(), commissionSub, const Color(0xFFFCD34D), isMobile),
     ];
 
     return Container(
@@ -290,7 +292,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
     );
   }
 
-  Widget _buildKPIColumn(String title, String value, String sub, Color color, bool isMobile) {
+  Widget _buildKPIColumn(String title, double value, String sub, Color color, bool isMobile) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -299,14 +301,15 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: isMobile ? 11 : 11.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: isMobile ? 12 : 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(fontSize: isMobile ? 15.5 : 17, fontWeight: FontWeight.w900, color: color),
+          child: CountUpText(
+            value: value,
+            format: CurrencyFormatter.formatShort,
+            style: TextStyle(fontSize: isMobile ? 17 : 19, fontWeight: FontWeight.w900, color: color),
           ),
         ),
         const SizedBox(height: 1),
@@ -314,7 +317,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           sub,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: isMobile ? 10 : 10.5, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: isMobile ? 11 : 11.5, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -329,7 +332,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Row(
             children: [
-              const Icon(Icons.lock_clock_rounded, color: Color(0xFFD97706), size: 24),
+              const Icon(PhosphorIconsRegular.lockKey, color: Color(0xFFD97706), size: 24),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -387,7 +390,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                 Navigator.pop(ctx);
                 widget.onSwitchToTeamTab();
               },
-              icon: const Icon(Icons.groups_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.usersThree, size: 16),
               label: Text(state.tr('goToTeamAndDisburse'), style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             ElevatedButton.icon(
@@ -411,7 +414,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                   DailyClosingDialog.show(context, isManagerClosing: widget.isManager);
                 }
               },
-              icon: const Icon(Icons.payments_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.money, size: 16),
               label: Text(state.tr('disburseNowAndUnlockClosing'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
@@ -490,14 +493,14 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
       _buildDeskActionButton(
         onPressed: canDeposit ? () => BankDepositDialog.show(context, isManager: widget.isManager) : null,
         color: Colors.indigo,
-        icon: Icons.account_balance_rounded,
+        icon: PhosphorIconsRegular.bank,
         title: state.tr('depositCashToBank'),
         subtitle: depositSubtitle,
       ),
       _buildDeskActionButton(
         onPressed: canPettyCash ? () => PettyCashDialog.show(context) : null,
         color: Colors.deepOrange,
-        icon: Icons.outbox_rounded,
+        icon: PhosphorIconsRegular.tray,
         title: state.tr('logPettyCash'),
         subtitle: canPettyCash
             ? CurrencyFormatter.formatShort(state.todayPettyCashExpensesETB as double)
@@ -511,8 +514,8 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                 ? AppColors.statusCompleted
                 : (needsDisburse ? const Color(0xFFB45309) : AppColors.primary)),
         icon: (isClosed || pendingHandover != null)
-            ? Icons.verified_rounded
-            : (needsDisburse ? Icons.lock_clock_rounded : Icons.pin_rounded),
+            ? PhosphorIconsRegular.sealCheck
+            : (needsDisburse ? PhosphorIconsRegular.lockKey : PhosphorIconsRegular.password),
         title: closingTitle,
         subtitle: closingSubtitle,
       ),
@@ -559,7 +562,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                   label: state.tr('cashCollected'),
                   value: '${CurrencyFormatter.formatShort(cashRevenue)} ($cashCount)',
                   color: AppColors.cashGreen,
-                  icon: Icons.payments_rounded,
+                  icon: PhosphorIconsRegular.money,
                 ),
               ),
               const SizedBox(width: 8),
@@ -571,10 +574,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                     label: state.tr('digitalMoneyTransfer'),
                     value: '${CurrencyFormatter.formatShort(digitalRevenue)} ($digitalCount)',
                     color: AppColors.telebirrBlue,
-                    icon: Icons.phonelink_ring_rounded,
+                    icon: PhosphorIconsRegular.deviceMobileSpeaker,
                     trailingIcon: _isDigitalBreakdownExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
+                        ? PhosphorIconsRegular.caretUp
+                        : PhosphorIconsRegular.caretDown,
                   ),
                 ),
               ),

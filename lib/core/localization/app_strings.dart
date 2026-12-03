@@ -1694,6 +1694,147 @@ class AppStrings {
       AppLanguage.om: 'Lakkoofsa gabatee / mallattoo kaarpeetii',
       AppLanguage.am: 'ታርጋ / የምንጣፍ መለያ',
     },
+    // Admin "at a glance" home
+    'needsYourAction': {
+      AppLanguage.en: 'Needs your action',
+      AppLanguage.om: 'Kan si eeggatu',
+      AppLanguage.am: 'እርምጃዎን የሚጠብቁ',
+    },
+    'allClearNothingWaiting': {
+      AppLanguage.en: 'All clear — nothing is waiting for you',
+      AppLanguage.om: 'Hundi tooraan jira — wanti si eeggatu hin jiru',
+      AppLanguage.am: 'ሁሉም ደህና ነው — የሚጠብቅዎት ነገር የለም',
+    },
+    'glanceMissedPending': {
+      AppLanguage.en: 'Missed cars or carpets to approve',
+      AppLanguage.om: 'Konkolaattota ykn kaarpeetota hafan mirkaneessuuf',
+      AppLanguage.am: 'ለማጽደቅ የሚጠብቁ ያመለጡ መኪኖች ወይም ምንጣፎች',
+    },
+    'glanceReviewsWaiting': {
+      AppLanguage.en: 'Customer reviews waiting',
+      AppLanguage.om: 'Yaadota maamiltootaa eeggatan',
+      AppLanguage.am: 'የሚጠብቁ የደንበኛ አስተያየቶች',
+    },
+    'glanceOpen': {
+      AppLanguage.en: 'Open',
+      AppLanguage.om: 'Bani',
+      AppLanguage.am: 'ክፈት',
+    },
+    'glanceCarWash': {
+      AppLanguage.en: 'Car wash',
+      AppLanguage.om: 'Dhiqannaa konkolaataa',
+      AppLanguage.am: 'የመኪና እጥበት',
+    },
+    'glanceCarpet': {
+      AppLanguage.en: 'Carpet',
+      AppLanguage.om: 'Kaarpeetii',
+      AppLanguage.am: 'ምንጣፍ',
+    },
+    'glanceShower': {
+      AppLanguage.en: 'Shower',
+      AppLanguage.om: 'Shaawarii',
+      AppLanguage.am: 'ሻወር',
+    },
+    'glanceShop': {
+      AppLanguage.en: 'Shop',
+      AppLanguage.om: 'Suuqii',
+      AppLanguage.am: 'ሱቅ',
+    },
+    'glanceCash': {
+      AppLanguage.en: 'Cash',
+      AppLanguage.om: 'Callaa',
+      AppLanguage.am: 'ጥሬ ገንዘብ',
+    },
+    'glanceDigital': {
+      AppLanguage.en: 'Telebirr · CBE Birr',
+      AppLanguage.om: 'Telebirr · CBE Birr (dijitaalaa)',
+      AppLanguage.am: 'ቴሌብር · ሲቢኢ ብር',
+    },
+    'glancePettyCash': {
+      AppLanguage.en: 'Petty cash out',
+      AppLanguage.om: 'Baasii xixiqqoo',
+      AppLanguage.am: 'የተከፈለ አነስተኛ ወጪ',
+    },
+    'glanceStationNow': {
+      AppLanguage.en: 'Station now',
+      AppLanguage.om: 'Buufata amma',
+      AppLanguage.am: 'ጣቢያው አሁን',
+    },
+    'glanceCashierDrawer': {
+      AppLanguage.en: 'Cashier drawer',
+      AppLanguage.om: 'Saanduqa kaashiraa',
+      AppLanguage.am: 'የገንዘብ ተቀባይ መሳቢያ',
+    },
+    'glanceManagerCash': {
+      AppLanguage.en: 'Operational Manager cash',
+      AppLanguage.om: 'Maallaqa Hoji Gaggeessaa',
+      AppLanguage.am: 'የኦፕሬሽን ሥራ አስኪያጅ ገንዘብ',
+    },
+    'glanceOpenDetails': {
+      AppLanguage.en: 'Open details',
+      AppLanguage.om: 'Bal\'ina bani',
+      AppLanguage.am: 'ዝርዝሮችን ክፈት',
+    },
+    'sectionMoneyReports': {
+      AppLanguage.en: 'Money & reports',
+      AppLanguage.om: 'Maallaqaa fi gabaasa',
+      AppLanguage.am: 'ገንዘብ እና ሪፖርቶች',
+    },
+    'sectionTeamPayroll': {
+      AppLanguage.en: 'Team & payroll',
+      AppLanguage.om: 'Garee fi mindaa',
+      AppLanguage.am: 'ቡድን እና ደመወዝ',
+    },
+    'sectionPricesStock': {
+      AppLanguage.en: 'Prices & stock',
+      AppLanguage.om: 'Gatii fi kuusaa',
+      AppLanguage.am: 'ዋጋ እና ክምችት',
+    },
+    'sectionCustomersMedia': {
+      AppLanguage.en: 'Customers & media',
+      AppLanguage.om: 'Maamiltoota fi miidiyaa',
+      AppLanguage.am: 'ደንበኞች እና ሚዲያ',
+    },
+    'backToOverview': {
+      AppLanguage.en: 'Back to overview',
+      AppLanguage.om: 'Gara ilaalcha waliigalaatti deebi\'i',
+      AppLanguage.am: 'ወደ አጠቃላይ እይታ ተመለስ',
+    },
+    'glanceClosings': {
+      AppLanguage.en: 'Closings',
+      AppLanguage.om: 'Cufiinsota',
+      AppLanguage.am: 'መዝጊያዎች',
+    },
+    'glanceDigitalPayments': {
+      AppLanguage.en: 'Digital payments',
+      AppLanguage.om: 'Kaffaltii dijitaalaa',
+      AppLanguage.am: 'ዲጂታል ክፍያዎች',
+    },
+    'glanceStaff': {
+      AppLanguage.en: 'Staff',
+      AppLanguage.om: 'Hojjettoota',
+      AppLanguage.am: 'ሠራተኞች',
+    },
+    'glancePrices': {
+      AppLanguage.en: 'Prices',
+      AppLanguage.om: 'Gatiiwwan',
+      AppLanguage.am: 'ዋጋዎች',
+    },
+    'glanceShopItems': {
+      AppLanguage.en: 'Shop items',
+      AppLanguage.om: 'Meeshaalee suuqii',
+      AppLanguage.am: 'የሱቅ እቃዎች',
+    },
+    'glanceBookings': {
+      AppLanguage.en: 'Bookings',
+      AppLanguage.om: 'Galmeewwan',
+      AppLanguage.am: 'ምዝገባዎች',
+    },
+    'glanceSearchHint': {
+      AppLanguage.en: 'Search any plate or phone',
+      AppLanguage.om: 'Lakkoofsa gabatee ykn bilbilaa barbaadi',
+      AppLanguage.am: 'ማንኛውንም ሰሌዳ ወይም ስልክ ይፈልጉ',
+    },
     'missedCarKindCar': {
       AppLanguage.en: 'Car wash',
       AppLanguage.om: 'Dhiqannaa konkolaataa',

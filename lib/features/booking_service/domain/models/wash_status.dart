@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 
@@ -60,21 +61,21 @@ enum WashStatus {
   IconData get icon {
     switch (this) {
       case WashStatus.pending:
-        return Icons.pending_actions_rounded;
+        return PhosphorIconsRegular.clipboardText;
       case WashStatus.confirmed:
-        return Icons.check_circle_outline_rounded;
+        return PhosphorIconsRegular.checkCircle;
       case WashStatus.assignedToBay:
-        return Icons.garage_rounded;
+        return PhosphorIconsRegular.garage;
       case WashStatus.washing:
-        return Icons.water_drop_rounded;
+        return PhosphorIconsRegular.drop;
       case WashStatus.drying:
-        return Icons.air_rounded;
+        return PhosphorIconsRegular.wind;
       case WashStatus.readyForPickup:
-        return Icons.car_repair_rounded;
+        return PhosphorIconsRegular.wrench;
       case WashStatus.completed:
-        return Icons.task_alt_rounded;
+        return PhosphorIconsRegular.checkCircle;
       case WashStatus.cancelled:
-        return Icons.cancel_outlined;
+        return PhosphorIconsRegular.xCircle;
     }
   }
 

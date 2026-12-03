@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../../features/booking_service/presentation/state/app_state_provider.dart';
 
@@ -37,7 +38,7 @@ class LanguageSwitcherAction extends StatelessWidget {
         child: DropdownButton<String>(
           value: currentLang,
           dropdownColor: const Color(0xFF1E293B),
-          icon: const Icon(Icons.language_rounded, size: 15, color: iconColor),
+          icon: const Icon(PhosphorIconsRegular.globe, size: 15, color: iconColor),
           items: [
             DropdownMenuItem(
               value: 'EN',

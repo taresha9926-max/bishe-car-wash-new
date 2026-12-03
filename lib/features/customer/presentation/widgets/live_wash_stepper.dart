@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../booking_service/domain/models/service_type.dart';
 import '../../../booking_service/domain/models/wash_status.dart';
@@ -97,7 +98,7 @@ class LiveWashStepper extends StatelessWidget {
                     ),
                     child: Center(
                       child: Icon(
-                        isDone ? Icons.check_rounded : stepIcon,
+                        isDone ? PhosphorIconsRegular.check : stepIcon,
                         size: 20,
                         color: isDone
                             ? Colors.white
@@ -185,7 +186,7 @@ class LiveWashStepper extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          Icons.arrow_forward_ios_rounded,
+          PhosphorIconsRegular.caretRight,
           size: 11,
           color: color,
         ),
@@ -197,39 +198,39 @@ class LiveWashStepper extends StatelessWidget {
     if (isCarpet) {
       switch (step) {
         case WashStatus.pending:
-          return Icons.event_available_rounded;
+          return PhosphorIconsRegular.calendarCheck;
         case WashStatus.confirmed:
-          return Icons.location_on_rounded;
+          return PhosphorIconsRegular.mapPin;
         case WashStatus.assignedToBay:
-          return Icons.layers_rounded;
+          return PhosphorIconsRegular.stack;
         case WashStatus.washing:
-          return Icons.wash_rounded;
+          return PhosphorIconsRegular.handSoap;
         case WashStatus.drying:
-          return Icons.wb_sunny_rounded;
+          return PhosphorIconsRegular.sun;
         case WashStatus.readyForPickup:
-          return Icons.verified_rounded;
+          return PhosphorIconsRegular.sealCheck;
         case WashStatus.completed:
-          return Icons.check_circle_rounded;
+          return PhosphorIconsFill.checkCircle;
         default:
-          return Icons.circle;
+          return PhosphorIconsFill.circle;
       }
     }
 
     switch (step) {
       case WashStatus.pending:
-        return Icons.assignment_turned_in_rounded;
+        return PhosphorIconsRegular.clipboardText;
       case WashStatus.confirmed:
-        return Icons.location_on_rounded;
+        return PhosphorIconsRegular.mapPin;
       case WashStatus.assignedToBay:
-        return Icons.garage_rounded;
+        return PhosphorIconsRegular.garage;
       case WashStatus.washing:
-        return Icons.local_car_wash_rounded;
+        return PhosphorIconsRegular.carProfile;
       case WashStatus.drying:
-        return Icons.air_rounded;
+        return PhosphorIconsRegular.wind;
       case WashStatus.readyForPickup:
-        return Icons.auto_awesome_rounded;
+        return PhosphorIconsRegular.sparkle;
       case WashStatus.completed:
-        return Icons.flag_circle_rounded;
+        return PhosphorIconsRegular.flag;
       default:
         return step.icon;
     }

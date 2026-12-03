@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 
@@ -54,7 +55,7 @@ class ClosingSyncWarningBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 19),
+          const Icon(PhosphorIconsRegular.warning, color: Color(0xFFB45309), size: 19),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -69,7 +70,7 @@ class ClosingSyncWarningBanner extends StatelessWidget {
           IconButton(
             onPressed: state.clearClosingCloudSyncError,
             tooltip: state.tr('close'),
-            icon: const Icon(Icons.close_rounded, color: Color(0xFF92400E), size: 18),
+            icon: const Icon(PhosphorIconsRegular.x, color: Color(0xFF92400E), size: 18),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
@@ -130,9 +131,9 @@ class _RoleAuthDialogState extends State<RoleAuthDialog> {
               decoration: InputDecoration(
                 labelText: state.tr('securityPin'),
                 counterText: '',
-                prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                prefixIcon: const Icon(PhosphorIconsRegular.lock, size: 20),
                 suffixIcon: IconButton(
-                  icon: Icon(_obscurePin ? Icons.visibility_off : Icons.visibility, size: 20),
+                  icon: Icon(_obscurePin ? PhosphorIconsRegular.eyeSlash : PhosphorIconsRegular.eye, size: 20),
                   onPressed: () => setState(() => _obscurePin = !_obscurePin),
                 ),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

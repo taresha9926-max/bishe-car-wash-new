@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -72,7 +73,7 @@ class ReceiptImageHelper {
   }) {
     final fallbackWidget = fallback ??
         const Center(
-          child: Icon(Icons.broken_image_outlined, color: Color(0xFF94A3B8), size: 32),
+          child: Icon(PhosphorIconsRegular.imageBroken, color: Color(0xFF94A3B8), size: 32),
         );
 
     if (raw == null || raw.trim().isEmpty) {
@@ -99,7 +100,7 @@ class ReceiptImageHelper {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.open_in_new_rounded, color: AppColors.telebirrBlue, size: 32),
+                  const Icon(PhosphorIconsRegular.arrowSquareOut, color: AppColors.telebirrBlue, size: 32),
                   const SizedBox(height: 8),
                   const Text(
                     'Online Bank / Telebirr Receipt Portal',
@@ -117,7 +118,7 @@ class ReceiptImageHelper {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     onPressed: () => launchWebReceipt(trimmed),
-                    icon: const Icon(Icons.launch_rounded, size: 15),
+                    icon: const Icon(PhosphorIconsRegular.arrowSquareOut, size: 15),
                     label: const Text('Open Official Portal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.telebirrBlue,
@@ -319,7 +320,7 @@ class ReceiptImageHelper {
                 padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
                 child: Row(
                   children: [
-                    const Icon(Icons.receipt_long_rounded, color: AppColors.liquidCyanNeon, size: 20),
+                    const Icon(PhosphorIconsRegular.receipt, color: AppColors.liquidCyanNeon, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -332,7 +333,7 @@ class ReceiptImageHelper {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                      icon: const Icon(PhosphorIconsRegular.x, color: Colors.white70, size: 20),
                       onPressed: () => Navigator.pop(ctx),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),

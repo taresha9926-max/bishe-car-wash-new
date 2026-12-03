@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../utils/auto_care_assets.dart';
 import '../utils/currency_formatter.dart';
@@ -67,7 +68,7 @@ class FinancialPnlStatementCard extends StatelessWidget {
                 width: 38,
                 height: 38,
                 borderRadius: 10,
-                fallbackIcon: Icons.account_balance_wallet_rounded,
+                fallbackIcon: PhosphorIconsRegular.wallet,
                 fallbackColor: AppColors.primary,
               ),
               const SizedBox(width: 10),

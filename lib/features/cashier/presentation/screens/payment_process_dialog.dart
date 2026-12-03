@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -151,7 +152,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   Expanded(
                     child: Row(
                       children: [
-                        const Icon(Icons.point_of_sale_rounded, color: AppColors.primary, size: 24),
+                        const Icon(PhosphorIconsRegular.cashRegister, color: AppColors.primary, size: 24),
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
@@ -165,7 +166,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(PhosphorIconsRegular.x),
                     onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
                   ),
                 ],
@@ -183,7 +184,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 24),
+                      const Icon(PhosphorIconsFill.checkCircle, color: Color(0xFF10B981), size: 24),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -226,7 +227,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                           width: 36,
                           height: 36,
                           borderRadius: 8,
-                          fallbackIcon: widget.booking.isCarpet ? Icons.texture_rounded : Icons.directions_car_rounded,
+                          fallbackIcon: widget.booking.isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car,
                         ),
                         const SizedBox(width: 8),
                         Flexible(
@@ -247,7 +248,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.primaryDark,
+                        color: Colors.white,
                       ),
                     ),
                     Text(
@@ -268,7 +269,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                 decoration: InputDecoration(
                   labelText: state.tr('finalNegotiatedPriceEtb'),
                   helperText: '${state.tr("bookedReferenceTariff")}: ${CurrencyFormatter.format(widget.booking.totalPrice)}',
-                  prefixIcon: const Icon(Icons.handshake_outlined, size: 18, color: AppColors.primary),
+                  prefixIcon: const Icon(PhosphorIconsRegular.handshake, size: 18, color: AppColors.primary),
                   isDense: true,
                   filled: true,
                   fillColor: AppColors.surfaceVariant.withOpacity(0.5),
@@ -292,7 +293,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.volunteer_activism_rounded, size: 16, color: Colors.amber.shade900),
+                        Icon(PhosphorIconsRegular.handHeart, size: 16, color: Colors.amber.shade900),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -374,7 +375,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.call_split_rounded,
+                            PhosphorIconsRegular.arrowsSplit,
                             size: 18,
                             color: _isSplitPayment ? AppColors.primary : AppColors.textSecondary,
                           ),
@@ -425,7 +426,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                         label: state.tr('cashPortion'),
                         hint: 'e.g. 200',
                         keyboardType: TextInputType.number,
-                        prefixIcon: Icons.payments_rounded,
+                        prefixIcon: PhosphorIconsRegular.money,
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -436,7 +437,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                         label: state.tr('digitalPortion'),
                         hint: 'e.g. 300',
                         keyboardType: TextInputType.number,
-                        prefixIcon: Icons.phone_android_rounded,
+                        prefixIcon: PhosphorIconsRegular.deviceMobile,
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -503,7 +504,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            isTelebirr ? Icons.phone_android_rounded : Icons.account_balance_rounded,
+                            isTelebirr ? PhosphorIconsRegular.deviceMobile : PhosphorIconsRegular.bank,
                             color: isTelebirr ? AppColors.telebirrBlue : AppColors.cbeBirrPurple,
                             size: 20,
                           ),
@@ -524,7 +525,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.copy_rounded, size: 18, color: Colors.white70),
+                            icon: const Icon(PhosphorIconsRegular.copy, size: 18, color: Colors.white70),
                             tooltip: 'Copy Number',
                             onPressed: () {
                               Clipboard.setData(ClipboardData(text: targetNumber));
@@ -558,7 +559,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.info_outline_rounded, color: Colors.lightBlueAccent, size: 18),
+                          const Icon(PhosphorIconsRegular.info, color: Colors.lightBlueAccent, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -606,7 +607,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.shield_rounded, size: 18, color: AppColors.warmAmberSunset),
+                      const Icon(PhosphorIconsRegular.shield, size: 18, color: AppColors.warmAmberSunset),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -622,7 +623,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   controller: _refCodeController,
                   label: state.tr('transactionRef'),
                   hint: 'e.g. DKK0G3C37O or FT263237JRB8',
-                  prefixIcon: Icons.confirmation_number_outlined,
+                  prefixIcon: PhosphorIconsRegular.ticket,
                   onChanged: (_) => setState(() {}),
                 ),
 
@@ -658,7 +659,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.auto_awesome, color: Colors.greenAccent, size: 16),
+                                const Icon(PhosphorIconsRegular.starFour, color: Colors.greenAccent, size: 16),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
@@ -742,7 +743,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.block_rounded, color: Colors.redAccent, size: 20),
+                            const Icon(PhosphorIconsRegular.prohibit, color: Colors.redAccent, size: 20),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -770,7 +771,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.verified_rounded, color: Colors.greenAccent, size: 20),
+                            const Icon(PhosphorIconsRegular.sealCheck, color: Colors.greenAccent, size: 20),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -795,7 +796,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.gpp_bad_rounded, color: Colors.redAccent, size: 20),
+                            const Icon(PhosphorIconsRegular.shieldWarning, color: Colors.redAccent, size: 20),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -818,7 +819,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.hourglass_top_rounded, color: Colors.amberAccent, size: 20),
+                          const Icon(PhosphorIconsRegular.hourglass, color: Colors.amberAccent, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -839,7 +840,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _takePhoto,
-                        icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                        icon: const Icon(PhosphorIconsRegular.camera, size: 18),
                         label: Text(
                           state.tr('takePhoto'),
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -856,7 +857,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _pickScreenshot,
-                        icon: const Icon(Icons.upload_file_rounded, size: 18),
+                        icon: const Icon(PhosphorIconsRegular.fileArrowUp, size: 18),
                         label: Text(
                           state.tr('uploadPhoto'),
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -882,7 +883,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.check_circle_rounded, color: AppColors.cashGreen, size: 18),
+                        const Icon(PhosphorIconsFill.checkCircle, color: AppColors.cashGreen, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -892,7 +893,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 16, color: Colors.red),
+                          icon: const Icon(PhosphorIconsRegular.x, size: 16, color: Colors.red),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: () => setState(() {
@@ -928,14 +929,14 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               if (isAlreadyPaid)
                 CustomButton(
                   text: '${state.tr("settledPaidBadge")} (${state.tr("close")})',
-                  icon: Icons.check_circle_rounded,
+                  icon: PhosphorIconsFill.checkCircle,
                   backgroundColor: const Color(0xFF064E3B),
                   onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
                 )
               else
                 CustomButton(
                   text: state.tr('confirmAndPay'),
-                  icon: Icons.check_circle_outline,
+                  icon: PhosphorIconsRegular.checkCircle,
                   backgroundColor: AppColors.cashGreen,
                   isLoading: _isProcessing,
                   onPressed: (_isProcessing || isAlreadyPaid) ? null : () => _handlePaymentConfirm(context, amountDue),
@@ -981,7 +982,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               ),
             ),
             if (isSelected)
-              Icon(Icons.check_circle, color: method.color, size: 18),
+              Icon(PhosphorIconsFill.checkCircle, color: method.color, size: 18),
           ],
         ),
       ),
@@ -1154,7 +1155,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 20),
+                const Icon(PhosphorIconsFill.checkCircle, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
                 Text('Payment of $totalText recorded successfully!'),
               ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
@@ -85,7 +86,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.open_in_new_rounded, color: Colors.white, size: 18),
+            const Icon(PhosphorIconsRegular.arrowSquareOut, color: Colors.white, size: 18),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -159,7 +160,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                           color: Colors.black,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.music_note_rounded, size: 14, color: Color(0xFF00F2FE)),
+                        child: const Icon(PhosphorIconsRegular.musicNote, size: 14, color: Color(0xFF00F2FE)),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -207,7 +208,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_rounded, size: 12, color: Color(0xFF00F2FE)),
+                          Icon(PhosphorIconsRegular.sealCheck, size: 12, color: Color(0xFF00F2FE)),
                           SizedBox(width: 4),
                           Text(
                             '@bishecarwash',
@@ -329,7 +330,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
                   onPressed: () => _launchTikTok(context, currentReel.tiktokUrl),
-                  icon: const Icon(Icons.music_note_rounded, size: 14),
+                  icon: const Icon(PhosphorIconsRegular.musicNote, size: 14),
                   label: Text(
                     state.tr('openInTikTok'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
@@ -416,7 +417,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                       ],
                     ),
                     child: const Center(
-                      child: Icon(Icons.play_arrow_rounded, size: 34, color: Colors.white),
+                      child: Icon(PhosphorIconsRegular.play, size: 34, color: Colors.white),
                     ),
                   ),
                 );
@@ -437,7 +438,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.touch_app_rounded, size: 12, color: Colors.white70),
+                  const Icon(PhosphorIconsRegular.handTap, size: 12, color: Colors.white70),
                   const SizedBox(width: 4),
                   Text(
                     state.tr('tapToWatchInTikTok'),
@@ -455,7 +456,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
             right: 12,
             child: Row(
               children: [
-                const Icon(Icons.graphic_eq_rounded, size: 15, color: Color(0xFF00F2FE)),
+                const Icon(PhosphorIconsRegular.waveform, size: 15, color: Color(0xFF00F2FE)),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Column(
@@ -511,7 +512,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
         children: [
           Opacity(
             opacity: 0.08,
-            child: const Icon(Icons.local_car_wash_rounded, size: 160, color: Colors.white),
+            child: const Icon(PhosphorIconsRegular.carProfile, size: 160, color: Colors.white),
           ),
         ],
       ),

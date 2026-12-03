@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -72,7 +73,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.shower_rounded, color: Colors.white, size: 24),
+                    const Icon(PhosphorIconsRegular.shower, color: Colors.white, size: 24),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -109,7 +110,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.print_rounded, size: 16, color: Colors.white),
+                      icon: const Icon(PhosphorIconsRegular.printer, size: 16, color: Colors.white),
                       tooltip: state.tr('printReport'),
                       constraints: const BoxConstraints(),
                       padding: const EdgeInsets.all(5),
@@ -132,7 +133,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                             },
                     ),
                     IconButton(
-                      icon: const Icon(Icons.download_rounded, size: 16, color: Colors.white),
+                      icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 16, color: Colors.white),
                       tooltip: state.tr('exportCsv'),
                       constraints: const BoxConstraints(),
                       padding: const EdgeInsets.all(5),
@@ -186,7 +187,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                     IconButton(
                       constraints: const BoxConstraints(),
                       padding: const EdgeInsets.all(6),
-                      icon: const Icon(Icons.remove_circle_outline, color: Colors.white70),
+                      icon: const Icon(PhosphorIconsRegular.minusCircle, color: Colors.white70),
                       onPressed: _showerCount > 1 ? () => setState(() => _showerCount--) : null,
                     ),
                     Padding(
@@ -207,7 +208,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                     IconButton(
                       constraints: const BoxConstraints(),
                       padding: const EdgeInsets.all(6),
-                      icon: const Icon(Icons.add_circle_outline, color: Color(0xFF38BDF8)),
+                      icon: const Icon(PhosphorIconsRegular.plusCircle, color: Color(0xFF38BDF8)),
                       onPressed: () => setState(() => _showerCount++),
                     ),
                   ],
@@ -289,7 +290,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
           const SizedBox(height: 12),
           CustomButton(
             text: '${state.tr("recordShowerEntry")} • ${CurrencyFormatter.format(totalToPay)}',
-            icon: Icons.check_circle_rounded,
+            icon: PhosphorIconsFill.checkCircle,
             backgroundColor: const Color(0xFF0284C7),
             onPressed: () async {
               final proof = DigitalPaymentProofSection.validateAndResolveRef(
@@ -393,10 +394,10 @@ class _StationShowerCardState extends State<StationShowerCard> {
                     if ((s.receiptScreenshot ?? '').isNotEmpty)
                       const Padding(
                         padding: EdgeInsets.only(right: 6),
-                        child: Icon(Icons.verified_rounded, size: 14, color: AppColors.cashGreen),
+                        child: Icon(PhosphorIconsRegular.sealCheck, size: 14, color: AppColors.cashGreen),
                       ),
                     IconButton(
-                      icon: const Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFF38BDF8)),
+                      icon: const Icon(PhosphorIconsRegular.notePencil, size: 16, color: Color(0xFF38BDF8)),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => _showEditShowerDialog(context, state, s),
@@ -449,12 +450,12 @@ class _StationShowerCardState extends State<StationShowerCard> {
                   Text(state.tr('showerUsers'), style: const TextStyle(color: Colors.white70)),
                   const Spacer(),
                   IconButton(
-                    icon: const Icon(Icons.remove_circle_outline, color: Colors.white70),
+                    icon: const Icon(PhosphorIconsRegular.minusCircle, color: Colors.white70),
                     onPressed: userCount > 1 ? () => setDlgState(() => userCount--) : null,
                   ),
                   Text('$userCount', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                   IconButton(
-                    icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
+                    icon: const Icon(PhosphorIconsRegular.plusCircle, color: Colors.white70),
                     onPressed: () => setDlgState(() => userCount++),
                   ),
                 ],

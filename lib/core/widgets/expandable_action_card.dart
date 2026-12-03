@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 
 /// Modern, colorful, mobile-first Expandable Action Card.
@@ -196,7 +197,7 @@ class _ExpandableActionCardState extends State<ExpandableActionCard>
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            PhosphorIconsRegular.caretDown,
                             size: 18,
                             color: _isExpanded
                                 ? AppColors.primary

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/motion.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -30,7 +32,10 @@ class PrimaryIntakeActionRow extends StatelessWidget {
     final isCarpet = state.isCarpetDivisionActive;
     final bookingColor = isCarpet ? const Color(0xFF7C3AED) : AppColors.primary;
 
-    return SizedBox(
+    return PulseGlow(
+      color: bookingColor == AppColors.primary ? AppColors.liquidCyanNeon : bookingColor,
+      child: PressScale(
+      child: SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
         onPressed: () {
@@ -41,20 +46,22 @@ class PrimaryIntakeActionRow extends StatelessWidget {
             ),
           );
         },
-        icon: Icon(isCarpet ? Icons.texture_rounded : Icons.add_road_rounded, size: isMobile ? 18 : 20),
+        icon: Icon(isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.plusCircle, size: isMobile ? 21 : 23),
         label: Text(
           isCarpet ? state.tr('carpetIntakeRegister') : state.tr('newWalkIn'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: isMobile ? 13 : 14),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: isMobile ? 15 : 16),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: bookingColor,
           foregroundColor: Colors.white,
-          padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 18, vertical: isMobile ? 13 : 14),
+          padding: EdgeInsets.symmetric(horizontal: isMobile ? 14 : 20, vertical: isMobile ? 15 : 17),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           elevation: 0,
         ),
+      ),
+      ),
       ),
     );
   }
@@ -153,6 +160,35 @@ class _StationQueueTabState extends State<StationQueueTab> {
     final inProgressCount = widget.divisionQueue.where(_isInProgress).length;
     final payReadyCount = widget.divisionQueue.where(_isPayReady).length;
     final filtered = _applyFilters();
+    final searchField = TextField(
+      controller: _searchController,
+      decoration: InputDecoration(
+        hintText: state.tr('searchQueueHint'),
+        prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 20),
+        suffixIcon: _searchQuery.isNotEmpty
+            ? IconButton(
+                icon: const Icon(PhosphorIconsRegular.xCircle, size: 18),
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
+              )
+            : null,
+        filled: true,
+        fillColor: const Color(0xFF1E293B),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.cardBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.cardBorder),
+        ),
+      ),
+      onChanged: (val) => setState(() => _searchQuery = val),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,8 +196,8 @@ class _StationQueueTabState extends State<StationQueueTab> {
         _buildStationCapacityBar(state),
         const SizedBox(height: 12),
         Wrap(
-          spacing: 6,
-          runSpacing: 6,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             _buildFilterChip(QueueStageFilter.all, '${state.tr("cashierFilterAll")} (${widget.divisionQueue.length})', isCarpet),
             _buildFilterChip(QueueStageFilter.onlineBookers, '${state.tr("cashierFilterOnlineBookers")} ($onlineCount)', isCarpet),
@@ -172,17 +208,26 @@ class _StationQueueTabState extends State<StationQueueTab> {
         ),
         const SizedBox(height: 8),
 
-        // Queue Print, Refresh & Export Actions Strip
-        Wrap(
+        // Queue search + Print, Refresh & Export actions (one row on tablet / laptop)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (!widget.isMobile) ...[
+              Expanded(child: searchField),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              flex: widget.isMobile ? 1 : 0,
+              child: Wrap(
           alignment: WrapAlignment.end,
           spacing: 8,
           runSpacing: 4,
           children: [
             TextButton.icon(
-              icon: const Icon(Icons.refresh_rounded, size: 15, color: AppColors.liquidCyanNeon),
-              label: Text(state.tr('refresh'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.liquidCyanNeon)),
+              icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 17, color: AppColors.liquidCyanNeon),
+              label: Text(state.tr('refresh'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.liquidCyanNeon)),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -201,10 +246,10 @@ class _StationQueueTabState extends State<StationQueueTab> {
             ),
             const SizedBox(width: 4),
             TextButton.icon(
-              icon: const Icon(Icons.print_rounded, size: 15, color: AppColors.primary),
-              label: Text(state.tr('print'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppColors.primary)),
+              icon: const Icon(PhosphorIconsRegular.printer, size: 17, color: AppColors.liquidCyanNeon),
+              label: Text(state.tr('print'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.liquidCyanNeon)),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -230,10 +275,10 @@ class _StationQueueTabState extends State<StationQueueTab> {
             ),
             const SizedBox(width: 8),
             TextButton.icon(
-              icon: const Icon(Icons.download_rounded, size: 15, color: Color(0xFF38BDF8)),
-              label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF38BDF8))),
+              icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 17, color: Color(0xFF38BDF8)),
+              label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF38BDF8))),
               style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -264,36 +309,11 @@ class _StationQueueTabState extends State<StationQueueTab> {
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: _searchController,
-          decoration: InputDecoration(
-            hintText: state.tr('searchQueueHint'),
-            prefixIcon: const Icon(Icons.search_rounded, size: 20),
-            suffixIcon: _searchQuery.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.clear_rounded, size: 18),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                  )
-                : null,
-            filled: true,
-            fillColor: const Color(0xFF1E293B),
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.cardBorder),
-            ),
-          ),
-          onChanged: (val) => setState(() => _searchQuery = val),
+          ],
         ),
+        const SizedBox(height: 6),
+        if (widget.isMobile) searchField,
         const SizedBox(height: 12),
         if (filtered.isEmpty)
           Container(
@@ -314,7 +334,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
             child: Column(
               children: [
                 Icon(
-                  isCarpet ? Icons.texture_rounded : Icons.local_car_wash_rounded,
+                  isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.carProfile,
                   size: 36,
                   color: AppColors.textMuted,
                 ),
@@ -328,7 +348,18 @@ class _StationQueueTabState extends State<StationQueueTab> {
             ),
           )
         else ...[
-          ...filtered.map((b) => _buildQueueOrderCard(context, state, b)),
+          if (!widget.isMobile && _stageFilter == QueueStageFilter.all)
+            LayoutBuilder(
+              builder: (context, box) => box.maxWidth >= 900
+                  ? _buildQueueBoard(context, state, filtered)
+                  : Column(
+                      children: filtered.indexed
+                          .map((e) => FadeSlideIn(index: e.$1, child: _buildQueueOrderCard(context, state, e.$2)))
+                          .toList(),
+                    ),
+            )
+          else
+            ...filtered.indexed.map((e) => FadeSlideIn(index: e.$1, child: _buildQueueOrderCard(context, state, e.$2))),
           if (state.hasMoreOlderBookings)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -348,7 +379,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         ),
-                        icon: const Icon(Icons.history_rounded, size: 18),
+                        icon: const Icon(PhosphorIconsRegular.clockCounterClockwise, size: 18),
                         label: Text(
                           state.tr('loadOlderBookings'),
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
@@ -372,6 +403,88 @@ class _StationQueueTabState extends State<StationQueueTab> {
     );
   }
 
+  /// Laptop / tablet: the whole queue as three columns, left to right —
+  /// Waiting (incl. online bookers) → Washing / drying → Ready to pay.
+  Widget _buildQueueBoard(BuildContext context, dynamic state, List<WashBooking> orders) {
+    final columns = [
+      (state.tr('cashierFilterWaiting') as String, const Color(0xFFF59E0B),
+          orders.where((b) => _isOnlineWaiting(b) || _isWaiting(b)).toList(), 'queue_board_waiting'),
+      (state.tr('cashierFilterInProgress') as String, const Color(0xFF06B6D4),
+          orders.where(_isInProgress).toList(), 'queue_board_in_progress'),
+      (state.tr('cashierFilterPayReady') as String, AppColors.cashGreen,
+          orders.where(_isPayReady).toList(), 'queue_board_pay_ready'),
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < columns.length; i++) ...[
+          Expanded(
+            child: Container(
+              key: ValueKey(columns[i].$4),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 10),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(color: columns[i].$2, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            columns[i].$1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: columns[i].$2.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${columns[i].$3.length}',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: columns[i].$2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (columns[i].$3.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      child: Text(
+                        '—',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, color: AppColors.textMuted.withValues(alpha: 0.8)),
+                      ),
+                    )
+                  else
+                    ...columns[i].$3.indexed.map(
+                      (e) => FadeSlideIn(index: e.$1 + i, child: _buildQueueOrderCard(context, state, e.$2)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (i < columns.length - 1) const SizedBox(width: 12),
+        ],
+      ],
+    );
+  }
+
   Widget _buildFilterChip(QueueStageFilter filter, String label, bool isCarpet) {
     final isSelected = _stageFilter == filter;
     final activeColor = filter == QueueStageFilter.payReady
@@ -384,17 +497,18 @@ class _StationQueueTabState extends State<StationQueueTab> {
       label: Text(
         label,
         style: TextStyle(
-          fontSize: 11.5,
+          fontSize: 13.5,
           fontWeight: FontWeight.w800,
-          color: isSelected ? Colors.white : AppColors.textSecondary,
+          color: isSelected ? Colors.white : AppColors.textPrimary,
         ),
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       selected: isSelected,
       selectedColor: activeColor,
       backgroundColor: const Color(0xFF1E293B),
       showCheckmark: false,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: isSelected ? activeColor : AppColors.cardBorder),
       ),
       onSelected: (_) => setState(() => _stageFilter = filter),
@@ -457,7 +571,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                   width: widget.isMobile ? 40 : 46,
                   height: widget.isMobile ? 40 : 46,
                   borderRadius: 10,
-                  fallbackIcon: b.isCarpet ? Icons.texture_rounded : Icons.local_car_wash_rounded,
+                  fallbackIcon: b.isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.carProfile,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -471,38 +585,38 @@ class _StationQueueTabState extends State<StationQueueTab> {
                         children: [
                           Text(
                             b.licensePlate,
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: AppColors.textPrimary),
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.textPrimary),
                           ),
                           if (b.isCarpet)
                             _buildMiniPill(
                               b.carpetType == 'type_b' ? state.tr('carpetTypeBadgeB') : state.tr('carpetTypeBadgeA'),
                               const Color(0xFF6366F1),
-                              icon: Icons.texture_rounded,
+                              icon: PhosphorIconsRegular.rug,
                             )
                           else
                             _buildMiniPill(b.carType.localizedName(langCode), AppColors.textSecondary, neutral: true),
                           if (b.isOnlineBooking)
-                            _buildMiniPill(state.tr('onlineBookingBadge'), const Color(0xFF4F46E5), icon: Icons.phone_android_rounded),
+                            _buildMiniPill(state.tr('onlineBookingBadge'), const Color(0xFF4F46E5), icon: PhosphorIconsRegular.deviceMobile),
                           if (b.isPostponed)
                             _buildMiniPill(
                               b.postponedByRole == 'Operational Manager'
                                   ? state.tr('postponedByManagerBadge')
                                   : state.tr('postponedCarryOverBadge'),
                               const Color(0xFFD97706),
-                              icon: Icons.schedule_send_rounded,
+                              icon: PhosphorIconsRegular.clockCountdown,
                             ),
                           if (b.payment.isPaid && b.status != WashStatus.completed && b.status != WashStatus.readyForPickup)
-                            _buildMiniPill(state.tr('prepaidFinishWashBadge'), const Color(0xFF059669), icon: Icons.verified_rounded),
+                            _buildMiniPill(state.tr('prepaidFinishWashBadge'), const Color(0xFF059669), icon: PhosphorIconsRegular.sealCheck),
                           if (b.payment.isPaid && b.payment.isBankVerified)
-                            _buildMiniPill(state.tr('bankVerifiedBadge'), const Color(0xFF059669), icon: Icons.verified_user_rounded),
+                            _buildMiniPill(state.tr('bankVerifiedBadge'), const Color(0xFF059669), icon: PhosphorIconsRegular.shieldCheck),
                           if (b.payment.isPaid && b.payment.isPendingSms)
-                            _buildMiniPill(state.tr('bankPendingSmsBadge'), const Color(0xFFD97706), icon: Icons.hourglass_top_rounded),
+                            _buildMiniPill(state.tr('bankPendingSmsBadge'), const Color(0xFFD97706), icon: PhosphorIconsRegular.hourglass),
                           if (b.payment.isPaid && b.payment.isSplit)
-                            _buildMiniPill(state.tr('splitPayment'), const Color(0xFF6366F1), icon: Icons.pie_chart_rounded),
+                            _buildMiniPill(state.tr('splitPayment'), const Color(0xFF6366F1), icon: PhosphorIconsRegular.chartPie),
                           if (b.isPhoneBooking)
-                            _buildMiniPill(state.tr('phoneOrderBadge'), AppColors.primary, icon: Icons.phone_in_talk_rounded),
+                            _buildMiniPill(state.tr('phoneOrderBadge'), AppColors.primary, icon: PhosphorIconsRegular.phoneCall),
                           if (b.serviceType == ServiceType.valetPickUp)
-                            _buildMiniPill(state.tr('valetBadge'), const Color(0xFF7C3AED), icon: Icons.car_rental_rounded),
+                            _buildMiniPill(state.tr('valetBadge'), const Color(0xFF7C3AED), icon: PhosphorIconsRegular.carProfile),
                           if (b.payment.tipAmount > 0)
                             _buildMiniPill(
                               '+${CurrencyFormatter.formatShort(b.payment.tipAmount)} ${state.tr("tipBadgePrefix")}',
@@ -517,7 +631,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                             : '${b.localizedServiceDisplayName(langCode)}${b.customerName.isNotEmpty ? " • ${b.customerName}" : ""} • ${b.customerPhone}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 13.5, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
                       ),
                       if (b.isPostponed && b.postponedReason != null && b.postponedReason!.isNotEmpty) ...[
                         const SizedBox(height: 3),
@@ -548,13 +662,13 @@ class _StationQueueTabState extends State<StationQueueTab> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: b.status.color),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: b.status.color),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         CurrencyFormatter.format(b.totalPrice),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppColors.primaryDark),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white),
                       ),
                     ],
                   ),
@@ -575,14 +689,14 @@ class _StationQueueTabState extends State<StationQueueTab> {
                 OutlinedButton.icon(
                   onPressed: () => BayAssignmentModal.show(context, b),
                   icon: Icon(
-                    b.assignedBay?.icon ?? Icons.edit_location_alt_rounded,
+                    b.assignedBay?.icon ?? PhosphorIconsRegular.mapPin,
                     size: 14,
                     color: b.assignedBay?.color ?? AppColors.textSecondary,
                   ),
                   label: Text(
                     '$bayLabel$washerLabel',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppColors.cardBorder),
@@ -598,7 +712,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                   b.status != WashStatus.readyForPickup)
                 OutlinedButton.icon(
                   onPressed: () => _showPostponeDialog(context, state, b),
-                  icon: const Icon(Icons.schedule_send_rounded, size: 14, color: Color(0xFFD97706)),
+                  icon: const Icon(PhosphorIconsRegular.clockCountdown, size: 14, color: Color(0xFFD97706)),
                   label: Text(
                     state.tr('postponeNextDayAction'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFFB45309)),
@@ -632,7 +746,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                       timestamp: b.createdAt,
                     );
                   },
-                  icon: const Icon(Icons.receipt_long_rounded, size: 14, color: AppColors.primary),
+                  icon: const Icon(PhosphorIconsRegular.receipt, size: 14, color: AppColors.primary),
                   label: Text(
                     state.tr('printReceipt'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: AppColors.primary),
@@ -647,7 +761,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                 ),
               OutlinedButton.icon(
                 onPressed: () => EditBookingDialog.show(context, b),
-                icon: const Icon(Icons.edit_note_rounded, size: 14, color: Color(0xFF38BDF8)),
+                icon: const Icon(PhosphorIconsRegular.notePencil, size: 14, color: Color(0xFF38BDF8)),
                 label: Text(
                   state.tr('editBooking'),
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFF38BDF8)),
@@ -663,7 +777,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
               if (b.status == WashStatus.pending || b.status == WashStatus.confirmed || b.status == WashStatus.assignedToBay)
                 OutlinedButton.icon(
                   onPressed: () => _confirmCancelBooking(context, state, b),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 14, color: Colors.redAccent),
+                  icon: const Icon(PhosphorIconsRegular.trash, size: 14, color: Colors.redAccent),
                   label: Text(
                     state.tr('cancelBooking'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.redAccent),
@@ -684,7 +798,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
             Row(
               children: [
                 Icon(
-                  Icons.location_on_rounded,
+                  PhosphorIconsRegular.mapPin,
                   size: 14,
                   color: b.serviceType == ServiceType.valetPickUp ? const Color(0xFF7C3AED) : AppColors.mobileVanColor,
                 ),
@@ -714,7 +828,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.map_rounded, size: 12, color: AppColors.primary),
+                        const Icon(PhosphorIconsRegular.mapTrifold, size: 12, color: AppColors.primary),
                         const SizedBox(width: 3),
                         Text(
                           state.tr('openInMaps'),
@@ -736,7 +850,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     if (_isOnlineWaiting(b)) {
       return _actionButton(
         color: const Color(0xFF4F46E5),
-        icon: Icons.how_to_reg_rounded,
+        icon: PhosphorIconsRegular.userCheck,
         label: state.tr('approveAndArrivedAction'),
         onPressed: () => _advanceBookingStatus(context, b, targetStatus: WashStatus.confirmed),
       );
@@ -744,7 +858,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     if (_isWaiting(b)) {
       return _actionButton(
         color: b.isCarpet ? const Color(0xFF7C3AED) : AppColors.primary,
-        icon: Icons.play_arrow_rounded,
+        icon: PhosphorIconsRegular.play,
         label: b.isCarpet ? state.tr('startWashFloorAction') : state.tr('startWashAction'),
         onPressed: () => _advanceBookingStatus(context, b, targetStatus: WashStatus.washing),
       );
@@ -752,7 +866,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     if (b.status == WashStatus.washing) {
       return _actionButton(
         color: b.isCarpet ? const Color(0xFF6366F1) : AppColors.bay1Color,
-        icon: Icons.air_rounded,
+        icon: PhosphorIconsRegular.wind,
         label: b.isCarpet ? state.tr('moveToDryingRacksAction') : state.tr('moveToDryingAction'),
         onPressed: () => _advanceBookingStatus(context, b, targetStatus: WashStatus.drying),
       );
@@ -760,7 +874,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     if (b.status == WashStatus.drying) {
       return _actionButton(
         color: b.isCarpet ? const Color(0xFF059669) : AppColors.bay2Color,
-        icon: Icons.check_circle_outline_rounded,
+        icon: PhosphorIconsRegular.checkCircle,
         label: b.isCarpet ? state.tr('markCarpetReadyAction') : state.tr('markCompletedAction'),
         onPressed: () => _advanceBookingStatus(context, b, targetStatus: WashStatus.completed),
       );
@@ -770,7 +884,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     if (_isPayReady(liveB)) {
       return _actionButton(
         color: AppColors.cashGreen,
-        icon: Icons.payments_rounded,
+        icon: PhosphorIconsRegular.money,
         label: '${state.tr("collectPaymentAction")} (${CurrencyFormatter.formatShort(liveB.totalPrice)})',
         onPressed: () => PaymentProcessDialog.show(context, liveB),
       );
@@ -797,12 +911,12 @@ class _StationQueueTabState extends State<StationQueueTab> {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: 16),
-      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
@@ -827,7 +941,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: color),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
             ),
           ),
         ],
@@ -865,7 +979,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                 title: state.tr('carpetWashFloor'),
                 isFree: washing.isEmpty,
                 statusText: washing.isEmpty ? state.tr('availableNow') : '${washing.length} ${state.tr("activeLabel")}',
-                icon: Icons.waves_rounded,
+                icon: PhosphorIconsRegular.waves,
               ),
             ),
             const SizedBox(width: 8),
@@ -874,7 +988,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                 title: state.tr('carpetDryingRacks'),
                 isFree: drying.isEmpty,
                 statusText: drying.isEmpty ? state.tr('availableNow') : '${drying.length} ${state.tr("activeLabel")}',
-                icon: Icons.dry_cleaning_rounded,
+                icon: PhosphorIconsRegular.tShirt,
               ),
             ),
           ],
@@ -1083,7 +1197,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
           content: Row(
             children: [
               Icon(
-                sendsSms ? Icons.sms_rounded : Icons.check_circle_outline_rounded,
+                sendsSms ? PhosphorIconsRegular.chatText : PhosphorIconsRegular.checkCircle,
                 color: Colors.white,
                 size: 18,
               ),
@@ -1107,7 +1221,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Row(
             children: [
-              const Icon(Icons.schedule_send_rounded, color: Color(0xFFD97706)),
+              const Icon(PhosphorIconsRegular.clockCountdown, color: Color(0xFFD97706)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1196,7 +1310,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 24),
+            const Icon(PhosphorIconsRegular.warning, color: Colors.redAccent, size: 24),
             const SizedBox(width: 8),
             Text(
               state.tr('cancelBooking'),

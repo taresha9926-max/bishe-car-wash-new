@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 
 enum UserRole {
@@ -49,17 +50,17 @@ enum UserRole {
   IconData get icon {
     switch (this) {
       case UserRole.customer:
-        return Icons.person_rounded;
+        return PhosphorIconsRegular.user;
       case UserRole.cashier:
-        return Icons.point_of_sale_rounded;
+        return PhosphorIconsRegular.cashRegister;
       case UserRole.manager:
-        return Icons.manage_accounts_rounded;
+        return PhosphorIconsRegular.userGear;
       case UserRole.storekeeper:
-        return Icons.inventory_2_rounded;
+        return PhosphorIconsRegular.package;
       case UserRole.accountant:
-        return Icons.account_balance_wallet_rounded;
+        return PhosphorIconsRegular.wallet;
       case UserRole.admin:
-        return Icons.admin_panel_settings_rounded;
+        return PhosphorIconsRegular.shieldCheck;
     }
   }
 }

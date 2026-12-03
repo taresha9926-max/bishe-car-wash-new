@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
 
@@ -188,7 +189,7 @@ class _Automotive3DCarViewState extends State<Automotive3DCarView>
 
                             // Vehicle Chassis
                             Icon(
-                              Icons.directions_car_filled_rounded,
+                              PhosphorIconsRegular.car,
                               size: widget.height * 0.42,
                               color: Colors.white,
                             ),
@@ -321,7 +322,7 @@ class _Automotive3DCarViewState extends State<Automotive3DCarView>
                       right: 12,
                       child: Row(
                         children: [
-                          Icon(Icons.touch_app_rounded, size: 12, color: Colors.white.withValues(alpha: 0.4)),
+                          Icon(PhosphorIconsRegular.handTap, size: 12, color: Colors.white.withValues(alpha: 0.4)),
                           const SizedBox(width: 4),
                           Text(
                             '3D PERSPECTIVE',

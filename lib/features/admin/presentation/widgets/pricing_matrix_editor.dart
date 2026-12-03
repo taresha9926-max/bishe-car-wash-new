@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -89,7 +90,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
               color: AppColors.background,
               child: Row(
                 children: [
-                  const Icon(Icons.touch_app_outlined, size: 16, color: AppColors.primary),
+                  const Icon(PhosphorIconsRegular.handTap, size: 16, color: AppColors.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: DropdownButtonHideUnderline(
@@ -100,7 +101,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                           'Select package to inspect detail services...',
                           style: TextStyle(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.w600),
                         ),
-                        icon: const Icon(Icons.arrow_drop_down, color: AppColors.primary),
+                        icon: const Icon(PhosphorIconsRegular.caretDown, color: AppColors.primary),
                         items: packages.map((pkg) {
                           return DropdownMenuItem<String>(
                             value: pkg.id,
@@ -119,7 +120,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                   ),
                   if (_selectedPackageId != null)
                     IconButton(
-                      icon: const Icon(Icons.close, size: 16, color: AppColors.textMuted),
+                      icon: const Icon(PhosphorIconsRegular.x, size: 16, color: AppColors.textMuted),
                       tooltip: 'Collapse',
                       onPressed: () => setState(() => _selectedPackageId = null),
                     ),
@@ -156,7 +157,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      isSelected ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                      isSelected ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                                       size: 18,
                                       color: isSelected ? AppColors.primary : AppColors.textMuted,
                                     ),
@@ -217,7 +218,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                                             const SizedBox(width: 4),
                                             Text(
                                               CurrencyFormatter.formatShort(price),
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppColors.primaryDark),
+                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),
                                             ),
                                           ],
                                         ),
@@ -248,7 +249,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                                       Row(
                                         children: [
                                           Icon(
-                                            isSelected ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                            isSelected ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                                             size: 16,
                                             color: isSelected ? AppColors.primary : AppColors.textMuted,
                                           ),
@@ -298,7 +299,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                                               style: const TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w800,
-                                                color: AppColors.primaryDark,
+                                                color: Colors.white,
                                               ),
                                             ),
                                             const Text(
@@ -346,7 +347,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.statusCompleted),
+                                  const Icon(PhosphorIconsFill.checkCircle, size: 13, color: AppColors.statusCompleted),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -412,7 +413,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      icon: const Icon(Icons.add, size: 14),
+                      icon: const Icon(PhosphorIconsRegular.plus, size: 14),
                       label: Text(state.tr('addNewDetailService'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                       onPressed: () => _showAddServiceDialog(context),
                     ),
@@ -527,7 +528,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
               label: 'Price in ETB',
               hint: 'e.g. 350',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.payments_outlined,
+              prefixIcon: PhosphorIconsRegular.money,
             ),
           ],
         ),
@@ -596,7 +597,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
               label: 'Price in ETB',
               hint: 'e.g. 500',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.payments_outlined,
+              prefixIcon: PhosphorIconsRegular.money,
             ),
           ],
         ),
@@ -654,21 +655,21 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                   controller: nameController,
                   label: 'Service Name (EN)',
                   hint: 'e.g. Headlight Restoration',
-                  prefixIcon: Icons.cleaning_services_outlined,
+                  prefixIcon: PhosphorIconsRegular.broom,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameAmharicController,
                   label: 'የአገልግሎት ስም (AM)',
                   hint: 'ለምሳሌ፡ የግንባር መብራት መስታወት ማደስ',
-                  prefixIcon: Icons.translate_rounded,
+                  prefixIcon: PhosphorIconsRegular.translate,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameOromoController,
                   label: 'Maqaa Tajaajilaa (OM)',
                   hint: 'fakkeenya: Daawwitii ifaa fuulduraa haaromsuu',
-                  prefixIcon: Icons.language_rounded,
+                  prefixIcon: PhosphorIconsRegular.globe,
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
@@ -695,7 +696,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                   controller: descController,
                   label: 'Description (Optional)',
                   hint: 'e.g. Chemical stain removal',
-                  prefixIcon: Icons.description_outlined,
+                  prefixIcon: PhosphorIconsRegular.fileText,
                 ),
                 const SizedBox(height: 12),
                 const Text('Tariffs by Vehicle Type:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),

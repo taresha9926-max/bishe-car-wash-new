@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -49,7 +50,7 @@ void main() {
       await tester.pumpWidget(wrap(const AdminDashboardScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsWidgets);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsWidgets);
     });
 
     testWidgets('AccountantDashboardScreen renders a back button in AppRoleHeader', (tester) async {
@@ -60,7 +61,7 @@ void main() {
       await tester.pumpWidget(wrap(const AccountantDashboardScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsWidgets);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsWidgets);
     });
 
     testWidgets('PricingManagementScreen renders back button with pop fallback', (tester) async {
@@ -71,7 +72,7 @@ void main() {
       await tester.pumpWidget(wrap(const PricingManagementScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsOneWidget);
     });
 
     testWidgets('StaffManagementScreen renders back button with pop fallback', (tester) async {
@@ -82,7 +83,7 @@ void main() {
       await tester.pumpWidget(wrap(const StaffManagementScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsOneWidget);
     });
 
     testWidgets('CredentialsManagementScreen renders back button with pop fallback', (tester) async {
@@ -93,7 +94,7 @@ void main() {
       await tester.pumpWidget(wrap(const CredentialsManagementScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsOneWidget);
     });
 
     testWidgets('CommissionLogsScreen renders back button with pop fallback', (tester) async {
@@ -104,7 +105,7 @@ void main() {
       await tester.pumpWidget(wrap(const CommissionLogsScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsOneWidget);
     });
 
     testWidgets('FinancialReportsView renders back button when not embedded', (tester) async {
@@ -115,7 +116,7 @@ void main() {
       await tester.pumpWidget(wrap(const FinancialReportsView(isEmbedded: false)));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsOneWidget);
     });
 
     testWidgets('VehicleHistoryScreen renders back button', (tester) async {
@@ -126,7 +127,7 @@ void main() {
       await tester.pumpWidget(wrap(const VehicleHistoryScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.arrowLeft), findsOneWidget);
     });
 
     test('Monthly Commission Payout: calculations, date-range filtering, and disbursement', () async {

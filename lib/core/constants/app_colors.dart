@@ -45,7 +45,7 @@ class AppColors {
   static const Color background = Color(0xFF090D14); // Pitch-black midnight canvas
   static const Color surface = Color(0xFF111827); // Elevated dark slate glass
   static const Color surfaceVariant = Color(0xFF1E293B); // Darker container variant
-  static const Color cardBorder = Color(0x3300E5FF); // Liquid cyan neon metallic border
+  static const Color cardBorder = Color(0x2E94A3B8); // Soft slate border (the cyan glow is kept for highlights)
   static const Color cardGlassBorder = Color(0x4000E5FF); // Subtle obsidian glass border
 
   // Text Colors

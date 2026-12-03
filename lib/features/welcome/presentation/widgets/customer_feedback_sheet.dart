@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
@@ -26,7 +27,7 @@ class CustomerFeedbackSheet extends StatefulWidget {
       mainAxisSize: MainAxisSize.min,
       children: List.generate(
         stars.clamp(1, 4),
-        (_) => Icon(Icons.star_rounded, size: size, color: const Color(0xFFF59E0B)),
+        (_) => Icon(PhosphorIconsFill.star, size: size, color: const Color(0xFFF59E0B)),
       ),
     );
   }
@@ -160,7 +161,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                                       ),
                                     ),
                                     Icon(
-                                      isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+                                      isSelected ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle,
                                       size: 18,
                                       color: isSelected ? const Color(0xFFD97706) : AppColors.textMuted,
                                     ),
@@ -178,7 +179,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                           maxLength: 50,
                           decoration: InputDecoration(
                             labelText: state.tr('feedbackNameOptional'),
-                            prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
+                            prefixIcon: const Icon(PhosphorIconsRegular.user, size: 18),
                             counterText: '',
                             isDense: true,
                             filled: true,
@@ -216,7 +217,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                             child: Row(
                               children: [
                                 Icon(
-                                  _statusIsError ? Icons.error_outline : Icons.check_circle_outline,
+                                  _statusIsError ? PhosphorIconsRegular.warningCircle : PhosphorIconsRegular.checkCircle,
                                   size: 16,
                                   color: _statusIsError ? Colors.red.shade700 : Colors.green.shade700,
                                 ),
@@ -242,7 +243,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                           height: 44,
                           child: ElevatedButton.icon(
                             onPressed: _isSubmitting ? null : () => _submit(context),
-                            icon: const Icon(Icons.send_rounded, size: 17),
+                            icon: const Icon(PhosphorIconsRegular.paperPlaneTilt, size: 17),
                             label: Text(
                               state.tr('sendFeedback'),
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
@@ -268,7 +269,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
                         children: [
-                          const Icon(Icons.forum_outlined, size: 18, color: AppColors.primary),
+                          const Icon(PhosphorIconsRegular.chats, size: 18, color: AppColors.primary),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -291,7 +292,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.star_rounded, size: 13, color: Color(0xFFD97706)),
+                                  const Icon(PhosphorIconsFill.star, size: 13, color: Color(0xFFD97706)),
                                   const SizedBox(width: 3),
                                   Text(
                                     '${state.averageApprovedRating.toStringAsFixed(1)}/4',
@@ -305,7 +306,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                               ),
                             ),
                           Icon(
-                            _suggestionsExpanded ? Icons.expand_less : Icons.expand_more,
+                            _suggestionsExpanded ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
                             color: AppColors.textSecondary,
                           ),
                         ],
@@ -461,7 +462,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                         color: const Color(0xFFF59E0B).withOpacity(0.14),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.star_rounded, color: Color(0xFFD97706), size: 22),
+                      child: const Icon(PhosphorIconsFill.star, color: Color(0xFFD97706), size: 22),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -476,7 +477,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                      icon: const Icon(PhosphorIconsRegular.x, color: AppColors.textSecondary),
                     ),
                   ],
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -373,7 +374,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(6)),
                 child: Text(CurrencyFormatter.format(itemPrice),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
             ],
           ),
@@ -446,7 +447,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.check_circle_outline, size: 12, color: AppColors.primary),
+                              const Icon(PhosphorIconsRegular.checkCircle, size: 12, color: AppColors.primary),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(f,
@@ -461,7 +462,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
             ),
             const SizedBox(width: 6),
             Text(CurrencyFormatter.format(pkgPrice),
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
           ],
         ),
       ),
@@ -493,7 +494,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-                    fallbackIcon: isA ? Icons.cleaning_services_rounded : Icons.auto_awesome_rounded,
+                    fallbackIcon: isA ? PhosphorIconsRegular.broom : PhosphorIconsRegular.sparkle,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -540,9 +541,9 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
       const SizedBox(height: 8),
       Row(
         children: [
-          _modeTab(state, custom: true, label: state.tr('customDetailingTab') as String, icon: Icons.checklist_rounded),
+          _modeTab(state, custom: true, label: state.tr('customDetailingTab') as String, icon: PhosphorIconsRegular.listChecks),
           const SizedBox(width: 8),
-          _modeTab(state, custom: false, label: state.tr('presetPackagesTab') as String, icon: Icons.inventory_2_outlined),
+          _modeTab(state, custom: false, label: state.tr('presetPackagesTab') as String, icon: PhosphorIconsRegular.package),
         ],
       ),
       const SizedBox(height: 12),
@@ -682,7 +683,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
         appBar: AppBar(
           backgroundColor: const Color(0xFF111827),
           leading: IconButton(
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(PhosphorIconsRegular.x),
             onPressed: _saving ? null : () => Navigator.pop(context),
           ),
           title: Text(state.tr('missedCarRecord') as String,
@@ -703,13 +704,13 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                       _kindChip(state,
                           carpet: false,
                           label: state.tr('missedCarKindCar') as String,
-                          icon: Icons.directions_car_filled_rounded,
+                          icon: PhosphorIconsRegular.car,
                           color: AppColors.liquidCyanNeon),
                       const SizedBox(width: 8),
                       _kindChip(state,
                           carpet: true,
                           label: state.tr('carpetCleaning') as String,
-                          icon: Icons.layers_rounded,
+                          icon: PhosphorIconsRegular.stack,
                           color: const Color(0xFFA78BFA)),
                     ],
                   ),
@@ -738,7 +739,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                       TextButton.icon(
                         key: const ValueKey('missed-pick-date'),
                         onPressed: () => _pickDateTime(),
-                        icon: const Icon(Icons.schedule_rounded, size: 16),
+                        icon: const Icon(PhosphorIconsRegular.clock, size: 16),
                         label: Text(state.tr('missedCarDate') as String),
                       ),
                     ],
@@ -835,7 +836,7 @@ class MissedCarsDeskCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.car_crash_rounded, color: AppColors.oromiaGold),
+              const Icon(PhosphorIconsRegular.carProfile, color: AppColors.oromiaGold),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(state.tr('missedCarTitle') as String,
@@ -851,7 +852,7 @@ class MissedCarsDeskCard extends StatelessWidget {
             child: ElevatedButton.icon(
               key: const ValueKey('missed-open'),
               onPressed: () => MissedCarDialog.show(context),
-              icon: const Icon(Icons.add_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.plus, size: 16),
               label: Text(state.tr('missedCarRecord') as String, overflow: TextOverflow.ellipsis),
             ),
           ),
@@ -904,7 +905,7 @@ class MissedCarsAdminPanel extends StatelessWidget {
         const SizedBox(height: 8),
         ElevatedButton.icon(
           onPressed: () => MissedCarDialog.show(context),
-          icon: const Icon(Icons.add_rounded, size: 16),
+          icon: const Icon(PhosphorIconsRegular.plus, size: 16),
           label: Text(state.tr('missedCarRecord') as String),
         ),
         const SizedBox(height: 12),

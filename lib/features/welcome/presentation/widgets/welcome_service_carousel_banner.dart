@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
@@ -48,7 +49,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1520340356584-f9917d1eea6f?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CAR • TOUCHLESS PRE-SOAK',
-      badgeIcon: Icons.bubble_chart_rounded,
+      badgeIcon: PhosphorIconsRegular.chartScatter,
       badgeColor: Color(0xFF00E5FF),
       titleKey: 'carouselSlide1Title',
       descKey: 'carouselSlide1Desc',
@@ -64,7 +65,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CARPET • ROTARY JET SHAMPOO',
-      badgeIcon: Icons.texture_rounded,
+      badgeIcon: PhosphorIconsRegular.rug,
       badgeColor: Color(0xFF818CF8),
       titleKey: 'carouselCarpetSlide1Title',
       descKey: 'carouselCarpetSlide1Desc',
@@ -80,7 +81,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1601362840469-51e4d8d58785?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CAR • POWER CHASSIS STEAM',
-      badgeIcon: Icons.speed_rounded,
+      badgeIcon: PhosphorIconsRegular.gauge,
       badgeColor: Color(0xFF38BDF8),
       titleKey: 'carouselSlide2Title',
       descKey: 'carouselSlide2Desc',
@@ -96,7 +97,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1558317374-067fb5f30001?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CARPET • SPIN EXTRACTION',
-      badgeIcon: Icons.rotate_right_rounded,
+      badgeIcon: PhosphorIconsRegular.arrowClockwise,
       badgeColor: Color(0xFF34D399),
       titleKey: 'carouselCarpetSlide2Title',
       descKey: 'carouselCarpetSlide2Desc',
@@ -112,7 +113,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CAR • CERAMIC GLOSS SHIELD',
-      badgeIcon: Icons.auto_awesome_rounded,
+      badgeIcon: PhosphorIconsRegular.sparkle,
       badgeColor: Color(0xFFFBBF24),
       titleKey: 'carouselSlide3Title',
       descKey: 'carouselSlide3Desc',
@@ -128,7 +129,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CARPET • HEATED DRYING RACKS',
-      badgeIcon: Icons.wb_sunny_rounded,
+      badgeIcon: PhosphorIconsRegular.sun,
       badgeColor: Color(0xFFF97316),
       titleKey: 'carouselCarpetSlide3Title',
       descKey: 'carouselCarpetSlide3Desc',
@@ -144,7 +145,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1552930294-6b595f4c2974?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CAR • EXPRESS BAY WASH',
-      badgeIcon: Icons.flash_on_rounded,
+      badgeIcon: PhosphorIconsRegular.lightning,
       badgeColor: Color(0xFF22D3EE),
       titleKey: 'carouselSlide4Title',
       descKey: 'carouselSlide4Desc',
@@ -160,7 +161,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
     _CarouselSlideData(
       imageUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&auto=format&fit=crop&q=80',
       badgeText: 'CARPET • VIP DOORSTEP DELIVERY',
-      badgeIcon: Icons.local_shipping_rounded,
+      badgeIcon: PhosphorIconsRegular.truck,
       badgeColor: Color(0xFFA855F7),
       titleKey: 'carouselCarpetSlide4Title',
       descKey: 'carouselCarpetSlide4Desc',

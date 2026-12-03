@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -55,7 +56,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           tooltip: state.tr('back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -79,12 +80,12 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             color: AppColors.primary.withOpacity(0.08),
             child: Row(
               children: [
-                const Icon(Icons.admin_panel_settings_rounded, color: AppColors.primary, size: 20),
+                const Icon(PhosphorIconsRegular.shieldCheck, color: AppColors.primary, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     state.tr('superAdminOnlyNotice'),
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.primaryDark, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -113,12 +114,12 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
 
   Widget _buildSegmentedTabBar(dynamic state) {
     final tabs = [
-      {'label': state.tr('carWashTariffs'), 'icon': Icons.local_car_wash_rounded, 'count': state.serviceItems.length},
-      {'label': state.tr('carpetTariffs'), 'icon': Icons.texture_rounded, 'count': state.carpetAddonServices.length + 6},
-      {'label': state.tr('consumablesPricing'), 'icon': Icons.science_outlined, 'count': state.consumables.length},
-      {'label': state.tr('fixedAssetsValuation'), 'icon': Icons.precision_manufacturing_rounded, 'count': state.fixedAssets.length},
-      {'label': state.tr('monthlyOverheadsTab'), 'icon': Icons.account_balance_wallet_rounded, 'count': state.monthlyOverheads.length},
-      {'label': state.tr('retailSalesTab'), 'icon': Icons.shopping_bag_rounded, 'count': state.allRetailItems.length},
+      {'label': state.tr('carWashTariffs'), 'icon': PhosphorIconsRegular.carProfile, 'count': state.serviceItems.length},
+      {'label': state.tr('carpetTariffs'), 'icon': PhosphorIconsRegular.rug, 'count': state.carpetAddonServices.length + 6},
+      {'label': state.tr('consumablesPricing'), 'icon': PhosphorIconsRegular.flask, 'count': state.consumables.length},
+      {'label': state.tr('fixedAssetsValuation'), 'icon': PhosphorIconsRegular.factory, 'count': state.fixedAssets.length},
+      {'label': state.tr('monthlyOverheadsTab'), 'icon': PhosphorIconsRegular.wallet, 'count': state.monthlyOverheads.length},
+      {'label': state.tr('retailSalesTab'), 'icon': PhosphorIconsRegular.shoppingBag, 'count': state.allRetailItems.length},
     ];
 
     return Container(
@@ -175,10 +176,10 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         decoration: InputDecoration(
           hintText: state.tr('searchPlaceholder'),
           hintStyle: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-          prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.textMuted),
+          prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 18, color: AppColors.textMuted),
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.clear, size: 16),
+                  icon: const Icon(PhosphorIconsRegular.xCircle, size: 16),
                   onPressed: () => setState(() => _searchQuery = ''),
                 )
               : null,
@@ -257,7 +258,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(PhosphorIconsRegular.plus, size: 16),
                 label: Text(state.tr('addNewService'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
                 onPressed: () => _showAddCarWashServiceDialog(context, state),
               ),
@@ -289,7 +290,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.checklist_rounded, size: 16, color: !_showCarWashPackages ? Colors.white : AppColors.textSecondary),
+                        Icon(PhosphorIconsRegular.listChecks, size: 16, color: !_showCarWashPackages ? Colors.white : AppColors.textSecondary),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -321,7 +322,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.inventory_2_outlined, size: 16, color: _showCarWashPackages ? Colors.white : AppColors.textSecondary),
+                        Icon(PhosphorIconsRegular.package, size: 16, color: _showCarWashPackages ? Colors.white : AppColors.textSecondary),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -478,7 +479,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                           const SizedBox(height: 2),
                           Text(
                             CurrencyFormatter.format(tariff),
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: AppColors.primaryDark),
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white),
                           ),
                         ],
                       ),
@@ -495,14 +496,14 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               children: [
                 TextButton.icon(
                   onPressed: () => _showEditCarWashServiceDialog(context, state, item),
-                  icon: const Icon(Icons.edit_outlined, size: 14, color: AppColors.primary),
+                  icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 14, color: AppColors.primary),
                   label: Text(state.tr('editService'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                 ),
                 const SizedBox(width: 8),
                 TextButton.icon(
                   onPressed: () => _confirmDeleteService(context, state, item),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 14, color: Colors.red),
+                  icon: const Icon(PhosphorIconsRegular.trash, size: 14, color: Colors.red),
                   label: Text(state.tr('deleteService'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.red)),
                   style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                 ),
@@ -533,16 +534,16 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
   IconData _getCategoryIcon(String category) {
     switch (category.toLowerCase()) {
       case 'exterior':
-        return Icons.local_car_wash_rounded;
+        return PhosphorIconsRegular.carProfile;
       case 'polish':
-        return Icons.auto_awesome_rounded;
+        return PhosphorIconsRegular.sparkle;
       case 'interior':
-        return Icons.airline_seat_recline_extra_rounded;
+        return PhosphorIconsRegular.armchair;
       case 'engine':
-        return Icons.bolt_rounded;
+        return PhosphorIconsRegular.lightning;
       case 'specialty':
       default:
-        return Icons.diamond_rounded;
+        return PhosphorIconsRegular.diamond;
     }
   }
 
@@ -571,21 +572,21 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   controller: nameController,
                   label: 'Service Name (EN)',
                   hint: 'e.g. Diamond Detailing',
-                  prefixIcon: Icons.cleaning_services_outlined,
+                  prefixIcon: PhosphorIconsRegular.broom,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameAmharicController,
                   label: 'የአገልግሎት ስም (AM)',
                   hint: 'ለምሳሌ፡ ዳይመንድ ዲቴይሊንግ',
-                  prefixIcon: Icons.translate_rounded,
+                  prefixIcon: PhosphorIconsRegular.translate,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameOromoController,
                   label: 'Maqaa Tajaajilaa (OM)',
                   hint: 'fakkeenya: Daayimandii',
-                  prefixIcon: Icons.language_rounded,
+                  prefixIcon: PhosphorIconsRegular.globe,
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
@@ -612,7 +613,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   controller: descController,
                   label: 'Description',
                   hint: 'Detailed steps & chemicals used',
-                  prefixIcon: Icons.description_outlined,
+                  prefixIcon: PhosphorIconsRegular.fileText,
                 ),
                 const SizedBox(height: 12),
                 const Text('Vehicle Tariffs (ETB):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
@@ -723,21 +724,21 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 CustomTextField(
                   controller: nameController,
                   label: 'Service Name (EN)',
-                  prefixIcon: Icons.cleaning_services_outlined,
+                  prefixIcon: PhosphorIconsRegular.broom,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameAmharicController,
                   label: 'የአገልግሎት ስም (AM)',
                   hint: 'የአማርኛ ስም',
-                  prefixIcon: Icons.translate_rounded,
+                  prefixIcon: PhosphorIconsRegular.translate,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameOromoController,
                   label: 'Maqaa Tajaajilaa (OM)',
                   hint: 'Maqaa Afaan Oromoo',
-                  prefixIcon: Icons.language_rounded,
+                  prefixIcon: PhosphorIconsRegular.globe,
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
@@ -765,7 +766,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 CustomTextField(
                   controller: descController,
                   label: 'Description',
-                  prefixIcon: Icons.description_outlined,
+                  prefixIcon: PhosphorIconsRegular.fileText,
                 ),
                 const SizedBox(height: 12),
                 const Text('Vehicle Tariffs (ETB):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
@@ -920,7 +921,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              icon: const Icon(Icons.add, size: 16),
+              icon: const Icon(PhosphorIconsRegular.plus, size: 16),
               label: Text(state.tr('addNewCarpetService'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
               onPressed: () => _showAddCarpetAddonDialog(context, state),
             ),
@@ -949,7 +950,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                     width: 38,
                     height: 38,
                     borderRadius: 8,
-                    fallbackIcon: Icons.texture_rounded,
+                    fallbackIcon: PhosphorIconsRegular.rug,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -980,11 +981,11 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF4338CA)),
+                    const Icon(PhosphorIconsRegular.checkCircle, size: 16, color: Color(0xFF4338CA)),
                     const SizedBox(width: 8),
                     Text(
                       state.tr('carpetTypeA'),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF4338CA)),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFA5B4FC)),
                     ),
                   ],
                 ),
@@ -1011,7 +1012,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.stars_rounded, size: 16, color: Color(0xFFB91C1C)),
+                    const Icon(PhosphorIconsRegular.starFour, size: 16, color: Color(0xFFB91C1C)),
                     const SizedBox(width: 8),
                     Text(
                       state.tr('carpetTypeB'),
@@ -1059,7 +1060,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                     width: 38,
                     height: 38,
                     borderRadius: 8,
-                    fallbackIcon: Icons.shower_rounded,
+                    fallbackIcon: PhosphorIconsRegular.shower,
                   ),
                   const SizedBox(width: 10),
                   Column(
@@ -1079,7 +1080,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   ),
                   const SizedBox(width: 6),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 18, color: AppColors.primary),
                     onPressed: () => _editShowerPriceDialog(context, state),
                   ),
                 ],
@@ -1115,7 +1116,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                       color: const Color(0xFF4338CA).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.auto_fix_high_rounded, size: 18, color: Color(0xFF4338CA)),
+                    child: const Icon(PhosphorIconsRegular.magicWand, size: 18, color: Color(0xFF4338CA)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1130,14 +1131,14 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   ),
                   Text(
                     CurrencyFormatter.format((addon['price'] as num?)?.toDouble() ?? 0.0),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF4338CA)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFA5B4FC)),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: AppColors.primary),
                     onPressed: () => _showEditCarpetAddonDialog(context, state, addon),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.red),
+                    icon: const Icon(PhosphorIconsRegular.trash, size: 16, color: Colors.red),
                     onPressed: () => _confirmDeleteCarpetAddon(context, state, addon),
                   ),
                 ],
@@ -1165,20 +1166,20 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               controller: nameController,
               label: 'Treatment / Service Name',
               hint: 'e.g. Odor Neutralizing Deep Wash',
-              prefixIcon: Icons.cleaning_services_outlined,
+              prefixIcon: PhosphorIconsRegular.broom,
             ),
             const SizedBox(height: 10),
             CustomTextField(
               controller: priceController,
               label: 'Price in ETB',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.payments_outlined,
+              prefixIcon: PhosphorIconsRegular.money,
             ),
             const SizedBox(height: 10),
             CustomTextField(
               controller: descController,
               label: 'Description',
-              prefixIcon: Icons.description_outlined,
+              prefixIcon: PhosphorIconsRegular.fileText,
             ),
           ],
         ),
@@ -1303,9 +1304,9 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildKpiStat('Total Items', '${items.length}', Icons.science_outlined, AppColors.primary),
-              _buildKpiStat('Low Stock Alert', '$lowStockCount', Icons.warning_amber_rounded, lowStockCount > 0 ? Colors.orange : Colors.green),
-              _buildKpiStat('Stock Valuation', CurrencyFormatter.format(totalValuation), Icons.account_balance_wallet_outlined, const Color(0xFF0F766E)),
+              _buildKpiStat('Total Items', '${items.length}', PhosphorIconsRegular.flask, AppColors.primary),
+              _buildKpiStat('Low Stock Alert', '$lowStockCount', PhosphorIconsRegular.warning, lowStockCount > 0 ? Colors.orange : Colors.green),
+              _buildKpiStat('Stock Valuation', CurrencyFormatter.format(totalValuation), PhosphorIconsRegular.wallet, const Color(0xFF0F766E)),
             ],
           ),
         ),
@@ -1336,7 +1337,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              icon: const Icon(Icons.add, size: 16),
+              icon: const Icon(PhosphorIconsRegular.plus, size: 16),
               label: Text(state.tr('addNewConsumable'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
               onPressed: () => _showAddConsumableDialog(context, state),
             ),
@@ -1382,7 +1383,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   color: const Color(0xFF0F766E).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.science_rounded, size: 20, color: Color(0xFF0F766E)),
+                child: const Icon(PhosphorIconsRegular.flask, size: 20, color: Color(0xFF0F766E)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1466,14 +1467,14 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             children: [
               TextButton.icon(
                 onPressed: () => _showEditConsumableDialog(context, state, item),
-                icon: const Icon(Icons.edit_outlined, size: 14, color: Color(0xFF0F766E)),
+                icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 14, color: Color(0xFF0F766E)),
                 label: Text(state.tr('editConsumable'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0F766E))),
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               ),
               const SizedBox(width: 8),
               TextButton.icon(
                 onPressed: () => _confirmDeleteConsumable(context, state, item),
-                icon: const Icon(Icons.delete_outline_rounded, size: 14, color: Colors.red),
+                icon: const Icon(PhosphorIconsRegular.trash, size: 14, color: Colors.red),
                 label: Text(state.tr('delete'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.red)),
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               ),
@@ -1701,9 +1702,9 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildKpiStat('Total Assets', '${assets.length}', Icons.precision_manufacturing_rounded, AppColors.secondary),
-              _buildKpiStat('Operational', '$operationalCount / ${assets.length}', Icons.verified_rounded, Colors.green),
-              _buildKpiStat('Asset Valuation', CurrencyFormatter.format(totalValuation), Icons.account_balance_outlined, const Color(0xFFC2410C)),
+              _buildKpiStat('Total Assets', '${assets.length}', PhosphorIconsRegular.factory, AppColors.secondary),
+              _buildKpiStat('Operational', '$operationalCount / ${assets.length}', PhosphorIconsRegular.sealCheck, Colors.green),
+              _buildKpiStat('Asset Valuation', CurrencyFormatter.format(totalValuation), PhosphorIconsRegular.bank, const Color(0xFFC2410C)),
             ],
           ),
         ),
@@ -1734,7 +1735,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              icon: const Icon(Icons.add, size: 16),
+              icon: const Icon(PhosphorIconsRegular.plus, size: 16),
               label: Text(state.tr('addNewFixedAsset'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
               onPressed: () => _showAddFixedAssetDialog(context, state),
             ),
@@ -1777,7 +1778,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   color: const Color(0xFFC2410C).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.precision_manufacturing_rounded, size: 20, color: Color(0xFFC2410C)),
+                child: const Icon(PhosphorIconsRegular.factory, size: 20, color: Color(0xFFC2410C)),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1855,14 +1856,14 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             children: [
               TextButton.icon(
                 onPressed: () => _showEditFixedAssetDialog(context, state, asset),
-                icon: const Icon(Icons.edit_outlined, size: 14, color: Color(0xFFC2410C)),
+                icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 14, color: Color(0xFFC2410C)),
                 label: Text(state.tr('editFixedAsset'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFC2410C))),
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               ),
               const SizedBox(width: 8),
               TextButton.icon(
                 onPressed: () => _confirmDeleteFixedAsset(context, state, asset),
-                icon: const Icon(Icons.delete_outline_rounded, size: 14, color: Colors.red),
+                icon: const Icon(PhosphorIconsRegular.trash, size: 14, color: Colors.red),
                 label: Text(state.tr('delete'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.red)),
                 style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               ),
@@ -2140,7 +2141,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          const Icon(Icons.search_off_rounded, size: 40, color: AppColors.textMuted),
+          const Icon(PhosphorIconsRegular.magnifyingGlassMinus, size: 40, color: AppColors.textMuted),
           const SizedBox(height: 8),
           Text(message, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
         ],
@@ -2199,7 +2200,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             ),
             const SizedBox(width: 6),
             IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
+              icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 18, color: AppColors.primary),
               onPressed: onEdit,
             ),
           ],
@@ -2282,7 +2283,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.local_shipping_outlined, size: 18, color: AppColors.primary),
+              const Icon(PhosphorIconsRegular.truck, size: 18, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -2479,7 +2480,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             ),
             title: Text(pkg.localizedName(state.currentLang), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
             subtitle: Text('${pkg.durationMinutes} mins • ${pkg.features.length} features included', style: const TextStyle(fontSize: 11)),
-            trailing: Icon(isSelected ? Icons.expand_less : Icons.expand_more),
+            trailing: Icon(isSelected ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown),
           ),
           if (isSelected)
             Padding(
@@ -2506,7 +2507,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                               children: [
                                 Text(type.localizedName(state.currentLang).split(' ').first, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 2),
-                                Text(CurrencyFormatter.format(price), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppColors.primaryDark)),
+                                Text(CurrencyFormatter.format(price), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
                                 Text(state.tr('edit'), style: const TextStyle(fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
                               ],
                             ),
@@ -2522,7 +2523,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.check_circle_outline, size: 12, color: AppColors.primary),
+                          const Icon(PhosphorIconsRegular.checkCircle, size: 12, color: AppColors.primary),
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
@@ -2567,7 +2568,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               label: state.tr('priceInEtb'),
               hint: 'e.g. 350',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.payments_outlined,
+              prefixIcon: PhosphorIconsRegular.money,
             ),
           ],
         ),
@@ -2673,7 +2674,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             ),
             ElevatedButton.icon(
               onPressed: () => _showAddOverheadDialog(context, state),
-              icon: const Icon(Icons.add_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.plus, size: 16),
               label: Text(state.tr('addCustomOverhead'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -2709,15 +2710,15 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
     IconData getCategoryIcon(String cat) {
       switch (cat.toLowerCase()) {
         case 'rent':
-          return Icons.home_work_rounded;
+          return PhosphorIconsRegular.buildings;
         case 'utilities':
-          return Icons.electric_bolt_rounded;
+          return PhosphorIconsRegular.lightning;
         case 'payroll':
-          return Icons.badge_rounded;
+          return PhosphorIconsRegular.identificationBadge;
         case 'taxes':
-          return Icons.account_balance_rounded;
+          return PhosphorIconsRegular.bank;
         default:
-          return Icons.miscellaneous_services_rounded;
+          return PhosphorIconsRegular.gear;
       }
     }
 
@@ -2801,13 +2802,13 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
           ),
           const SizedBox(width: 6),
           IconButton(
-            icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
+            icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 18, color: AppColors.primary),
             tooltip: state.tr('editOverhead'),
             onPressed: () => _showEditOverheadDialog(context, state, item),
           ),
           if (!item.isDefault)
             IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
+              icon: const Icon(PhosphorIconsRegular.trash, size: 18, color: Colors.red),
               tooltip: 'Delete custom expense',
               onPressed: () => _showDeleteOverheadDialog(context, state, item),
             ),
@@ -2835,7 +2836,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               label: 'Monthly Amount (ETB)',
               hint: 'e.g. 45000',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.payments_outlined,
+              prefixIcon: PhosphorIconsRegular.money,
             ),
             const SizedBox(height: 8),
             ValueListenableBuilder<TextEditingValue>(
@@ -2891,14 +2892,14 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   controller: nameCtrl,
                   label: 'Expense Name (English)',
                   hint: 'e.g. Generator Maintenance Contract',
-                  prefixIcon: Icons.description_outlined,
+                  prefixIcon: PhosphorIconsRegular.fileText,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: nameAmCtrl,
                   label: 'Expense Name (Amharic)',
                   hint: 'ለምሳሌ፡ የጄኔሬተር አመታዊ ጥገና',
-                  prefixIcon: Icons.translate_rounded,
+                  prefixIcon: PhosphorIconsRegular.translate,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
@@ -2906,7 +2907,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   label: 'Monthly Amount (ETB)',
                   hint: 'e.g. 5000',
                   keyboardType: TextInputType.number,
-                  prefixIcon: Icons.payments_outlined,
+                  prefixIcon: PhosphorIconsRegular.money,
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
@@ -3010,9 +3011,9 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
           ),
           child: Row(
             children: [
-              Expanded(child: _buildKpiStat(state.tr('retailSalesTab'), '${items.length}', Icons.shopping_bag_rounded, const Color(0xFFF59E0B))),
-              Expanded(child: _buildKpiStat(state.tr('lowStockLabel'), '$lowStockCount', Icons.warning_amber_rounded, lowStockCount > 0 ? Colors.orange : Colors.green)),
-              Expanded(child: _buildKpiStat(state.tr('retailValueLabel'), CurrencyFormatter.formatShort(retailValuation), Icons.payments_rounded, AppColors.cashGreen)),
+              Expanded(child: _buildKpiStat(state.tr('retailSalesTab'), '${items.length}', PhosphorIconsRegular.shoppingBag, const Color(0xFFF59E0B))),
+              Expanded(child: _buildKpiStat(state.tr('lowStockLabel'), '$lowStockCount', PhosphorIconsRegular.warning, lowStockCount > 0 ? Colors.orange : Colors.green)),
+              Expanded(child: _buildKpiStat(state.tr('retailValueLabel'), CurrencyFormatter.formatShort(retailValuation), PhosphorIconsRegular.money, AppColors.cashGreen)),
             ],
           ),
         ),
@@ -3043,7 +3044,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              icon: const Icon(Icons.add, size: 16),
+              icon: const Icon(PhosphorIconsRegular.plus, size: 16),
               label: Text(state.tr('addRetailItem'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
               onPressed: () => _showRetailItemDialog(context, state),
             ),
@@ -3079,7 +3080,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B), size: 20),
+            child: const Icon(PhosphorIconsRegular.shoppingBag, color: Color(0xFFF59E0B), size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -3118,12 +3119,12 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.edit_rounded, size: 18, color: Color(0xFF38BDF8)),
+            icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 18, color: Color(0xFF38BDF8)),
             onPressed: () => _showRetailItemDialog(context, state, existing: item),
           ),
           if (state.isSuperAdmin || state.currentRole == UserRole.admin)
             IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+              icon: const Icon(PhosphorIconsRegular.trash, size: 18, color: Colors.redAccent),
               onPressed: () => _showDeleteRetailItemDialog(context, state, item),
             ),
         ],
@@ -3154,21 +3155,21 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   controller: nameCtrl,
                   label: state.tr('itemNameEnLabel'),
                   hint: 'e.g. Dash board cream',
-                  prefixIcon: Icons.shopping_bag_outlined,
+                  prefixIcon: PhosphorIconsRegular.shoppingBag,
                 ),
                 const SizedBox(height: 8),
                 CustomTextField(
                   controller: amCtrl,
                   label: state.tr('itemNameAmLabel'),
                   hint: 'ለምሳሌ፡ ዳሽ ቦርድ ክሬም',
-                  prefixIcon: Icons.translate_rounded,
+                  prefixIcon: PhosphorIconsRegular.translate,
                 ),
                 const SizedBox(height: 8),
                 CustomTextField(
                   controller: omCtrl,
                   label: state.tr('itemNameOmLabel'),
                   hint: 'Fkn: Kireemii Daashboordii',
-                  prefixIcon: Icons.language_rounded,
+                  prefixIcon: PhosphorIconsRegular.globe,
                 ),
                 const SizedBox(height: 8),
                 CustomTextField(
@@ -3176,7 +3177,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   label: state.tr('sellingPriceLabel'),
                   hint: '1800',
                   keyboardType: TextInputType.number,
-                  prefixIcon: Icons.payments_outlined,
+                  prefixIcon: PhosphorIconsRegular.money,
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -3187,7 +3188,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                         label: state.tr('unitCostEtbLabel'),
                         hint: '0',
                         keyboardType: TextInputType.number,
-                        prefixIcon: Icons.price_change_outlined,
+                        prefixIcon: PhosphorIconsRegular.tag,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -3197,7 +3198,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                         label: state.tr('inStockLabel'),
                         hint: '0',
                         keyboardType: TextInputType.number,
-                        prefixIcon: Icons.inventory_2_outlined,
+                        prefixIcon: PhosphorIconsRegular.package,
                       ),
                     ),
                   ],

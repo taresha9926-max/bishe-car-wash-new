@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../utils/currency_formatter.dart';
 
@@ -81,7 +82,7 @@ class FinancialCashFlowCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.statusReady.withValues(alpha: 0.3)),
                 ),
-                child: const Icon(Icons.sync_alt_rounded, color: AppColors.statusReady, size: 20),
+                child: const Icon(PhosphorIconsRegular.arrowsLeftRight, color: AppColors.statusReady, size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(

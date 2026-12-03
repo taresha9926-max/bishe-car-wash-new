@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
@@ -181,7 +182,7 @@ class PrintExportHelper {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              const Icon(Icons.print_rounded, color: AppColors.primary, size: 20),
+              const Icon(PhosphorIconsRegular.printer, color: AppColors.primary, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -259,7 +260,7 @@ class PrintExportHelper {
           ),
           actions: [
             TextButton.icon(
-              icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFF38BDF8)),
+              icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 16, color: Color(0xFF38BDF8)),
               label: const Text('Export CSV', style: TextStyle(color: Color(0xFF38BDF8))),
               onPressed: () {
                 exportCsv(fileName: csvFileName, headers: headers, rows: rows);
@@ -274,7 +275,7 @@ class PrintExportHelper {
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
               ),
-              icon: const Icon(Icons.print_rounded, size: 16),
+              icon: const Icon(PhosphorIconsRegular.printer, size: 16),
               label: const Text('Print Now'),
               onPressed: () {
                 printTableReport(

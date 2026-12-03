@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../utils/currency_formatter.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/fixed_asset.dart';
@@ -98,7 +99,7 @@ class FinancialBalanceSheetCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                 ),
-                child: const Icon(Icons.account_balance_rounded, color: AppColors.primary, size: 20),
+                child: const Icon(PhosphorIconsRegular.bank, color: AppColors.primary, size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/custom_button.dart';
@@ -74,7 +75,7 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
                             color: AppColors.oromiaGold.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.stars_rounded, color: AppColors.oromiaGold, size: 24),
+                          child: const Icon(PhosphorIconsRegular.starFour, color: AppColors.oromiaGold, size: 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -96,7 +97,7 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                    icon: const Icon(PhosphorIconsRegular.x, color: AppColors.textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -156,7 +157,7 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.statusCompleted),
+                                    const Icon(PhosphorIconsFill.checkCircle, size: 14, color: AppColors.statusCompleted),
                                     const SizedBox(width: 6),
                                     Text(
                                       e.key,
@@ -181,21 +182,21 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
                 controller: _cashierController,
                 label: state.tr('closingCashierName'),
                 hint: 'Cashier submitting weekly report',
-                prefixIcon: Icons.badge_rounded,
+                prefixIcon: PhosphorIconsRegular.identificationBadge,
               ),
               const SizedBox(height: 10),
               CustomTextField(
                 controller: _notesController,
                 label: state.tr('closingRemarks'),
                 hint: 'e.g. Verified and approved weekly washer payout.',
-                prefixIcon: Icons.edit_note_rounded,
+                prefixIcon: PhosphorIconsRegular.notePencil,
               ),
               const SizedBox(height: 18),
 
               // Submit Button
               CustomButton(
                 text: state.tr('reportWeeklyCommissionToAdmin'),
-                icon: Icons.send_rounded,
+                icon: PhosphorIconsRegular.paperPlaneTilt,
                 backgroundColor: AppColors.primary,
                 isLoading: _isSubmitting,
                 onPressed: _isSubmitting ? null : _handleSubmitReport,

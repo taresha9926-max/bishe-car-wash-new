@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -178,11 +179,11 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
           height: 54,
           width: 54,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Icon(Icons.image_rounded, color: AppColors.cashGreen, size: 28),
+          errorBuilder: (_, __, ___) => const Icon(PhosphorIconsRegular.image, color: AppColors.cashGreen, size: 28),
         ),
       );
     } catch (_) {
-      return const Icon(Icons.image_rounded, color: AppColors.cashGreen, size: 28);
+      return const Icon(PhosphorIconsRegular.image, color: AppColors.cashGreen, size: 28);
     }
   }
 
@@ -273,7 +274,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
                       color: widget.selectedMethod.color.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.copy_rounded, size: 15, color: Colors.white),
+                    child: const Icon(PhosphorIconsRegular.copy, size: 15, color: Colors.white),
                   ),
                 ),
               ],
@@ -292,7 +293,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.sms_rounded, color: AppColors.cashGreen, size: 16),
+                  const Icon(PhosphorIconsRegular.chatText, color: AppColors.cashGreen, size: 16),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -346,7 +347,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
             decoration: InputDecoration(
               hintText: state.tr('transactionRef'),
               hintStyle: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-              prefixIcon: const Icon(Icons.receipt_long_rounded, size: 17, color: AppColors.textSecondary),
+              prefixIcon: const Icon(PhosphorIconsRegular.receipt, size: 17, color: AppColors.textSecondary),
               filled: true,
               fillColor: const Color(0xFF1E293B),
               isDense: true,
@@ -378,8 +379,8 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
                 children: [
                   Icon(
                     dupOwner != null
-                        ? Icons.gpp_bad_rounded
-                        : (matchedRefTx != null ? Icons.verified_rounded : Icons.schedule_rounded),
+                        ? PhosphorIconsRegular.shieldWarning
+                        : (matchedRefTx != null ? PhosphorIconsRegular.sealCheck : PhosphorIconsRegular.clock),
                     size: 14,
                     color: dupOwner != null || (sentinel.isStrict && matchedRefTx == null)
                         ? Colors.redAccent
@@ -416,7 +417,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => ImagePickerHelper.takePhoto(onPicked: _handlePickedImage),
-                  icon: const Icon(Icons.camera_alt_rounded, size: 15, color: Color(0xFF38BDF8)),
+                  icon: const Icon(PhosphorIconsRegular.camera, size: 15, color: Color(0xFF38BDF8)),
                   label: Text(
                     state.tr('takePhoto'),
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF38BDF8)),
@@ -433,7 +434,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => ImagePickerHelper.pickImage(onPicked: _handlePickedImage),
-                  icon: const Icon(Icons.upload_file_rounded, size: 15, color: AppColors.cashGreen),
+                  icon: const Icon(PhosphorIconsRegular.fileArrowUp, size: 15, color: AppColors.cashGreen),
                   label: Text(
                     state.tr('uploadPhoto'),
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.cashGreen),
@@ -493,7 +494,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 17, color: Colors.white70),
+                    icon: const Icon(PhosphorIconsRegular.x, size: 17, color: Colors.white70),
                     constraints: const BoxConstraints(),
                     padding: EdgeInsets.zero,
                     onPressed: () {

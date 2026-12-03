@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/auto_care_assets.dart';
 
@@ -60,7 +61,7 @@ class CombinedServiceHeaderBanner extends StatelessWidget {
                         width: 32,
                         height: 32,
                         borderRadius: 7,
-                        fallbackIcon: Icons.directions_car_rounded,
+                        fallbackIcon: PhosphorIconsRegular.car,
                       ),
                     ),
                   ),
@@ -84,7 +85,7 @@ class CombinedServiceHeaderBanner extends StatelessWidget {
                         width: 32,
                         height: 32,
                         borderRadius: 7,
-                        fallbackIcon: Icons.texture_rounded,
+                        fallbackIcon: PhosphorIconsRegular.rug,
                       ),
                     ),
                   ),

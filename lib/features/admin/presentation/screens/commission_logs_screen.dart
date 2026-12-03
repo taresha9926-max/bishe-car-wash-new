@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/language_switcher_action.dart';
@@ -30,7 +31,7 @@ class _CommissionLogsScreenState extends State<CommissionLogsScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           tooltip: state.tr('back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -76,7 +77,7 @@ class _CommissionLogsScreenState extends State<CommissionLogsScreen> {
                       color: AppColors.oromiaGold.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.handshake_rounded, color: AppColors.oromiaGold, size: 28),
+                    child: const Icon(PhosphorIconsRegular.handshake, color: AppColors.oromiaGold, size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

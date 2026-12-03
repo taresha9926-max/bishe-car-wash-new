@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -127,7 +128,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       color: AppColors.primary.withOpacity(0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.radar_rounded, size: 48, color: AppColors.primary),
+                    child: const Icon(PhosphorIconsRegular.target, size: 48, color: AppColors.primary),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -146,7 +147,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
                       hintText: !state.isCarWashDivisionActive ? state.tr('carpetTagOrPhoneHint') : state.tr('plateOrPhoneHint'),
-                      prefixIcon: Icon(!state.isCarWashDivisionActive ? Icons.texture_rounded : Icons.directions_car_outlined),
+                      prefixIcon: Icon(!state.isCarWashDivisionActive ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       filled: true,
                       fillColor: const Color(0xFF1E293B),
@@ -156,7 +157,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   const SizedBox(height: 14),
                   CustomButton(
                     text: state.tr('trackNow'),
-                    icon: Icons.search,
+                    icon: PhosphorIconsRegular.magnifyingGlass,
                     onPressed: () => _performSearch(state, isCarpet: !state.isCarWashDivisionActive),
                   ),
                   const SizedBox(height: 12),
@@ -218,14 +219,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           ),
           const LanguageSwitcherAction(isDark: false),
           IconButton(
-            icon: Icon(_showSearchHeader ? Icons.close : Icons.search_rounded),
+            icon: Icon(_showSearchHeader ? PhosphorIconsRegular.x : PhosphorIconsRegular.magnifyingGlass),
             tooltip: state.tr('trackAnother'),
             onPressed: () {
               setState(() => _showSearchHeader = !_showSearchHeader);
             },
           ),
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(PhosphorIconsRegular.arrowsClockwise),
             onPressed: () => state.loadData(),
             tooltip: state.tr('refresh'),
           ),
@@ -247,7 +248,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.cloud_off_rounded, color: Colors.amber, size: 16),
+                    const Icon(PhosphorIconsRegular.cloudSlash, color: Colors.amber, size: 16),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -323,7 +324,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.timeline_rounded, color: AppColors.primary, size: 20),
+                      const Icon(PhosphorIconsRegular.chartLine, color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -388,7 +389,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         color: const Color(0xFF10B981).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF10B981), size: 22),
+                      child: const Icon(PhosphorIconsRegular.receipt, color: Color(0xFF10B981), size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -408,7 +409,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     ),
                     OutlinedButton.icon(
                       onPressed: () => ReceiptImageHelper.showDigitalReceiptDialog(context, booking!, state: state),
-                      icon: const Icon(Icons.visibility_rounded, size: 14, color: AppColors.liquidCyanNeon),
+                      icon: const Icon(PhosphorIconsRegular.eye, size: 14, color: AppColors.liquidCyanNeon),
                       label: Text(
                         state.tr('viewDigitalReceipt'),
                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon),
@@ -434,7 +435,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.support_agent_rounded, size: 28, color: AppColors.primary),
+                  const Icon(PhosphorIconsRegular.headset, size: 28, color: AppColors.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -452,7 +453,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.phone, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.deviceMobile, color: AppColors.primary),
                     onPressed: () {
                       final phone = state.customerPhoneBookingNumber as String;
                       UrlLauncherHelper.openUrl('tel:$phone');
@@ -623,7 +624,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             children: [
               Expanded(
                 child: _buildDetailSubItem(
-                  icon: booking.isCarpet ? Icons.layers_rounded : Icons.garage_rounded,
+                  icon: booking.isCarpet ? PhosphorIconsRegular.stack : PhosphorIconsRegular.garage,
                   label: booking.isCarpet ? state.tr('carpetWashFloor') : state.tr('bay'),
                   value: booking.isCarpet
                       ? (booking.status == WashStatus.drying || booking.status == WashStatus.readyForPickup
@@ -640,7 +641,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(left: 12),
                   child: _buildDetailSubItem(
-                    icon: Icons.badge_outlined,
+                    icon: PhosphorIconsRegular.identificationBadge,
                     label: state.tr('washer'),
                     value: booking.assignedWasherName ?? state.tr('assignedTeam'),
                     color: AppColors.textPrimary,
@@ -656,7 +657,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                Icons.location_on,
+                PhosphorIconsRegular.mapPin,
                 size: 15,
                 color: booking.serviceType == ServiceType.valetPickUp ? const Color(0xFF7C3AED) : AppColors.mobileVanColor,
               ),
@@ -694,25 +695,25 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         stageNumber: 1,
         title: state.tr('phaseApprovedArrived'),
         imagePath: isCarpet ? AutoCareAssets.carpetTypeAUrl : AutoCareAssets.phase1ArrivedDirtyAsset,
-        icon: Icons.domain_verification_rounded,
+        icon: PhosphorIconsRegular.sealCheck,
       ),
       (
         stageNumber: 2,
         title: state.tr('phaseStartWash'),
         imagePath: isCarpet ? AutoCareAssets.carpetStationWashUrl : AutoCareAssets.phase2StartWashAsset,
-        icon: Icons.wash_rounded,
+        icon: PhosphorIconsRegular.handSoap,
       ),
       (
         stageNumber: 3,
         title: state.tr('phaseMoveToDrying'),
         imagePath: isCarpet ? AutoCareAssets.carpetDryingRackUrl : AutoCareAssets.phase3MoveDryingAsset,
-        icon: Icons.dry_cleaning_rounded,
+        icon: PhosphorIconsRegular.tShirt,
       ),
       (
         stageNumber: 4,
         title: state.tr('phaseCompletedReady'),
         imagePath: isCarpet ? AutoCareAssets.carpetValetPickupUrl : AutoCareAssets.phase4CompletedShowroomAsset,
-        icon: Icons.check_circle_rounded,
+        icon: PhosphorIconsFill.checkCircle,
       ),
     ];
 
@@ -731,7 +732,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             Expanded(
               child: Row(
                 children: [
-                  const Icon(Icons.camera_alt_rounded, color: AppColors.liquidCyanNeon, size: 16),
+                  const Icon(PhosphorIconsRegular.camera, color: AppColors.liquidCyanNeon, size: 16),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -814,7 +815,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(Icons.hourglass_empty_rounded, size: 18, color: const Color(0xFF64748B)),
+            Icon(PhosphorIconsRegular.hourglass, size: 18, color: const Color(0xFF64748B)),
             const SizedBox(height: 5),
             Text(
               phase.title,
@@ -834,7 +835,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               style: const TextStyle(
                 fontSize: 8.5,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF475569),
+                color: Color(0xFF94A3B8),
                 letterSpacing: 0.3,
               ),
             ),
@@ -932,6 +933,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   }
 
   Widget _buildPhaseImage(String imagePath) {
+    if (imagePath.startsWith(AutoCareAssets.drawnThumbPrefix)) {
+      return Container(
+        color: const Color(0xFF0B1220),
+        padding: const EdgeInsets.all(6),
+        child: Image.asset(imagePath, fit: BoxFit.contain),
+      );
+    }
     if (imagePath.startsWith('assets/')) {
       return Image.asset(
         imagePath,
@@ -939,7 +947,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         errorBuilder: (_, __, ___) => Container(
           color: const Color(0xFF1E293B),
           child: const Center(
-            child: Icon(Icons.directions_car_rounded, color: AppColors.primary, size: 22),
+            child: Icon(PhosphorIconsRegular.car, color: AppColors.primary, size: 22),
           ),
         ),
       );
@@ -950,7 +958,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       errorBuilder: (_, __, ___) => Container(
         color: const Color(0xFF1E293B),
         child: const Center(
-          child: Icon(Icons.broken_image_rounded, color: AppColors.textMuted, size: 22),
+          child: Icon(PhosphorIconsRegular.imageBroken, color: AppColors.textMuted, size: 22),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -135,7 +136,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                           width: 44,
                           height: 44,
                           borderRadius: 12,
-                          fallbackIcon: Icons.account_balance_rounded,
+                          fallbackIcon: PhosphorIconsRegular.bank,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -157,7 +158,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                    icon: const Icon(PhosphorIconsRegular.x, color: AppColors.textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -175,7 +176,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.lock_rounded, color: Colors.amber.shade900, size: 20),
+                      Icon(PhosphorIconsRegular.lock, color: Colors.amber.shade900, size: 20),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -209,7 +210,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.point_of_sale_rounded, color: AppColors.cashGreen, size: 20),
+                        const Icon(PhosphorIconsRegular.cashRegister, color: AppColors.cashGreen, size: 20),
                         const SizedBox(width: 8),
                         Text(
                           state.tr('cashAwaitingDeposit'),
@@ -240,7 +241,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 accountNumber: AppStateNotifier.ownerAccountANumber,
                 bankName: 'Commercial Bank of Ethiopia',
                 color: AppColors.cbeBirrPurple,
-                icon: Icons.account_balance_rounded,
+                icon: PhosphorIconsRegular.bank,
                 enabled: !isDepositLocked,
               ),
               const SizedBox(height: 8),
@@ -252,7 +253,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 accountNumber: AppStateNotifier.ownerAccountBNumber,
                 bankName: 'Awash Bank',
                 color: const Color(0xFFEA580C),
-                icon: Icons.account_balance_wallet_rounded,
+                icon: PhosphorIconsRegular.wallet,
                 enabled: !isDepositLocked,
               ),
               const SizedBox(height: 16),
@@ -272,7 +273,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      icon: const Icon(Icons.flash_on_rounded, size: 14, color: AppColors.primary),
+                      icon: const Icon(PhosphorIconsRegular.lightning, size: 14, color: AppColors.primary),
                       label: Text(state.tr('depositAllCash'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                       onPressed: () {
                         _amountController.text = availableCash.toStringAsFixed(0);
@@ -287,7 +288,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 hint: 'e.g. 5000',
                 enabled: !isDepositLocked,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                prefixIcon: Icons.attach_money_rounded,
+                prefixIcon: PhosphorIconsRegular.money,
               ),
               const SizedBox(height: 12),
 
@@ -302,7 +303,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.shield_rounded, size: 18, color: Colors.amber.shade900),
+                    Icon(PhosphorIconsRegular.shield, size: 18, color: Colors.amber.shade900),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -320,7 +321,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 label: '${state.tr('bankSlipNumber')} *',
                 hint: 'e.g. CBE-SLIP-984210 or AW-DEP-4491',
                 enabled: !isDepositLocked,
-                prefixIcon: Icons.receipt_long_rounded,
+                prefixIcon: PhosphorIconsRegular.receipt,
               ),
               const SizedBox(height: 12),
 
@@ -353,7 +354,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        _uploadedReceiptName != null ? Icons.check_circle_rounded : Icons.camera_alt_outlined,
+                        _uploadedReceiptName != null ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.camera,
                         color: _uploadedReceiptName != null ? AppColors.cashGreen : Colors.red.shade700,
                         size: 20,
                       ),
@@ -382,7 +383,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 label: 'Deposited By (Cashier Name)',
                 hint: 'Cashier full name',
                 enabled: !isDepositLocked,
-                prefixIcon: Icons.person_outline_rounded,
+                prefixIcon: PhosphorIconsRegular.user,
               ),
               const SizedBox(height: 10),
               CustomTextField(
@@ -390,14 +391,14 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                 label: 'Deposit Remarks (Optional)',
                 hint: 'e.g. Deposited before branch closing',
                 enabled: !isDepositLocked,
-                prefixIcon: Icons.notes_rounded,
+                prefixIcon: PhosphorIconsRegular.notepad,
               ),
               const SizedBox(height: 20),
 
               // Submit Button
               CustomButton(
                 text: state.tr('confirmBankDeposit'),
-                icon: Icons.check_circle_rounded,
+                icon: PhosphorIconsFill.checkCircle,
                 backgroundColor: AppColors.primary,
                 isLoading: _isSubmitting,
                 onPressed: (_isSubmitting || isDepositLocked) ? null : _handleDepositSubmit,
@@ -486,7 +487,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
               ),
             ),
             if (isSelected)
-              Icon(Icons.check_circle_rounded, color: color, size: 20),
+              Icon(PhosphorIconsFill.checkCircle, color: color, size: 20),
           ],
         ),
       ),

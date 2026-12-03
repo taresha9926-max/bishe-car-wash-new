@@ -532,8 +532,11 @@ void main() {
       expect(find.text(state.tr('filterCustomRange')), findsOneWidget);
       expect(find.text(state.tr('cashierHandoverTitle')), findsNothing);
 
-      // Switch to Tab 2 (Customers & Ads)
-      await tester.tap(find.byType(Tab).at(2));
+      // Open "Customers & media" (was Tab 2: Customers & Ads)
+      final customersTile = find.byKey(const ValueKey('admin_section_customers'));
+      await tester.ensureVisible(customersTile);
+      await tester.pumpAndSettle();
+      await tester.tap(customersTile);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('RCP-909'), findsOneWidget);

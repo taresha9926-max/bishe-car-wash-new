@@ -490,29 +490,58 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Exactly 4 streamlined tabs (Overview, Pricing & Team, Customers & Ads, Wash History)
-      expect(find.byType(Tab), findsNWidgets(4));
-      expect(find.text(state.tr('adminTabOverviewCash')), findsOneWidget);
+      // "At a glance" home: no tab bar; 5 detail tiles replace the old tabs
+      expect(find.byType(Tab), findsNothing);
+      for (final id in ['money', 'team', 'catalog', 'customers', 'history']) {
+        expect(find.byKey(ValueKey('admin_section_$id')), findsOneWidget);
+      }
+      expect(find.text(state.tr('needsYourAction')), findsOneWidget);
       expect(find.text(state.tr('secondaryAdminRoleBadge')), findsOneWidget);
       expect(find.text(state.tr('superAdminRoleBadge')), findsNothing);
       expect(find.text(state.tr('executiveMetricsTitle')), findsNothing);
       expect(find.text(state.tr('digitalVsCashLabel')), findsNothing);
       expect(find.text(state.tr('washerCrewAttendanceLabel')), findsNothing);
       expect(find.text(state.tr('cashVsDigital')), findsNothing);
-      expect(find.text(state.tr('pnlStatementTitle')), findsOneWidget);
 
-      // Tab 1: Pricing & Team
-      await tester.tap(find.byType(Tab).at(1));
-      await tester.pumpAndSettle();
+      Future<void> openSection(String id) async {
+        final tile = find.byKey(ValueKey('admin_section_$id'));
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> backToOverview() async {
+        await tester.ensureVisible(find.byKey(const ValueKey('admin_back_to_overview')));
+        await tester.tap(find.byKey(const ValueKey('admin_back_to_overview')));
+        await tester.pumpAndSettle();
+      }
+
+      // Money & reports: P&L lives here
+      await openSection('money');
+      expect(find.text(state.tr('pnlStatementTitle')), findsOneWidget);
+      await backToOverview();
+
+      // Prices & stock
+      await openSection('catalog');
       expect(find.text(state.tr('masterPricingAndInventory')), findsOneWidget);
+      await backToOverview();
+
+      // Team & payroll
+      await openSection('team');
       expect(find.text(state.tr('clearAllBookings')), findsNothing); // Hidden for Secondary Admin
       // Redundant Weekly Washer Commission Report card below matrix is intentionally removed
       expect(find.text(state.tr('weeklyCommissionReport')), findsNothing);
       expect(find.text(state.tr('adminWasherHubTitle')), findsOneWidget);
+      await backToOverview();
 
-      // Tab 2: Customers & Ads
-      await tester.tap(find.byType(Tab).at(2));
-      await tester.pumpAndSettle();
+      // History: Clear All stays hidden for a Secondary Admin
+      await openSection('history');
+      expect(find.text(state.tr('clearAllBookings')), findsNothing);
+      await backToOverview();
+
+      // Customers & media
+      await openSection('customers');
       expect(find.text(state.tr('digitalReceiptsTitle')), findsOneWidget);
       expect(find.text(state.tr('smsAndHotlineTitle')), findsOneWidget);
       expect(find.text(state.tr('tiktokReelsCardTitle')), findsOneWidget);

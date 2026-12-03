@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/core/services/bishe_ai_executive_service.dart';
@@ -335,7 +336,7 @@ void main() {
       await tester.tap(find.text('Open AI Co-Pilot'));
       await tester.pumpAndSettle();
 
-      final keyBtn = find.byIcon(Icons.key_rounded);
+      final keyBtn = find.byIcon(PhosphorIconsRegular.key);
       expect(keyBtn, findsOneWidget);
       await tester.tap(keyBtn);
       await tester.pumpAndSettle();
@@ -390,7 +391,7 @@ void main() {
       // Verify Concierge header
       expect(find.textContaining('BISHE AI Concierge'), findsWidgets);
       // Verify API key config button is hidden for customers
-      expect(find.byIcon(Icons.key_rounded), findsNothing);
+      expect(find.byIcon(PhosphorIconsRegular.key), findsNothing);
       // Verify customer package prompt chip is visible
       expect(find.text(state.tr('aiPromptCustomerPackages')), findsOneWidget);
     });

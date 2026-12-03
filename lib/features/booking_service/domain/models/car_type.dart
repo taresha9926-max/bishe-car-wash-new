@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 
 enum CarType {
@@ -36,11 +37,11 @@ enum CarType {
   IconData get icon {
     switch (this) {
       case CarType.automobile:
-        return Icons.directions_car_rounded;
+        return PhosphorIconsRegular.car;
       case CarType.minibus:
-        return Icons.directions_bus_rounded;
+        return PhosphorIconsRegular.bus;
       case CarType.truck:
-        return Icons.local_shipping_rounded;
+        return PhosphorIconsRegular.truck;
     }
   }
 }

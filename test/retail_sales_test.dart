@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
@@ -127,8 +128,8 @@ void main() {
       await tester.ensureVisible(find.byKey(const ValueKey('retail_item_row_RTL-002')));
       await tester.tap(find.byKey(const ValueKey('retail_item_row_RTL-002')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byIcon(Icons.add_circle_outline).first);
-      await tester.tap(find.byIcon(Icons.add_circle_outline).first);
+      await tester.ensureVisible(find.byIcon(PhosphorIconsRegular.plusCircle).first);
+      await tester.tap(find.byIcon(PhosphorIconsRegular.plusCircle).first);
       await tester.pumpAndSettle();
 
       // Switch briefly to Telebirr to verify Take Photo / Upload Photo / Transaction Ref controls appear inside expanded row
@@ -185,7 +186,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Tab).at(1));
+      final catalogTile = find.byKey(const ValueKey('admin_section_catalog'));
+      await tester.ensureVisible(catalogTile);
+      await tester.pumpAndSettle();
+      await tester.tap(catalogTile);
       await tester.pumpAndSettle();
       expect(find.text(state.tr('manageRetailItemsCard')), findsOneWidget);
 
@@ -215,7 +219,7 @@ void main() {
       expect(find.text('Dash board cream'), findsOneWidget);
       expect(find.text('ዳሽ ቦርድ ክሬም'), findsNothing);
       expect(find.text(CurrencyFormatter.format(1800.0)), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline_rounded), findsNWidgets(7));
+      expect(find.byIcon(PhosphorIconsRegular.trash), findsNWidgets(7));
 
       state.setLanguage('AM');
       await tester.pumpAndSettle();

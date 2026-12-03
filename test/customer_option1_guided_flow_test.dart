@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/features/auth_roles/presentation/screens/role_shell_screen.dart';
@@ -67,7 +68,7 @@ void main() {
       expect(find.text(state.tr('whatToWashToday')), findsOneWidget);
       expect(find.text(state.tr('carWashingService')), findsOneWidget);
       expect(find.text(state.tr('carpetWashingService')), findsOneWidget);
-      expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsRegular.sparkle), findsOneWidget);
       expect(find.text(state.tr('trackMyCar')), findsNothing);
 
       // Tap Car Washing Service -> opens NewBookingScreen directly (bypassing old division hub)

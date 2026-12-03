@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/auto_care_assets.dart';
 
@@ -232,7 +233,7 @@ class _ModernExpandableCardState extends State<ModernExpandableCard>
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
-                        Icons.expand_more_rounded,
+                        PhosphorIconsRegular.caretDown,
                         size: 20,
                         color: AppColors.textSecondary,
                       ),

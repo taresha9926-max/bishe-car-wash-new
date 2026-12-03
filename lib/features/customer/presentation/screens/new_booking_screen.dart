@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/constants/app_constants.dart';
 import 'package:bishe_car_wash/core/utils/auto_care_assets.dart';
@@ -230,7 +231,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
           ),
           const SizedBox(height: 14),
           _buildExpandableWashSection(
-            icon: Icons.checklist_rounded,
+            icon: PhosphorIconsRegular.listChecks,
             title: state.tr('customDetailingTab'),
             summary: '${_selectedServiceIds.length} • ${CurrencyFormatter.format(customTotal)}',
             isActiveMode: _useCustomChecklist,
@@ -248,7 +249,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
           ),
           const SizedBox(height: 10),
           _buildExpandableWashSection(
-            icon: Icons.inventory_2_outlined,
+            icon: PhosphorIconsRegular.package,
             title: state.tr('presetPackagesTab'),
             summary: '${effectivePackage?.localizedName(state.currentLang) ?? ''} • ${CurrencyFormatter.format(presetTotal)}',
             isActiveMode: !_useCustomChecklist,
@@ -274,7 +275,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
           _buildCarpetTypeSelector(state),
           const SizedBox(height: 12),
           _buildExpandableWashSection(
-            icon: Icons.straighten_rounded,
+            icon: PhosphorIconsRegular.ruler,
             title: state.tr('carpetDimensionsTitle'),
             summary: '${_lengthController.text.trim()}m × ${_widthController.text.trim()}m (${_carpetArea.toStringAsFixed(1)} m²)',
             isActiveMode: true,
@@ -307,7 +308,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                 controller: _nameController,
                 label: state.tr('fullNameOrCarType'),
                 hint: 'e.g. Girma Tadesse / Toyota Vitz',
-                prefixIcon: Icons.person_outline,
+                prefixIcon: PhosphorIconsRegular.user,
                 validator: (val) => val == null || val.trim().isEmpty ? state.tr('enterNameOrCarType') : null,
               ),
               const SizedBox(height: 12),
@@ -316,7 +317,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                 label: '${state.tr('customerPhone')} (${state.tr('optional')})',
                 hint: '+251 91 234 5678',
                 keyboardType: TextInputType.phone,
-                prefixIcon: Icons.phone_android,
+                prefixIcon: PhosphorIconsRegular.deviceMobile,
                 validator: (val) {
                   if (val == null || val.trim().isEmpty || val.trim() == '+251 9' || val.trim() == '+251') {
                     return null;
@@ -329,7 +330,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                 controller: _plateController,
                 label: _isCarpet ? state.tr('carpetTrackingTag') : state.tr('licensePlate'),
                 hint: _isCarpet ? 'e.g. CPT-8941' : 'e.g. 3-B78945 ET',
-                prefixIcon: _isCarpet ? Icons.texture_rounded : Icons.tag,
+                prefixIcon: _isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.hash,
                 validator: (val) => val == null || val.trim().isEmpty
                     ? (_isCarpet ? state.tr('enterCarpetTag') : state.tr('enterPlate'))
                     : null,
@@ -403,7 +404,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(Icons.info_outline, color: AppColors.oromiaGold, size: 17),
+                  const Icon(PhosphorIconsRegular.info, color: AppColors.oromiaGold, size: 17),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -420,7 +421,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
 
         CustomButton(
           text: '${_isCarpet ? state.tr('bookCarpetCleaning') : state.tr('bookNow')} • ${CurrencyFormatter.format(grandTotal)}',
-          icon: Icons.bookmark_added_rounded,
+          icon: PhosphorIconsRegular.bookmarkSimple,
           isLoading: _isSubmitting,
           onPressed: _handleBookingSubmit,
         ),
@@ -433,19 +434,19 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
       (
         ServiceType.walkInStation,
         _isCarpet ? state.tr('carpetStationService') : state.tr('driveInStation'),
-        Icons.storefront_rounded,
+        PhosphorIconsRegular.storefront,
         _isCarpet ? const Color(0xFF4F46E5) : AppColors.bay1Color,
       ),
       (
         ServiceType.valetPickUp,
         _isCarpet ? state.tr('carpetValetTitle') : state.tr('serviceValetPickUp'),
-        Icons.directions_car_rounded,
+        PhosphorIconsRegular.car,
         const Color(0xFF7C3AED),
       ),
       (
         ServiceType.atHomeMobile,
         _isCarpet ? state.tr('carpetHomeTitle') : state.tr('atHomeMobile'),
-        Icons.home_repair_service_rounded,
+        PhosphorIconsRegular.toolbox,
         _isCarpet ? const Color(0xFF0D9488) : AppColors.mobileVanColor,
       ),
     ];
@@ -592,7 +593,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                     turns: isExpanded ? 0.5 : 0.0,
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      PhosphorIconsRegular.caretDown,
                       color: isActiveMode ? AppColors.liquidCyanNeon : AppColors.textSecondary,
                     ),
                   ),
@@ -664,7 +665,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                 ),
                 child: Text(
                   CurrencyFormatter.format(itemPrice),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
               ),
             ],
@@ -742,7 +743,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.check_circle_outline, size: 12, color: AppColors.primary),
+                              const Icon(PhosphorIconsRegular.checkCircle, size: 12, color: AppColors.primary),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
@@ -760,7 +761,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
             const SizedBox(width: 8),
             Text(
               CurrencyFormatter.format(pkgPrice),
-              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.white),
             ),
           ],
         ),
@@ -821,7 +822,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                     width: 38,
                     height: 38,
                     borderRadius: 8,
-                    fallbackIcon: Icons.texture_rounded,
+                    fallbackIcon: PhosphorIconsRegular.rug,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -915,13 +916,13 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                     '${state.tr("carpetTotalArea")}: ${_carpetArea.toStringAsFixed(1)} m²',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF4338CA)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFA5B4FC)),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   CurrencyFormatter.format(carpetPrice),
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF312E81)),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white),
                 ),
               ],
             ),
@@ -1049,7 +1050,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: [
-                  const Icon(Icons.wifi_off_rounded, color: Colors.amber, size: 22),
+                  const Icon(PhosphorIconsRegular.wifiSlash, color: Colors.amber, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1089,7 +1090,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                     Navigator.pop(ctx);
                     UrlLauncherHelper.openUrl('tel:0910046553');
                   },
-                  icon: const Icon(Icons.phone, size: 16),
+                  icon: const Icon(PhosphorIconsRegular.deviceMobile, size: 16),
                   label: Text(state.tr('callStationNow')),
                 ),
               ],

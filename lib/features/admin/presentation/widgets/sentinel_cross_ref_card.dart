@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -68,7 +69,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                   color: AppColors.telebirrBlue.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.receipt_long_rounded, color: AppColors.telebirrBlue, size: 19),
+                child: const Icon(PhosphorIconsRegular.receipt, color: AppColors.telebirrBlue, size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -110,7 +111,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
               Expanded(
                 child: _buildSubTabButton(
                   title: '${state.tr("stationReceiptsTab")} (${activeStationReceipts.length})',
-                  icon: Icons.receipt_long_rounded,
+                  icon: PhosphorIconsRegular.receipt,
                   isActive: _activeSubTab == 0,
                   onTap: () => setState(() => _activeSubTab = 0),
                 ),
@@ -119,7 +120,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
               Expanded(
                 child: _buildSubTabButton(
                   title: '${state.tr("incomingBankSmsTab")} (${bankTxns.length})',
-                  icon: Icons.cell_tower_rounded,
+                  icon: PhosphorIconsRegular.cellSignalFull,
                   isActive: _activeSubTab == 1,
                   onTap: () => setState(() => _activeSubTab = 1),
                 ),
@@ -218,8 +219,8 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                 children: [
                   Icon(
                     sentinel.batteryLevel > 20
-                        ? Icons.battery_charging_full_rounded
-                        : Icons.battery_alert_rounded,
+                        ? PhosphorIconsRegular.batteryCharging
+                        : PhosphorIconsRegular.batteryWarning,
                     size: 15,
                     color: sentinel.batteryLevel > 20
                         ? const Color(0xFF10B981)
@@ -249,7 +250,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.shield_rounded, size: 16, color: Color(0xFFFCD34D)),
+                const Icon(PhosphorIconsRegular.shield, size: 16, color: Color(0xFFFCD34D)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -317,7 +318,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
               },
               child: Row(
                 children: [
-                  const Icon(Icons.phone_android_rounded, size: 14, color: Color(0xFF0284C7)),
+                  const Icon(PhosphorIconsRegular.deviceMobile, size: 14, color: Color(0xFF0284C7)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -345,7 +346,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
               },
               child: Row(
                 children: [
-                  const Icon(Icons.account_balance_rounded, size: 14, color: Color(0xFF8B5CF6)),
+                  const Icon(PhosphorIconsRegular.bank, size: 14, color: Color(0xFF8B5CF6)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -425,7 +426,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.print_rounded, size: 16, color: AppColors.primary),
+                  icon: const Icon(PhosphorIconsRegular.printer, size: 16, color: AppColors.primary),
                   tooltip: state.tr('print'),
                   constraints: const BoxConstraints(),
                   padding: const EdgeInsets.all(6),
@@ -450,7 +451,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                         },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFF38BDF8)),
+                  icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 16, color: Color(0xFF38BDF8)),
                   tooltip: state.tr('exportCsv'),
                   constraints: const BoxConstraints(),
                   padding: const EdgeInsets.all(6),
@@ -480,7 +481,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(Icons.delete_sweep_rounded, size: 17, color: Colors.redAccent),
+                  icon: const Icon(PhosphorIconsRegular.broom, size: 17, color: Colors.redAccent),
                   tooltip: state.tr('clearAll'),
                   constraints: const BoxConstraints(),
                   padding: const EdgeInsets.all(6),
@@ -619,7 +620,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                   if (hasScreenshot)
                     ElevatedButton.icon(
                       onPressed: () => _showScreenshotDialog(context, state, b),
-                      icon: const Icon(Icons.image_rounded, size: 13),
+                      icon: const Icon(PhosphorIconsRegular.image, size: 13),
                       label: Text(state.tr('viewReceipt'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.telebirrBlue,
@@ -633,7 +634,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                     ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
+                    icon: const Icon(PhosphorIconsRegular.trash, size: 16, color: Colors.redAccent),
                     tooltip: state.tr('deleteItem'),
                     constraints: const BoxConstraints(),
                     padding: const EdgeInsets.all(6),
@@ -710,7 +711,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.print_rounded, size: 16, color: AppColors.primary),
+                  icon: const Icon(PhosphorIconsRegular.printer, size: 16, color: AppColors.primary),
                   tooltip: state.tr('print'),
                   constraints: const BoxConstraints(),
                   padding: const EdgeInsets.all(5),
@@ -734,7 +735,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                         },
                 ),
                 IconButton(
-                  icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFF38BDF8)),
+                  icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 16, color: Color(0xFF38BDF8)),
                   tooltip: state.tr('exportCsv'),
                   constraints: const BoxConstraints(),
                   padding: const EdgeInsets.all(5),
@@ -763,7 +764,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                 ),
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(Icons.delete_sweep_rounded, size: 17, color: Colors.redAccent),
+                  icon: const Icon(PhosphorIconsRegular.broom, size: 17, color: Colors.redAccent),
                   tooltip: state.tr('clearAll'),
                   constraints: const BoxConstraints(),
                   padding: const EdgeInsets.all(5),
@@ -824,7 +825,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
-                          isCbe ? Icons.account_balance_rounded : Icons.phone_android_rounded,
+                          isCbe ? PhosphorIconsRegular.bank : PhosphorIconsRegular.deviceMobile,
                           size: 16,
                           color: isCbe ? const Color(0xFFA78BFA) : const Color(0xFF38BDF8),
                         ),
@@ -890,7 +891,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                     ),
                     const SizedBox(width: 4),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
+                      icon: const Icon(PhosphorIconsRegular.trash, size: 16, color: Colors.redAccent),
                       tooltip: state.tr('deleteItem'),
                       constraints: const BoxConstraints(),
                       padding: const EdgeInsets.all(5),
@@ -962,7 +963,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
         title: Row(
           children: [
             Icon(
-              txn.isCbe ? Icons.account_balance_rounded : Icons.phone_android_rounded,
+              txn.isCbe ? PhosphorIconsRegular.bank : PhosphorIconsRegular.deviceMobile,
               color: AppColors.primary,
             ),
             const SizedBox(width: 8),
@@ -1046,7 +1047,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20),
+                      icon: const Icon(PhosphorIconsRegular.x, size: 20),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],

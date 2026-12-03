@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
 import '../utils/live_gps_helper.dart';
@@ -70,7 +71,7 @@ class _ServiceLocationPickerCardState extends State<ServiceLocationPickerCard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.location_on_rounded, color: AppColors.primary, size: 20),
+              const Icon(PhosphorIconsRegular.mapPin, color: AppColors.primary, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -112,7 +113,7 @@ class _ServiceLocationPickerCardState extends State<ServiceLocationPickerCard> {
             controller: widget.addressController,
             label: state.tr('exactHomePlaceLabel'),
             hint: state.tr('exactHomePlaceHint'),
-            prefixIcon: Icons.home_work_outlined,
+            prefixIcon: PhosphorIconsRegular.buildings,
           ),
           const SizedBox(height: 10),
           Row(
@@ -123,7 +124,7 @@ class _ServiceLocationPickerCardState extends State<ServiceLocationPickerCard> {
                   controller: widget.gpsController,
                   label: state.tr('gpsCoordinatesLabel'),
                   hint: '8.75230, 38.97850',
-                  prefixIcon: Icons.gps_fixed_rounded,
+                  prefixIcon: PhosphorIconsRegular.crosshair,
                 ),
               ),
               const SizedBox(width: 8),
@@ -138,7 +139,7 @@ class _ServiceLocationPickerCardState extends State<ServiceLocationPickerCard> {
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
                       : Icon(
-                          hasGps ? Icons.check_circle_rounded : Icons.my_location_rounded,
+                          hasGps ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.crosshair,
                           size: 16,
                         ),
                   label: Text(
@@ -169,7 +170,7 @@ class _ServiceLocationPickerCardState extends State<ServiceLocationPickerCard> {
                     'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}',
                   );
                 },
-                icon: const Icon(Icons.map_rounded, size: 15),
+                icon: const Icon(PhosphorIconsRegular.mapTrifold, size: 15),
                 label: Text(state.tr('openInMaps'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

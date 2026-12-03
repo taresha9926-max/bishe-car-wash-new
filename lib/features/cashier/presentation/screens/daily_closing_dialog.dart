@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -96,7 +97,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                           width: 44,
                           height: 44,
                           borderRadius: 12,
-                          fallbackIcon: Icons.fact_check_rounded,
+                          fallbackIcon: PhosphorIconsRegular.listChecks,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -130,7 +131,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                    icon: const Icon(PhosphorIconsRegular.x, color: AppColors.textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -252,7 +253,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline_rounded, size: 13, color: AppColors.oromiaGold),
+                    const Icon(PhosphorIconsRegular.info, size: 13, color: AppColors.oromiaGold),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -286,7 +287,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                                   child: Row(
                                     children: [
                                       Icon(
-                                        div.isPresent ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                                        div.isPresent ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.xCircle,
                                         size: 14,
                                         color: div.isPresent ? AppColors.statusCompleted : Colors.red,
                                       ),
@@ -366,7 +367,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     child: Row(
                       children: [
                         Icon(
-                          _handoverMethod == 'manager_otp' ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          _handoverMethod == 'manager_otp' ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle,
                           color: _handoverMethod == 'manager_otp' ? AppColors.primary : AppColors.textMuted,
                           size: 18,
                         ),
@@ -412,7 +413,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     child: Row(
                       children: [
                         Icon(
-                          _handoverMethod == 'admin_otp' ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          _handoverMethod == 'admin_otp' ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle,
                           color: _handoverMethod == 'admin_otp' ? AppColors.primary : AppColors.textMuted,
                           size: 18,
                         ),
@@ -458,7 +459,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     child: Row(
                       children: [
                         Icon(
-                          _handoverMethod == 'bank_deposit' ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                          _handoverMethod == 'bank_deposit' ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle,
                           color: _handoverMethod == 'bank_deposit' ? AppColors.primary : AppColors.textMuted,
                           size: 18,
                         ),
@@ -557,7 +558,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                           controller: _bankSlipController,
                           label: 'Deposit Slip Reference / Transaction #',
                           hint: 'e.g. CBE-TX-982187 or Awash-Slip-441',
-                          prefixIcon: Icons.receipt_long_rounded,
+                          prefixIcon: PhosphorIconsRegular.receipt,
                         ),
                       ],
                     ),
@@ -571,14 +572,14 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 controller: _cashierNameController,
                 label: widget.isManagerClosing ? 'Closing Manager Name' : 'Closing Cashier Name',
                 hint: widget.isManagerClosing ? 'Manager confirming closing' : 'Cashier confirming closing',
-                prefixIcon: Icons.badge_rounded,
+                prefixIcon: PhosphorIconsRegular.identificationBadge,
               ),
               const SizedBox(height: 10),
               CustomTextField(
                 controller: _notesController,
                 label: 'Daily Closing Remarks / Notes',
                 hint: 'e.g. All vehicles washed and accounted for, cash counted.',
-                prefixIcon: Icons.edit_note_rounded,
+                prefixIcon: PhosphorIconsRegular.notePencil,
               ),
               const SizedBox(height: 14),
 
@@ -606,12 +607,12 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                         if (openVehicles.isNotEmpty) ...[
                           Row(
                             children: [
-                              const Icon(Icons.directions_car_filled_rounded, size: 17, color: Color(0xFF4338CA)),
+                              const Icon(PhosphorIconsRegular.car, size: 17, color: Color(0xFF4338CA)),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   '${state.tr("openVehiclesHandoverTitle")} (${openVehicles.length})',
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF312E81)),
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                                 ),
                               ),
                             ],
@@ -619,14 +620,14 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                           const SizedBox(height: 4),
                           Text(
                             '${state.tr("openVehiclesHandoverDesc")} (${openVehicles.map((v) => "${v.licensePlate}${v.isPostponed ? " [POSTPONED]" : ""}${v.payment.isPaid ? " [PAID]" : ""}").take(5).join(", ")})',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF3730A3), height: 1.3),
+                            style: const TextStyle(fontSize: 11.5, color: Color(0xFFC7D2FE), height: 1.3),
                           ),
                         ],
                         if (willClearNoShows && unarrivedOnline.isNotEmpty) ...[
                           if (openVehicles.isNotEmpty) const SizedBox(height: 8),
                           Row(
                             children: [
-                              const Icon(Icons.auto_delete_rounded, size: 16, color: Color(0xFFB45309)),
+                              const Icon(PhosphorIconsRegular.clockCountdown, size: 16, color: Color(0xFFB45309)),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
@@ -659,7 +660,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.lock_clock_rounded, color: Color(0xFFB45309), size: 22),
+                          const Icon(PhosphorIconsRegular.lockKey, color: Color(0xFFB45309), size: 22),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -698,7 +699,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                                     );
                                   }
                                 },
-                          icon: const Icon(Icons.payments_rounded, size: 17),
+                          icon: const Icon(PhosphorIconsRegular.money, size: 17),
                           label: Text(
                             state.tr('disburseNowAndUnlockClosing'),
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
@@ -721,7 +722,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
               if (isAlreadyClosed) ...[
                 CustomButton(
                   text: '${state.tr('dailyClosingConfirmed')} (${state.tr('shiftLocked')})',
-                  icon: Icons.lock_outline_rounded,
+                  icon: PhosphorIconsRegular.lock,
                   backgroundColor: Colors.grey.shade600,
                   isLoading: false,
                   onPressed: null,
@@ -731,7 +732,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () => _handleUnlockShift(context, state),
-                    icon: const Icon(Icons.lock_open_rounded, color: AppColors.primary, size: 18),
+                    icon: const Icon(PhosphorIconsRegular.lockOpen, color: AppColors.primary, size: 18),
                     label: Text(
                       widget.isManagerClosing
                           ? state.tr('unlockAndResumeShift')
@@ -752,7 +753,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                   text: needsCommissionDisbursement
                       ? state.tr('commissionDisburseRequiredTitle')
                       : state.tr('confirmDailyClosing'),
-                  icon: needsCommissionDisbursement ? Icons.lock_rounded : Icons.check_circle_outline_rounded,
+                  icon: needsCommissionDisbursement ? PhosphorIconsRegular.lock : PhosphorIconsRegular.checkCircle,
                   backgroundColor: needsCommissionDisbursement ? Colors.grey.shade500 : AppColors.cashGreen,
                   isLoading: _isSubmitting,
                   onPressed: (_isSubmitting || needsCommissionDisbursement) ? null : _handleClosingConfirm,
@@ -939,7 +940,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              const Icon(Icons.lock_open_rounded, color: AppColors.primary),
+              const Icon(PhosphorIconsRegular.lockOpen, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1017,7 +1018,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: [
-                const Icon(Icons.security_rounded, color: AppColors.primary),
+                const Icon(PhosphorIconsRegular.shieldCheck, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1046,7 +1047,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     labelText: 'PIN',
                     errorText: errorMessage,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    prefixIcon: const Icon(Icons.pin_rounded),
+                    prefixIcon: const Icon(PhosphorIconsRegular.password),
                   ),
                 ),
               ],
@@ -1122,7 +1123,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                   color: AppColors.primary.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.pin_rounded, color: AppColors.primary, size: 30),
+                child: const Icon(PhosphorIconsRegular.password, color: AppColors.primary, size: 30),
               ),
               const SizedBox(height: 14),
               Text(
@@ -1176,7 +1177,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
               const SizedBox(height: 20),
               CustomButton(
                 text: 'Done',
-                icon: Icons.check_circle_rounded,
+                icon: PhosphorIconsFill.checkCircle,
                 backgroundColor: AppColors.primary,
                 isLoading: false,
                 onPressed: () => Navigator.pop(ctx),

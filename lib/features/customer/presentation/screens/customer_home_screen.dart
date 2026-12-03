@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/constants/app_constants.dart';
 import 'package:bishe_car_wash/core/utils/auto_care_assets.dart';
@@ -107,7 +108,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         showBackButton: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon, size: 21),
+            icon: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon, size: 21),
             tooltip: state.tr('askBisheAiConcierge'),
             onPressed: () => BisheAiExecutiveSheet.show(context),
           ),
@@ -144,19 +145,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           unselectedLabelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
           items: [
             BottomNavigationBarItem(
-              icon: const Icon(Icons.local_car_wash_rounded),
+              icon: const Icon(PhosphorIconsRegular.carProfile),
               label: state.tr('bottomTabWash'),
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.radar_rounded),
+              icon: const Icon(PhosphorIconsRegular.target),
               label: state.tr('bottomTabTrack'),
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.storefront_rounded),
+              icon: const Icon(PhosphorIconsRegular.storefront),
               label: state.tr('bottomTabStation'),
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.star_rounded),
+              icon: const Icon(PhosphorIconsFill.star),
               label: state.tr('bottomTabFeedback'),
             ),
           ],
@@ -214,7 +215,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         child: _buildServiceChoiceTab(
                           label: state.tr('carWashingService'),
                           imageUrl: AutoCareAssets.carSedanUrl,
-                          fallbackIcon: Icons.local_car_wash_rounded,
+                          fallbackIcon: PhosphorIconsRegular.carProfile,
                           colors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
                           onTap: () => _openDirectBooking(context, isCarpet: false),
                         ),
@@ -224,7 +225,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         child: _buildServiceChoiceTab(
                           label: state.tr('carpetWashingService'),
                           imageUrl: AutoCareAssets.carpetTypeAUrl,
-                          fallbackIcon: Icons.texture_rounded,
+                          fallbackIcon: PhosphorIconsRegular.rug,
                           colors: const [Color(0xFF7C3AED), Color(0xFF6D28D9)],
                           onTap: () => _openDirectBooking(context, isCarpet: true),
                         ),
@@ -372,7 +373,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         children: [
                           OutlinedButton.icon(
                             onPressed: () => UrlLauncherHelper.openUrl(AppConstants.googleMapsLocationUrl),
-                            icon: const Icon(Icons.location_on_rounded, size: 17, color: AppColors.statusPending),
+                            icon: const Icon(PhosphorIconsRegular.mapPin, size: 17, color: AppColors.statusPending),
                             label: Text(
                               state.tr('openGoogleMaps'),
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
@@ -387,7 +388,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
                             onPressed: () => state.goToWelcome(),
-                            icon: const Icon(Icons.home_rounded, size: 17, color: AppColors.liquidCyanNeon),
+                            icon: const Icon(PhosphorIconsRegular.house, size: 17, color: AppColors.liquidCyanNeon),
                             label: Text(
                               state.tr('welcomeHub'),
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon),
@@ -406,7 +407,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () => UrlLauncherHelper.openUrl(AppConstants.googleMapsLocationUrl),
-                              icon: const Icon(Icons.location_on_rounded, size: 17, color: AppColors.statusPending),
+                              icon: const Icon(PhosphorIconsRegular.mapPin, size: 17, color: AppColors.statusPending),
                               label: Text(
                                 state.tr('openGoogleMaps'),
                                 maxLines: 1,
@@ -425,7 +426,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () => state.goToWelcome(),
-                              icon: const Icon(Icons.home_rounded, size: 17, color: AppColors.liquidCyanNeon),
+                              icon: const Icon(PhosphorIconsRegular.house, size: 17, color: AppColors.liquidCyanNeon),
                               label: Text(
                                 state.tr('welcomeHub'),
                                 maxLines: 1,
@@ -483,7 +484,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.shopping_bag_rounded, color: Color(0xFFF59E0B), size: 19),
+                child: const Icon(PhosphorIconsRegular.shoppingBag, color: Color(0xFFF59E0B), size: 19),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -626,7 +627,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.45)),
             ),
-            child: const Icon(Icons.radar_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            child: const Icon(PhosphorIconsRegular.target, color: AppColors.liquidCyanNeon, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -704,7 +705,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   color: accent.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.search_rounded, color: AppColors.primary, size: 18),
+                child: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.primary, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -738,7 +739,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       hintText: isCarpet ? state.tr('carpetTagOrPhoneHint') : state.tr('plateOrPhoneHint'),
                       hintStyle: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                       prefixIcon: Icon(
-                        isCarpet ? Icons.texture_rounded : Icons.directions_car_outlined,
+                        isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car,
                         size: 18,
                         color: AppColors.textMuted,
                       ),
@@ -757,7 +758,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 height: 48,
                 child: ElevatedButton.icon(
                   onPressed: () => _handleTrackLookup(context, state, isCarpet: isCarpet),
-                  icon: const Icon(Icons.radar_rounded, size: 16),
+                  icon: const Icon(PhosphorIconsRegular.target, size: 16),
                   label: Text(state.tr('trackNow'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
@@ -804,7 +805,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Flexible(
                 child: Row(
                   children: [
-                    Icon(Icons.radar_rounded, size: 16, color: wash.status.color),
+                    Icon(PhosphorIconsRegular.target, size: 16, color: wash.status.color),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -854,7 +855,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: wash.status.color),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_rounded, size: 13, color: wash.status.color),
+                    Icon(PhosphorIconsRegular.arrowRight, size: 13, color: wash.status.color),
                   ],
                 ),
               ),
@@ -879,7 +880,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: const BoxDecoration(color: AppColors.cashGreen, shape: BoxShape.circle),
-            child: const Icon(Icons.phone_forwarded_rounded, color: Colors.white, size: 20),
+            child: const Icon(PhosphorIconsRegular.phoneOutgoing, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -906,7 +907,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               elevation: 0,
             ),
-            icon: const Icon(Icons.call, size: 15),
+            icon: const Icon(PhosphorIconsRegular.phone, size: 15),
             label: Text(phone, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(

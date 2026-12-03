@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
@@ -76,7 +77,7 @@ void main() {
       await tester.tap(find.text(state.tr('initiateNightShiftClosing')));
       await tester.pumpAndSettle();
       expect(find.byType(DailyClosingDialog), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(PhosphorIconsRegular.x));
       await tester.pumpAndSettle();
 
       // Switch to Daily Washer Pool tab on Bottom App Bar (no Shower, no Assigned Commission Share list)

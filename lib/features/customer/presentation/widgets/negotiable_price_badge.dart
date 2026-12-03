@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 
@@ -28,7 +29,7 @@ class NegotiablePriceBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.handshake_outlined,
+            PhosphorIconsRegular.handshake,
             size: 14,
             color: onDark ? Colors.greenAccent : AppColors.statusCompleted,
           ),

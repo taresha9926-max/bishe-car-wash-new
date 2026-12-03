@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
@@ -52,7 +53,7 @@ void main() {
       // Queue opens immediately without blank module puzzle cards or Mobile Van bay mini-card
       expect(find.text('AA-55441'), findsOneWidget);
       expect(find.text('Start Wash'), findsOneWidget);
-      expect(find.byIcon(Icons.play_arrow_rounded), findsWidgets);
+      expect(find.byIcon(PhosphorIconsRegular.play), findsWidgets);
       expect(find.text(BayType.bay1.localizedName('en')), findsOneWidget);
       expect(find.text(BayType.bay2.localizedName('en')), findsOneWidget);
       expect(find.text(BayType.mobileVan.localizedName('en')), findsNothing);

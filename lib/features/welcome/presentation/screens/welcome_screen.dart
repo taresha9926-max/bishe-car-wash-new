@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -135,7 +136,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            const Icon(Icons.shield_rounded, color: AppColors.liquidCyanNeon, size: 22),
+            const Icon(PhosphorIconsRegular.shield, color: AppColors.liquidCyanNeon, size: 22),
             const SizedBox(width: 8),
             Text(
               state.tr('staffPortals'),
@@ -146,11 +147,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _staffPortalTile(ctx, state.tr('cashierPortal'), Icons.point_of_sale_rounded, const Color(0xFF10B981), _openCashierPortal),
-            _staffPortalTile(ctx, state.tr('managerPortal'), Icons.manage_accounts_rounded, const Color(0xFF6366F1), _openManagerPortal),
-            _staffPortalTile(ctx, state.tr('storekeeperPortal'), Icons.inventory_2_rounded, const Color(0xFF2DD4BF), _openStorekeeperPortal),
-            _staffPortalTile(ctx, state.tr('accountantPortal'), Icons.account_balance_wallet_rounded, const Color(0xFF38BDF8), _openAccountantPortal),
-            _staffPortalTile(ctx, state.tr('adminPortal'), Icons.admin_panel_settings_rounded, const Color(0xFFF59E0B), _openAdminPortal),
+            _staffPortalTile(ctx, state.tr('cashierPortal'), PhosphorIconsRegular.cashRegister, const Color(0xFF10B981), _openCashierPortal),
+            _staffPortalTile(ctx, state.tr('managerPortal'), PhosphorIconsRegular.userGear, const Color(0xFF6366F1), _openManagerPortal),
+            _staffPortalTile(ctx, state.tr('storekeeperPortal'), PhosphorIconsRegular.package, const Color(0xFF2DD4BF), _openStorekeeperPortal),
+            _staffPortalTile(ctx, state.tr('accountantPortal'), PhosphorIconsRegular.wallet, const Color(0xFF38BDF8), _openAccountantPortal),
+            _staffPortalTile(ctx, state.tr('adminPortal'), PhosphorIconsRegular.shieldCheck, const Color(0xFFF59E0B), _openAdminPortal),
           ],
         ),
       ),
@@ -171,7 +172,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
         title,
         style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
       ),
-      trailing: const Icon(Icons.lock_outline_rounded, color: Colors.white38, size: 16),
+      trailing: const Icon(PhosphorIconsRegular.lock, color: Colors.white38, size: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       onTap: () {
         Navigator.pop(dialogCtx);
@@ -225,7 +226,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                             child: DropdownButton<String>(
                               value: state.currentLang,
                               dropdownColor: const Color(0xFF111827),
-                              icon: const Icon(Icons.language_rounded, size: 16, color: AppColors.liquidCyanNeon),
+                              icon: const Icon(PhosphorIconsRegular.globe, size: 16, color: AppColors.liquidCyanNeon),
                               items: const [
                                 DropdownMenuItem(
                                   value: 'EN',
@@ -268,7 +269,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.lock_outline_rounded, size: 14, color: Colors.white.withOpacity(0.40)),
+                                Icon(PhosphorIconsRegular.lock, size: 14, color: Colors.white.withOpacity(0.40)),
                                 const SizedBox(width: 5),
                                 Text(
                                   'Staff',
@@ -338,7 +339,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                               width: 54,
                                               height: 54,
                                               borderRadius: 14,
-                                              fallbackIcon: Icons.directions_car_filled_rounded,
+                                              fallbackIcon: PhosphorIconsRegular.car,
                                             ),
                                             const SizedBox(width: 12),
                                             Expanded(
@@ -391,7 +392,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                         const SizedBox(height: 10),
                                         Row(
                                           children: [
-                                            const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.statusReady),
+                                            const Icon(PhosphorIconsFill.checkCircle, size: 13, color: AppColors.statusReady),
                                             const SizedBox(width: 4),
                                             Expanded(
                                               child: Text(
@@ -417,7 +418,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                                   state.switchRole(UserRole.customer);
                                                   widget.onEnterCustomer?.call();
                                                 },
-                                                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                                                icon: const Icon(PhosphorIconsRegular.arrowRight, size: 16),
                                                 label: Text(
                                                   state.tr('enterCustomerPortal'),
                                                   maxLines: 2,
@@ -450,7 +451,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                           width: 68,
                                           height: 68,
                                           borderRadius: 16,
-                                          fallbackIcon: Icons.directions_car_filled_rounded,
+                                          fallbackIcon: PhosphorIconsRegular.car,
                                         ),
                                         const SizedBox(width: 16),
                                         Expanded(
@@ -500,7 +501,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                               const SizedBox(height: 8),
                                               Row(
                                                 children: [
-                                                  const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.statusReady),
+                                                  const Icon(PhosphorIconsFill.checkCircle, size: 13, color: AppColors.statusReady),
                                                   const SizedBox(width: 4),
                                                   Expanded(
                                                     child: Text(
@@ -528,7 +529,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                                 state.switchRole(UserRole.customer);
                                                 widget.onEnterCustomer?.call();
                                               },
-                                              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                                              icon: const Icon(PhosphorIconsRegular.arrowRight, size: 16),
                                               label: Text(
                                                 state.tr('enterCustomerPortal'),
                                                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
@@ -595,7 +596,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                           color: AppColors.statusPending.withOpacity(0.12),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
-                                        child: const Icon(Icons.location_on_rounded, size: 22, color: AppColors.statusPending),
+                                        child: const Icon(PhosphorIconsRegular.mapPin, size: 22, color: AppColors.statusPending),
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
@@ -641,7 +642,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                   const SizedBox(height: 10),
                                   ElevatedButton.icon(
                                     onPressed: () => UrlLauncherHelper.openUrl(AppConstants.googleMapsLocationUrl),
-                                    icon: const Icon(Icons.navigation_rounded, size: 14),
+                                    icon: const Icon(PhosphorIconsRegular.navigationArrow, size: 14),
                                     label: Text(
                                       state.tr('openGoogleMaps'),
                                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
@@ -664,7 +665,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                       color: AppColors.statusPending.withOpacity(0.12),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    child: const Icon(Icons.location_on_rounded, size: 22, color: AppColors.statusPending),
+                                    child: const Icon(PhosphorIconsRegular.mapPin, size: 22, color: AppColors.statusPending),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -712,7 +713,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                   const SizedBox(width: 8),
                                   ElevatedButton.icon(
                                     onPressed: () => UrlLauncherHelper.openUrl(AppConstants.googleMapsLocationUrl),
-                                    icon: const Icon(Icons.navigation_rounded, size: 14),
+                                    icon: const Icon(PhosphorIconsRegular.navigationArrow, size: 14),
                                     label: Text(
                                       state.tr('openGoogleMaps'),
                                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: isMobile ? 11.5 : 12.5),
@@ -754,7 +755,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
     final approvedCount = (state.approvedCustomerFeedback as List).length;
     return OutlinedButton.icon(
       onPressed: () => CustomerFeedbackSheet.show(context),
-      icon: const Icon(Icons.star_rounded, size: 17, color: Color(0xFFD97706)),
+      icon: const Icon(PhosphorIconsFill.star, size: 17, color: Color(0xFFD97706)),
       label: Text(
         approvedCount > 0 ? '${state.tr('feedbackTab')} ($approvedCount)' : state.tr('feedbackTab'),
         maxLines: 2,

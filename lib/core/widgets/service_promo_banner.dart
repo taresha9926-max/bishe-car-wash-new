@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 
@@ -21,21 +22,21 @@ class _ServicePromoBannerState extends State<ServicePromoBanner> {
       title: 'Touchless Snow Foam & Wax',
       subtitle: 'Premier deep exterior care near Lake Bishoftu',
       badge: 'TOP RATED',
-      icon: Icons.auto_awesome_rounded,
+      icon: PhosphorIconsRegular.sparkle,
       gradient: [Color(0xFF007791), Color(0xFF0284C7)],
     ),
     _PromoItem(
       title: 'Doorstep Mobile Van Service',
       subtitle: 'We bring deionized water & silent power to your home',
       badge: 'AT-HOME CONVENIENCE',
-      icon: Icons.rv_hookup_rounded,
+      icon: PhosphorIconsRegular.van,
       gradient: [Color(0xFF0E7490), Color(0xFF047857)],
     ),
     _PromoItem(
       title: 'Fast 25-Min Turnaround',
       subtitle: 'Dual bays with dedicated 2-washer teams per car',
       badge: 'EXPRESS QUEUE',
-      icon: Icons.speed_rounded,
+      icon: PhosphorIconsRegular.gauge,
       gradient: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
     ),
   ];

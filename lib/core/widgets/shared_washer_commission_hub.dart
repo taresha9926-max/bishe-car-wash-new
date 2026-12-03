@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -188,7 +189,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.stars_rounded, color: Colors.white, size: 22),
+                        child: const Icon(PhosphorIconsRegular.starFour, color: Colors.white, size: 22),
                       ),
                       const SizedBox(width: 12),
 
@@ -254,7 +255,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            PhosphorIconsRegular.caretDown,
                             size: 18,
                             color: _isExpanded ? AppColors.primary : AppColors.textSecondary,
                           ),
@@ -282,8 +283,8 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           : null,
                       icon: Icon(
                         state.isDailyCommissionDisbursedToday
-                            ? Icons.check_circle_rounded
-                            : Icons.send_rounded,
+                            ? PhosphorIconsFill.checkCircle
+                            : PhosphorIconsRegular.paperPlaneTilt,
                         size: 14,
                       ),
                       label: Text(
@@ -304,7 +305,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                     ),
                     OutlinedButton.icon(
                       onPressed: () => WeeklyCommissionReportDialog.show(context),
-                      icon: const Icon(Icons.assignment_turned_in_rounded, size: 14),
+                      icon: const Icon(PhosphorIconsRegular.clipboardText, size: 14),
                       label: Text(
                         state.tr('reportWeeklyCommission'),
                         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
@@ -323,7 +324,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      icon: const Icon(Icons.done_all_rounded, size: 14),
+                      icon: const Icon(PhosphorIconsRegular.checks, size: 14),
                       label: Text(state.tr('markAllPresent'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
                       onPressed: () {
                         state.markAllWashersPresent();
@@ -367,7 +368,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           },
                         ),
                         ActionChip(
-                          avatar: const Icon(Icons.date_range_rounded, size: 13, color: AppColors.primary),
+                          avatar: const Icon(PhosphorIconsRegular.calendar, size: 13, color: AppColors.primary),
                           label: Text(
                             _payoutRangeQuickChoice == 2
                                 ? '${periodRange.start.day}/${periodRange.start.month} - ${periodRange.end.day}/${periodRange.end.month}'
@@ -402,7 +403,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                               ? () => _showDisburseMonthlyDialog(context, state, periodRange, periodPool, washers)
                               : (isPeriodPaid ? () => _showPayoutDetailsDialog(context, state, periodRange) : null),
                           icon: Icon(
-                            isPeriodPaid ? Icons.verified_rounded : Icons.payments_rounded,
+                            isPeriodPaid ? PhosphorIconsRegular.sealCheck : PhosphorIconsRegular.money,
                             size: 15,
                             color: isPeriodPaid ? Colors.green.shade900 : Colors.white,
                           ),
@@ -448,7 +449,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.check_circle, color: AppColors.statusCompleted, size: 13),
+                          const Icon(PhosphorIconsFill.checkCircle, color: AppColors.statusCompleted, size: 13),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -473,7 +474,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.cancel_outlined, color: Colors.redAccent, size: 13),
+                          const Icon(PhosphorIconsRegular.xCircle, color: Colors.redAccent, size: 13),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -498,7 +499,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.groups_rounded, color: AppColors.textSecondary, size: 13),
+                          const Icon(PhosphorIconsRegular.usersThree, color: AppColors.textSecondary, size: 13),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -583,7 +584,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
           ),
           child: Row(
             children: [
-              const Icon(Icons.shield_outlined, size: 14, color: Colors.blue),
+              const Icon(PhosphorIconsRegular.shield, size: 14, color: Colors.blue),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -641,7 +642,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                     child: Row(
                       children: [
                         Icon(
-                          div.isPresent ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                          div.isPresent ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.xCircle,
                           size: 13,
                           color: div.isPresent ? AppColors.statusCompleted : Colors.red,
                         ),
@@ -902,7 +903,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.date_range_rounded, size: 14, color: AppColors.primary),
+                  const Icon(PhosphorIconsRegular.calendar, size: 14, color: AppColors.primary),
                   const SizedBox(width: 6),
                   Text(
                     _selectedWeekOffset == 0 ? 'Current Week' : '$_selectedWeekOffset Week Ago',
@@ -914,12 +915,12 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded, size: 20),
+                  icon: const Icon(PhosphorIconsRegular.caretLeft, size: 20),
                   onPressed: () => setState(() => _selectedWeekOffset++),
                   tooltip: 'Previous Week',
                 ),
                 IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                  icon: const Icon(PhosphorIconsRegular.caretRight, size: 20),
                   onPressed: _selectedWeekOffset > 0 ? () => setState(() => _selectedWeekOffset--) : null,
                   tooltip: 'Next Week',
                 ),
@@ -1143,7 +1144,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
       children: [
         Row(
           children: [
-            const Icon(Icons.local_car_wash_rounded, size: 16, color: AppColors.liquidCyanNeon),
+            const Icon(PhosphorIconsRegular.carProfile, size: 16, color: AppColors.liquidCyanNeon),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
@@ -1211,7 +1212,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.stars_rounded, color: AppColors.oromiaGold, size: 24),
+            const Icon(PhosphorIconsRegular.starFour, color: AppColors.oromiaGold, size: 24),
             const SizedBox(width: 8),
             const Text('Disburse & Report Commission', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
           ],
@@ -1265,7 +1266,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.payments_rounded, color: AppColors.oromiaGold, size: 24),
+            const Icon(PhosphorIconsRegular.money, color: AppColors.oromiaGold, size: 24),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -1400,7 +1401,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.verified_rounded, color: AppColors.statusCompleted, size: 24),
+            const Icon(PhosphorIconsRegular.sealCheck, color: AppColors.statusCompleted, size: 24),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -1458,7 +1459,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.verified_rounded, color: AppColors.statusCompleted, size: 24),
+            const Icon(PhosphorIconsRegular.sealCheck, color: AppColors.statusCompleted, size: 24),
             const SizedBox(width: 8),
             const Text('Confirm Weekly Payout', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
           ],

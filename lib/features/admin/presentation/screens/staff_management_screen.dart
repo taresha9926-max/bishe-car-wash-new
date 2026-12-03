@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/custom_button.dart';
@@ -18,7 +19,7 @@ class StaffManagementScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           tooltip: state.tr('back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -37,7 +38,7 @@ class StaffManagementScreen extends StatelessWidget {
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
-              icon: const Icon(Icons.person_add_rounded),
+              icon: const Icon(PhosphorIconsRegular.userPlus),
               label: Text(state.tr('addStaff'), style: const TextStyle(fontWeight: FontWeight.w700)),
               onPressed: () => _showAddStaffDialog(context),
             )
@@ -58,7 +59,7 @@ class StaffManagementScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.lock_person_rounded, color: Colors.amber.shade900, size: 20),
+                    Icon(PhosphorIconsRegular.lockKey, color: Colors.amber.shade900, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -96,7 +97,7 @@ class StaffManagementScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      is100Percent ? Icons.check_circle_rounded : Icons.info_rounded,
+                      is100Percent ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.info,
                       color: is100Percent ? Colors.green : Colors.amber.shade800,
                       size: 20,
                     ),
@@ -195,12 +196,12 @@ class StaffManagementScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
+                      icon: const Icon(PhosphorIconsRegular.pencilSimple, color: AppColors.primary, size: 20),
                       tooltip: 'Edit Salary & Commission',
                       onPressed: () => _showEditSalaryDialog(context, member),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                      icon: const Icon(PhosphorIconsRegular.trashSimple, color: Colors.redAccent, size: 20),
                       tooltip: 'Delete Staff Member',
                       onPressed: () => _showDeleteStaffDialog(context, member),
                     ),
@@ -217,7 +218,7 @@ class StaffManagementScreen extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.shield_rounded, size: 12, color: Colors.white70),
+                      const Icon(PhosphorIconsRegular.shield, size: 12, color: Colors.white70),
                       const SizedBox(width: 4),
                       Text(
                         state.tr('superAdminManagedBadge'),
@@ -312,7 +313,7 @@ class StaffManagementScreen extends StatelessWidget {
                       color: AppColors.statusCompleted.withOpacity(0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.groups_rounded, color: AppColors.statusCompleted, size: 20),
+                    child: const Icon(PhosphorIconsRegular.usersThree, color: AppColors.statusCompleted, size: 20),
                   ),
                   const SizedBox(width: 10),
                   Text(
@@ -327,7 +328,7 @@ class StaffManagementScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                icon: const Icon(Icons.edit, size: 14, color: AppColors.primary),
+                icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 14, color: AppColors.primary),
                 label: Text(state.tr('updateRate'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 onPressed: () => _showEditCommissionRateDialog(context, state),
               ),
@@ -465,7 +466,7 @@ class StaffManagementScreen extends StatelessWidget {
               label: state.tr('baseMonthlySalary'),
               hint: 'e.g. 4500',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.account_balance_wallet_outlined,
+              prefixIcon: PhosphorIconsRegular.wallet,
             ),
             const SizedBox(height: 12),
             CustomTextField(
@@ -475,7 +476,7 @@ class StaffManagementScreen extends StatelessWidget {
                   : '${state.tr("commissionRate")} (%)',
               hint: 'e.g. 15',
               keyboardType: TextInputType.number,
-              prefixIcon: Icons.percent,
+              prefixIcon: PhosphorIconsRegular.percent,
             ),
           ],
         ),
@@ -601,7 +602,7 @@ class StaffManagementScreen extends StatelessWidget {
                   controller: nameCtrl,
                   label: 'Full Name',
                   hint: 'e.g. Tolosa Desta',
-                  prefixIcon: Icons.person_outline,
+                  prefixIcon: PhosphorIconsRegular.user,
                 ),
                 const SizedBox(height: 10),
                 Text(state.tr('customerRole'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
@@ -625,7 +626,7 @@ class StaffManagementScreen extends StatelessWidget {
                   label: state.tr('customerPhone'),
                   hint: '+251 91 234 5678',
                   keyboardType: TextInputType.phone,
-                  prefixIcon: Icons.phone_android,
+                  prefixIcon: PhosphorIconsRegular.deviceMobile,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
@@ -633,7 +634,7 @@ class StaffManagementScreen extends StatelessWidget {
                   label: state.tr('baseMonthlySalary'),
                   hint: 'e.g. 4200',
                   keyboardType: TextInputType.number,
-                  prefixIcon: Icons.payments_outlined,
+                  prefixIcon: PhosphorIconsRegular.money,
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
@@ -643,7 +644,7 @@ class StaffManagementScreen extends StatelessWidget {
                       : '${state.tr("commissionRate")} (%)',
                   hint: '15',
                   keyboardType: TextInputType.number,
-                  prefixIcon: Icons.percent,
+                  prefixIcon: PhosphorIconsRegular.percent,
                 ),
               ],
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
@@ -60,7 +61,7 @@ class _AdminFeedbackModerationCardState extends State<AdminFeedbackModerationCar
                   color: const Color(0xFFF59E0B).withOpacity(0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.rate_review_rounded, color: Color(0xFFD97706), size: 20),
+                child: const Icon(PhosphorIconsRegular.chatCircleText, color: Color(0xFFD97706), size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(

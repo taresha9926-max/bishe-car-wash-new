@@ -55,8 +55,8 @@ class CarTypeSelector extends StatelessWidget {
                     children: [
                       AutoCareAssets.buildPhotoThumbnail(
                         imageUrl: AutoCareAssets.getCarTypeImage(type),
-                        width: 52,
-                        height: 38,
+                        width: 84,
+                        height: 54,
                         borderRadius: 12,
                         fallbackIcon: type.icon,
                         fallbackColor: isSelected ? AppColors.liquidCyanNeon : AppColors.textSecondary,

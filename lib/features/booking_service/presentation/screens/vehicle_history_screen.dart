@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/financial_totals_service.dart';
@@ -167,7 +168,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.directions_car_rounded, size: 16, color: !_viewCarpetMode ? Colors.white : AppColors.textSecondary),
+                            Icon(PhosphorIconsRegular.car, size: 16, color: !_viewCarpetMode ? Colors.white : AppColors.textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               state.tr('carWashHistoryTitle'),
@@ -200,7 +201,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.texture_rounded, size: 16, color: _viewCarpetMode ? Colors.white : AppColors.textSecondary),
+                            Icon(PhosphorIconsRegular.rug, size: 16, color: _viewCarpetMode ? Colors.white : AppColors.textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               state.tr('carpetWashHistoryTitle'),
@@ -237,7 +238,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
 
             return ChoiceChip(
               avatar: filter == HistoryDateFilter.customRange
-                  ? Icon(Icons.date_range_rounded, size: 15, color: isSelected ? Colors.white : AppColors.primary)
+                  ? Icon(PhosphorIconsRegular.calendar, size: 15, color: isSelected ? Colors.white : AppColors.primary)
                   : null,
               label: Text(
                 chipLabel,
@@ -362,10 +363,10 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
           controller: _searchController,
           decoration: InputDecoration(
             hintText: _viewCarpetMode ? '${state.tr("search")} (Tag #, Phone, Name)' : state.tr('searchPlateOrPhone'),
-            prefixIcon: const Icon(Icons.search, size: 20),
+            prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 20),
             suffixIcon: _searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear, size: 18),
+                    icon: const Icon(PhosphorIconsRegular.xCircle, size: 18),
                     onPressed: () {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
@@ -403,7 +404,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.print_rounded, size: 16, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.printer, size: 16, color: AppColors.primary),
                     tooltip: state.tr('print'),
                     constraints: const BoxConstraints(),
                     padding: const EdgeInsets.all(5),
@@ -430,7 +431,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                           },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.download_rounded, size: 16, color: Color(0xFF38BDF8)),
+                    icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 16, color: Color(0xFF38BDF8)),
                     tooltip: state.tr('exportCsv'),
                     constraints: const BoxConstraints(),
                     padding: const EdgeInsets.all(5),
@@ -462,7 +463,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
               ),
               if (widget.allowClearAll)
                 TextButton.icon(
-                  icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Colors.red),
+                  icon: const Icon(PhosphorIconsRegular.broom, size: 16, color: Colors.red),
                   label: Text(
                     state.tr('clearAllBookings'),
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.red),
@@ -479,7 +480,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.shield_rounded, size: 13, color: AppColors.statusReady),
+                      const Icon(PhosphorIconsRegular.shield, size: 13, color: AppColors.statusReady),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -540,7 +541,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.liquidCyanNeon),
                     )
-                  : const Icon(Icons.cloud_download_rounded, size: 18),
+                  : const Icon(PhosphorIconsRegular.cloudArrowDown, size: 18),
               label: Text(
                 state.isLoadingOlderBookings
                     ? state.tr('loading')
@@ -577,7 +578,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const Icon(PhosphorIconsRegular.arrowLeft, color: Colors.white),
           tooltip: state.tr('back'),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -648,7 +649,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                       width: 38,
                       height: 38,
                       borderRadius: 8,
-                      fallbackIcon: isCarpet ? Icons.texture_rounded : Icons.directions_car_rounded,
+                      fallbackIcon: isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car,
                     ),
                     const SizedBox(width: 8),
                     Flexible(
@@ -799,7 +800,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
             runSpacing: 4,
             children: [
               TextButton.icon(
-                icon: const Icon(Icons.edit_note_rounded, size: 14, color: Color(0xFF38BDF8)),
+                icon: const Icon(PhosphorIconsRegular.notePencil, size: 14, color: Color(0xFF38BDF8)),
                 label: Text(
                   state.tr('editBooking'),
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF38BDF8)),
@@ -812,7 +813,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                 onPressed: () => EditBookingDialog.show(context, b),
               ),
               TextButton.icon(
-                icon: const Icon(Icons.receipt_long_rounded, size: 14, color: AppColors.primary),
+                icon: const Icon(PhosphorIconsRegular.receipt, size: 14, color: AppColors.primary),
                 label: Text(
                   state.tr('printReceipt'),
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
@@ -856,7 +857,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red.shade700, size: 24),
+            Icon(PhosphorIconsRegular.warning, color: Colors.red.shade700, size: 24),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -72,7 +73,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         showBackButton: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_awesome_rounded, color: AppColors.liquidCyanNeon),
+            icon: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon),
             tooltip: state.tr('aiExecutiveTitle'),
             onPressed: () => BisheAiExecutiveSheet.show(context),
           ),
@@ -99,7 +100,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.notifications_active_rounded, color: Colors.greenAccent, size: 22),
+                  const Icon(PhosphorIconsRegular.bellRinging, color: Colors.greenAccent, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -118,12 +119,12 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   ),
                   TextButton.icon(
                     onPressed: () => _tabController.animateTo(0),
-                    icon: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 15),
+                    icon: const Icon(PhosphorIconsRegular.receipt, color: Colors.white, size: 15),
                     label: const Text('View Audit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
                   ),
                   IconButton(
                     onPressed: () => state.dismissCashierClosingAlert(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 18),
+                    icon: const Icon(PhosphorIconsRegular.x, color: Colors.white70, size: 18),
                     tooltip: 'Dismiss',
                   ),
                 ],
@@ -170,11 +171,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
               tabs: [
-                const Tab(icon: Icon(Icons.verified_rounded, size: 17), text: 'Cashier & Bank Audits'),
-                const Tab(icon: Icon(Icons.table_chart_rounded, size: 17), text: 'Washer Payroll & Matrix'),
-                const Tab(icon: Icon(Icons.receipt_long_rounded, size: 17), text: 'Supplies & OpEx'),
-                const Tab(icon: Icon(Icons.analytics_rounded, size: 17), text: 'P&L Statement'),
-                Tab(icon: const Icon(Icons.history_rounded, size: 17), text: state.tr('carWashHistoryTitle')),
+                const Tab(icon: Icon(PhosphorIconsRegular.sealCheck, size: 17), text: 'Cashier & Bank Audits'),
+                const Tab(icon: Icon(PhosphorIconsRegular.table, size: 17), text: 'Washer Payroll & Matrix'),
+                const Tab(icon: Icon(PhosphorIconsRegular.receipt, size: 17), text: 'Supplies & OpEx'),
+                const Tab(icon: Icon(PhosphorIconsRegular.chartBar, size: 17), text: 'P&L Statement'),
+                Tab(icon: const Icon(PhosphorIconsRegular.clockCounterClockwise, size: 17), text: state.tr('carWashHistoryTitle')),
               ],
             ),
           ),
@@ -261,7 +262,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   width: 44,
                   height: 44,
                   borderRadius: 10,
-                  fallbackIcon: Icons.account_balance_rounded,
+                  fallbackIcon: PhosphorIconsRegular.bank,
                   fallbackColor: Colors.cyanAccent,
                 ),
                 const SizedBox(width: 14),
@@ -348,7 +349,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                    icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                     label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -375,7 +376,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.download_rounded, size: 14, color: Color(0xFF38BDF8)),
+                    icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
                     label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -426,7 +427,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                         color: Colors.amber.shade900.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(Icons.account_balance_rounded, color: Colors.amber.shade400, size: 20),
+                      child: Icon(PhosphorIconsRegular.bank, color: Colors.amber.shade400, size: 20),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -542,7 +543,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               width: 44,
               height: 44,
               borderRadius: 10,
-              fallbackIcon: Icons.point_of_sale_rounded,
+              fallbackIcon: PhosphorIconsRegular.cashRegister,
               fallbackColor: Colors.blueAccent,
             ),
             iconPadding: EdgeInsets.zero,
@@ -557,7 +558,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: filteredClosings.isEmpty
-                ? _buildEmptyState('No daily shift closings found for $_auditDateRange.', Icons.point_of_sale)
+                ? _buildEmptyState('No daily shift closings found for $_auditDateRange.', PhosphorIconsRegular.cashRegister)
                 : Column(children: filteredClosings.map((c) => _buildClosingAuditCard(context, state, c, isMobile)).toList()),
           ),
 
@@ -568,7 +569,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               width: 44,
               height: 44,
               borderRadius: 10,
-              fallbackIcon: Icons.qr_code_scanner_rounded,
+              fallbackIcon: PhosphorIconsRegular.scan,
               fallbackColor: AppColors.telebirrBlue,
             ),
             iconPadding: EdgeInsets.zero,
@@ -583,7 +584,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: filteredDigitalBookings.isEmpty
-                ? _buildEmptyState('No digital payment receipts found for $_auditDateRange.', Icons.qr_code_scanner_rounded)
+                ? _buildEmptyState('No digital payment receipts found for $_auditDateRange.', PhosphorIconsRegular.scan)
                 : Column(children: filteredDigitalBookings.map((b) => _buildDigitalPaymentCard(context, state, b, isMobile)).toList()),
           ),
 
@@ -594,7 +595,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               width: 44,
               height: 44,
               borderRadius: 10,
-              fallbackIcon: Icons.account_balance_rounded,
+              fallbackIcon: PhosphorIconsRegular.bank,
               fallbackColor: Colors.teal,
             ),
             iconPadding: EdgeInsets.zero,
@@ -609,7 +610,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: filteredDeposits.isEmpty
-                ? _buildEmptyState('No bank deposit slips found for $_auditDateRange.', Icons.receipt_outlined)
+                ? _buildEmptyState('No bank deposit slips found for $_auditDateRange.', PhosphorIconsRegular.receipt)
                 : Column(children: filteredDeposits.map((d) => _buildDepositCard(context, state, d, isMobile)).toList()),
           ),
 
@@ -620,7 +621,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               width: 44,
               height: 44,
               borderRadius: 10,
-              fallbackIcon: Icons.outbox_rounded,
+              fallbackIcon: PhosphorIconsRegular.tray,
               fallbackColor: Colors.deepOrangeAccent,
             ),
             iconPadding: EdgeInsets.zero,
@@ -635,7 +636,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: filteredPetty.isEmpty
-                ? _buildEmptyState('No petty cash expenses found for $_auditDateRange.', Icons.outbox_rounded)
+                ? _buildEmptyState('No petty cash expenses found for $_auditDateRange.', PhosphorIconsRegular.tray)
                 : Column(children: filteredPetty.map((p) => _buildPettyCashCard(context, state, p, isMobile)).toList()),
           ),
 
@@ -649,7 +650,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   width: 44,
                   height: 44,
                   borderRadius: 10,
-                  fallbackIcon: Icons.schedule_send_rounded,
+                  fallbackIcon: PhosphorIconsRegular.clockCountdown,
                   fallbackColor: const Color(0xFFD97706),
                 ),
                 iconPadding: EdgeInsets.zero,
@@ -670,7 +671,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                 ),
                 initiallyExpanded: carryOverBookings.isNotEmpty,
                 child: carryOverBookings.isEmpty
-                    ? _buildEmptyState(state.tr('noCarryOverVehicles'), Icons.schedule_send_rounded)
+                    ? _buildEmptyState(state.tr('noCarryOverVehicles'), PhosphorIconsRegular.clockCountdown)
                     : Column(
                         children: carryOverBookings.map((b) {
                           final statusLabel = b.status.localizedName(state.currentLang);
@@ -693,7 +694,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                               child: Row(
                                 children: [
                                   Icon(
-                                    b.payment.isPaid ? Icons.verified_rounded : Icons.schedule_send_rounded,
+                                    b.payment.isPaid ? PhosphorIconsRegular.sealCheck : PhosphorIconsRegular.clockCountdown,
                                     color: b.payment.isPaid ? const Color(0xFF059669) : const Color(0xFFD97706),
                                     size: 20,
                                   ),
@@ -787,7 +788,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   width: 32,
                   height: 32,
                   borderRadius: 6,
-                  fallbackIcon: Icons.point_of_sale_rounded,
+                  fallbackIcon: PhosphorIconsRegular.cashRegister,
                   fallbackColor: Colors.blueAccent,
                 ),
                 const SizedBox(width: 8),
@@ -830,7 +831,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.green.shade300)),
                   child: Row(
                     children: [
-                      Icon(Icons.check_circle_rounded, size: 12, color: Colors.green.shade800),
+                      Icon(PhosphorIconsFill.checkCircle, size: 12, color: Colors.green.shade800),
                       const SizedBox(width: 4),
                       Text(c.isConfirmed ? 'CONFIRMED' : 'PENDING', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.green.shade800)),
                     ],
@@ -860,7 +861,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               child: Row(
                 children: [
                   Icon(
-                    c.isHandoverAccepted ? Icons.verified_user_rounded : Icons.pending_actions_rounded,
+                    c.isHandoverAccepted ? PhosphorIconsRegular.shieldCheck : PhosphorIconsRegular.clipboardText,
                     size: 16,
                     color: c.isHandoverAccepted ? const Color(0xFF059669) : const Color(0xFFC2410C),
                   ),
@@ -918,7 +919,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.receipt_long_rounded, size: 12, color: AppColors.primary),
+                              const Icon(PhosphorIconsRegular.receipt, size: 12, color: AppColors.primary),
                               const SizedBox(width: 4),
                               Text(
                                 '$receiptsCount Receipts Available',
@@ -950,9 +951,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               spacing: 12,
               runSpacing: 4,
               children: [
-                Text('Bank Deposited: ${CurrencyFormatter.format(c.cashDeposited)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.indigo)),
+                Text('Bank Deposited: ${CurrencyFormatter.format(c.cashDeposited)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFA5B4FC))),
                 Text('Petty Cash: ${CurrencyFormatter.format(c.pettyCashExpenses)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.deepOrange)),
-                Text('Drawer Remaining: ${CurrencyFormatter.format(c.cashRemaining)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.black87)),
+                Text('Drawer Remaining: ${CurrencyFormatter.format(c.cashRemaining)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
               ],
             ),
           ],
@@ -983,14 +984,14 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
           width: 38,
           height: 38,
           borderRadius: 8,
-          fallbackIcon: Icons.account_balance,
+          fallbackIcon: PhosphorIconsRegular.bank,
           fallbackColor: AppColors.primary,
         ),
         title: Text('${CurrencyFormatter.format(d.amount)} → ${d.targetAccount}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
         subtitle: Text('Slip #: ${d.referenceSlipNumber} • Cashier: ${d.cashierName}', style: const TextStyle(fontSize: 11.5)),
         trailing: d.receiptScreenshot != null && d.receiptScreenshot!.isNotEmpty
             ? TextButton.icon(
-                icon: const Icon(Icons.image_outlined, size: 14),
+                icon: const Icon(PhosphorIconsRegular.image, size: 14),
                 label: const Text('View Slip', style: TextStyle(fontSize: 11)),
                 onPressed: () => _viewImageDialog(context, 'Bank Deposit Slip: ${d.referenceSlipNumber}', d.receiptScreenshot!),
               )
@@ -1021,14 +1022,14 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
           width: 38,
           height: 38,
           borderRadius: 8,
-          fallbackIcon: Icons.receipt_long_rounded,
+          fallbackIcon: PhosphorIconsRegular.receipt,
           fallbackColor: Colors.deepOrange,
         ),
         title: Text('${CurrencyFormatter.format(p.amount)} • ${p.category.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
         subtitle: Text('${p.reason} • By: ${p.cashierName}', style: const TextStyle(fontSize: 11.5)),
         trailing: p.voucherScreenshot != null && p.voucherScreenshot!.isNotEmpty
             ? TextButton.icon(
-                icon: const Icon(Icons.image_outlined, size: 14),
+                icon: const Icon(PhosphorIconsRegular.image, size: 14),
                 label: const Text('Voucher', style: TextStyle(fontSize: 11)),
                 onPressed: () => _viewImageDialog(context, 'Petty Cash Voucher: ${p.reason}', p.voucherScreenshot!),
               )
@@ -1098,7 +1099,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         ),
         trailing: hasScreenshot
             ? TextButton.icon(
-                icon: const Icon(Icons.image_outlined, size: 14),
+                icon: const Icon(PhosphorIconsRegular.image, size: 14),
                 label: const Text('View Receipt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                 style: TextButton.styleFrom(
                   foregroundColor: method.color,
@@ -1145,7 +1146,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                       subtitle: Text('${b.payment.method.displayName} • Ref: ${b.payment.transactionRef ?? "N/A"}', style: const TextStyle(fontSize: 11)),
                       trailing: hasShot
                           ? TextButton.icon(
-                              icon: const Icon(Icons.image_outlined, size: 14),
+                              icon: const Icon(PhosphorIconsRegular.image, size: 14),
                               label: const Text('View', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                               onPressed: () => _viewImageDialog(context, 'Receipt: ${b.licensePlate} (${b.payment.method.displayName})', b.payment.receiptScreenshot!),
                             )
@@ -1192,7 +1193,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                      icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                       label: Text(state.tr('printPayroll'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -1221,7 +1222,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.download_rounded, size: 14, color: Color(0xFF38BDF8)),
+                      icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
                       label: Text(state.tr('exportPayroll'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -1267,7 +1268,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
 
           // 2. Expandable Action Card for Weekly Commission Submission Reports
           ExpandableActionCard(
-            icon: const Icon(Icons.assignment_turned_in_rounded, color: Color(0xFF0D9488), size: 22),
+            icon: const Icon(PhosphorIconsRegular.clipboardText, color: Color(0xFF0D9488), size: 22),
             iconBackgroundColor: const Color(0xFF0D9488).withOpacity(0.12),
             borderColor: const Color(0xFF0D9488),
             title: 'Weekly Commission Submission Reports',
@@ -1291,7 +1292,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: weeklyReports.isEmpty
-                ? _buildEmptyState('No weekly commission reports submitted yet.', Icons.date_range)
+                ? _buildEmptyState('No weekly commission reports submitted yet.', PhosphorIconsRegular.calendar)
                 : Column(
                     children: weeklyReports.map((r) => Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1348,7 +1349,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                                       );
                                     }
                                   },
-                                  icon: const Icon(Icons.payments_outlined, size: 14),
+                                  icon: const Icon(PhosphorIconsRegular.money, size: 14),
                                   label: Text(state.tr('disburseWeeklyAction'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.green.shade700,
@@ -1454,7 +1455,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                      icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                       label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -1482,7 +1483,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.download_rounded, size: 14, color: Color(0xFF38BDF8)),
+                      icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
                       label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -1516,7 +1517,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
 
           // 1. Daily Consumed Supplies (Empty-for-Full Exchanges)
           ExpandableActionCard(
-            icon: const Icon(Icons.autorenew_rounded, color: Color(0xFF0D9488), size: 22),
+            icon: const Icon(PhosphorIconsRegular.arrowsClockwise, color: Color(0xFF0D9488), size: 22),
             iconBackgroundColor: const Color(0xFF0D9488).withOpacity(0.12),
             borderColor: const Color(0xFF0D9488),
             title: 'Daily Consumed Supplies (Empty-for-Full)',
@@ -1528,7 +1529,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: consumed.isEmpty
-                ? _buildEmptyState('No daily consumable usage reported by storekeeper yet.', Icons.autorenew_rounded)
+                ? _buildEmptyState('No daily consumable usage reported by storekeeper yet.', PhosphorIconsRegular.arrowsClockwise)
                 : Column(
                     children: consumed.map((t) => Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1550,7 +1551,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                           width: 40,
                           height: 40,
                           borderRadius: 8,
-                          fallbackIcon: Icons.water_drop_rounded,
+                          fallbackIcon: PhosphorIconsRegular.drop,
                           fallbackColor: Colors.teal,
                         ),
                         title: Text(t.itemName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
@@ -1569,7 +1570,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
 
           // 2. Inventory Goods Received Notes (GRN - Purchases)
           ExpandableActionCard(
-            icon: const Icon(Icons.shopping_bag_outlined, color: AppColors.primary, size: 22),
+            icon: const Icon(PhosphorIconsRegular.shoppingBag, color: AppColors.primary, size: 22),
             iconBackgroundColor: AppColors.primary.withOpacity(0.12),
             borderColor: AppColors.primary,
             title: 'Inventory Goods Received Notes (GRN)',
@@ -1581,7 +1582,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             ),
             initiallyExpanded: false,
             child: restocks.isEmpty
-                ? _buildEmptyState('No inventory purchases logged by storekeeper yet.', Icons.shopping_bag_outlined)
+                ? _buildEmptyState('No inventory purchases logged by storekeeper yet.', PhosphorIconsRegular.shoppingBag)
                 : Column(
                     children: restocks.map((t) => Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1609,7 +1610,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                                   width: 36,
                                   height: 36,
                                   borderRadius: 8,
-                                  fallbackIcon: Icons.inventory_2_rounded,
+                                  fallbackIcon: PhosphorIconsRegular.package,
                                   fallbackColor: AppColors.primary,
                                 ),
                                 const SizedBox(width: 10),
@@ -1627,7 +1628,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                             if (t.invoiceScreenshot != null && t.invoiceScreenshot!.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               TextButton.icon(
-                                icon: const Icon(Icons.receipt_rounded, size: 14),
+                                icon: const Icon(PhosphorIconsRegular.receipt, size: 14),
                                 label: const Text('View Invoice Attachment', style: TextStyle(fontSize: 11)),
                                 onPressed: () => _viewImageDialog(context, 'Invoice: ${t.itemName}', t.invoiceScreenshot!),
                               ),
@@ -1767,13 +1768,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             children: [
               _buildPnlFilterChip(
                 label: state.tr('filterToday'),
-                icon: Icons.today_rounded,
+                icon: PhosphorIconsRegular.calendarBlank,
                 isSelected: _pnlDateRange == 'Today',
                 onTap: () => setState(() => _pnlDateRange = 'Today'),
               ),
               _buildPnlFilterChip(
                 label: state.tr('filterAllTime'),
-                icon: Icons.all_inclusive_rounded,
+                icon: PhosphorIconsRegular.infinity,
                 isSelected: _pnlDateRange == 'All',
                 onTap: () => setState(() => _pnlDateRange = 'All'),
               ),
@@ -1781,7 +1782,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                 label: _pnlDateRange == 'Custom Range' && _pnlCustomRange != null
                     ? '${_pnlCustomRange!.start.day}/${_pnlCustomRange!.start.month} - ${_pnlCustomRange!.end.day}/${_pnlCustomRange!.end.month}'
                     : state.tr('filterCustomRange'),
-                icon: Icons.date_range_rounded,
+                icon: PhosphorIconsRegular.calendar,
                 isSelected: _pnlDateRange == 'Custom Range',
                 onTap: () async {
                   final picked = await showDateRangePicker(
@@ -1816,25 +1817,25 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               children: [
                 _buildStatementTypeChip(
                   label: state.tr('statementPnlTab'),
-                  icon: Icons.analytics_rounded,
+                  icon: PhosphorIconsRegular.chartBar,
                   index: 0,
                 ),
                 const SizedBox(width: 8),
                 _buildStatementTypeChip(
                   label: state.tr('statementBalanceSheetTab'),
-                  icon: Icons.account_balance_rounded,
+                  icon: PhosphorIconsRegular.bank,
                   index: 1,
                 ),
                 const SizedBox(width: 8),
                 _buildStatementTypeChip(
                   label: state.tr('statementCashFlowTab'),
-                  icon: Icons.sync_alt_rounded,
+                  icon: PhosphorIconsRegular.arrowsLeftRight,
                   index: 2,
                 ),
                 const SizedBox(width: 8),
                 _buildStatementTypeChip(
                   label: state.tr('statementReconciliationTab'),
-                  icon: Icons.compare_arrows_rounded,
+                  icon: PhosphorIconsRegular.arrowsLeftRight,
                   index: 3,
                 ),
               ],
@@ -1867,7 +1868,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.print_rounded, size: 14, color: AppColors.primary),
+                      icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
                       label: Text(state.tr('printStatement'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -1946,7 +1947,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.download_rounded, size: 14, color: Color(0xFF38BDF8)),
+                      icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
                       label: Text(state.tr('exportStatement'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -2395,7 +2396,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 20),
+                    const Icon(PhosphorIconsRegular.receipt, color: Colors.white, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -2406,7 +2407,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+                      icon: const Icon(PhosphorIconsRegular.x, color: Colors.white70, size: 20),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => Navigator.pop(ctx),

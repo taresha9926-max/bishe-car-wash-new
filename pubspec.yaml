@@ -29,10 +29,21 @@ flutter:
   assets:
     - assets/videos/
     - assets/images/
+    - assets/thumbs/
     - assets/fonts/
 
   fonts:
     - family: NotoSansEthiopic
       fonts:
         - asset: assets/fonts/NotoSansEthiopic-Regular.ttf
+    # Phosphor icons (MIT licence, phosphoricons.com) — see lib/core/constants/phosphor_icons.dart
+    - family: PhosphorRegular
+      fonts:
+        - asset: assets/fonts/Phosphor.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/Phosphor-Fill.ttf
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/Phosphor-Duotone.ttf
 

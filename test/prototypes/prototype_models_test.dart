@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/prototypes/domain/models/prototype_model_type.dart';
@@ -93,7 +94,7 @@ void main() {
 
       // Step 1: Select vehicle
       expect(find.text('Step 1: Choose Vehicle'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.directions_car_rounded).first);
+      await tester.tap(find.byIcon(PhosphorIconsRegular.car).first);
       await tester.pumpAndSettle();
 
       // Advance to Step 2

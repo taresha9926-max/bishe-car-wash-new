@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../admin/domain/models/staff_member.dart';
@@ -100,7 +101,7 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close),
+                icon: const Icon(PhosphorIconsRegular.x),
                 onPressed: () => Navigator.pop(context),
               ),
             ],

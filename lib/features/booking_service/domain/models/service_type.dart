@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/localization/app_strings.dart';
 
 enum ServiceType {
@@ -80,13 +81,13 @@ enum ServiceType {
   IconData get icon {
     switch (this) {
       case ServiceType.walkInStation:
-        return Icons.local_car_wash_rounded;
+        return PhosphorIconsRegular.carProfile;
       case ServiceType.atHomeMobile:
-        return Icons.rv_hookup_rounded;
+        return PhosphorIconsRegular.van;
       case ServiceType.valetPickUp:
-        return Icons.car_rental_rounded;
+        return PhosphorIconsRegular.carProfile;
       case ServiceType.phoneCallBooking:
-        return Icons.phone_in_talk_rounded;
+        return PhosphorIconsRegular.phoneCall;
     }
   }
 
