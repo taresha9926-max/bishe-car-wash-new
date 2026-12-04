@@ -29,6 +29,8 @@ import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
 import 'accountant_dashboard_screen.dart';
 import 'credentials_management_screen.dart';
 import 'pricing_management_screen.dart';
+import 'supply_recipes_screen.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/supply_recipe.dart';
 import 'staff_management_screen.dart';
 
 enum AdminTimeFilter {
@@ -1453,6 +1455,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         color: const Color(0xFFD97706),
         badge: '${state.allRetailItems.length}',
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PricingManagementScreen(initialTabIndex: 5))),
+      ),
+      if (showCatalog)
+      _AdminActionItem(
+        title: state.tr('supTitleRecipes'),
+        subtitle: state.tr('supAdminCardSub'),
+        icon: PhosphorIconsRegular.flask,
+        imageUrl: AutoCareAssets.assetShampooUrl,
+        color: const Color(0xFF14B8A6),
+        badge: '${SupplyRecipeBook.defaultServices.length + 1}',
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupplyRecipesScreen())),
       ),
       if (showTeam)
       _AdminActionItem(

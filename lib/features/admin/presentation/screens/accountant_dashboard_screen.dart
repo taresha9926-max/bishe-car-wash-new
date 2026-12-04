@@ -11,8 +11,8 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/print_export_helper.dart';
 import '../../../../core/utils/receipt_image_helper.dart';
 import '../../../../core/widgets/app_role_header.dart';
-import '../../../../core/widgets/combined_service_header_banner.dart';
-import '../../../../core/widgets/dual_service_entrance_tab_bar.dart';
+import '../../../../core/widgets/desk_ui.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../domain/models/staff_member.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
@@ -30,6 +30,8 @@ import '../../../../core/widgets/financial_balance_sheet_card.dart';
 import '../../../../core/widgets/financial_cash_flow_card.dart';
 import '../../../../core/widgets/storekeeper_chemical_reconciliation_card.dart';
 import '../../domain/models/monthly_overhead_expense.dart';
+import '../widgets/admin_glance_widgets.dart';
+import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
 
@@ -40,25 +42,128 @@ class AccountantDashboardScreen extends StatefulWidget {
   State<AccountantDashboardScreen> createState() => _AccountantDashboardScreenState();
 }
 
-class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
+  /// null = front screen (summary); otherwise 'audits', 'payroll', 'expenses',
+  /// 'statements' or 'history' (the former tabs, unchanged inside).
+  String? _openSection;
   String _auditDateRange = 'Today'; // Today, All, Custom Range
   DateTimeRange? _auditCustomRange;
   String _pnlDateRange = 'Today'; // Today, All, Custom Range
   DateTimeRange? _pnlCustomRange;
   int _selectedFinancialStatementView = 0; // 0 = P&L, 1 = Balance Sheet, 2 = Cash Flow, 3 = Chemical Audit
 
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+  void _open(String? id) => setState(() => _openSection = id);
+
+  // Period shown on the front screen: 'today', 'week', 'month', 'all' or 'custom'.
+  String _homeRange = 'today';
+  DateTimeRange? _homeCustomRange;
+
+  /// First and last station day of the selected front-screen period (null = all time).
+  DateTimeRange? _homeRangeDays() {
+    final today = StationTime.dayOf(DateTime.now());
+    switch (_homeRange) {
+      case 'week':
+        return DateTimeRange(start: today.subtract(Duration(days: today.weekday - 1)), end: today);
+      case 'month':
+        return DateTimeRange(start: DateTime(today.year, today.month, 1), end: today);
+      case 'custom':
+        return _homeCustomRange ?? DateTimeRange(start: today, end: today);
+      case 'all':
+        return null;
+      case 'today':
+      default:
+        return DateTimeRange(start: today, end: today);
+    }
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+  bool _inHomeRange(DateTime d) {
+    final r = _homeRangeDays();
+    if (r == null) return true;
+    return StationTime.isWithinDays(d, r.start, r.end);
+  }
+
+  String _homeRangeLabel(dynamic state) {
+    switch (_homeRange) {
+      case 'week':
+        return state.tr('filterThisWeek');
+      case 'month':
+        return state.tr('filterThisMonth');
+      case 'all':
+        return state.tr('filterAllTime');
+      case 'custom':
+        final r = _homeCustomRange;
+        return r == null
+            ? state.tr('filterCustomRange')
+            : '${r.start.day}/${r.start.month}/${r.start.year} – ${r.end.day}/${r.end.month}/${r.end.year}';
+      case 'today':
+      default:
+        return state.tr('filterToday');
+    }
+  }
+
+  /// Sets the front-screen period and carries it into the audit and statement
+  /// sections, so opening a tile shows the same period.
+  void _setHomeRange(dynamic state, String id, {DateTimeRange? custom}) {
+    setState(() {
+      _homeRange = id;
+      if (custom != null) _homeCustomRange = custom;
+      final r = _homeRangeDays();
+      if (id == 'today') {
+        _auditDateRange = 'Today';
+        _pnlDateRange = 'Today';
+      } else if (id == 'all' || r == null) {
+        _auditDateRange = 'All';
+        _pnlDateRange = 'All';
+      } else {
+        _auditDateRange = 'Custom Range';
+        _auditCustomRange = r;
+        _pnlDateRange = 'Custom Range';
+        _pnlCustomRange = r;
+      }
+    });
+    final r = _homeRangeDays();
+    if (r != null && id != 'today') {
+      // Older days may not be loaded yet: fetch that range (same as the audit filter does).
+      state.fetchBookingsForDateRange(
+        DateTime(r.start.year, r.start.month, r.start.day),
+        DateTime(r.end.year, r.end.month, r.end.day, 23, 59, 59),
+      );
+    }
+  }
+
+  Widget _buildHomeRangeBar(BuildContext context, dynamic state) {
+    Widget chip(String id, String label, IconData icon) => _buildPnlFilterChip(
+          label: label,
+          icon: icon,
+          isSelected: _homeRange == id,
+          onTap: () => _setHomeRange(state, id),
+        );
+    return Wrap(
+      key: const ValueKey('acct_home_range_bar'),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        chip('today', state.tr('filterToday'), PhosphorIconsRegular.calendarBlank),
+        _buildPnlFilterChip(
+          label: _homeRange == 'custom' ? _homeRangeLabel(state) : state.tr('filterCustomRange'),
+          icon: PhosphorIconsRegular.calendar,
+          isSelected: _homeRange == 'custom',
+          onTap: () async {
+            final now = DateTime.now();
+            final picked = await showDateRangePicker(
+              context: context,
+              firstDate: DateTime(2022),
+              lastDate: now,
+              initialDateRange: _homeCustomRange ??
+                  DateTimeRange(start: now.subtract(const Duration(days: 7)), end: now),
+            );
+            if (picked != null && mounted) {
+              _setHomeRange(state, 'custom', custom: picked);
+            }
+          },
+        ),
+      ],
+    );
   }
 
   @override
@@ -79,14 +184,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
           ),
         ],
       ),
-      body: Column(
+      body: PopScope(
+        canPop: _openSection == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _openSection != null) _open(null);
+        },
+        child: Column(
         children: [
-          CombinedServiceHeaderBanner(
-            title: state.tr('accountantCombinedHeader'),
-            subtitle: state.tr('accountantCombinedSub'),
-            badgeText: state.tr('unifiedDesk'),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          ),
           if (state.hasNewCashierClosingAlert && state.latestClosingAlert != null)
             Container(
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -106,104 +210,302 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'New Cashier Daily Closing Submitted',
+                        Text(
+                          state.tr('acctNewClosingAlert'),
                           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
                         ),
                         Text(
-                          'Cashier: ${state.latestClosingAlert!.cashierName} • Gross: ${CurrencyFormatter.format(state.latestClosingAlert!.grossRevenue)} • ${state.latestClosingAlert!.carsWashedCount} orders settled',
-                          style: const TextStyle(color: Colors.white70, fontSize: 11),
+                          '${state.tr('acctCashier')}: ${state.latestClosingAlert!.cashierName} • ${state.tr('acctGross')}: ${CurrencyFormatter.format(state.latestClosingAlert!.grossRevenue)} • ${state.latestClosingAlert!.carsWashedCount} ${state.tr('acctOrdersSettled')}',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12.5),
                         ),
                       ],
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () => _tabController.animateTo(0),
+                    onPressed: () => _open('audits'),
                     icon: const Icon(PhosphorIconsRegular.receipt, color: Colors.white, size: 15),
-                    label: const Text('View Audit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                    label: Text(state.tr('acctViewAudit'), style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
                   ),
                   IconButton(
                     onPressed: () => state.dismissCashierClosingAlert(),
                     icon: const Icon(PhosphorIconsRegular.x, color: Colors.white70, size: 18),
-                    tooltip: 'Dismiss',
+                    tooltip: state.tr('acctDismiss'),
                   ),
                 ],
               ),
             ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF111827),
-              border: Border(
-                bottom: BorderSide(color: AppColors.cardBorder.withValues(alpha: 0.8), width: 1.2),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              indicatorSize: TabBarIndicatorSize.tab,
-              dividerColor: Colors.transparent,
-              indicator: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0F766E), Color(0xFF0D9488)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0D9488).withValues(alpha: 0.35),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              labelColor: Colors.white,
-              unselectedLabelColor: AppColors.textSecondary,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
-              tabs: [
-                const Tab(icon: Icon(PhosphorIconsRegular.sealCheck, size: 17), text: 'Cashier & Bank Audits'),
-                const Tab(icon: Icon(PhosphorIconsRegular.table, size: 17), text: 'Washer Payroll & Matrix'),
-                const Tab(icon: Icon(PhosphorIconsRegular.receipt, size: 17), text: 'Supplies & OpEx'),
-                const Tab(icon: Icon(PhosphorIconsRegular.chartBar, size: 17), text: 'P&L Statement'),
-                Tab(icon: const Icon(PhosphorIconsRegular.clockCounterClockwise, size: 17), text: state.tr('carWashHistoryTitle')),
-              ],
-            ),
-          ),
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildCashierAuditsTab(context, state, isMobile),
-                _buildCommissionsTab(context, state, isMobile),
-                _buildExpensesTab(context, state, isMobile),
-                _buildPnLTab(context, state, isMobile),
-                SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24, vertical: 16),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1180),
-                      child: const VehicleHistoryScreen(
-                        isEmbedded: true,
-                        allowClearAll: false,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            child: SoftSwitcher(
+              childKey: _openSection ?? 'home',
+              child: _openSection == null
+                  ? _buildFrontScreen(context, state, isMobile)
+                  : _buildOpenSection(context, state, isMobile),
             ),
           ),
         ],
+        ),
       ),
+    );
+  }
+
+  // ==========================================
+  // FRONT SCREEN — what happened today + what needs the accountant.
+  // The former tabs open from the tiles at the bottom (nothing removed).
+  // ==========================================
+
+  Widget _buildFrontScreen(BuildContext context, dynamic state, bool isMobile) {
+    // "today" holds the totals for the period picked on this screen.
+    final FinancialTotals today = state.totalsFor(inPeriod: (DateTime d) => _inHomeRange(d)) as FinancialTotals;
+    final closings = state.dailyFinancialClosings as List<DailyFinancialClosing>;
+    final deposits = state.bankDeposits as List<BankDepositRecord>;
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final unreconciled = closings.where((c) => !c.isHandoverAccepted && c.closingDate.isAfter(weekAgo)).length;
+    final closingsToday = closings.where((c) => _inHomeRange(c.closingDate)).length;
+    final depositsToday = deposits.where((d) => _inHomeRange(d.depositedAt)).length;
+    final weeklyReports = (state.weeklyCommissionReports as List).length;
+    final washers = (state.availableWashers as List).length;
+    final restockSpend = (state.stockTransactions as List<StockTransaction>)
+        .where((t) => t.type == 'receiveStock' && _inHomeRange(t.date))
+        .fold<double>(0, (s, t) => s + t.totalCostEtb);
+    final actionCount = unreconciled > 0 ? 1 : 0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final wide = w >= 900;
+        final medium = w >= 600;
+
+        final revenueCard = GlanceRevenueCard(
+          title: '${state.tr('kpiTotalRevenue')} · ${_homeRangeLabel(state)}',
+          total: today.grossRevenue,
+          isMobile: isMobile,
+          parts: [
+            GlanceSplitPart(state.tr('glanceCarWash'), today.carWashRevenue, AppColors.liquidCyanNeon),
+            GlanceSplitPart(state.tr('glanceCarpet'), today.carpetRevenue, const Color(0xFF38BDF8)),
+            GlanceSplitPart(state.tr('glanceShower'), today.showerRevenue, const Color(0xFF34D399)),
+            GlanceSplitPart(state.tr('glanceShop'), today.retailRevenue, const Color(0xFFFCD34D)),
+          ],
+          boxes: [
+            (state.tr('glanceCash') as String, today.cash, Colors.white),
+            (state.tr('glanceDigital') as String, today.digital, Colors.white),
+            (state.tr('glanceVat') as String, today.vat, const Color(0xFFFCD34D)),
+          ],
+        );
+
+        String money(double v) => CurrencyFormatter.format(v);
+        final tiles = <Widget>[
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.chartLineUp,
+            color: const Color(0xFF34D399),
+            label: state.tr('glanceNetRevenue'),
+            value: today.netRevenue,
+            format: money,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.usersThree,
+            color: const Color(0xFFFCD34D),
+            label: state.tr('kpiWasherCommission'),
+            value: today.commissionPoolWithTips,
+            format: money,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.bank,
+            color: const Color(0xFF38BDF8),
+            label: state.tr('glanceBankDeposits'),
+            value: today.bankDeposits,
+            format: money,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.receipt,
+            color: const Color(0xFFF87171),
+            label: state.tr('glancePettyCash'),
+            value: today.pettyCash,
+            format: money,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.cashRegister,
+            color: AppColors.liquidCyanNeon,
+            label: state.tr('glanceDrawerRemaining'),
+            value: today.drawerRemaining,
+            format: money,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.package,
+            color: const Color(0xFFD8B4FE),
+            label: state.tr('glanceRestockSpend'),
+            value: restockSpend,
+            format: money,
+          ),
+        ];
+
+        final sections = <Widget>[
+          GlanceSectionTile(
+            key: const ValueKey('acct_section_audits'),
+            icon: PhosphorIconsRegular.sealCheck,
+            color: AppColors.liquidCyanNeon,
+            label: state.tr('acctSectionAudits'),
+            fact1: '${state.tr('glanceClosings')}: $closingsToday',
+            fact2: '${state.tr('glanceBankDeposits')}: $depositsToday',
+            onTap: () => _open('audits'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('acct_section_payroll'),
+            icon: PhosphorIconsDuotone.usersThree,
+            color: const Color(0xFFFCD34D),
+            label: state.tr('acctSectionPayroll'),
+            fact1: '${state.tr('glanceWashers')}: $washers',
+            fact2: '${state.tr('glanceReports')}: $weeklyReports',
+            onTap: () => _open('payroll'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('acct_section_expenses'),
+            icon: PhosphorIconsRegular.receipt,
+            color: const Color(0xFFF87171),
+            label: state.tr('acctSectionExpenses'),
+            fact1: '${state.tr('glancePettyCash')}: ${money(today.pettyCash)}',
+            fact2: '${state.tr('glanceRestockSpend')}: ${money(restockSpend)}',
+            onTap: () => _open('expenses'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('acct_section_statements'),
+            icon: PhosphorIconsRegular.chartBar,
+            color: const Color(0xFF34D399),
+            label: state.tr('acctSectionStatements'),
+            fact1: '${state.tr('glanceNetRevenue')}: ${money(today.netRevenue)}',
+            fact2: '${state.tr('glanceVat')}: ${money(today.vat)}',
+            onTap: () => _open('statements'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('acct_section_supplies'),
+            icon: PhosphorIconsRegular.flask,
+            color: const Color(0xFFFBBF24),
+            label: state.tr('supSectionAcct'),
+            fact1: '${state.tr('supExpected')} · ${_homeRangeLabel(state)}',
+            fact2: state.tr('supSectionAcctHint'),
+            onTap: () => _open('supplies'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('acct_section_history'),
+            icon: PhosphorIconsDuotone.clockCounterClockwise,
+            color: const Color(0xFF94A3B8),
+            label: state.tr('carWashHistoryTitle'),
+            fact1: '${state.tr('glanceBookings')}: ${today.paidTransactions}',
+            fact2: state.tr('glanceSearchHint'),
+            onTap: () => _open('history'),
+          ),
+        ];
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(isMobile ? 12 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GlanceHeading(
+                    title: state.tr('needsYourAction'),
+                    count: actionCount,
+                    countColor: actionCount > 0 ? const Color(0xFFFCD34D) : const Color(0xFF34D399),
+                  ),
+                  if (unreconciled > 0)
+                    FadeSlideIn(
+                      index: 0,
+                      child: GlanceActionRow(
+                        icon: PhosphorIconsRegular.lockKey,
+                        color: const Color(0xFFFCD34D),
+                        title: '${state.tr('glanceHandoversToReconcile')} ($unreconciled)',
+                        buttonLabel: state.tr('glanceOpen'),
+                        buttonKey: const ValueKey('acct_action_handovers'),
+                        onTap: () => _open('audits'),
+                      ),
+                    )
+                  else
+                    GlanceAllClear(label: state.tr('allClearNothingWaiting')),
+                  const SizedBox(height: 18),
+                  _buildHomeRangeBar(context, state),
+                  const SizedBox(height: 12),
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 5, child: FadeSlideIn(index: 1, child: revenueCard)),
+                        const SizedBox(width: 12),
+                        Expanded(flex: 6, child: GlanceGrid(columns: 3, children: tiles)),
+                      ],
+                    )
+                  else ...[
+                    FadeSlideIn(index: 1, child: revenueCard),
+                    const SizedBox(height: 12),
+                    GlanceGrid(columns: medium ? 3 : 2, children: tiles),
+                  ],
+                  const SizedBox(height: 22),
+                  GlanceHeading(title: state.tr('glanceOpenDetails')),
+                  GlanceGrid(columns: medium ? 3 : 2, children: sections),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOpenSection(BuildContext context, dynamic state, bool isMobile) {
+    final id = _openSection!;
+    final (String title, IconData icon, Color color) = switch (id) {
+      'audits' => (state.tr('acctSectionAudits') as String, PhosphorIconsRegular.sealCheck, AppColors.liquidCyanNeon),
+      'payroll' => (state.tr('acctSectionPayroll') as String, PhosphorIconsDuotone.usersThree, const Color(0xFFFCD34D)),
+      'expenses' => (state.tr('acctSectionExpenses') as String, PhosphorIconsRegular.receipt, const Color(0xFFF87171)),
+      'statements' => (state.tr('acctSectionStatements') as String, PhosphorIconsRegular.chartBar, const Color(0xFF34D399)),
+      'supplies' => (state.tr('supSectionAcct') as String, PhosphorIconsRegular.flask, const Color(0xFFFBBF24)),
+      _ => (state.tr('carWashHistoryTitle') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
+    };
+    final Widget content = switch (id) {
+      'audits' => _buildCashierAuditsTab(context, state, isMobile),
+      'payroll' => _buildCommissionsTab(context, state, isMobile),
+      'expenses' => _buildExpensesTab(context, state, isMobile),
+      'statements' => _buildPnLTab(context, state, isMobile),
+      'supplies' => Column(children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 12, isMobile ? 12 : 24, 0),
+            child: _buildHomeRangeBar(context, state),
+          ),
+          Expanded(
+            child: SupplyCostPanel(
+              state: state,
+              inPeriod: _inHomeRange,
+              periodLabel: _homeRangeLabel(state),
+              isMobile: isMobile,
+            ),
+          ),
+        ]),
+      _ => SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24, vertical: 16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: const VehicleHistoryScreen(
+                isEmbedded: true,
+                allowClearAll: false,
+              ),
+            ),
+          ),
+        ),
+    };
+    return Column(
+      children: [
+        GlanceSectionBar(
+          backKey: const ValueKey('acct_back_to_overview'),
+          backLabel: state.tr('backToOverview'),
+          title: title,
+          icon: icon,
+          color: color,
+          onBack: () => _open(null),
+        ),
+        Expanded(child: content),
+      ],
     );
   }
 
@@ -249,38 +551,6 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF0F172A), Color(0xFF1E293B)]),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                AutoCareAssets.buildPhotoThumbnail(
-                  imageUrl: AutoCareAssets.cbeLogoUrl,
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  fallbackIcon: PhosphorIconsRegular.bank,
-                  fallbackColor: Colors.cyanAccent,
-                ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Cashier Shifts & Bank Deposit Verification', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
-                      SizedBox(height: 2),
-                      Text('Account A (CBE) & Account B (Awash) Stamped Slip Audits', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
           // Date Filter Toolbar & Export/Print Actions
           Wrap(
             spacing: 8,
@@ -299,22 +569,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   if (range == 'Custom Range' && _auditCustomRange != null) {
                     label = '${_auditCustomRange!.start.day}/${_auditCustomRange!.start.month} - ${_auditCustomRange!.end.day}/${_auditCustomRange!.end.month}';
                   }
-                  return ChoiceChip(
-                    label: Text(label),
-                    selected: isSel,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: const Color(0xFF1E293B),
-                    showCheckmark: false,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: isSel ? AppColors.primary : AppColors.cardBorder),
-                    ),
-                    labelStyle: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: isSel ? Colors.white : AppColors.textSecondary,
-                    ),
-                    onSelected: (_) async {
+                  return _buildPnlFilterChip(
+                    label: label,
+                    icon: range == 'Today'
+                        ? PhosphorIconsRegular.calendarBlank
+                        : (range == 'All' ? PhosphorIconsRegular.infinity : PhosphorIconsRegular.calendar),
+                    isSelected: isSel,
+                    onTap: () async {
                       if (range == 'Custom Range') {
                         final now = DateTime.now();
                         final picked = await showDateRangePicker(
@@ -350,12 +611,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                 children: [
                   OutlinedButton.icon(
                     icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                    label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      side: const BorderSide(color: AppColors.primary, width: 1.1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    style: deskOutlinedStyle(AppColors.primary),
                     onPressed: () {
                       PrintExportHelper.printTableReport(
                         title: 'Cashier Daily Financial Closings & Audits',
@@ -377,12 +634,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
-                    label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      side: const BorderSide(color: Color(0xFF38BDF8), width: 1.1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
+                    style: deskOutlinedStyle(Color(0xFF38BDF8)),
                     onPressed: () {
                       PrintExportHelper.exportCsv(
                         fileName: 'bishe_cashier_audits_${_auditDateRange.replaceAll(' ', '_')}.csv',
@@ -408,127 +661,38 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
           const SizedBox(height: 16),
 
           // Statutory Tax & VAT Segregation Audit Card
-          Container(
-            padding: const EdgeInsets.all(14),
+          DeskCard(
+            borderColor: Colors.amber.shade400.withValues(alpha: 0.45),
             margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.amber.shade700.withOpacity(0.6), width: 1.2),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade900.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(PhosphorIconsRegular.bank, color: Colors.amber.shade400, size: 20),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            state.tr('vatAuditCard'),
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: Colors.white),
-                          ),
-                          Text(
-                            state.tr('vatSummaryNotice'),
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                DeskSectionHeading(
+                  icon: PhosphorIconsRegular.bank,
+                  color: Colors.amber.shade400,
+                  title: state.tr('vatAuditCard'),
+                  subtitle: state.tr('vatSummaryNotice'),
                 ),
-                const SizedBox(height: 12),
-                Row(
+                const SizedBox(height: 14),
+                DeskInfoGrid(
+                  minItemWidth: 170,
                   children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.cardBorder.withOpacity(0.6)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(state.tr('vatRateNotice'), style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
-                            const SizedBox(height: 2),
-                            Text(
-                              CurrencyFormatter.format(state.todayVehicleRevenueETB),
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '15% VAT: ${CurrencyFormatter.format(state.vatDeductedTodayETB)}',
-                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 10.5, color: Colors.amber.shade400),
-                            ),
-                          ],
-                        ),
-                      ),
+                    DeskInfoBox(
+                      label: state.tr('vatRateNotice'),
+                      value: CurrencyFormatter.format(state.todayVehicleRevenueETB),
+                      note: '15% VAT: ${CurrencyFormatter.format(state.vatDeductedTodayETB)}',
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.cardBorder.withOpacity(0.6)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(state.tr('vatExempt'), style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
-                            const SizedBox(height: 2),
-                            Text(
-                              CurrencyFormatter.format(state.todayCarpetRevenueETB + state.todayShowerRevenueETB + state.todayRetailRevenueETB),
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF38BDF8)),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'Carpet, Shower & Retail (0%)',
-                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Color(0xFF94A3B8)),
-                            ),
-                          ],
-                        ),
-                      ),
+                    DeskInfoBox(
+                      label: state.tr('vatExempt'),
+                      value: CurrencyFormatter.format(state.todayCarpetRevenueETB + state.todayShowerRevenueETB + state.todayRetailRevenueETB),
+                      color: const Color(0xFF38BDF8),
+                      note: state.tr('acctVatExemptNote'),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.cardBorder.withOpacity(0.6)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(state.tr('netRevenue'), style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
-                            const SizedBox(height: 2),
-                            Text(
-                              CurrencyFormatter.format(state.netBusinessRevenueTodayETB),
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF10B981)),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'Pre-Tax Business Rev',
-                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 10, color: Color(0xFF94A3B8)),
-                            ),
-                          ],
-                        ),
-                      ),
+                    DeskInfoBox(
+                      label: state.tr('netRevenue'),
+                      value: CurrencyFormatter.format(state.netBusinessRevenueTodayETB),
+                      color: const Color(0xFF34D399),
+                      note: state.tr('acctPreTaxNote'),
                     ),
                   ],
                 ),
@@ -538,105 +702,73 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
 
           // 1. Submitted Daily Closings
           ExpandableActionCard(
-            icon: AutoCareAssets.buildPhotoThumbnail(
-              imageUrl: AutoCareAssets.stationBayUrl,
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              fallbackIcon: PhosphorIconsRegular.cashRegister,
-              fallbackColor: Colors.blueAccent,
-            ),
-            iconPadding: EdgeInsets.zero,
-            iconBackgroundColor: Colors.transparent,
+            icon: Icon(PhosphorIconsRegular.cashRegister, color: Colors.blueAccent, size: 22),
+            iconBackgroundColor: (Colors.blueAccent).withValues(alpha: 0.14),
             borderColor: Colors.blueAccent,
-            title: 'Submitted Daily Closings',
-            subtitle: 'Reconciliation of gross/net drawer cash and digital receipts',
+            title: state.tr('acctSubmittedClosings'),
+            subtitle: state.tr('acctSubmittedClosingsSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: Colors.blueAccent.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-              child: Text('${filteredClosings.length} Closings', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.blueAccent)),
+              child: Text('${filteredClosings.length} ${state.tr('glanceClosings')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.blueAccent)),
             ),
             initiallyExpanded: false,
             child: filteredClosings.isEmpty
-                ? _buildEmptyState('No daily shift closings found for $_auditDateRange.', PhosphorIconsRegular.cashRegister)
+                ? _buildEmptyState(state.tr('acctNoClosings'), PhosphorIconsRegular.cashRegister)
                 : Column(children: filteredClosings.map((c) => _buildClosingAuditCard(context, state, c, isMobile)).toList()),
           ),
 
           // 2. Digital Payment Receipts & Verification
           ExpandableActionCard(
-            icon: AutoCareAssets.buildPhotoThumbnail(
-              imageUrl: AutoCareAssets.cbeLogoUrl,
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              fallbackIcon: PhosphorIconsRegular.scan,
-              fallbackColor: AppColors.telebirrBlue,
-            ),
-            iconPadding: EdgeInsets.zero,
-            iconBackgroundColor: Colors.transparent,
+            icon: Icon(PhosphorIconsRegular.scan, color: AppColors.telebirrBlue, size: 22),
+            iconBackgroundColor: (AppColors.telebirrBlue).withValues(alpha: 0.14),
             borderColor: AppColors.telebirrBlue,
-            title: 'Digital Payment Receipts & Verification',
-            subtitle: 'Telebirr, CBE Birr & Awash mobile bank slip audits',
+            title: state.tr('acctDigitalReceiptsTitle'),
+            subtitle: state.tr('acctDigitalReceiptsSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: AppColors.telebirrBlue.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-              child: Text('${filteredDigitalBookings.length} Receipts', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: AppColors.telebirrBlue)),
+              child: Text('${filteredDigitalBookings.length} ${state.tr('acctReceipts')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.telebirrBlue)),
             ),
             initiallyExpanded: false,
             child: filteredDigitalBookings.isEmpty
-                ? _buildEmptyState('No digital payment receipts found for $_auditDateRange.', PhosphorIconsRegular.scan)
+                ? _buildEmptyState(state.tr('acctNoDigitalReceipts'), PhosphorIconsRegular.scan)
                 : Column(children: filteredDigitalBookings.map((b) => _buildDigitalPaymentCard(context, state, b, isMobile)).toList()),
           ),
 
           // 3. Cash Recieved by Cashier Deposited to Bank Log
           ExpandableActionCard(
-            icon: AutoCareAssets.buildPhotoThumbnail(
-              imageUrl: AutoCareAssets.cbeLogoUrl,
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              fallbackIcon: PhosphorIconsRegular.bank,
-              fallbackColor: Colors.teal,
-            ),
-            iconPadding: EdgeInsets.zero,
-            iconBackgroundColor: Colors.transparent,
+            icon: Icon(PhosphorIconsRegular.bank, color: Colors.teal, size: 22),
+            iconBackgroundColor: (Colors.teal).withValues(alpha: 0.14),
             borderColor: Colors.teal,
-            title: 'Cash Deposited to Bank (Account A & B)',
-            subtitle: 'CBE & Awash stamped slip verification and drawer bank balance',
+            title: state.tr('acctCashToBank'),
+            subtitle: state.tr('acctCashToBankSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: Colors.teal.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-              child: Text('${filteredDeposits.length} Deposits', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.teal)),
+              child: Text('${filteredDeposits.length} ${state.tr('acctDeposits')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.teal)),
             ),
             initiallyExpanded: false,
             child: filteredDeposits.isEmpty
-                ? _buildEmptyState('No bank deposit slips found for $_auditDateRange.', PhosphorIconsRegular.receipt)
+                ? _buildEmptyState(state.tr('acctNoDeposits'), PhosphorIconsRegular.receipt)
                 : Column(children: filteredDeposits.map((d) => _buildDepositCard(context, state, d, isMobile)).toList()),
           ),
 
           // 4. Petty Cash & Emergency Spend Log
           ExpandableActionCard(
-            icon: AutoCareAssets.buildPhotoThumbnail(
-              imageUrl: AutoCareAssets.cashMoneyUrl,
-              width: 44,
-              height: 44,
-              borderRadius: 10,
-              fallbackIcon: PhosphorIconsRegular.tray,
-              fallbackColor: Colors.deepOrangeAccent,
-            ),
-            iconPadding: EdgeInsets.zero,
-            iconBackgroundColor: Colors.transparent,
+            icon: Icon(PhosphorIconsRegular.tray, color: Colors.deepOrangeAccent, size: 22),
+            iconBackgroundColor: (Colors.deepOrangeAccent).withValues(alpha: 0.14),
             borderColor: Colors.deepOrangeAccent,
-            title: 'Petty Cash & Emergency Spends',
-            subtitle: 'Incidentals & cashier minor expense slips',
+            title: state.tr('acctPettyTitle'),
+            subtitle: state.tr('acctPettySub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: Colors.deepOrangeAccent.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-              child: Text('${filteredPetty.length} Logs', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.deepOrangeAccent)),
+              child: Text('${filteredPetty.length} ${state.tr('acctLogs')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.deepOrangeAccent)),
             ),
             initiallyExpanded: false,
             child: filteredPetty.isEmpty
-                ? _buildEmptyState('No petty cash expenses found for $_auditDateRange.', PhosphorIconsRegular.tray)
+                ? _buildEmptyState(state.tr('acctNoPetty'), PhosphorIconsRegular.tray)
                 : Column(children: filteredPetty.map((p) => _buildPettyCashCard(context, state, p, isMobile)).toList()),
           ),
 
@@ -645,16 +777,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             builder: (context) {
               final carryOverBookings = state.carryOverAuditBookings as List<WashBooking>;
               return ExpandableActionCard(
-                icon: AutoCareAssets.buildPhotoThumbnail(
-                  imageUrl: AutoCareAssets.carSedanUrl,
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  fallbackIcon: PhosphorIconsRegular.clockCountdown,
-                  fallbackColor: const Color(0xFFD97706),
-                ),
-                iconPadding: EdgeInsets.zero,
-                iconBackgroundColor: Colors.transparent,
+                icon: Icon(PhosphorIconsRegular.clockCountdown, color: const Color(0xFFD97706), size: 22),
+            iconBackgroundColor: (const Color(0xFFD97706)).withValues(alpha: 0.14),
                 borderColor: const Color(0xFFD97706),
                 title: state.tr('carryOverAuditTitle'),
                 subtitle: state.tr('carryOverAuditSub'),
@@ -666,7 +790,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   ),
                   child: Text(
                     '${carryOverBookings.length}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFFB45309)),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFFFCD34D)),
                   ),
                 ),
                 initiallyExpanded: carryOverBookings.isNotEmpty,
@@ -717,7 +841,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                                           ].join(' • '),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                                         ),
                                       ],
                                     ),
@@ -739,9 +863,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                                         child: Text(
                                           b.payment.isPaid ? state.tr('prepaidFinishWashBadge') : state.tr('postponedCarryOverBadge'),
                                           style: TextStyle(
-                                            fontSize: 9,
+                                            fontSize: 10.5,
                                             fontWeight: FontWeight.w800,
-                                            color: b.payment.isPaid ? const Color(0xFF047857) : const Color(0xFFB45309),
+                                            color: b.payment.isPaid ? const Color(0xFF6EE7B7) : const Color(0xFFFCD34D),
                                           ),
                                         ),
                                       ),
@@ -762,202 +886,217 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
   }
 
   Widget _buildClosingAuditCard(BuildContext context, dynamic state, DailyFinancialClosing c, bool isMobile) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AutoCareAssets.buildPhotoThumbnail(
-                  imageUrl: AutoCareAssets.stationBayUrl,
-                  width: 32,
-                  height: 32,
-                  borderRadius: 6,
-                  fallbackIcon: PhosphorIconsRegular.cashRegister,
-                  fallbackColor: Colors.blueAccent,
+    final isNight = c.shiftType == 'night';
+    final who = isNight ? state.tr('acctNightShiftManager') : state.tr('acctDayShiftCashier');
+    final String handoverText = isNight
+        ? (c.isHandoverAccepted
+            ? '${state.tr('acctNightDelivered')} (${c.acceptedByName ?? 'Admin'})'
+            : state.tr('acctNightPending'))
+        : (c.handoverMethod == 'bank_deposit'
+            ? '${state.tr('acctBankDepositedTo')} ${c.handoverTo}'
+            : (c.handoverMethod == 'admin_otp'
+                ? (c.isHandoverAccepted
+                    ? '${state.tr('acctDirectConfirmed')} (${c.acceptedByName ?? 'Admin'})'
+                    : state.tr('acctDirectPending'))
+                : (c.isHandoverAccepted
+                    ? '${state.tr('acctHandoverConfirmed')} (${c.acceptedByName ?? 'Manager'})'
+                    : state.tr('acctHandoverPending'))));
+    const okColor = Color(0xFF34D399);
+    const waitColor = Color(0xFFFBBF24);
+    final handoverColor = c.isHandoverAccepted ? okColor : waitColor;
+
+    return DeskCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: date · shift · name, plus confirmed / pending status
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DeskIconBox(
+                icon: isNight ? PhosphorIconsRegular.moon : PhosphorIconsRegular.sun,
+                color: isNight ? const Color(0xFFA5B4FC) : const Color(0xFFFCD34D),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      c.cashierName,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${c.closingDate.day}/${c.closingDate.month}/${c.closingDate.year} · $who',
+                      style: const TextStyle(fontSize: 13, color: kDeskMuted),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
+              ),
+              const SizedBox(width: 8),
+              DeskStatusChip(
+                label: c.isConfirmed ? state.tr('acctConfirmed') : state.tr('acctPending'),
+                color: c.isConfirmed ? okColor : waitColor,
+                icon: c.isConfirmed ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.clock,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Figures
+          DeskInfoGrid(
+            minItemWidth: 140,
+            children: [
+              DeskInfoBox(label: state.tr('acctGrossRevenue'), value: CurrencyFormatter.format(c.grossRevenue)),
+              DeskInfoBox(
+                label: state.tr('acctWasherAccrued'),
+                value: CurrencyFormatter.format(c.commissionPool),
+                color: const Color(0xFFFCD34D),
+              ),
+              DeskInfoBox(
+                label: state.tr('acctPhysicalCash'),
+                value: CurrencyFormatter.format(c.handoverCashAmount > 0 ? c.handoverCashAmount : c.cashRemaining),
+                color: okColor,
+              ),
+              DeskInfoBox(
+                label: state.tr('acctBankDeposited'),
+                value: CurrencyFormatter.format(c.cashDeposited),
+                color: const Color(0xFFA5B4FC),
+              ),
+              DeskInfoBox(
+                label: state.tr('acctPettyCash'),
+                value: CurrencyFormatter.format(c.pettyCashExpenses),
+                color: const Color(0xFFF87171),
+              ),
+              DeskInfoBox(
+                label: state.tr('acctDrawerRemaining'),
+                value: CurrencyFormatter.format(c.cashRemaining),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Handover / reconciliation status
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: handoverColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: handoverColor.withValues(alpha: 0.4)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  c.isHandoverAccepted ? PhosphorIconsRegular.shieldCheck : PhosphorIconsRegular.clipboardText,
+                  size: 18,
+                  color: handoverColor,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${c.closingDate.day}/${c.closingDate.month}/${c.closingDate.year} • ${c.shiftType == 'night' ? 'Night Shift (Op Manager)' : 'Day Shift (Cashier)'}: ${c.cashierName}',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                        handoverText,
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: handoverColor),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        c.shiftType == 'night'
-                            ? (c.isHandoverAccepted
-                                ? 'Delivered to Admin (${c.acceptedByName ?? "Admin"}) via OTP'
-                                : 'Night Cash Pending Admin OTP Verification')
-                            : (c.handoverMethod == 'bank_deposit'
-                                ? 'Bank Deposited to ${c.handoverTo}'
-                                : (c.handoverMethod == 'admin_otp'
-                                    ? (c.isHandoverAccepted
-                                        ? 'Direct Cashier Handover Confirmed by Admin (${c.acceptedByName ?? "Admin"}) via OTP'
-                                        : 'Direct Cashier Handover Pending Admin OTP Verification')
-                                    : (c.isHandoverAccepted
-                                        ? 'Handover Confirmed by Op Manager (${c.acceptedByName ?? "Manager"}) via OTP'
-                                        : 'Handover Pending Manager OTP Verification'))),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: c.shiftType == 'night'
-                              ? (c.isHandoverAccepted ? Colors.indigo : Colors.orange.shade800)
-                              : (c.isHandoverAccepted ? Colors.green.shade700 : Colors.orange.shade800),
-                        ),
+                        c.handoverOtp != null
+                            ? '${state.tr('acctOtpCode')}: ${c.handoverOtp} · ${c.isHandoverAccepted ? state.tr('verifiedBadge') : state.tr('otpReconciliationPending')}'
+                            : '${state.tr('acctBankStamped')} ${c.handoverTo}',
+                        style: const TextStyle(fontSize: 12.5, color: kDeskMuted),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.green.shade300)),
-                  child: Row(
-                    children: [
-                      Icon(PhosphorIconsFill.checkCircle, size: 12, color: Colors.green.shade800),
-                      const SizedBox(width: 4),
-                      Text(c.isConfirmed ? 'CONFIRMED' : 'PENDING', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.green.shade800)),
-                    ],
-                  ),
-                ),
               ],
             ),
-            const Divider(height: 18),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildKpiPill('Gross Revenue', CurrencyFormatter.format(c.grossRevenue), Colors.blueGrey),
-                _buildKpiPill('Washer 15% (Accrued)', CurrencyFormatter.format(c.commissionPool), Colors.orange),
-                _buildKpiPill('Physical Cash', CurrencyFormatter.format(c.handoverCashAmount > 0 ? c.handoverCashAmount : c.cashRemaining), Colors.green),
-              ],
-            ),
+          ),
+
+          if (c.notes != null && c.notes!.trim().isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: c.isHandoverAccepted ? const Color(0xFF10B981).withValues(alpha: 0.1) : const Color(0xFFEA580C).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: c.isHandoverAccepted ? const Color(0xFF10B981).withValues(alpha: 0.35) : const Color(0xFFEA580C).withValues(alpha: 0.35),
-                ),
+                color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    c.isHandoverAccepted ? PhosphorIconsRegular.shieldCheck : PhosphorIconsRegular.clipboardText,
-                    size: 16,
-                    color: c.isHandoverAccepted ? const Color(0xFF059669) : const Color(0xFFC2410C),
-                  ),
-                  const SizedBox(width: 8),
+                  const Icon(PhosphorIconsRegular.note, size: 18, color: Color(0xFFC7D2FE)),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      c.handoverOtp != null
-                          ? 'OTP CODE: [ ${c.handoverOtp} ] • ${c.isHandoverAccepted ? "${state.tr('verifiedBadge')} & RECONCILED (${c.acceptedByName ?? 'Recipient'})" : state.tr('otpReconciliationPending')}'
-                          : 'BANK DEPOSIT STAMPED • RECONCILED DIRECTLY TO ${c.handoverTo.toUpperCase()}',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w900,
-                        color: c.isHandoverAccepted ? const Color(0xFF047857) : const Color(0xFFC2410C),
-                      ),
+                      c.notes!,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFC7D2FE)),
                     ),
                   ),
                 ],
               ),
             ),
-            if (c.notes != null && c.notes!.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEEF2FF),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  c.notes!,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF312E81)),
-                ),
-              ),
-            ],
-            if (c.providerBreakdown.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Digital Money Breakdown:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-                  Builder(
-                    builder: (context) {
-                      final closingDigital = (state.bookings as List<WashBooking>).where((b) {
-                        if (!b.payment.isPaid || !b.payment.method.isDigital) return false;
-                        final d = b.payment.paidAt ?? b.createdAt;
-                        return d.year == c.closingDate.year && d.month == c.closingDate.month && d.day == c.closingDate.day;
-                      }).toList();
-                      final receiptsCount = closingDigital.where((b) => b.payment.receiptScreenshot != null && b.payment.receiptScreenshot!.isNotEmpty).length;
-                      if (receiptsCount == 0) return const SizedBox.shrink();
-                      return InkWell(
-                        onTap: () => _showDigitalReceiptsDialog(context, c.closingDate, closingDigital),
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(PhosphorIconsRegular.receipt, size: 12, color: AppColors.primary),
-                              const SizedBox(width: 4),
-                              Text(
-                                '$receiptsCount Receipts Available',
-                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.primary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: c.providerBreakdown.entries.map((e) {
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(6), border: Border.all(color: AppColors.cardBorder)),
-                    child: Text('${e.key}: ${CurrencyFormatter.format(e.value)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
+          ],
+
+          if (c.providerBreakdown.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
               children: [
-                Text('Bank Deposited: ${CurrencyFormatter.format(c.cashDeposited)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFA5B4FC))),
-                Text('Petty Cash: ${CurrencyFormatter.format(c.pettyCashExpenses)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.deepOrange)),
-                Text('Drawer Remaining: ${CurrencyFormatter.format(c.cashRemaining)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                Expanded(
+                  child: Text(
+                    state.tr('acctDigitalBreakdown'),
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kDeskMuted),
+                  ),
+                ),
+                Builder(
+                  builder: (context) {
+                    final closingDigital = (state.bookings as List<WashBooking>).where((b) {
+                      if (!b.payment.isPaid || !b.payment.method.isDigital) return false;
+                      final d = b.payment.paidAt ?? b.createdAt;
+                      return d.year == c.closingDate.year && d.month == c.closingDate.month && d.day == c.closingDate.day;
+                    }).toList();
+                    final receiptsCount = closingDigital
+                        .where((b) => b.payment.receiptScreenshot != null && b.payment.receiptScreenshot!.isNotEmpty)
+                        .length;
+                    if (receiptsCount == 0) return const SizedBox.shrink();
+                    return TextButton.icon(
+                      onPressed: () => _showDigitalReceiptsDialog(context, c.closingDate, closingDigital),
+                      icon: const Icon(PhosphorIconsRegular.receipt, size: 16),
+                      label: Text('$receiptsCount ${state.tr('acctReceiptsAvailable')}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.liquidCyanNeon,
+                        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: c.providerBreakdown.entries.map((e) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: kDeskInner,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Text(
+                    '${e.key}: ${CurrencyFormatter.format(e.value)}',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                  ),
+                );
+              }).toList(),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -979,23 +1118,16 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: AutoCareAssets.buildPhotoThumbnail(
-          imageUrl: d.targetAccount.toLowerCase().contains('awash') ? AutoCareAssets.cbeLogoUrl : AutoCareAssets.cbeLogoUrl,
-          width: 38,
-          height: 38,
-          borderRadius: 8,
-          fallbackIcon: PhosphorIconsRegular.bank,
-          fallbackColor: AppColors.primary,
-        ),
+        leading: DeskIconBox(icon: PhosphorIconsRegular.bank, color: AppColors.primary),
         title: Text('${CurrencyFormatter.format(d.amount)} → ${d.targetAccount}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-        subtitle: Text('Slip #: ${d.referenceSlipNumber} • Cashier: ${d.cashierName}', style: const TextStyle(fontSize: 11.5)),
+        subtitle: Text('${state.tr('acctSlipNo')}: ${d.referenceSlipNumber} • ${state.tr('acctCashier')}: ${d.cashierName}', style: const TextStyle(fontSize: 12.5)),
         trailing: d.receiptScreenshot != null && d.receiptScreenshot!.isNotEmpty
             ? TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.image, size: 14),
-                label: const Text('View Slip', style: TextStyle(fontSize: 11)),
+                label: Text(state.tr('acctViewSlip'), style: TextStyle(fontSize: 12.5)),
                 onPressed: () => _viewImageDialog(context, 'Bank Deposit Slip: ${d.referenceSlipNumber}', d.receiptScreenshot!),
               )
-            : const Text('No photo', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            : Text(state.tr('acctNoPhoto'), style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
       ),
     );
   }
@@ -1017,23 +1149,16 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: AutoCareAssets.buildPhotoThumbnail(
-          imageUrl: AutoCareAssets.cashMoneyUrl,
-          width: 38,
-          height: 38,
-          borderRadius: 8,
-          fallbackIcon: PhosphorIconsRegular.receipt,
-          fallbackColor: Colors.deepOrange,
-        ),
+        leading: DeskIconBox(icon: PhosphorIconsRegular.receipt, color: Colors.deepOrange),
         title: Text('${CurrencyFormatter.format(p.amount)} • ${p.category.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-        subtitle: Text('${p.reason} • By: ${p.cashierName}', style: const TextStyle(fontSize: 11.5)),
+        subtitle: Text('${p.reason} • ${state.tr('acctBy')}: ${p.cashierName}', style: const TextStyle(fontSize: 12.5)),
         trailing: p.voucherScreenshot != null && p.voucherScreenshot!.isNotEmpty
             ? TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.image, size: 14),
-                label: const Text('Voucher', style: TextStyle(fontSize: 11)),
+                label: Text(state.tr('acctVoucher'), style: TextStyle(fontSize: 12.5)),
                 onPressed: () => _viewImageDialog(context, 'Petty Cash Voucher: ${p.reason}', p.voucherScreenshot!),
               )
-            : const Text('No photo', style: TextStyle(fontSize: 11, color: Colors.grey)),
+            : Text(state.tr('acctNoPhoto'), style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
       ),
     );
   }
@@ -1060,14 +1185,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: AutoCareAssets.buildPhotoThumbnail(
-          imageUrl: AutoCareAssets.cbeLogoUrl,
-          width: 38,
-          height: 38,
-          borderRadius: 8,
-          fallbackIcon: method.icon,
-          fallbackColor: method.color,
-        ),
+        leading: DeskIconBox(icon: method.icon, color: method.color),
         title: Row(
           children: [
             Text(b.licensePlate, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
@@ -1080,7 +1198,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               ),
               child: Text(
                 method.shortName,
-                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: method.color),
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: method.color),
               ),
             ),
             const Spacer(),
@@ -1094,13 +1212,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
           padding: const EdgeInsets.only(top: 2),
           child: Text(
             'Ref: ${b.payment.transactionRef ?? 'N/A'} • $dateStr • ${b.package.name}',
-            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
           ),
         ),
         trailing: hasScreenshot
             ? TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.image, size: 14),
-                label: const Text('View Receipt', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                label: Text(state.tr('acctViewReceipt'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 style: TextButton.styleFrom(
                   foregroundColor: method.color,
                 ),
@@ -1116,21 +1234,22 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   color: const Color(0xFF1E293B),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text('No photo', style: TextStyle(fontSize: 10, color: AppColors.textSecondary)),
+                child: Text(state.tr('acctNoPhoto'), style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
               ),
       ),
     );
   }
 
   void _showDigitalReceiptsDialog(BuildContext context, DateTime date, List<WashBooking> bookings) {
+    final state = AppStateProvider.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Digital Receipts (${date.day}/${date.month}/${date.year})', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+        title: Text('${state.tr('acctDigitalReceiptsDialog')} (${date.day}/${date.month}/${date.year})', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: math.min(450.0, MediaQuery.sizeOf(ctx).width - 32),
           child: bookings.isEmpty
-              ? const Padding(padding: EdgeInsets.all(16), child: Text('No digital payments recorded for this date.'))
+              ? Padding(padding: EdgeInsets.all(16), child: Text(state.tr('acctNoDigitalForDate')))
               : ListView.separated(
                   shrinkWrap: true,
                   itemCount: bookings.length,
@@ -1143,20 +1262,20 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(b.payment.method.icon, color: b.payment.method.color, size: 20),
                       title: Text('${b.licensePlate} • ${CurrencyFormatter.format(b.payment.amount)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                      subtitle: Text('${b.payment.method.displayName} • Ref: ${b.payment.transactionRef ?? "N/A"}', style: const TextStyle(fontSize: 11)),
+                      subtitle: Text('${b.payment.method.displayName} • Ref: ${b.payment.transactionRef ?? "N/A"}', style: const TextStyle(fontSize: 12.5)),
                       trailing: hasShot
                           ? TextButton.icon(
                               icon: const Icon(PhosphorIconsRegular.image, size: 14),
-                              label: const Text('View', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                              label: Text(state.tr('acctView'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                               onPressed: () => _viewImageDialog(context, 'Receipt: ${b.licensePlate} (${b.payment.method.displayName})', b.payment.receiptScreenshot!),
                             )
-                          : const Text('No photo', style: TextStyle(fontSize: 10.5, color: Colors.grey)),
+                          : Text(state.tr('acctNoPhoto'), style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
                     );
                   },
                 ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(state.tr('acctClose'))),
         ],
       ),
     );
@@ -1184,7 +1303,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '${(state.availableWashers as List).length} Active Washers • ${weeklyReports.length} Reports',
+                  '${(state.availableWashers as List).length} ${state.tr('acctActiveWashers')} • ${weeklyReports.length} ${state.tr('glanceReports')}',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                 ),
                 Wrap(
@@ -1194,12 +1313,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   children: [
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                      label: Text(state.tr('printPayroll'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        side: const BorderSide(color: AppColors.primary, width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('printPayroll'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      style: deskOutlinedStyle(AppColors.primary),
                       onPressed: () {
                         final washers = (state.availableWashers as List).cast<StaffMember>();
                         PrintExportHelper.printTableReport(
@@ -1223,12 +1338,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
-                      label: Text(state.tr('exportPayroll'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        side: const BorderSide(color: Color(0xFF38BDF8), width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('exportPayroll'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
+                      style: deskOutlinedStyle(Color(0xFF38BDF8)),
                       onPressed: () {
                         final washers = (state.availableWashers as List).cast<StaffMember>();
                         PrintExportHelper.exportCsv(
@@ -1271,8 +1382,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             icon: const Icon(PhosphorIconsRegular.clipboardText, color: Color(0xFF0D9488), size: 22),
             iconBackgroundColor: const Color(0xFF0D9488).withOpacity(0.12),
             borderColor: const Color(0xFF0D9488),
-            title: 'Weekly Commission Submission Reports',
-            subtitle: '${weeklyReports.length} submitted reports from Cashier',
+            title: state.tr('acctWeeklyReportsTitle'),
+            subtitle: '${weeklyReports.length} ${state.tr('acctWeeklySubmitted')}',
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
@@ -1282,17 +1393,17 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                '${weeklyReports.where((r) => !r.isDisbursed).length} Pending',
+                '${weeklyReports.where((r) => !r.isDisbursed).length} ${state.tr('acctPending')}',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                  color: weeklyReports.any((r) => !r.isDisbursed) ? Colors.orange.shade900 : Colors.green.shade800,
+                  fontSize: 12.5,
+                  color: weeklyReports.any((r) => !r.isDisbursed) ? Colors.orange.shade300 : Colors.green.shade300,
                 ),
               ),
             ),
             initiallyExpanded: false,
             child: weeklyReports.isEmpty
-                ? _buildEmptyState('No weekly commission reports submitted yet.', PhosphorIconsRegular.calendar)
+                ? _buildEmptyState(state.tr('acctNoWeekly'), PhosphorIconsRegular.calendar)
                 : Column(
                     children: weeklyReports.map((r) => Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1316,26 +1427,29 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  '${r.weekStartDate.day}/${r.weekStartDate.month} – ${r.weekEndDate.day}/${r.weekEndDate.month} • Pool: ${CurrencyFormatter.format(r.totalWeeklyPool)}',
+                                Expanded(
+                                  child: Text(
+                                  '${r.weekStartDate.day}/${r.weekStartDate.month} – ${r.weekEndDate.day}/${r.weekEndDate.month} • ${state.tr('acctPool')}: ${CurrencyFormatter.format(r.totalWeeklyPool)}',
                                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                                 ),
+                                ),
+                                const SizedBox(width: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: r.isDisbursed ? Colors.green.shade50 : Colors.orange.shade50,
+                                    color: (r.isDisbursed ? Colors.green : Colors.orange).withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(color: r.isDisbursed ? Colors.green.shade300 : Colors.orange.shade300),
                                   ),
                                   child: Text(
                                     r.isDisbursed ? state.tr('disbursedStatus') : state.tr('pendingDisbursal'),
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: r.isDisbursed ? Colors.green.shade800 : Colors.orange.shade900),
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: r.isDisbursed ? Colors.green.shade300 : Colors.orange.shade300),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text('Reported by: ${r.cashierName} • Washers: ${r.washerCommissions.length}', style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                            Text('${state.tr('acctReportedBy')}: ${r.cashierName} • ${state.tr('glanceWashers')}: ${r.washerCommissions.length}', style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
                             if (!r.isDisbursed) ...[
                               const SizedBox(height: 8),
                               Align(
@@ -1345,18 +1459,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                                     await state.disburseWeeklyCommission(r.id);
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Weekly commission disbursed successfully!')),
+                                        SnackBar(content: Text(state.tr('acctWeeklyDisbursed'))),
                                       );
                                     }
                                   },
                                   icon: const Icon(PhosphorIconsRegular.money, size: 14),
-                                  label: Text(state.tr('disburseWeeklyAction'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green.shade700,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  ),
+                                  label: Text(state.tr('disburseWeeklyAction'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                  style: deskFilledStyle(Colors.green.shade700),
                                 ),
                               ),
                             ],
@@ -1389,50 +1498,31 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF334155), Color(0xFF0F172A)]),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Restock Spend (GRN)', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      const SizedBox(height: 2),
-                      Text(CurrencyFormatter.format(totalSpent), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-                Container(width: 1, height: 32, color: Colors.white24),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Supplies Consumed', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      const SizedBox(height: 2),
-                      Text(CurrencyFormatter.format(totalConsumed), style: const TextStyle(color: Colors.cyanAccent, fontSize: 16, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-                Container(width: 1, height: 32, color: Colors.white24),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Petty Cash Outflow', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                      const SizedBox(height: 2),
-                      Text(CurrencyFormatter.format(totalPetty), style: const TextStyle(color: Colors.deepOrangeAccent, fontSize: 16, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          GlanceGrid(
+            columns: isMobile ? 1 : 3,
+            children: [
+              GlanceStatTile(
+                icon: PhosphorIconsRegular.shoppingBag,
+                color: Colors.white,
+                label: state.tr('acctRestockSpendGrn'),
+                value: totalSpent,
+                format: CurrencyFormatter.format,
+              ),
+              GlanceStatTile(
+                icon: PhosphorIconsRegular.arrowsClockwise,
+                color: Colors.cyanAccent,
+                label: state.tr('acctSuppliesConsumed'),
+                value: totalConsumed,
+                format: CurrencyFormatter.format,
+              ),
+              GlanceStatTile(
+                icon: PhosphorIconsRegular.receipt,
+                color: Colors.deepOrangeAccent,
+                label: state.tr('acctPettyCashOutflow'),
+                value: totalPetty,
+                format: CurrencyFormatter.format,
+              ),
+            ],
           ),
           const SizedBox(height: 14),
 
@@ -1446,7 +1536,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  '${consumed.length} Consumed • ${restocks.length} Purchases • ${pettyExpenses.length} Petty Cash',
+                  '${consumed.length} ${state.tr('acctConsumed')} • ${restocks.length} ${state.tr('acctPurchases')} • ${pettyExpenses.length} ${state.tr('acctPettyCash')}',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                 ),
                 Wrap(
@@ -1456,12 +1546,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   children: [
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                      label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        side: const BorderSide(color: AppColors.primary, width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      style: deskOutlinedStyle(AppColors.primary),
                       onPressed: () {
                         final rows = <List<dynamic>>[];
                         for (final c in consumed) {
@@ -1484,12 +1570,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
-                      label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        side: const BorderSide(color: Color(0xFF38BDF8), width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('exportCsv'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
+                      style: deskOutlinedStyle(Color(0xFF38BDF8)),
                       onPressed: () {
                         final rows = <List<dynamic>>[];
                         for (final c in consumed) {
@@ -1520,16 +1602,16 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             icon: const Icon(PhosphorIconsRegular.arrowsClockwise, color: Color(0xFF0D9488), size: 22),
             iconBackgroundColor: const Color(0xFF0D9488).withOpacity(0.12),
             borderColor: const Color(0xFF0D9488),
-            title: 'Daily Consumed Supplies (Empty-for-Full)',
-            subtitle: 'Reported chemical usage from storekeeper',
+            title: state.tr('acctConsumedTitle'),
+            subtitle: state.tr('acctConsumedSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: const Color(0xFF0D9488).withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-              child: Text('${consumed.length} Consumed', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFF0D9488))),
+              child: Text('${consumed.length} ${state.tr('acctConsumed')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0D9488))),
             ),
             initiallyExpanded: false,
             child: consumed.isEmpty
-                ? _buildEmptyState('No daily consumable usage reported by storekeeper yet.', PhosphorIconsRegular.arrowsClockwise)
+                ? _buildEmptyState(state.tr('acctNoConsumed'), PhosphorIconsRegular.arrowsClockwise)
                 : Column(
                     children: consumed.map((t) => Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1556,8 +1638,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                         ),
                         title: Text(t.itemName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                         subtitle: Text(
-                          '${t.quantity} ${t.unit} consumed • ${t.supplier} (${t.date.day}/${t.date.month})\n${t.notes}',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          '${t.quantity} ${t.unit} ${state.tr('acctConsumedWord')} • ${t.supplier} (${t.date.day}/${t.date.month})\n${t.notes}',
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                         ),
                         trailing: Text(
                           CurrencyFormatter.format(t.totalCostEtb),
@@ -1573,16 +1655,16 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             icon: const Icon(PhosphorIconsRegular.shoppingBag, color: AppColors.primary, size: 22),
             iconBackgroundColor: AppColors.primary.withOpacity(0.12),
             borderColor: AppColors.primary,
-            title: 'Inventory Goods Received Notes (GRN)',
-            subtitle: 'Inbound supplier purchases & invoice audits',
+            title: state.tr('acctGrnTitle'),
+            subtitle: state.tr('acctGrnSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-              child: Text('${restocks.length} Invoices', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: AppColors.primary)),
+              child: Text('${restocks.length} ${state.tr('acctInvoices')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.primary)),
             ),
             initiallyExpanded: false,
             child: restocks.isEmpty
-                ? _buildEmptyState('No inventory purchases logged by storekeeper yet.', PhosphorIconsRegular.shoppingBag)
+                ? _buildEmptyState(state.tr('acctNoGrn'), PhosphorIconsRegular.shoppingBag)
                 : Column(
                     children: restocks.map((t) => Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1622,14 +1704,14 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '${t.quantity} ${t.unit.isNotEmpty ? t.unit : "units"} @ ${CurrencyFormatter.format(t.unitCostEtb)} / ${t.unit.isNotEmpty ? t.unit : "unit"} • Supplier: ${t.supplier}',
-                              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                              '${t.quantity} ${t.unit.isNotEmpty ? t.unit : "units"} @ ${CurrencyFormatter.format(t.unitCostEtb)} / ${t.unit.isNotEmpty ? t.unit : "unit"} • ${state.tr('acctSupplier')}: ${t.supplier}',
+                              style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                             ),
                             if (t.invoiceScreenshot != null && t.invoiceScreenshot!.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               TextButton.icon(
                                 icon: const Icon(PhosphorIconsRegular.receipt, size: 14),
-                                label: const Text('View Invoice Attachment', style: TextStyle(fontSize: 11)),
+                                label: Text(state.tr('acctViewInvoice'), style: TextStyle(fontSize: 12.5)),
                                 onPressed: () => _viewImageDialog(context, 'Invoice: ${t.itemName}', t.invoiceScreenshot!),
                               ),
                             ],
@@ -1742,17 +1824,17 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
     String heroSubtitle;
     switch (_pnlDateRange) {
       case 'All':
-        heroTitle = 'ALL TIME NET OPERATING PROFIT (EBITDA)';
-        heroSubtitle = 'Gross Revenue − Direct COGS − 30-Day Benchmark Overheads (Rent, Utilities, Staff Salaries) & Machinery Depreciation';
+        heroTitle = state.tr('pnlHeroAll');
+        heroSubtitle = state.tr('pnlSubAll');
         break;
       case 'Custom Range':
-        heroTitle = 'PERIOD NET OPERATING PROFIT ($rangeDays DAYS)';
-        heroSubtitle = 'Gross Revenue − Direct COGS − $rangeDays-Day Accrued Overheads (Rent, Utilities, Staff Salaries) & Machinery Depreciation';
+        heroTitle = '${state.tr('pnlHeroPeriod')} ($rangeDays ${state.tr('pnlDays')})';
+        heroSubtitle = '${state.tr('pnlSubPeriodA')} $rangeDays${state.tr('pnlSubPeriodB')}';
         break;
       case 'Today':
       default:
-        heroTitle = 'TODAY NET OPERATING PROFIT (EBITDA)';
-        heroSubtitle = 'Gross Revenue − Direct COGS (Commissions + Soap) − Daily Accrued Overheads (Rent/30, Utilities/30, Salaries/30)';
+        heroTitle = state.tr('pnlHeroToday');
+        heroSubtitle = state.tr('pnlSubToday');
         break;
     }
 
@@ -1854,12 +1936,12 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               children: [
                 Text(
                   _selectedFinancialStatementView == 0
-                      ? 'P&L Statement • $_pnlDateRange'
+                      ? '${state.tr('statementPnlTab')} • $_pnlDateRange'
                       : (_selectedFinancialStatementView == 1
-                          ? 'Balance Sheet • Position'
+                          ? state.tr('statementBalanceSheetTab')
                           : (_selectedFinancialStatementView == 2
-                              ? 'Cash Flow Statement • Direct Method'
-                              : 'Chemical Reconciliation Audit')),
+                              ? state.tr('statementCashFlowTab')
+                              : state.tr('statementReconciliationTab'))),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                 ),
                 Wrap(
@@ -1869,12 +1951,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   children: [
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                      label: Text(state.tr('printStatement'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        side: const BorderSide(color: AppColors.primary, width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('printStatement'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      style: deskOutlinedStyle(AppColors.primary),
                       onPressed: () {
                         if (_selectedFinancialStatementView == 0) {
                           PrintExportHelper.printTableReport(
@@ -1948,12 +2026,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.downloadSimple, size: 14, color: Color(0xFF38BDF8)),
-                      label: Text(state.tr('exportStatement'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        side: const BorderSide(color: Color(0xFF38BDF8), width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('exportStatement'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
+                      style: deskOutlinedStyle(Color(0xFF38BDF8)),
                       onPressed: () {
                         if (_selectedFinancialStatementView == 0) {
                           PrintExportHelper.exportCsv(
@@ -2069,8 +2143,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: netOperatingProfit >= 0
-                      ? [const Color(0xFF065F46), const Color(0xFF047857)]
-                      : [Colors.red.shade900, Colors.red.shade700],
+                      ? [const Color(0xFF064E3B), const Color(0xFF047857)]
+                      : [const Color(0xFF7F1D1D), const Color(0xFFB91C1C)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -2086,19 +2160,22 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         heroTitle,
-                        style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5),
+                        style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 0.5),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(6)),
                         child: Text(
-                          grossRevenue > 0 ? '${((netOperatingProfit / grossRevenue) * 100).toStringAsFixed(1)}% Margin' : '0.0% Margin',
-                          style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900),
+                          grossRevenue > 0 ? '${((netOperatingProfit / grossRevenue) * 100).toStringAsFixed(1)}% ${state.tr('acctMarginWord')}' : '0.0% ${state.tr('acctMarginWord')}',
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900),
                         ),
                       ),
                     ],
@@ -2106,24 +2183,28 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   const SizedBox(height: 6),
                   Text(
                     CurrencyFormatter.format(netOperatingProfit),
-                    style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
+                    style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     heroSubtitle,
-                    style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 18),
 
+            DeskCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             Text(
               rangeDays == 1
-                  ? 'Daily Operational Income Statement (Real-Truth Model):'
+                  ? state.tr('pnlStmtDaily')
                   : (rangeDays == 30
-                      ? 'Full Monthly Station Income Statement (30-Day Budget):'
-                      : 'Station Operational Income Statement ($rangeDays-Day Period):'),
+                      ? state.tr('pnlStmtMonthly')
+                      : '${state.tr('pnlStmtPeriodA')}$rangeDays${state.tr('pnlStmtPeriodB')}'),
               style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 12),
@@ -2132,41 +2213,41 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('I. OPERATING REVENUE & TAX TREATMENT', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                Expanded(child: Text(state.tr('pnlSec1'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
-                  child: Text(state.tr('departmentalPnl'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                  child: Text(state.tr('departmentalPnl'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            _buildPnLLine('1. Car Washing Services (Vatable Gross)', CurrencyFormatter.format(vehicleWashRevenue), Colors.white, false),
-            _buildPnLLine('   ↳ Less: 15% VAT Output (Gov Tax Liability)', '- ${CurrencyFormatter.format(vehicleVat)}', Colors.amberAccent, false),
-            _buildPnLLine('   ↳ Net Car Wash Revenue', CurrencyFormatter.format(vehicleNet), Colors.green.shade600, false),
-            _buildPnLLine('2. Carpet Washing Services (VAT Exempt 0%)', CurrencyFormatter.format(carpetWashRevenue), Colors.green.shade600, false),
-            _buildPnLLine('3. Shower Services Facility (VAT Exempt 0%)', CurrencyFormatter.format(showerRevenue), Colors.green.shade600, false),
-            _buildPnLLine('4. Retail Merchandise Sales (ሽያጮች)', CurrencyFormatter.format(retailRevenue), Colors.amber.shade400, false),
+            _buildPnLLine(state.tr('pnlCarWash'), CurrencyFormatter.format(vehicleWashRevenue), Colors.white, false),
+            _buildPnLLine(state.tr('pnlLessVat'), '- ${CurrencyFormatter.format(vehicleVat)}', Colors.amberAccent, false),
+            _buildPnLLine(state.tr('pnlNetCarWash'), CurrencyFormatter.format(vehicleNet), Colors.green.shade600, false),
+            _buildPnLLine(state.tr('pnlCarpet'), CurrencyFormatter.format(carpetWashRevenue), Colors.green.shade600, false),
+            _buildPnLLine(state.tr('pnlShower'), CurrencyFormatter.format(showerRevenue), Colors.green.shade600, false),
+            _buildPnLLine(state.tr('pnlRetail'), CurrencyFormatter.format(retailRevenue), Colors.amber.shade400, false),
             const Divider(thickness: 0.8, height: 12, color: Colors.white24),
-            _buildPnLLine('TOTAL NET OPERATING REVENUE', CurrencyFormatter.format(totalNetRevenue), Colors.green.shade800, true),
+            _buildPnLLine(state.tr('pnlTotalNetRev'), CurrencyFormatter.format(totalNetRevenue), Colors.green.shade300, true),
             const SizedBox(height: 10),
 
             // Section 2: COGS
-            const Text('II. DIRECT COST OF GOODS SOLD (COGS)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.orange)),
-            _buildPnLLine('Washer Team 15% Net Commission', '- ${CurrencyFormatter.format(commissionPaid)}', Colors.orange.shade800, false),
-            _buildPnLLine('Storekeeper Soap Consumed (ዕቃ በዕቃ Exchange)', '- ${CurrencyFormatter.format(suppliesCost)}', Colors.orange.shade800, false),
-            _buildPnLLine('Total Cost of Goods Sold', '- ${CurrencyFormatter.format(cogs)}', Colors.orange.shade900, true),
+            Text(state.tr('pnlSec2'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.orange)),
+            _buildPnLLine(state.tr('pnlWasherComm'), '- ${CurrencyFormatter.format(commissionPaid)}', Colors.orange.shade300, false),
+            _buildPnLLine(state.tr('pnlSoap'), '- ${CurrencyFormatter.format(suppliesCost)}', Colors.orange.shade300, false),
+            _buildPnLLine(state.tr('pnlTotalCogs'), '- ${CurrencyFormatter.format(cogs)}', Colors.orange.shade300, true),
             const Divider(thickness: 1, height: 16),
-            _buildPnLLine('GROSS OPERATING PROFIT', CurrencyFormatter.format(grossProfit), grossProfit >= 0 ? Colors.green.shade800 : Colors.red, true),
+            _buildPnLLine(state.tr('pnlGrossProfit'), CurrencyFormatter.format(grossProfit), grossProfit >= 0 ? Colors.green.shade300 : Colors.red, true),
             const SizedBox(height: 10),
 
             // Section 3: Operating Overheads (OpEx)
             Text(
               rangeDays == 1
-                  ? 'III. DAILY ACCRUED OPERATING OVERHEADS (Monthly ÷ 30)'
+                  ? state.tr('pnlSec3Daily')
                   : (rangeDays == 30
-                      ? 'III. FULL MONTHLY OPERATING OVERHEADS (30 Days Budget)'
-                      : 'III. ACCRUED OPERATING OVERHEADS ($rangeDays Days: Monthly ÷ 30 × $rangeDays)'),
+                      ? state.tr('pnlSec3Monthly')
+                      : '${state.tr('pnlSec3Period')} ($rangeDays ${state.tr('pnlDaysWord')}: ${state.tr('pnlMonthlyWord')} ÷ 30 × $rangeDays)'),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.deepOrange),
             ),
             ...overheads.map((o) {
@@ -2180,35 +2261,38 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               return _buildPnLLine(
                 isRent ? '★ ${o.name} $subtitle' : '${o.name} $subtitle',
                 '- ${CurrencyFormatter.format(amt)}',
-                isRent ? Colors.amber.shade300 : Colors.deepOrange.shade700,
+                isRent ? Colors.amber.shade300 : Colors.deepOrange.shade300,
                 isRent,
               );
             }),
             _buildPnLLine(
               rangeDays == 1
-                  ? 'Machinery Depreciation (÷ 30)'
+                  ? '${state.tr('pnlDep')} (÷ 30)'
                   : (rangeDays == 30
-                      ? 'Machinery Depreciation (Monthly)'
-                      : 'Machinery Depreciation ($rangeDays Days)'),
+                      ? '${state.tr('pnlDep')} (${state.tr('pnlMonthlyWord')})'
+                      : '${state.tr('pnlDep')} ($rangeDays ${state.tr('pnlDaysWord')})'),
               '- ${CurrencyFormatter.format(periodDepreciation)}',
-              Colors.deepOrange.shade700,
+              Colors.deepOrange.shade300,
               false,
             ),
-            _buildPnLLine('Cashier Petty Cash / Emergency Spends', '- ${CurrencyFormatter.format(pettyCost)}', Colors.deepOrange.shade700, false),
+            _buildPnLLine(state.tr('pnlPetty'), '- ${CurrencyFormatter.format(pettyCost)}', Colors.deepOrange.shade300, false),
             const Divider(thickness: 1, height: 16),
-            _buildPnLLine('Total Operating Expenses (OpEx)', '- ${CurrencyFormatter.format(opex)}', Colors.deepOrange.shade900, true),
+            _buildPnLLine(state.tr('pnlTotalOpex'), '- ${CurrencyFormatter.format(opex)}', Colors.deepOrange.shade900, true),
             const Divider(thickness: 1.5, height: 20),
 
             // Section 4: Final Net Operating Profit
             _buildPnLLine(
               rangeDays == 1
-                  ? 'NET STATION OPERATING PROFIT (TODAY)'
+                  ? state.tr('pnlNetToday')
                   : (rangeDays == 30
-                      ? 'NET STATION OPERATING PROFIT (MONTH)'
-                      : 'NET STATION OPERATING PROFIT ($rangeDays DAYS)'),
+                      ? state.tr('pnlNetMonth')
+                      : '${state.tr('pnlNetPeriod')} ($rangeDays ${state.tr('pnlDays')})'),
               CurrencyFormatter.format(netOperatingProfit),
-              netOperatingProfit >= 0 ? Colors.green.shade800 : Colors.red,
+              netOperatingProfit >= 0 ? Colors.green.shade300 : Colors.red,
               true,
+            ),
+                ],
+              ),
             ),
           ],
         ],
@@ -2228,10 +2312,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          constraints: const BoxConstraints(minHeight: 42),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.primary : const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected ? AppColors.primary : AppColors.cardBorder,
               width: 1,
@@ -2249,7 +2334,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                   color: isSelected ? Colors.white : AppColors.textSecondary,
                 ),
@@ -2273,10 +2358,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
         onTap: () => setState(() => _selectedFinancialStatementView = index),
         borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          constraints: const BoxConstraints(minHeight: 42),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.primary : const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected ? AppColors.primary : AppColors.cardBorder,
               width: 1,
@@ -2294,7 +2380,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w800,
                   color: isSelected ? Colors.white : AppColors.textSecondary,
                 ),
@@ -2336,17 +2422,6 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
     );
   }
 
-  Widget _buildKpiPill(String title, String value, Color color) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 2),
-        Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: color)),
-      ],
-    );
-  }
-
   Widget _buildEmptyState(String msg, IconData icon) {
     return Container(
       width: double.infinity,
@@ -2367,13 +2442,14 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
   }
 
   void _viewImageDialog(BuildContext context, String title, String imageUrl) {
+    final state = AppStateProvider.of(context);
     final imageWidget = ReceiptImageHelper.buildImage(
       imageUrl,
       fit: BoxFit.contain,
-      fallback: const Center(
+      fallback: Center(
         child: Padding(
           padding: EdgeInsets.all(20),
-          child: Text('Unable to preview image data.', style: TextStyle(color: AppColors.textMuted)),
+          child: Text(state.tr('acctUnablePreview'), style: TextStyle(color: AppColors.textMuted)),
         ),
       ),
     );
@@ -2435,7 +2511,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen>
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Close', style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: Text(state.tr('acctClose'), style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),

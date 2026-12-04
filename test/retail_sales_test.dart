@@ -257,7 +257,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Tab).at(1));
+      final sectionTile = find.byKey(const ValueKey('store_section_stock'));
+      await tester.ensureVisible(sectionTile);
+      await tester.pumpAndSettle();
+      await tester.tap(sectionTile);
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.textContaining(state.tr('retailStockSection')));
       await tester.tap(find.textContaining(state.tr('retailStockSection')));

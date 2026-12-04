@@ -154,9 +154,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(StorekeeperDashboardScreen), findsOneWidget);
 
-      final tabs = find.byType(Tab);
-      for (int i = 0; i < tabs.evaluate().length; i++) {
-        await tester.tap(tabs.at(i), warnIfMissed: false);
+      for (final id in ['refill', 'stock', 'assets', 'supplies']) {
+        final tile = find.byKey(ValueKey('store_section_$id'));
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('store_back_to_overview')));
         await tester.pumpAndSettle();
       }
     });
@@ -167,9 +171,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AccountantDashboardScreen), findsOneWidget);
 
-      final tabs = find.byType(Tab);
-      for (int i = 0; i < tabs.evaluate().length; i++) {
-        await tester.tap(tabs.at(i), warnIfMissed: false);
+      for (final id in ['audits', 'payroll', 'expenses', 'statements', 'supplies', 'history']) {
+        final tile = find.byKey(ValueKey('acct_section_$id'));
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('acct_back_to_overview')));
         await tester.pumpAndSettle();
       }
     });

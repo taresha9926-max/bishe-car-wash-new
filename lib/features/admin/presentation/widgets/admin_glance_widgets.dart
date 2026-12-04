@@ -654,3 +654,70 @@ class GlanceGrid extends StatelessWidget {
     );
   }
 }
+
+/// Top bar of an opened detail section: "Back to overview" + icon + title.
+class GlanceSectionBar extends StatelessWidget {
+  final String backLabel;
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onBack;
+  final Key? backKey;
+
+  const GlanceSectionBar({
+    super.key,
+    required this.backLabel,
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.onBack,
+    this.backKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isNarrow = MediaQuery.sizeOf(context).width < 600;
+    return Container(
+      padding: EdgeInsets.fromLTRB(isNarrow ? 12 : 20, 10, isNarrow ? 12 : 20, 10),
+      decoration: BoxDecoration(
+        color: _kCard,
+        border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: Row(
+        children: [
+          PressScale(
+            child: OutlinedButton.icon(
+              key: backKey,
+              onPressed: onBack,
+              icon: const Icon(PhosphorIconsRegular.arrowLeft, size: 18),
+              label: Text(isNarrow ? '' : backLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: AppColors.cardBorder),
+                padding: EdgeInsets.symmetric(horizontal: isNarrow ? 10 : 14, vertical: 10),
+                minimumSize: const Size(44, 44),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+            child: PhosphorIcon(icon, color: color, size: 22),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

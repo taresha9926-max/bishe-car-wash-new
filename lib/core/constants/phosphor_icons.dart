@@ -157,6 +157,8 @@ class PhosphorIconsRegular {
   static const IconData stop = IconData(0xe46c, fontFamily: 'PhosphorRegular');
   static const IconData storefront = IconData(0xe470, fontFamily: 'PhosphorRegular');
   static const IconData sun = IconData(0xe472, fontFamily: 'PhosphorRegular');
+  static const IconData moon = IconData(0xe330, fontFamily: 'PhosphorRegular');
+  static const IconData note = IconData(0xe348, fontFamily: 'PhosphorRegular');
   static const IconData tShirt = IconData(0xe670, fontFamily: 'PhosphorRegular');
   static const IconData table = IconData(0xe476, fontFamily: 'PhosphorRegular');
   static const IconData tag = IconData(0xe478, fontFamily: 'PhosphorRegular');

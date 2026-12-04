@@ -4,11 +4,14 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/image_picker_helper.dart';
 import '../../../../core/utils/print_export_helper.dart';
 import '../../../../core/widgets/app_role_header.dart';
-import '../../../../core/widgets/combined_service_header_banner.dart';
+import '../../../../core/widgets/desk_ui.dart';
+import '../../../../core/widgets/motion.dart';
+import 'package:bishe_car_wash/features/admin/presentation/widgets/admin_glance_widgets.dart';
 import '../../../../core/widgets/expandable_action_card.dart';
 import '../../../../core/widgets/liquid_level_gauge.dart';
 import '../../../../core/widgets/responsive_layout.dart';
@@ -18,6 +21,7 @@ import '../../domain/models/consumable_item.dart';
 import '../../domain/models/fixed_asset.dart';
 import '../../domain/models/retail_item.dart';
 import '../../domain/models/stock_transaction.dart';
+import '../widgets/supply_estimate_panels.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/bishe_ai_executive_sheet.dart';
 
 class StorekeeperDashboardScreen extends StatefulWidget {
@@ -27,9 +31,73 @@ class StorekeeperDashboardScreen extends StatefulWidget {
   State<StorekeeperDashboardScreen> createState() => _StorekeeperDashboardScreenState();
 }
 
-class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen> {
+  /// null = front screen (summary); otherwise 'refill', 'stock' or 'assets'
+  /// (the former tabs, unchanged inside).
+  String? _openSection;
+
+  void _open(String? id) => setState(() => _openSection = id);
+
+  // Period shown on the front screen: 'today' or 'custom' (picked with the date range picker).
+  String _homeRange = 'today';
+  DateTimeRange? _homeCustomRange;
+
+  bool _inHomeRange(DateTime d) {
+    if (_homeRange == 'custom' && _homeCustomRange != null) {
+      return StationTime.isWithinDays(d, _homeCustomRange!.start, _homeCustomRange!.end);
+    }
+    return StationTime.isToday(d);
+  }
+
+  String _homeRangeLabel(dynamic state) {
+    final r = _homeCustomRange;
+    if (_homeRange == 'custom' && r != null) {
+      return '${r.start.day}/${r.start.month}/${r.start.year} – ${r.end.day}/${r.end.month}/${r.end.year}';
+    }
+    return state.tr('filterToday');
+  }
+
+  Widget _buildHomeRangeBar(BuildContext context, dynamic state) {
+    return Wrap(
+      key: const ValueKey('store_home_range_bar'),
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        DeskFilterChip(
+          label: state.tr('filterToday'),
+          icon: PhosphorIconsRegular.calendarBlank,
+          isSelected: _homeRange == 'today',
+          onTap: () => setState(() => _homeRange = 'today'),
+        ),
+        DeskFilterChip(
+          label: _homeRange == 'custom' ? _homeRangeLabel(state) : state.tr('filterCustomRange'),
+          icon: PhosphorIconsRegular.calendar,
+          isSelected: _homeRange == 'custom',
+          onTap: () async {
+            final now = DateTime.now();
+            final picked = await showDateRangePicker(
+              context: context,
+              firstDate: DateTime(2022),
+              lastDate: now,
+              initialDateRange: _homeCustomRange ??
+                  DateTimeRange(start: now.subtract(const Duration(days: 7)), end: now),
+            );
+            if (picked != null && mounted) {
+              setState(() {
+                _homeCustomRange = picked;
+                _homeRange = 'custom';
+              });
+              // Finished cars of older days feed the supplies check: load that range once.
+              state.fetchBookingsForDateRange(
+                DateTime(picked.start.year, picked.start.month, picked.start.day),
+                DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59),
+              );
+            }
+          },
+        ),
+      ],
+    );
+  }
 
   // Tab 1 (Rapid Refill) state
   String _selectedReceiver = 'Washer Team Leader';
@@ -57,14 +125,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
   };
 
   @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-  }
-
-  @override
   void dispose() {
-    _tabController.dispose();
     _consumableSearchCtrl.dispose();
     _assetSearchCtrl.dispose();
     super.dispose();
@@ -88,82 +149,256 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           ),
         ],
       ),
-      body: Column(
-        children: [
-          CombinedServiceHeaderBanner(
-            title: state.tr('storekeeperCombinedHeader'),
-            subtitle: state.tr('storekeeperCombinedSub'),
-            badgeText: state.tr('unifiedDesk'),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      body: PopScope(
+        canPop: _openSection == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _openSection != null) _open(null);
+        },
+        child: SoftSwitcher(
+          childKey: _openSection ?? 'home',
+          child: _openSection == null
+              ? _buildFrontScreen(context, state, isMobile)
+              : _buildOpenSection(context, state, isMobile),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // FRONT SCREEN — stock health + what needs the storekeeper.
+  // The former tabs open from the tiles at the bottom (nothing removed).
+  // ==========================================
+
+  Widget _buildFrontScreen(BuildContext context, dynamic state, bool isMobile) {
+    final consumables = (state.consumables as List<ConsumableItem>).where((c) => !c.isDecommissioned).toList();
+    final assets = state.fixedAssets as List<FixedAsset>;
+    final transactions = state.stockTransactions as List<StockTransaction>;
+    // Figures that depend on time follow the period picked on this screen.
+    bool isToday(DateTime d) => _inHomeRange(d);
+
+    final outOfStock = consumables.where((c) => c.currentStock <= 0).length;
+    final lowStock = consumables.where((c) => c.isLowStock && c.currentStock > 0).length;
+    final needService = assets
+        .where((a) => a.condition == AssetCondition.needsService || a.condition == AssetCondition.underRepair)
+        .length;
+    final working = assets.where((a) => a.condition == AssetCondition.operational).length;
+    final handedOutToday = transactions
+        .where((t) => (t.type == 'emptyExchangeConsumption' || t.type == 'initialFloatIssue') && isToday(t.date))
+        .length;
+    final stockValue = consumables.fold<double>(0, (s, c) => s + (c.currentStock > 0 ? c.currentStock * c.unitCostEtb : 0));
+    final restockToday = transactions
+        .where((t) => t.type == 'receiveStock' && isToday(t.date))
+        .fold<double>(0, (s, t) => s + t.totalCostEtb);
+    final usedValue = transactions
+        .where((t) => (t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption') && isToday(t.date))
+        .fold<double>(0, (s, t) => s + t.totalCostEtb);
+    final periodLabel = _homeRangeLabel(state);
+    final actionCount = (outOfStock > 0 ? 1 : 0) + (lowStock > 0 ? 1 : 0) + (needService > 0 ? 1 : 0);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final wide = w >= 900;
+        final medium = w >= 600;
+
+        final tiles = <Widget>[
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.arrowsClockwise,
+            color: const Color(0xFF14B8A6),
+            label: '${state.tr('storeHandedOut')} · $periodLabel',
+            value: handedOutToday.toDouble(),
           ),
-          // Sub-header 3 Tabs
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF111827),
-              border: Border(
-                bottom: BorderSide(color: AppColors.cardBorder.withValues(alpha: 0.8), width: 1.2),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: isMobile,
-              tabAlignment: isMobile ? TabAlignment.start : TabAlignment.fill,
-              indicatorSize: TabBarIndicatorSize.tab,
-              dividerColor: Colors.transparent,
-              indicator: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0D9488), Color(0xFF14B8A6)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0D9488).withValues(alpha: 0.35),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.package,
+            color: AppColors.liquidCyanNeon,
+            label: state.tr('storeItemsInStore'),
+            value: consumables.length.toDouble(),
+            sub: lowStock + outOfStock > 0 ? '${lowStock + outOfStock} ↓' : state.tr('healthyStock'),
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.coins,
+            color: const Color(0xFFFCD34D),
+            label: state.tr('storeStockValue'),
+            value: stockValue,
+            format: CurrencyFormatter.format,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.wrench,
+            color: const Color(0xFFD8B4FE),
+            label: state.tr('storeFixedAssets'),
+            value: assets.length.toDouble(),
+            sub: '$working ${state.tr('storeWorking')}',
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.receipt,
+            color: const Color(0xFF38BDF8),
+            label: '${state.tr('glanceRestockSpend')} · $periodLabel',
+            value: restockToday,
+            format: CurrencyFormatter.format,
+          ),
+          GlanceStatTile(
+            icon: PhosphorIconsRegular.drop,
+            color: const Color(0xFFF59E0B),
+            label: '${state.tr('storeSuppliesUsedValue')} · $periodLabel',
+            value: usedValue,
+            format: CurrencyFormatter.format,
+          ),
+        ];
+
+        final sections = <Widget>[
+          GlanceSectionTile(
+            key: const ValueKey('store_section_refill'),
+            icon: PhosphorIconsRegular.arrowsClockwise,
+            color: const Color(0xFF14B8A6),
+            label: state.tr('rapidRefillTab'),
+            fact1: '${state.tr('storeHandedOut')} · $periodLabel: $handedOutToday',
+            fact2: state.tr('storeRefillHint'),
+            onTap: () => _open('refill'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('store_section_stock'),
+            icon: PhosphorIconsRegular.package,
+            color: AppColors.liquidCyanNeon,
+            label: state.tr('storeroomStockTab'),
+            fact1: '${state.tr('storeItemsInStore')}: ${consumables.length}',
+            fact2: '${state.tr('storeLowStock')}: ${lowStock + outOfStock}',
+            onTap: () => _open('stock'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('store_section_assets'),
+            icon: PhosphorIconsRegular.wrench,
+            color: const Color(0xFFD8B4FE),
+            label: state.tr('fixedAssetsTab'),
+            fact1: '${state.tr('storeFixedAssets')}: ${assets.length}',
+            fact2: '${state.tr('storeAssetsNeedService')}: $needService',
+            onTap: () => _open('assets'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('store_section_supplies'),
+            icon: PhosphorIconsRegular.flask,
+            color: const Color(0xFFFBBF24),
+            label: state.tr('supSectionStore'),
+            fact1: '${state.tr('supExpected')} · $periodLabel',
+            fact2: state.tr('supSectionStoreHint'),
+            onTap: () => _open('supplies'),
+          ),
+        ];
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(isMobile ? 12 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GlanceHeading(
+                    title: state.tr('needsYourAction'),
+                    count: actionCount,
+                    countColor: actionCount > 0 ? const Color(0xFFFCD34D) : const Color(0xFF34D399),
                   ),
+                  if (outOfStock > 0)
+                    FadeSlideIn(
+                      index: 0,
+                      child: GlanceActionRow(
+                        icon: PhosphorIconsRegular.warningCircle,
+                        color: const Color(0xFFEF4444),
+                        title: '${state.tr('storeOutOfStock')} ($outOfStock)',
+                        buttonLabel: state.tr('glanceOpen'),
+                        buttonKey: const ValueKey('store_action_out'),
+                        onTap: () {
+                          _stockLevelFilter = 'Low Stock';
+                          _open('stock');
+                        },
+                      ),
+                    ),
+                  if (lowStock > 0)
+                    FadeSlideIn(
+                      index: 1,
+                      child: GlanceActionRow(
+                        icon: PhosphorIconsRegular.warning,
+                        color: const Color(0xFFFCD34D),
+                        title: '${state.tr('storeLowStock')} ($lowStock)',
+                        buttonLabel: state.tr('glanceOpen'),
+                        buttonKey: const ValueKey('store_action_low'),
+                        onTap: () {
+                          _stockLevelFilter = 'Low Stock';
+                          _open('stock');
+                        },
+                      ),
+                    ),
+                  if (needService > 0)
+                    FadeSlideIn(
+                      index: 2,
+                      child: GlanceActionRow(
+                        icon: PhosphorIconsRegular.wrench,
+                        color: const Color(0xFFD8B4FE),
+                        title: '${state.tr('storeAssetsNeedService')} ($needService)',
+                        buttonLabel: state.tr('glanceOpen'),
+                        buttonKey: const ValueKey('store_action_service'),
+                        onTap: () {
+                          _assetConditionFilter = 'needsService';
+                          _open('assets');
+                        },
+                      ),
+                    ),
+                  if (actionCount == 0) GlanceAllClear(label: state.tr('allClearNothingWaiting')),
+                  const SizedBox(height: 18),
+                  _buildHomeRangeBar(context, state),
+                  const SizedBox(height: 12),
+                  GlanceGrid(columns: wide ? 3 : (medium ? 3 : 2), children: tiles),
+                  const SizedBox(height: 22),
+                  GlanceHeading(title: state.tr('glanceOpenDetails')),
+                  GlanceGrid(columns: medium ? 2 : 1, children: sections),
+                  const SizedBox(height: 24),
                 ],
               ),
-              labelColor: Colors.white,
-              unselectedLabelColor: AppColors.textSecondary,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-              tabs: [
-                Tab(
-                  icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 17),
-                  text: state.tr('rapidRefillTab'),
-                ),
-                Tab(
-                  icon: const Icon(PhosphorIconsRegular.package, size: 17),
-                  text: state.tr('storeroomStockTab'),
-                ),
-                Tab(
-                  icon: const Icon(PhosphorIconsRegular.wrench, size: 17),
-                  text: state.tr('fixedAssetsTab'),
-                ),
-              ],
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOpenSection(BuildContext context, dynamic state, bool isMobile) {
+    final id = _openSection!;
+    final (String title, IconData icon, Color color) = switch (id) {
+      'refill' => (state.tr('rapidRefillTab') as String, PhosphorIconsRegular.arrowsClockwise, const Color(0xFF14B8A6)),
+      'stock' => (state.tr('storeroomStockTab') as String, PhosphorIconsRegular.package, AppColors.liquidCyanNeon),
+      'supplies' => (state.tr('supSectionStore') as String, PhosphorIconsRegular.flask, const Color(0xFFFBBF24)),
+      _ => (state.tr('fixedAssetsTab') as String, PhosphorIconsRegular.wrench, const Color(0xFFD8B4FE)),
+    };
+    final Widget content = switch (id) {
+      'refill' => _buildRapidRefillTab(context, state, isMobile),
+      'stock' => _buildStoreroomStockTab(context, state, isMobile),
+      'supplies' => Column(children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 12, isMobile ? 12 : 24, 0),
+            child: _buildHomeRangeBar(context, state),
           ),
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildRapidRefillTab(context, state, isMobile),
-                _buildStoreroomStockTab(context, state, isMobile),
-                _buildFixedAssetsTab(context, state, isMobile),
-              ],
+            child: SupplyCheckPanel(
+              state: state,
+              inPeriod: _inHomeRange,
+              periodLabel: _homeRangeLabel(state),
+              isMobile: isMobile,
             ),
           ),
-        ],
-      ),
+        ]),
+      _ => _buildFixedAssetsTab(context, state, isMobile),
+    };
+    return Column(
+      children: [
+        GlanceSectionBar(
+          backKey: const ValueKey('store_back_to_overview'),
+          backLabel: state.tr('backToOverview'),
+          title: title,
+          icon: icon,
+          color: color,
+          onBack: () => _open(null),
+        ),
+        Expanded(child: content),
+      ],
     );
   }
 
@@ -216,12 +451,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${todayExchanges.length} Exchanges Today',
+                            '${todayExchanges.length} ${state.tr('skExchangesToday')}',
                             style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
                           ),
                           Text(
                             state.tr('fastRefillSubtitle'),
-                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -237,22 +472,14 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   children: [
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.listPlus, size: 15, color: Color(0xFF38BDF8)),
-                      label: Text(state.tr('issueInitialFloat'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        side: const BorderSide(color: Color(0xFF38BDF8), width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('issueInitialFloat'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
+                      style: deskOutlinedStyle(Color(0xFF38BDF8)),
                       onPressed: () => _showInitialFloatDialog(context, state, allConsumables),
                     ),
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                      label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        side: const BorderSide(color: AppColors.primary, width: 1.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
+                      label: Text(state.tr('printReport'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      style: deskOutlinedStyle(AppColors.primary),
                       onPressed: () => _printExchangeReport(todayExchanges),
                     ),
                   ],
@@ -341,7 +568,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: crossAxisCount,
-                  mainAxisExtent: 172,
+                  mainAxisExtent: 196,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                 ),
@@ -357,23 +584,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
           // 4. Slow-Moving / Detailing Items
           ExpandableActionCard(
-            icon: AutoCareAssets.buildPhotoThumbnail(
-              imageUrl: AutoCareAssets.assetTowelsUrl,
-              width: 40,
-              height: 40,
-              borderRadius: 8,
-              fallbackIcon: PhosphorIconsRegular.clock,
-              fallbackColor: Colors.deepPurpleAccent,
-            ),
-            iconPadding: EdgeInsets.zero,
-            iconBackgroundColor: Colors.transparent,
+            icon: Icon(PhosphorIconsRegular.clock, color: Colors.deepPurpleAccent, size: 22),
+            iconBackgroundColor: (Colors.deepPurpleAccent).withValues(alpha: 0.14),
             borderColor: Colors.deepPurpleAccent.shade200,
             title: state.tr('slowTurnoverItems'),
-            subtitle: 'Abro Polish, Grinder Pads, Water Spot Remover, Headlight, Degreasers',
+            subtitle: state.tr('skSlowItemsSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: Colors.deepPurple.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-              child: Text('${slowItems.length} Items', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.deepPurpleAccent)),
+              child: Text('${slowItems.length} ${state.tr('skItems')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.deepPurpleAccent)),
             ),
             initiallyExpanded: false,
             child: _buildSlowItemsSection(context, state, slowItems),
@@ -382,23 +601,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
           // 5. Chemical Reconciliation Audit (Live cars washed vs chemicals consumed)
           ExpandableActionCard(
-            icon: AutoCareAssets.buildPhotoThumbnail(
-              imageUrl: AutoCareAssets.assetShampooUrl,
-              width: 40,
-              height: 40,
-              borderRadius: 8,
-              fallbackIcon: PhosphorIconsRegular.arrowsLeftRight,
-              fallbackColor: Colors.amber,
-            ),
-            iconPadding: EdgeInsets.zero,
-            iconBackgroundColor: Colors.transparent,
+            icon: Icon(PhosphorIconsRegular.arrowsLeftRight, color: Colors.amber, size: 22),
+            iconBackgroundColor: (Colors.amber).withValues(alpha: 0.14),
             borderColor: Colors.amber,
             title: state.tr('reconciliationTitle'),
             subtitle: state.tr('reconciliationSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-              child: const Text('Live Audit', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.amber)),
+              child: Text(state.tr('skLiveAudit'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.amber)),
             ),
             initiallyExpanded: false,
             child: StorekeeperChemicalReconciliationCard(
@@ -428,14 +639,14 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                '${todayExchanges.length} Recorded',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w700),
+                '${todayExchanges.length} ${state.tr('skRecorded')}',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
             ],
           ),
           const SizedBox(height: 10),
           todayExchanges.isEmpty
-              ? _buildEmptyState('No container refill exchanges logged yet today.', PhosphorIconsRegular.arrowsClockwise)
+              ? _buildEmptyState(state.tr('skNoExchangesToday'), PhosphorIconsRegular.arrowsClockwise)
               : Column(
                   children: todayExchanges.map((ex) => _buildTodayExchangeTile(context, state, ex)).toList(),
                 ),
@@ -444,16 +655,23 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     );
   }
 
+  /// Stock compared with 3× its reorder level (0 = empty, 1/3 = at reorder level).
+  double _stockRatio(ConsumableItem c) {
+    if (c.currentStock <= 0) return 0;
+    if (c.minThreshold <= 0) return 1;
+    return (c.currentStock / (c.minThreshold * 3)).clamp(0.0, 1.0);
+  }
+
   // --- Fast Item Card (1-Tap Empty-for-Full Exchange) ---
   Widget _buildFastExchangeCard(BuildContext context, dynamic state, ConsumableItem item) {
     final qty = _fastItemQuantities[item.id] ?? 1.0;
     final isOutOfStock = item.currentStock <= 0;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(14),
+        color: kDeskCard,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isOutOfStock
               ? Colors.red.withValues(alpha: 0.5)
@@ -496,7 +714,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     if (item.nameAmharic.isNotEmpty)
                       Text(
                         item.nameAmharic,
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10.5),
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -518,7 +736,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       ? state.tr('outOfStock')
                       : '${item.currentStock.toStringAsFixed(0)} ${item.unit}',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w900,
                     color: isOutOfStock
                         ? Colors.redAccent
@@ -534,7 +752,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             children: [
               Text(
                 '${state.tr('quantityExchanged')}:',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w600),
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
               Container(
@@ -552,25 +770,29 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                           setState(() => _fastItemQuantities[item.id] = qty - 1);
                         }
                       },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        child: Icon(PhosphorIconsRegular.minus, size: 13, color: Colors.white70),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const SizedBox(
+                        width: 38,
+                        height: 36,
+                        child: Icon(PhosphorIconsRegular.minus, size: 18, color: Colors.white),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
                         '${qty.toInt()}',
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
                       ),
                     ),
                     InkWell(
                       onTap: () {
                         setState(() => _fastItemQuantities[item.id] = qty + 1);
                       },
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        child: Icon(PhosphorIconsRegular.plus, size: 13, color: Colors.white70),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const SizedBox(
+                        width: 38,
+                        height: 36,
+                        child: Icon(PhosphorIconsRegular.plus, size: 18, color: Colors.white),
                       ),
                     ),
                   ],
@@ -580,7 +802,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               Flexible(
                 child: Text(
                   item.unit,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -591,7 +813,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           // Row 3: 1-Tap Big Green Exchange Confirmation Button
           SizedBox(
             width: double.infinity,
-            height: 38,
+            height: 44,
             child: ElevatedButton.icon(
               onPressed: isOutOfStock
                   ? null
@@ -599,7 +821,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16),
               label: Text(
                 state.tr('confirmExchangeBtn'),
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -609,7 +831,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 disabledBackgroundColor: Colors.grey.shade800,
                 disabledForegroundColor: Colors.white38,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
             ),
@@ -682,7 +904,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               return Padding(
                 padding: const EdgeInsets.only(right: 6, bottom: 8),
                 child: FilterChip(
-                  label: Text(cat, style: TextStyle(fontSize: 10.5, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
+                  label: Text(cat, style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
                   selected: isSel,
                   onSelected: (_) => setState(() => _slowCategoryFilter = cat),
                   selectedColor: const Color(0xFF0D9488),
@@ -719,8 +941,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   children: [
                     Text(item.name, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
                     Text(
-                      '${item.currentStock.toStringAsFixed(1)} ${item.unit} in store • ${item.category}',
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                      '${item.currentStock.toStringAsFixed(1)} ${item.unit} ${state.tr('skInStore')} • ${item.category}',
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
                     ),
                   ],
                 ),
@@ -730,13 +952,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     ? null
                     : () => _showSlowItemExchangeDialog(context, state, item),
                 icon: const Icon(PhosphorIconsRegular.arrowsLeftRight, size: 14),
-                label: const Text('Exchange', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D9488),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+                label: const Text('Exchange', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                style: deskFilledStyle(const Color(0xFF0D9488)),
               ),
             ],
           ),
@@ -770,16 +987,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         ),
         subtitle: Text(
           '${ex.quantity} ${ex.unit} • ${ex.supplier} • ${_formatTime(ex.date)}\n${ex.notes ?? ""}',
-          style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
         trailing: OutlinedButton.icon(
           icon: const Icon(PhosphorIconsRegular.arrowCounterClockwise, size: 13, color: Colors.amberAccent),
-          label: Text(state.tr('undoExchange'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.amberAccent)),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            side: const BorderSide(color: Colors.amberAccent, width: 1.0),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-          ),
+          label: Text(state.tr('undoExchange'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.amberAccent)),
+          style: deskOutlinedStyle(Colors.amberAccent),
           onPressed: () => _confirmUndoExchange(context, state, ex),
         ),
       ),
@@ -800,7 +1013,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           ],
         ),
         content: Text(
-          '${state.tr('undoExchangeConfirm')}\n\nItem: ${ex.itemName}\nQty: ${ex.quantity} ${ex.unit}\nReceiver: ${ex.supplier}',
+          '${state.tr('undoExchangeConfirm')}\n\n${state.tr('skItemWord')}: ${ex.itemName}\n${state.tr('skQtyWord')}: ${ex.quantity} ${ex.unit}\n${state.tr('skReceiverWord')}: ${ex.supplier}',
           style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
         actions: [
@@ -882,8 +1095,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         const Icon(PhosphorIconsRegular.warning, size: 13, color: Colors.redAccent),
                         const SizedBox(width: 4),
                         Text(
-                          '$lowStockCount item(s) below reorder threshold',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.redAccent),
+                          '$lowStockCount ${state.tr('skBelowReorder')}',
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.redAccent),
                         ),
                       ],
                     )
@@ -892,7 +1105,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       children: [
                         const Icon(PhosphorIconsFill.checkCircle, size: 13, color: Colors.green),
                         const SizedBox(width: 4),
-                        Text(state.tr('healthyStock'), style: const TextStyle(fontSize: 11, color: Colors.green)),
+                        Text(state.tr('healthyStock'), style: const TextStyle(fontSize: 12.5, color: Colors.green)),
                       ],
                     ),
                 ],
@@ -905,34 +1118,20 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   ElevatedButton.icon(
                     onPressed: () => _showReceiveDeliveryForAnyItemDialog(context, state, consumables),
                     icon: const Icon(PhosphorIconsRegular.storefront, size: 15),
-                    label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green.shade700,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                    ),
+                    label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+                    style: deskFilledStyle(Colors.green.shade700),
                   ),
                   OutlinedButton.icon(
                     icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                    label: Text(state.tr('print'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      side: const BorderSide(color: AppColors.primary, width: 1.1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    label: Text(state.tr('print'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    style: deskOutlinedStyle(AppColors.primary),
                     onPressed: () => _printConsumablesReport(consumables),
                   ),
                   ElevatedButton.icon(
                     onPressed: () => _showAddConsumableDialog(context, state),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0D9488),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    style: deskFilledStyle(const Color(0xFF0D9488)),
                     icon: const Icon(PhosphorIconsRegular.plus, size: 15),
-                    label: const Text('Add Item', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    label: Text(state.tr('skAddItem'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ),
@@ -978,7 +1177,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: FilterChip(
-                    label: Text(flt, style: TextStyle(fontSize: 10.5, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
+                    label: Text(flt == 'All' ? state.tr('skFilterAll') : (flt == 'Low Stock' ? state.tr('skFilterLow') : state.tr('skFilterHealthy')), style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
                     selected: isSel,
                     onSelected: (_) => setState(() => _stockLevelFilter = flt),
                     selectedColor: chipColor,
@@ -1004,19 +1203,34 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: consumables.take(6).map((c) {
-                  final ratio = c.minThreshold > 0
-                      ? (c.currentStock / (c.minThreshold * 2.5)).clamp(0.0, 1.0)
-                      : (c.currentStock > 0 ? 0.75 : 0.0);
+                // Real stock, most urgent first: the tank shows how many units are left
+                // and fills relative to 3× the reorder level (empty = 0, at reorder = 1/3).
+                children: (List<ConsumableItem>.of(consumables)
+                      ..sort((a, b) => _stockRatio(a).compareTo(_stockRatio(b))))
+                    .take(6)
+                    .map((c) {
+                  final ratio = _stockRatio(c);
+                  final color = c.currentStock <= 0 || c.isLowStock
+                      ? Colors.redAccent
+                      : (c.currentStock <= c.minThreshold * 2 ? AppColors.warmAmberSunset : AppColors.liquidCyanNeon);
+                  final stockText = c.currentStock == c.currentStock.roundToDouble()
+                      ? c.currentStock.toStringAsFixed(0)
+                      : c.currentStock.toStringAsFixed(1);
                   return Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: LiquidLevelGauge(
-                      title: c.name,
-                      currentLevel: ratio,
-                      currentAmountStr: '${c.currentStock.toStringAsFixed(0)} ${c.unit}',
-                      maxAmountStr: '${(c.minThreshold * 2.5).toStringAsFixed(0)} ${c.unit}',
-                      height: 90,
-                      width: 54,
+                    padding: const EdgeInsets.only(right: 14),
+                    child: SizedBox(
+                      width: 128,
+                      child: LiquidLevelGauge(
+                        title: c.name,
+                        currentLevel: ratio,
+                        currentAmountStr: '$stockText ${c.unit}',
+                        maxAmountStr: '${c.minThreshold.toStringAsFixed(0)} ${c.unit}',
+                        centerLabel: stockText,
+                        subtitle: '$stockText ${c.unit} · ${state.tr('skReorderAt')} ${c.minThreshold.toStringAsFixed(0)}',
+                        fluidColor: color,
+                        height: 90,
+                        width: 54,
+                      ),
                     ),
                   );
                 }).toList(),
@@ -1031,7 +1245,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         Padding(
           padding: EdgeInsets.all(isMobile ? 12 : 16),
           child: filtered.isEmpty
-              ? _buildEmptyState('No inventory items match your search filter.', PhosphorIconsRegular.package)
+              ? _buildEmptyState(state.tr('skNoItemsMatch'), PhosphorIconsRegular.package)
               : Column(
                   children: filtered.map((item) => _buildConsumableItemTile(context, state, item, isMobile)).toList(),
                 ),
@@ -1045,11 +1259,11 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     final isOutOfStock = item.currentStock <= 0;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(14),
+        color: kDeskCard,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isOutOfStock
               ? Colors.red.withValues(alpha: 0.6)
@@ -1079,7 +1293,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
                     ),
                     if (item.nameAmharic.isNotEmpty)
-                      Text(item.nameAmharic, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                      Text(item.nameAmharic, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   ],
                 ),
               ),
@@ -1099,10 +1313,10 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 ),
                 child: Text(
                   isOutOfStock
-                      ? 'EMPTY (0)'
-                      : (isLow ? 'REORDER ALERT' : 'HEALTHY'),
+                      ? state.tr('skEmptyZero')
+                      : (isLow ? state.tr('skReorderAlert') : state.tr('skHealthy')),
                   style: TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w900,
                     color: isOutOfStock
                         ? Colors.redAccent
@@ -1121,18 +1335,18 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(4)),
-                child: Text(item.category, style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                child: Text(item.category, style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
               ),
               Text(
-                'Stock: ${item.currentStock.toStringAsFixed(1)} ${item.unit}',
+                '${state.tr('skStockWord')}: ${item.currentStock.toStringAsFixed(1)} ${item.unit}',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
                   color: isLow ? Colors.redAccent : Colors.white,
                 ),
               ),
-              Text('(Min: ${item.minThreshold.toStringAsFixed(0)} ${item.unit})', style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5)),
-              Text('ETB ${item.unitCostEtb.toStringAsFixed(0)} / ${item.unit}', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+              Text('(${state.tr('skMinWord')}: ${item.minThreshold.toStringAsFixed(0)} ${item.unit})', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              Text('ETB ${item.unitCostEtb.toStringAsFixed(0)} / ${item.unit}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 10),
@@ -1145,7 +1359,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               OutlinedButton.icon(
                 onPressed: () => _showReceiveStockDialog(context, state, item),
                 icon: const Icon(PhosphorIconsRegular.shoppingCart, size: 14),
-                label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   side: const BorderSide(color: Colors.green),
@@ -1155,13 +1369,13 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               TextButton.icon(
                 onPressed: () => _showDecommissionConsumableDialog(context, state, item),
                 icon: const Icon(PhosphorIconsRegular.archive, size: 14),
-                label: const Text('Decommission', style: TextStyle(fontSize: 11)),
+                label: const Text('Decommission', style: TextStyle(fontSize: 12.5)),
                 style: TextButton.styleFrom(foregroundColor: Colors.orange.shade400),
               ),
               if (state.isSuperAdmin)
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.trashSimple, size: 17, color: Colors.redAccent),
-                  tooltip: 'Super Admin Permanent Delete',
+                  tooltip: state.tr('skSuperDelete'),
                   onPressed: () => _showDeleteConsumableDialog(context, state, item),
                 ),
             ],
@@ -1220,24 +1434,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 children: [
                   OutlinedButton.icon(
                     icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
-                    label: Text(state.tr('print'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      side: const BorderSide(color: AppColors.primary, width: 1.1),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    label: Text(state.tr('print'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    style: deskOutlinedStyle(AppColors.primary),
                     onPressed: () => _printFixedAssetsReport(filtered),
                   ),
                   ElevatedButton.icon(
                     onPressed: () => _showAddFixedAssetDialog(context, state),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0D9488),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    style: deskFilledStyle(const Color(0xFF0D9488)),
                     icon: const Icon(PhosphorIconsRegular.plus, size: 15),
-                    label: const Text('Add Asset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    label: Text(state.tr('skAddAsset'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ),
@@ -1253,7 +1458,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             onChanged: (_) => setState(() {}),
             style: const TextStyle(color: Colors.white, fontSize: 12.5),
             decoration: InputDecoration(
-              hintText: 'Search machinery by name, ID, or bay...',
+              hintText: state.tr('skSearchMachinery'),
               hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
               prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.textSecondary, size: 18),
               suffixIcon: _assetSearchCtrl.text.isNotEmpty
@@ -1284,7 +1489,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: FilterChip(
-                    label: Text(label, style: TextStyle(fontSize: 10.5, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
+                    label: Text(label, style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
                     selected: isSel,
                     onSelected: (_) => setState(() => _assetConditionFilter = cond),
                     selectedColor: cond == 'needsService' ? Colors.amber.shade800 : const Color(0xFF0D9488),
@@ -1302,7 +1507,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         Padding(
           padding: EdgeInsets.all(isMobile ? 12 : 16),
           child: filtered.isEmpty
-              ? _buildEmptyState('No machinery or tools match your search.', PhosphorIconsRegular.wrench)
+              ? _buildEmptyState(state.tr('skNoMachinery'), PhosphorIconsRegular.wrench)
               : Column(
                   children: filtered.map((asset) => _buildFixedAssetCard(context, state, asset, isMobile)).toList(),
                 ),
@@ -1316,11 +1521,11 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     final isNeedsRepair = asset.condition == AssetCondition.needsService || asset.condition == AssetCondition.underRepair;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(14),
+        color: kDeskCard,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isOperational
               ? Colors.green.withValues(alpha: 0.4)
@@ -1350,7 +1555,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
                     ),
                     if (asset.nameAmharic.isNotEmpty)
-                      Text(asset.nameAmharic, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                      Text(asset.nameAmharic, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   ],
                 ),
               ),
@@ -1373,7 +1578,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       ? state.tr('itemOperational').toUpperCase()
                       : (isNeedsRepair ? state.tr('itemNeedsRepair').toUpperCase() : 'DECOMMISSIONED'),
                   style: TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w900,
                     color: isOperational
                         ? Colors.greenAccent
@@ -1388,14 +1593,14 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             children: [
               const Icon(PhosphorIconsRegular.mapPin, size: 13, color: Color(0xFF14B8A6)),
               const SizedBox(width: 4),
-              Text(asset.assignedLocation, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+              Text(asset.assignedLocation, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
               const SizedBox(width: 12),
-              Text('Qty: ${asset.quantity} • ${asset.category}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+              Text('${state.tr('skQtyWord')}: ${asset.quantity} • ${asset.category}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
             ],
           ),
           if (asset.notes.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(asset.notes, style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5)),
+            Text(asset.notes, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           ],
           const SizedBox(height: 10),
 
@@ -1416,8 +1621,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       SnackBar(
                         content: Text(
                           newCond == AssetCondition.operational
-                              ? '${asset.name} marked operational!'
-                              : '${asset.name} flagged as needing repair.',
+                              ? '${asset.name} ${state.tr('skMarkedOperational')}'
+                              : '${asset.name} ${state.tr('skFlaggedRepair')}',
                         ),
                         backgroundColor: newCond == AssetCondition.operational ? Colors.green : Colors.amber.shade800,
                         duration: const Duration(seconds: 2),
@@ -1431,20 +1636,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 ),
                 label: Text(
                   isOperational ? state.tr('markNeedsRepair') : state.tr('markOperational'),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isOperational ? Colors.amber.shade800 : Colors.green.shade700,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+                style: deskFilledStyle(isOperational ? Colors.amber.shade800 : Colors.green.shade700),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => _showUpdateAssetConditionDialog(context, state, asset),
                 icon: const Icon(PhosphorIconsRegular.slidersHorizontal, size: 14),
-                label: Text(state.tr('editAssetDetails'), style: const TextStyle(fontSize: 11)),
+                label: Text(state.tr('editAssetDetails'), style: const TextStyle(fontSize: 12.5)),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   side: const BorderSide(color: AppColors.cardBorder),
@@ -1455,7 +1655,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 const SizedBox(width: 6),
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.trashSimple, size: 17, color: Colors.redAccent),
-                  tooltip: 'Super Admin Permanent Delete',
+                  tooltip: state.tr('skSuperDelete'),
                   onPressed: () => _showDeleteAssetDialog(context, state, asset),
                 ),
               ],
@@ -1497,7 +1697,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Select Washer Leader or type name:', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+              Text(state.tr('skSelectLeader'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -1508,7 +1708,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 ].map((name) {
                   final isSel = _selectedReceiver == name;
                   return ActionChip(
-                    label: Text(name, style: TextStyle(color: isSel ? Colors.white : Colors.white70, fontSize: 11, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600)),
+                    label: Text(name, style: TextStyle(color: isSel ? Colors.white : Colors.white70, fontSize: 12.5, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600)),
                     backgroundColor: isSel ? const Color(0xFF0D9488) : const Color(0xFF0F172A),
                     onPressed: () {
                       setState(() => _selectedReceiver = name);
@@ -1522,7 +1722,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 controller: customCtrl,
                 style: const TextStyle(color: Colors.white, fontSize: 12.5),
                 decoration: InputDecoration(
-                  labelText: 'Custom Receiver Name',
+                  labelText: state.tr('skCustomReceiver'),
                   labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   filled: true,
                   fillColor: const Color(0xFF0F172A),
@@ -1546,7 +1746,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               Navigator.pop(ctx);
             },
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0D9488), foregroundColor: Colors.white),
-            child: const Text('Set Receiver'),
+            child: Text(state.tr('skSetReceiver')),
           ),
         ],
       ),
@@ -1568,7 +1768,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Exchange: ${item.name}',
+                '${state.tr('skExchangeWord')}: ${item.name}',
                 style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
               ),
             ),
@@ -1581,8 +1781,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Current Stock: ${item.currentStock.toStringAsFixed(1)} ${item.unit} • Receiver: $_selectedReceiver',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                '${state.tr('skCurrentStock')}: ${item.currentStock.toStringAsFixed(1)} ${item.unit} • ${state.tr('skReceiverWord')}: $_selectedReceiver',
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1590,7 +1790,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: const TextStyle(color: Colors.white, fontSize: 13),
                 decoration: InputDecoration(
-                  labelText: 'Quantity Exchanged (${item.unit})',
+                  labelText: '${state.tr('skQtyExchanged')} (${item.unit})',
                   labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   filled: true,
                   fillColor: const Color(0xFF0F172A),
@@ -1602,7 +1802,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 controller: notesCtrl,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
                 decoration: InputDecoration(
-                  labelText: 'Notes (Optional)',
+                  labelText: state.tr('skNotesOptional'),
                   labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   filled: true,
                   fillColor: const Color(0xFF0F172A),
@@ -1672,7 +1872,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Item to Issue:', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                  Text(state.tr('skSelectItemIssue'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     value: selectedItemId,
@@ -1695,7 +1895,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     decoration: InputDecoration(
-                      labelText: 'Quantity to Issue (${selItem.unit})',
+                      labelText: '${state.tr('skQtyToIssue')} (${selItem.unit})',
                       labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                       filled: true,
                       fillColor: const Color(0xFF0F172A),
@@ -1707,7 +1907,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     controller: receiverCtrl,
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     decoration: InputDecoration(
-                      labelText: 'Receiver Name',
+                      labelText: state.tr('skReceiverName'),
                       labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                       filled: true,
                       fillColor: const Color(0xFF0F172A),
@@ -1719,7 +1919,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     controller: notesCtrl,
                     style: const TextStyle(color: Colors.white, fontSize: 13),
                     decoration: InputDecoration(
-                      labelText: 'Notes (e.g. New washer assigned, monthly float)',
+                      labelText: state.tr('skNotesFloat'),
                       labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                       filled: true,
                       fillColor: const Color(0xFF0F172A),
@@ -1747,12 +1947,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   if (context.mounted) {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Issued $qty ${selItem.unit} of ${selItem.name} successfully!'), backgroundColor: const Color(0xFF0D9488)),
+                      SnackBar(content: Text('${state.tr('skIssued')} $qty ${selItem.unit} ${state.tr('skOf')} ${selItem.name} ${state.tr('skSuccessfully')}'), backgroundColor: const Color(0xFF0D9488)),
                     );
                   }
                 },
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0D9488), foregroundColor: Colors.white),
-                child: const Text('Confirm Issue', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(state.tr('skConfirmIssue'), style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           );
@@ -1796,7 +1996,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Select Item Received:', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                    Text(state.tr('skSelectItemReceived'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       value: selectedItemId,
@@ -1825,7 +2025,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       onChanged: (_) => setDialogState(() {}),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
-                        labelText: 'Quantity to Add (${selItem.unit}) *',
+                        labelText: '${state.tr('skQtyToAdd')} (${selItem.unit}) *',
                         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -1839,7 +2039,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       onChanged: (_) => setDialogState(() {}),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
-                        labelText: 'Unit Cost (ETB) *',
+                        labelText: state.tr('skUnitCostReq'),
                         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -1858,7 +2058,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Total Calculated Cost:', style: TextStyle(color: Colors.greenAccent, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          Text(state.tr('skTotalCalculated'), style: TextStyle(color: Colors.greenAccent, fontSize: 12.5, fontWeight: FontWeight.w700)),
                           Text(CurrencyFormatter.format(totalCost), style: const TextStyle(color: Colors.greenAccent, fontSize: 13.5, fontWeight: FontWeight.w900)),
                         ],
                       ),
@@ -1868,7 +2068,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       controller: supplierCtrl,
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
-                        labelText: 'Supplier / Vendor',
+                        labelText: state.tr('skSupplierVendor'),
                         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -1898,8 +2098,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                invoiceName ?? 'Attach Delivery Note / Slip Photo',
-                                style: TextStyle(color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary, fontSize: 11),
+                                invoiceName ?? state.tr('skAttachSlip'),
+                                style: TextStyle(color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary, fontSize: 12.5),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -1932,12 +2132,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   if (context.mounted) {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Received $validQty ${selItem.unit} of ${selItem.name} successfully!'), backgroundColor: Colors.green),
+                      SnackBar(content: Text('${state.tr('skReceived')} $validQty ${selItem.unit} ${state.tr('skOf')} ${selItem.name} ${state.tr('skSuccessfully')}'), backgroundColor: Colors.green),
                     );
                   }
                 },
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-                child: const Text('Confirm Receive', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(state.tr('skConfirmReceive'), style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           );
@@ -1964,7 +2164,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           return AlertDialog(
             backgroundColor: const Color(0xFF1E293B),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            title: Text('Receive: ${item.name}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+            title: Text('${state.tr('skReceiveWord')}: ${item.name}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
             content: SizedBox(
               width: 380,
               child: SingleChildScrollView(
@@ -1977,7 +2177,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       onChanged: (_) => setDialogState(() {}),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
-                        labelText: 'Quantity to Add (${item.unit}) *',
+                        labelText: '${state.tr('skQtyToAdd')} (${item.unit}) *',
                         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -1991,7 +2191,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       onChanged: (_) => setDialogState(() {}),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
-                        labelText: 'Unit Cost (ETB) *',
+                        labelText: state.tr('skUnitCostReq'),
                         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -2009,7 +2209,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Total Cost:', style: TextStyle(color: Colors.greenAccent, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          Text(state.tr('skTotalCost'), style: TextStyle(color: Colors.greenAccent, fontSize: 12.5, fontWeight: FontWeight.w700)),
                           Text(CurrencyFormatter.format(totalCost), style: const TextStyle(color: Colors.greenAccent, fontSize: 13.5, fontWeight: FontWeight.w900)),
                         ],
                       ),
@@ -2019,7 +2219,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       controller: supplierCtrl,
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
-                        labelText: 'Supplier Name',
+                        labelText: state.tr('skSupplierName'),
                         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -2049,8 +2249,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                invoiceName ?? 'Attach Delivery Note Photo',
-                                style: TextStyle(color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary, fontSize: 11),
+                                invoiceName ?? state.tr('skAttachNote'),
+                                style: TextStyle(color: invoiceName != null ? Colors.greenAccent : AppColors.textSecondary, fontSize: 12.5),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -2083,12 +2283,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   if (context.mounted) {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Received $validQty ${item.unit} successfully!'), backgroundColor: Colors.green),
+                      SnackBar(content: Text('${state.tr('skReceived')} $validQty ${item.unit} ${state.tr('skSuccessfully')}'), backgroundColor: Colors.green),
                     );
                   }
                 },
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-                child: const Text('Confirm Receive', style: TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(state.tr('skConfirmReceive'), style: TextStyle(fontWeight: FontWeight.w800)),
               ),
             ],
           );
@@ -2111,24 +2311,24 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('Add Consumable Item', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+        title: Text(state.tr('skAddConsumable'), style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Item Name (English)', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skNameEn'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: amharicCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Item Name (Amharic)', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: amharicCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skNameAm'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: categoryCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Category', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: categoryCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skCategory'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: unitCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Unit (e.g. Liters, Pieces, Cans)', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: unitCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skUnitHint'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: stockCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Initial Stock', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: stockCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skInitialStock'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: minCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Min Reorder Threshold', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: minCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skMinReorder'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: costCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Unit Cost (ETB)', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: costCtrl, keyboardType: TextInputType.number, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skUnitCost'), labelStyle: TextStyle(color: AppColors.textSecondary))),
             ],
           ),
         ),
@@ -2152,7 +2352,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               if (context.mounted) Navigator.pop(ctx);
             },
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0D9488), foregroundColor: Colors.white),
-            child: const Text('Save Item', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(state.tr('skSaveItem'), style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -2166,18 +2366,18 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Text('Decommission ${item.name}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+        title: Text('${state.tr('skDecommission')} ${item.name}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Mark item as retired from daily use while preserving historical audit logs.', style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
+            Text(state.tr('skDecommissionInfo'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
             const SizedBox(height: 10),
             TextField(
               controller: reasonCtrl,
               style: const TextStyle(color: Colors.white, fontSize: 13),
               decoration: InputDecoration(
-                labelText: 'Reason for Decommissioning',
+                labelText: state.tr('skDecommissionReason'),
                 labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                 filled: true,
                 fillColor: const Color(0xFF0F172A),
@@ -2208,8 +2408,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
-        title: const Text('Super Admin: Delete Consumable', style: TextStyle(color: Colors.redAccent, fontSize: 15, fontWeight: FontWeight.w800)),
-        content: Text('Are you sure you want to permanently delete "${item.name}" from the database?', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        title: Text(state.tr('skDeleteConsumableTitle'), style: TextStyle(color: Colors.redAccent, fontSize: 15, fontWeight: FontWeight.w800)),
+        content: Text('${state.tr('skDeleteConfirm')} "${item.name}"?', style: const TextStyle(color: Colors.white70, fontSize: 12)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white60))),
           ElevatedButton(
@@ -2218,7 +2418,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               if (context.mounted) Navigator.pop(ctx);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Delete Permanently'),
+            child: Text(state.tr('skDeletePermanently')),
           ),
         ],
       ),
@@ -2238,22 +2438,22 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Text('Add Fixed Asset', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+        title: Text(state.tr('skAddFixedAsset'), style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Asset Name (English)', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skAssetNameEn'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: amharicCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Asset Name (Amharic)', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: amharicCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skAssetNameAm'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: catCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Category', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: catCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skCategory'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: snCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Serial Number / Asset Tag', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: snCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skSerial'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: locCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Assigned Location', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: locCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skLocation'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
-              TextField(controller: notesCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: const InputDecoration(labelText: 'Notes / Specifications', labelStyle: TextStyle(color: AppColors.textSecondary))),
+              TextField(controller: notesCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skNotesSpecs'), labelStyle: TextStyle(color: AppColors.textSecondary))),
             ],
           ),
         ),
@@ -2277,7 +2477,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               if (context.mounted) Navigator.pop(ctx);
             },
             style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0D9488), foregroundColor: Colors.white),
-            child: const Text('Save Asset', style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(state.tr('skSaveAsset'), style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -2295,7 +2495,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E293B),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text('Edit ${asset.name}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+          title: Text('${state.tr('skEdit')} ${asset.name}', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2304,7 +2504,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 dropdownColor: const Color(0xFF0F172A),
                 style: const TextStyle(color: Colors.white, fontSize: 12),
                 decoration: InputDecoration(
-                  labelText: 'Working Condition',
+                  labelText: state.tr('skCondition'),
                   labelStyle: const TextStyle(color: AppColors.textSecondary),
                   filled: true,
                   fillColor: const Color(0xFF0F172A),
@@ -2322,7 +2522,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 controller: locCtrl,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
                 decoration: InputDecoration(
-                  labelText: 'Assigned Location',
+                  labelText: state.tr('skLocation'),
                   labelStyle: const TextStyle(color: AppColors.textSecondary),
                   filled: true,
                   fillColor: const Color(0xFF0F172A),
@@ -2334,7 +2534,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 controller: notesCtrl,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
                 decoration: InputDecoration(
-                  labelText: 'Maintenance Notes',
+                  labelText: state.tr('skMaintNotes'),
                   labelStyle: const TextStyle(color: AppColors.textSecondary),
                   filled: true,
                   fillColor: const Color(0xFF0F172A),
@@ -2369,8 +2569,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
-        title: const Text('Super Admin: Delete Asset', style: TextStyle(color: Colors.redAccent, fontSize: 15, fontWeight: FontWeight.w800)),
-        content: Text('Are you sure you want to permanently delete "${asset.name}" (${asset.id})?', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        title: Text(state.tr('skDeleteAssetTitle'), style: TextStyle(color: Colors.redAccent, fontSize: 15, fontWeight: FontWeight.w800)),
+        content: Text('${state.tr('skDeleteConfirm')} "${asset.name}" (${asset.id})?', style: const TextStyle(color: Colors.white70, fontSize: 12)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white60))),
           ElevatedButton(
@@ -2379,7 +2579,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               if (context.mounted) Navigator.pop(ctx);
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Delete Permanently'),
+            child: Text(state.tr('skDeletePermanently')),
           ),
         ],
       ),
@@ -2500,7 +2700,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 subtitle: Text(
                   lowRetailCount > 0 ? '$lowRetailCount ${state.tr("lowStockLabel")}' : state.tr('healthyStock'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: lowRetailCount > 0 ? FontWeight.w700 : FontWeight.normal,
                     color: lowRetailCount > 0 ? Colors.orange : Colors.green,
                   ),
@@ -2513,7 +2713,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       icon: const Icon(PhosphorIconsRegular.plus, size: 14),
                       label: Text(
                         state.tr('addRetailItem'),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFD97706),
@@ -2556,7 +2756,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                             Expanded(
                               child: Text(
                                 '${state.tr("retailLowStockAlertTitle")}: ${lowRetailItems.map((r) => "${r.localizedName(state.currentLang)} (${r.currentStock})").join(", ")}',
-                                style: const TextStyle(color: Colors.orangeAccent, fontSize: 11.5, fontWeight: FontWeight.w700),
+                                style: const TextStyle(color: Colors.orangeAccent, fontSize: 12.5, fontWeight: FontWeight.w700),
                               ),
                             ),
                           ],
@@ -2582,14 +2782,9 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                 icon: const Icon(PhosphorIconsRegular.plus, size: 14),
                                 label: Text(
                                   state.tr('addRetailItem'),
-                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
                                 ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFD97706),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
+                                style: deskFilledStyle(const Color(0xFFD97706)),
                               ),
                             ],
                           ),
@@ -2631,7 +2826,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                     if (item.nameAmharic.isNotEmpty && state.currentLang != AppLanguage.am)
                                       Text(
                                         item.nameAmharic,
-                                        style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: 0.5)),
+                                        style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.5)),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -2642,12 +2837,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                       children: [
                                         Text(
                                           CurrencyFormatter.format(item.sellingPriceEtb),
-                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                                         ),
                                         Text(
                                           '• ${state.tr("inStockLabel")}: ${item.currentStock}',
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
                                             color: item.isLowStock ? Colors.orangeAccent : AppColors.cashGreen,
                                           ),
@@ -2655,7 +2850,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                         if (item.unitCostEtb > 0)
                                           Text(
                                             '• ${state.tr("costShortLabel")}: ${CurrencyFormatter.format(item.unitCostEtb)}',
-                                            style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: 0.5)),
+                                            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.5)),
                                           ),
                                         if (item.isLowStock)
                                           Container(
@@ -2666,7 +2861,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                             ),
                                             child: Text(
                                               state.tr('lowStockLabel'),
-                                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.orangeAccent),
+                                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.orangeAccent),
                                             ),
                                           ),
                                       ],
@@ -2689,7 +2884,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                 icon: const Icon(PhosphorIconsRegular.plusSquare, size: 14, color: Color(0xFFF59E0B)),
                                 label: Text(
                                   state.tr('restockRetailItem'),
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
                                 ),
                                 style: OutlinedButton.styleFrom(
                                   side: const BorderSide(color: Color(0xFFF59E0B)),
@@ -2809,7 +3004,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
                         labelText: state.tr('sellingPriceLabel'),
-                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                         isDense: true,
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -2825,7 +3020,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
                         labelText: state.tr('unitCostEtbLabel'),
-                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                         isDense: true,
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -2845,7 +3040,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
                         labelText: state.tr('inStockLabel'),
-                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                         isDense: true,
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -2861,7 +3056,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       decoration: InputDecoration(
                         labelText: state.tr('minThresholdLabel'),
-                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                         isDense: true,
                         filled: true,
                         fillColor: const Color(0xFF0F172A),
@@ -2889,14 +3084,14 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               final nameEn = nameEnCtrl.text.trim();
               if (nameEn.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter item name in English'), backgroundColor: Colors.red),
+                  SnackBar(content: Text(state.tr('skEnterNameEn')), backgroundColor: Colors.red),
                 );
                 return;
               }
               final sellingPrice = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
               if (sellingPrice <= 0) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter a valid selling price'), backgroundColor: Colors.red),
+                  SnackBar(content: Text(state.tr('skEnterPrice')), backgroundColor: Colors.red),
                 );
                 return;
               }
@@ -2924,7 +3119,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     backgroundColor: AppColors.statusCompleted,
-                    content: Text('${item.localizedName(state.currentLang)} saved successfully!'),
+                    content: Text('${item.localizedName(state.currentLang)} ${state.tr('skSaved')}'),
                   ),
                 );
               }
@@ -2963,7 +3158,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
               controller: costCtrl,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Unit Cost (ETB, optional)',
+                labelText: state.tr('skUnitCostOpt'),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -2972,7 +3167,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             TextField(
               controller: supplierCtrl,
               decoration: InputDecoration(
-                labelText: 'Supplier (optional)',
+                labelText: state.tr('skSupplierOpt'),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),

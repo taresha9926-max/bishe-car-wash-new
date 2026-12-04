@@ -1835,6 +1835,1532 @@ class AppStrings {
       AppLanguage.om: 'Lakkoofsa gabatee ykn bilbilaa barbaadi',
       AppLanguage.am: 'ማንኛውንም ሰሌዳ ወይም ስልክ ይፈልጉ',
     },
+    // Accountant & Storekeeper front screens
+    'acctSectionAudits': {
+      AppLanguage.en: 'Cashier & bank audits',
+      AppLanguage.om: 'Odiitii kaashiraa fi baankii',
+      AppLanguage.am: 'የገንዘብ ተቀባይ እና የባንክ ኦዲት',
+    },
+    'acctSectionPayroll': {
+      AppLanguage.en: 'Washer payroll',
+      AppLanguage.om: 'Mindaa dhiqattootaa',
+      AppLanguage.am: 'የአጣቢዎች ደመወዝ',
+    },
+    'acctSectionExpenses': {
+      AppLanguage.en: 'Supplies & expenses',
+      AppLanguage.om: 'Meeshaalee fi baasii',
+      AppLanguage.am: 'አቅርቦቶች እና ወጪዎች',
+    },
+    'acctSectionStatements': {
+      AppLanguage.en: 'Financial statements',
+      AppLanguage.om: 'Ibsa maallaqaa',
+      AppLanguage.am: 'የፋይናንስ መግለጫዎች',
+    },
+    'glanceHandoversToReconcile': {
+      AppLanguage.en: 'Shift handovers to reconcile',
+      AppLanguage.om: 'Dabarsa shiftii walsimsiisuuf',
+      AppLanguage.am: 'ለማስታረቅ የሚጠብቁ የፈረቃ ርክክቦች',
+    },
+    'glanceVat': {
+      AppLanguage.en: 'VAT (15%, car wash)',
+      AppLanguage.om: 'VAT (15%, dhiqannaa konkolaataa)',
+      AppLanguage.am: 'ቫት (15%፣ የመኪና እጥበት)',
+    },
+    'glanceBankDeposits': {
+      AppLanguage.en: 'Bank deposits',
+      AppLanguage.om: 'Galii baankii',
+      AppLanguage.am: 'የባንክ ገቢዎች',
+    },
+    'glanceDrawerRemaining': {
+      AppLanguage.en: 'Cash left in drawers',
+      AppLanguage.om: 'Callaa saanduqa keessatti hafe',
+      AppLanguage.am: 'በመሳቢያ የቀረ ጥሬ ገንዘብ',
+    },
+    'glanceNetRevenue': {
+      AppLanguage.en: 'Net revenue',
+      AppLanguage.om: 'Galii qulqulluu',
+      AppLanguage.am: 'የተጣራ ገቢ',
+    },
+    'glanceWashers': {
+      AppLanguage.en: 'Washers',
+      AppLanguage.om: 'Dhiqattoota',
+      AppLanguage.am: 'አጣቢዎች',
+    },
+    'glanceReports': {
+      AppLanguage.en: 'Reports',
+      AppLanguage.om: 'Gabaasota',
+      AppLanguage.am: 'ሪፖርቶች',
+    },
+    'glanceRestockSpend': {
+      AppLanguage.en: 'Restock spend',
+      AppLanguage.om: 'Baasii meeshaa haaraa',
+      AppLanguage.am: 'የመሙያ ወጪ',
+    },
+    'storeOutOfStock': {
+      AppLanguage.en: 'Items out of stock',
+      AppLanguage.om: 'Meeshaalee kuusaa keessaa dhumatan',
+      AppLanguage.am: 'ከክምችት ያለቁ እቃዎች',
+    },
+    'storeLowStock': {
+      AppLanguage.en: 'Items below reorder level',
+      AppLanguage.om: 'Meeshaalee sadarkaa ajajaa gadi',
+      AppLanguage.am: 'ከመሙያ ደረጃ በታች ያሉ እቃዎች',
+    },
+    'storeAssetsNeedService': {
+      AppLanguage.en: 'Equipment needing service',
+      AppLanguage.om: 'Meeshaalee tajaajila barbaadan',
+      AppLanguage.am: 'አገልግሎት የሚፈልጉ መሳሪያዎች',
+    },
+    'storeHandedOutToday': {
+      AppLanguage.en: 'Handed out today',
+      AppLanguage.om: 'Har\'a kennaman',
+      AppLanguage.am: 'ዛሬ የተሰጡ',
+    },
+    'storeItemsInStore': {
+      AppLanguage.en: 'Items in store',
+      AppLanguage.om: 'Meeshaalee kuusaa keessa jiran',
+      AppLanguage.am: 'በመጋዘን ያሉ እቃዎች',
+    },
+    'storeStockValue': {
+      AppLanguage.en: 'Stock value',
+      AppLanguage.om: 'Gatii kuusaa',
+      AppLanguage.am: 'የክምችት ዋጋ',
+    },
+    'storeFixedAssets': {
+      AppLanguage.en: 'Equipment',
+      AppLanguage.om: 'Meeshaalee dhaabbataa',
+      AppLanguage.am: 'ቋሚ መሳሪያዎች',
+    },
+    'storeWorking': {
+      AppLanguage.en: 'working',
+      AppLanguage.om: 'hojjechaa jira',
+      AppLanguage.am: 'እየሰራ',
+    },
+    'storeRefillHint': {
+      AppLanguage.en: 'Hand out supplies to washers',
+      AppLanguage.om: 'Meeshaalee dhiqattootaaf kenni',
+      AppLanguage.am: 'ለአጣቢዎች አቅርቦቶችን ይስጡ',
+    },
+    // Accountant detail screens
+    'acctNewClosingAlert': {
+      AppLanguage.en: 'New cashier daily closing submitted',
+      AppLanguage.om: 'Cufiinsi guyyaa kaashiraa haaraan galmaa\'eera',
+      AppLanguage.am: 'አዲስ የገንዘብ ተቀባይ የቀን መዝጊያ ገብቷል',
+    },
+    'acctCashier': {
+      AppLanguage.en: 'Cashier',
+      AppLanguage.om: 'Kaashiraa',
+      AppLanguage.am: 'ገንዘብ ተቀባይ',
+    },
+    'acctGross': {
+      AppLanguage.en: 'Gross',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ጠቅላላ',
+    },
+    'acctOrdersSettled': {
+      AppLanguage.en: 'orders settled',
+      AppLanguage.om: 'ajajoota xumuraman',
+      AppLanguage.am: 'የተከፈሉ ትዕዛዞች',
+    },
+    'acctViewAudit': {
+      AppLanguage.en: 'View audit',
+      AppLanguage.om: 'Odiitii ilaali',
+      AppLanguage.am: 'ኦዲቱን ይመልከቱ',
+    },
+    'acctDismiss': {
+      AppLanguage.en: 'Dismiss',
+      AppLanguage.om: 'Cufi',
+      AppLanguage.am: 'ዝጋ',
+    },
+    'acctSubmittedClosings': {
+      AppLanguage.en: 'Submitted daily closings',
+      AppLanguage.om: 'Cufiinsota guyyaa galmaa\'an',
+      AppLanguage.am: 'የገቡ የቀን መዝጊያዎች',
+    },
+    'acctSubmittedClosingsSub': {
+      AppLanguage.en: 'Drawer cash and digital receipts checked for each shift',
+      AppLanguage.om: 'Callaa saanduqaa fi nagahee dijitaalaa shiftii hundaaf ilaalame',
+      AppLanguage.am: 'ለእያንዳንዱ ፈረቃ የመሳቢያ ገንዘብ እና ዲጂታል ደረሰኞች',
+    },
+    'acctNoClosings': {
+      AppLanguage.en: 'No daily shift closings for this period.',
+      AppLanguage.om: 'Yeroo kanaaf cufiinsi shiftii hin jiru.',
+      AppLanguage.am: 'ለዚህ ጊዜ የፈረቃ መዝጊያ የለም።',
+    },
+    'acctDigitalReceiptsTitle': {
+      AppLanguage.en: 'Digital payment receipts',
+      AppLanguage.om: 'Nagahee kaffaltii dijitaalaa',
+      AppLanguage.am: 'የዲጂታል ክፍያ ደረሰኞች',
+    },
+    'acctDigitalReceiptsSub': {
+      AppLanguage.en: 'Telebirr, CBE Birr & Awash mobile bank slips',
+      AppLanguage.om: 'Nagahee Telebirr, CBE Birr fi Awash',
+      AppLanguage.am: 'የቴሌብር፣ ሲቢኢ ብር እና አዋሽ ደረሰኞች',
+    },
+    'acctReceipts': {
+      AppLanguage.en: 'Receipts',
+      AppLanguage.om: 'Nagaheewwan',
+      AppLanguage.am: 'ደረሰኞች',
+    },
+    'acctNoDigitalReceipts': {
+      AppLanguage.en: 'No digital payment receipts for this period.',
+      AppLanguage.om: 'Yeroo kanaaf nagaheen dijitaalaa hin jiru.',
+      AppLanguage.am: 'ለዚህ ጊዜ የዲጂታል ደረሰኝ የለም።',
+    },
+    'acctCashToBank': {
+      AppLanguage.en: 'Cash deposited to bank (Account A & B)',
+      AppLanguage.om: 'Callaa baankiitti galfame (Herrega A fi B)',
+      AppLanguage.am: 'ወደ ባንክ የገባ ጥሬ ገንዘብ (ሂሳብ ሀ እና ለ)',
+    },
+    'acctCashToBankSub': {
+      AppLanguage.en: 'CBE & Awash stamped slips and drawer balance',
+      AppLanguage.om: 'Nagahee chaappaa CBE fi Awash fi haftee saanduqaa',
+      AppLanguage.am: 'የሲቢኢ እና አዋሽ ደረሰኞች እና የመሳቢያ ቀሪ',
+    },
+    'acctDeposits': {
+      AppLanguage.en: 'Deposits',
+      AppLanguage.om: 'Galiiwwan',
+      AppLanguage.am: 'ገቢዎች',
+    },
+    'acctNoDeposits': {
+      AppLanguage.en: 'No bank deposit slips for this period.',
+      AppLanguage.om: 'Yeroo kanaaf nagaheen baankii hin jiru.',
+      AppLanguage.am: 'ለዚህ ጊዜ የባንክ ደረሰኝ የለም።',
+    },
+    'acctPettyTitle': {
+      AppLanguage.en: 'Petty cash & emergency spends',
+      AppLanguage.om: 'Baasii xixiqqoo fi tasaa',
+      AppLanguage.am: 'አነስተኛ እና ድንገተኛ ወጪዎች',
+    },
+    'acctPettySub': {
+      AppLanguage.en: 'Small expenses paid from the cashier drawer',
+      AppLanguage.om: 'Baasii xixiqqoo saanduqa kaashiraa irraa',
+      AppLanguage.am: 'ከገንዘብ ተቀባይ መሳቢያ የተከፈሉ ወጪዎች',
+    },
+    'acctLogs': {
+      AppLanguage.en: 'Entries',
+      AppLanguage.om: 'Galmeewwan',
+      AppLanguage.am: 'መዝገቦች',
+    },
+    'acctNoPetty': {
+      AppLanguage.en: 'No petty cash expenses for this period.',
+      AppLanguage.om: 'Yeroo kanaaf baasiin xixiqqoon hin jiru.',
+      AppLanguage.am: 'ለዚህ ጊዜ አነስተኛ ወጪ የለም።',
+    },
+    'acctSlipNo': {
+      AppLanguage.en: 'Slip #',
+      AppLanguage.om: 'Lakk. nagahee',
+      AppLanguage.am: 'የደረሰኝ ቁ.',
+    },
+    'acctViewSlip': {
+      AppLanguage.en: 'View slip',
+      AppLanguage.om: 'Nagahee ilaali',
+      AppLanguage.am: 'ደረሰኙን ይመልከቱ',
+    },
+    'acctNoPhoto': {
+      AppLanguage.en: 'No photo',
+      AppLanguage.om: 'Suuraan hin jiru',
+      AppLanguage.am: 'ፎቶ የለም',
+    },
+    'acctBy': {
+      AppLanguage.en: 'By',
+      AppLanguage.om: 'Kan galmeesse',
+      AppLanguage.am: 'የመዘገበው',
+    },
+    'acctVoucher': {
+      AppLanguage.en: 'Voucher',
+      AppLanguage.om: 'Nagahee baasii',
+      AppLanguage.am: 'ቫውቸር',
+    },
+    'acctViewReceipt': {
+      AppLanguage.en: 'View receipt',
+      AppLanguage.om: 'Nagahee ilaali',
+      AppLanguage.am: 'ደረሰኙን ይመልከቱ',
+    },
+    'acctDigitalReceiptsDialog': {
+      AppLanguage.en: 'Digital receipts',
+      AppLanguage.om: 'Nagahee dijitaalaa',
+      AppLanguage.am: 'ዲጂታል ደረሰኞች',
+    },
+    'acctNoDigitalForDate': {
+      AppLanguage.en: 'No digital payments recorded for this date.',
+      AppLanguage.om: 'Guyyaa kanaaf kaffaltiin dijitaalaa hin galmoofne.',
+      AppLanguage.am: 'ለዚህ ቀን ዲጂታል ክፍያ አልተመዘገበም።',
+    },
+    'acctView': {
+      AppLanguage.en: 'View',
+      AppLanguage.om: 'Ilaali',
+      AppLanguage.am: 'ይመልከቱ',
+    },
+    'acctClose': {
+      AppLanguage.en: 'Close',
+      AppLanguage.om: 'Cufi',
+      AppLanguage.am: 'ዝጋ',
+    },
+    'acctActiveWashers': {
+      AppLanguage.en: 'Active washers',
+      AppLanguage.om: 'Dhiqattoota hojii irra jiran',
+      AppLanguage.am: 'በሥራ ላይ ያሉ አጣቢዎች',
+    },
+    'acctWeeklyReportsTitle': {
+      AppLanguage.en: 'Weekly commission reports',
+      AppLanguage.om: 'Gabaasota komishinii torbanii',
+      AppLanguage.am: 'ሳምንታዊ የኮሚሽን ሪፖርቶች',
+    },
+    'acctWeeklySubmitted': {
+      AppLanguage.en: 'reports submitted by the Cashier',
+      AppLanguage.om: 'gabaasota kaashiraan galchaman',
+      AppLanguage.am: 'በገንዘብ ተቀባይ የቀረቡ ሪፖርቶች',
+    },
+    'acctNoWeekly': {
+      AppLanguage.en: 'No weekly commission reports submitted yet.',
+      AppLanguage.om: 'Gabaasni komishinii torbanii hin galmoofne.',
+      AppLanguage.am: 'እስካሁን ሳምንታዊ ሪፖርት አልቀረበም።',
+    },
+    'acctPool': {
+      AppLanguage.en: 'Pool',
+      AppLanguage.om: 'Waliigala komishinii',
+      AppLanguage.am: 'የኮሚሽን ድምር',
+    },
+    'acctReportedBy': {
+      AppLanguage.en: 'Reported by',
+      AppLanguage.om: 'Kan gabaase',
+      AppLanguage.am: 'ሪፖርት ያደረገው',
+    },
+    'acctWeeklyDisbursed': {
+      AppLanguage.en: 'Weekly commission paid out.',
+      AppLanguage.om: 'Komishiniin torbanii kaffalameera.',
+      AppLanguage.am: 'ሳምንታዊ ኮሚሽን ተከፍሏል።',
+    },
+    'acctConsumed': {
+      AppLanguage.en: 'Consumed',
+      AppLanguage.om: 'Itti fayyadaman',
+      AppLanguage.am: 'ጥቅም ላይ የዋሉ',
+    },
+    'acctPurchases': {
+      AppLanguage.en: 'Purchases',
+      AppLanguage.om: 'Bittaa',
+      AppLanguage.am: 'ግዢዎች',
+    },
+    'acctConsumedTitle': {
+      AppLanguage.en: 'Supplies used (empty-for-full)',
+      AppLanguage.om: 'Meeshaalee itti fayyadaman (duwwaa-guutuuf)',
+      AppLanguage.am: 'ጥቅም ላይ የዋሉ አቅርቦቶች (ባዶ በሙሉ)',
+    },
+    'acctConsumedSub': {
+      AppLanguage.en: 'Chemical use reported by the Storekeeper',
+      AppLanguage.om: 'Itti fayyadama keemikaalaa kuusaa eegduun gabaafame',
+      AppLanguage.am: 'በመጋዘን ጠባቂው የተመዘገበ የኬሚካል አጠቃቀም',
+    },
+    'acctNoConsumed': {
+      AppLanguage.en: 'No supply use reported by the Storekeeper yet.',
+      AppLanguage.om: 'Itti fayyadamni meeshaalee hin gabaafamne.',
+      AppLanguage.am: 'እስካሁን የአቅርቦት አጠቃቀም አልተመዘገበም።',
+    },
+    'acctConsumedWord': {
+      AppLanguage.en: 'used',
+      AppLanguage.om: 'itti fayyadame',
+      AppLanguage.am: 'ጥቅም ላይ የዋለ',
+    },
+    'acctGrnTitle': {
+      AppLanguage.en: 'Goods received (GRN)',
+      AppLanguage.om: 'Meeshaalee galan (GRN)',
+      AppLanguage.am: 'የገቡ እቃዎች (GRN)',
+    },
+    'acctGrnSub': {
+      AppLanguage.en: 'Supplier purchases and invoices',
+      AppLanguage.om: 'Bittaa dhiyeessitootaa fi nagahee',
+      AppLanguage.am: 'የአቅራቢ ግዢዎች እና ደረሰኞች',
+    },
+    'acctInvoices': {
+      AppLanguage.en: 'Invoices',
+      AppLanguage.om: 'Nagaheewwan',
+      AppLanguage.am: 'ደረሰኞች',
+    },
+    'acctNoGrn': {
+      AppLanguage.en: 'No purchases logged by the Storekeeper yet.',
+      AppLanguage.om: 'Bittaan hin galmoofne.',
+      AppLanguage.am: 'እስካሁን ግዢ አልተመዘገበም።',
+    },
+    'acctSupplier': {
+      AppLanguage.en: 'Supplier',
+      AppLanguage.om: 'Dhiyeessaa',
+      AppLanguage.am: 'አቅራቢ',
+    },
+    'acctViewInvoice': {
+      AppLanguage.en: 'View invoice',
+      AppLanguage.om: 'Nagahee ilaali',
+      AppLanguage.am: 'ደረሰኙን ይመልከቱ',
+    },
+    'acctMarginWord': {
+      AppLanguage.en: 'Margin',
+      AppLanguage.om: 'Bu\'aa',
+      AppLanguage.am: 'ህዳግ',
+    },
+    'acctUnablePreview': {
+      AppLanguage.en: 'Unable to preview image.',
+      AppLanguage.om: 'Suuraa agarsiisuun hin danda\'amne.',
+      AppLanguage.am: 'ምስሉን ማሳየት አልተቻለም።',
+    },
+    'acctDayShiftCashier': {
+      AppLanguage.en: 'Day shift (Cashier)',
+      AppLanguage.om: 'Shiftii guyyaa (Kaashiraa)',
+      AppLanguage.am: 'የቀን ፈረቃ (ገንዘብ ተቀባይ)',
+    },
+    'acctNightShiftManager': {
+      AppLanguage.en: 'Night shift (Operational Manager)',
+      AppLanguage.om: 'Shiftii halkanii (Hoji Gaggeessaa)',
+      AppLanguage.am: 'የሌሊት ፈረቃ (ኦፕሬሽን ሥራ አስኪያጅ)',
+    },
+    'acctNightDelivered': {
+      AppLanguage.en: 'Night cash handed to Admin via OTP',
+      AppLanguage.om: 'Callaan halkanii OTP-dhaan Adminiif kenname',
+      AppLanguage.am: 'የሌሊት ገንዘብ በOTP ለአስተዳዳሪ ተሰጥቷል',
+    },
+    'acctNightPending': {
+      AppLanguage.en: 'Night cash waiting for Admin OTP check',
+      AppLanguage.om: 'Callaan halkanii mirkaneessa OTP Adminii eegaa jira',
+      AppLanguage.am: 'የሌሊት ገንዘብ የአስተዳዳሪ OTP ማረጋገጫ እየጠበቀ ነው',
+    },
+    'acctBankDepositedTo': {
+      AppLanguage.en: 'Deposited to bank:',
+      AppLanguage.om: 'Baankiitti galfame:',
+      AppLanguage.am: 'ወደ ባንክ ገብቷል፦',
+    },
+    'acctDirectConfirmed': {
+      AppLanguage.en: 'Cashier handover confirmed by Admin via OTP',
+      AppLanguage.om: 'Dabarsi kaashiraa Adminiin OTP-dhaan mirkanaa\'e',
+      AppLanguage.am: 'የገንዘብ ተቀባይ ርክክብ በአስተዳዳሪ በOTP ተረጋግጧል',
+    },
+    'acctDirectPending': {
+      AppLanguage.en: 'Cashier handover waiting for Admin OTP check',
+      AppLanguage.om: 'Dabarsi kaashiraa mirkaneessa OTP Adminii eegaa jira',
+      AppLanguage.am: 'የገንዘብ ተቀባይ ርክክብ የአስተዳዳሪ OTP ማረጋገጫ እየጠበቀ ነው',
+    },
+    'acctHandoverConfirmed': {
+      AppLanguage.en: 'Handover confirmed by Operational Manager via OTP',
+      AppLanguage.om: 'Dabarsi Hoji Gaggeessaan OTP-dhaan mirkanaa\'e',
+      AppLanguage.am: 'ርክክቡ በኦፕሬሽን ሥራ አስኪያጅ በOTP ተረጋግጧል',
+    },
+    'acctHandoverPending': {
+      AppLanguage.en: 'Handover waiting for Manager OTP check',
+      AppLanguage.om: 'Dabarsi mirkaneessa OTP Hoji Gaggeessaa eegaa jira',
+      AppLanguage.am: 'ርክክቡ የሥራ አስኪያጅ OTP ማረጋገጫ እየጠበቀ ነው',
+    },
+    'acctConfirmed': {
+      AppLanguage.en: 'Confirmed',
+      AppLanguage.om: 'Mirkanaa\'eera',
+      AppLanguage.am: 'ተረጋግጧል',
+    },
+    'acctPending': {
+      AppLanguage.en: 'Pending',
+      AppLanguage.om: 'Eegaa jira',
+      AppLanguage.am: 'በመጠባበቅ ላይ',
+    },
+    'acctGrossRevenue': {
+      AppLanguage.en: 'Gross revenue',
+      AppLanguage.om: 'Galii waliigalaa',
+      AppLanguage.am: 'ጠቅላላ ገቢ',
+    },
+    'acctWasherAccrued': {
+      AppLanguage.en: 'Washer commission (accrued)',
+      AppLanguage.om: 'Komishinii dhiqattootaa (kuufame)',
+      AppLanguage.am: 'የአጣቢዎች ኮሚሽን (የተጠራቀመ)',
+    },
+    'acctPhysicalCash': {
+      AppLanguage.en: 'Physical cash',
+      AppLanguage.om: 'Callaa harkaa',
+      AppLanguage.am: 'በእጅ ያለ ጥሬ ገንዘብ',
+    },
+    'acctBankDeposited': {
+      AppLanguage.en: 'Bank deposited',
+      AppLanguage.om: 'Baankiitti galfame',
+      AppLanguage.am: 'ወደ ባንክ የገባ',
+    },
+    'acctPettyCash': {
+      AppLanguage.en: 'Petty cash',
+      AppLanguage.om: 'Baasii xixiqqoo',
+      AppLanguage.am: 'አነስተኛ ወጪ',
+    },
+    'acctDrawerRemaining': {
+      AppLanguage.en: 'Drawer remaining',
+      AppLanguage.om: 'Saanduqa keessatti hafe',
+      AppLanguage.am: 'በመሳቢያ የቀረ',
+    },
+    'acctOtpCode': {
+      AppLanguage.en: 'OTP code',
+      AppLanguage.om: 'Koodii OTP',
+      AppLanguage.am: 'የOTP ኮድ',
+    },
+    'acctBankStamped': {
+      AppLanguage.en: 'Bank slip stamped · reconciled to',
+      AppLanguage.om: 'Nagaheen baankii chaappaa qaba · walsimeera:',
+      AppLanguage.am: 'የባንክ ደረሰኝ ማህተም አለው · ታርቋል፦',
+    },
+    'acctDigitalBreakdown': {
+      AppLanguage.en: 'Digital money breakdown',
+      AppLanguage.om: 'Qoqqoodama maallaqa dijitaalaa',
+      AppLanguage.am: 'የዲጂታል ገንዘብ ዝርዝር',
+    },
+    'acctReceiptsAvailable': {
+      AppLanguage.en: 'receipts available',
+      AppLanguage.om: 'nagaheewwan jiru',
+      AppLanguage.am: 'ደረሰኞች አሉ',
+    },
+    'acctVatExemptNote': {
+      AppLanguage.en: 'Carpet, shower & shop (0%)',
+      AppLanguage.om: 'Kaarpeetii, shaawarii fi suuqii (0%)',
+      AppLanguage.am: 'ምንጣፍ፣ ሻወር እና ሱቅ (0%)',
+    },
+    'acctPreTaxNote': {
+      AppLanguage.en: 'Business revenue before tax',
+      AppLanguage.om: 'Galii daldalaa gibiraan dura',
+      AppLanguage.am: 'ከግብር በፊት የንግድ ገቢ',
+    },
+    'acctRestockSpendGrn': {
+      AppLanguage.en: 'Restock spend (GRN)',
+      AppLanguage.om: 'Baasii bittaa meeshaa (GRN)',
+      AppLanguage.am: 'የመሙያ ግዢ ወጪ (GRN)',
+    },
+    'acctSuppliesConsumed': {
+      AppLanguage.en: 'Supplies consumed',
+      AppLanguage.om: 'Meeshaalee itti fayyadaman',
+      AppLanguage.am: 'ጥቅም ላይ የዋሉ አቅርቦቶች',
+    },
+    'acctPettyCashOutflow': {
+      AppLanguage.en: 'Petty cash paid out',
+      AppLanguage.om: 'Baasii xixiqqoo kaffalame',
+      AppLanguage.am: 'የተከፈለ አነስተኛ ወጪ',
+    },
+    'pnlHeroAll': {
+      AppLanguage.en: 'ALL TIME NET OPERATING PROFIT (EBITDA)',
+      AppLanguage.om: 'BU\'AA HOJII QULQULLUU YEROO HUNDAA (EBITDA)',
+      AppLanguage.am: 'የሁሉም ጊዜ የተጣራ የሥራ ትርፍ (EBITDA)',
+    },
+    'pnlHeroPeriod': {
+      AppLanguage.en: 'PERIOD NET OPERATING PROFIT',
+      AppLanguage.om: 'BU\'AA HOJII QULQULLUU YEROO',
+      AppLanguage.am: 'የጊዜው የተጣራ የሥራ ትርፍ',
+    },
+    'pnlDays': {
+      AppLanguage.en: 'DAYS',
+      AppLanguage.om: 'GUYYAA',
+      AppLanguage.am: 'ቀናት',
+    },
+    'pnlHeroToday': {
+      AppLanguage.en: 'TODAY NET OPERATING PROFIT (EBITDA)',
+      AppLanguage.om: 'BU\'AA HOJII QULQULLUU HAR\'AA (EBITDA)',
+      AppLanguage.am: 'የዛሬ የተጣራ የሥራ ትርፍ (EBITDA)',
+    },
+    'pnlSubAll': {
+      AppLanguage.en: 'Gross Revenue − Direct COGS − 30-Day Benchmark Overheads (Rent, Utilities, Staff Salaries) & Machinery Depreciation',
+      AppLanguage.om: 'Galii waliigalaa − baasii kallattii − baasii guyyaa 30 (kiraa, tajaajila, mindaa) fi hir\'ina gatii maashinii',
+      AppLanguage.am: 'ጠቅላላ ገቢ − ቀጥተኛ ወጪ − የ30 ቀን ወጪዎች (ኪራይ፣ አገልግሎቶች፣ ደመወዝ) እና የማሽን እርጅና',
+    },
+    'pnlSubToday': {
+      AppLanguage.en: 'Gross Revenue − Direct COGS (Commissions + Soap) − Daily Accrued Overheads (Rent/30, Utilities/30, Salaries/30)',
+      AppLanguage.om: 'Galii waliigalaa − baasii kallattii (komishinii + saamunaa) − baasii guyyaa (kiraa/30, tajaajila/30, mindaa/30)',
+      AppLanguage.am: 'ጠቅላላ ገቢ − ቀጥተኛ ወጪ (ኮሚሽን + ሳሙና) − የቀን ወጪዎች (ኪራይ/30፣ አገልግሎቶች/30፣ ደመወዝ/30)',
+    },
+    'pnlSubPeriodA': {
+      AppLanguage.en: 'Gross Revenue − Direct COGS −',
+      AppLanguage.om: 'Galii waliigalaa − baasii kallattii −',
+      AppLanguage.am: 'ጠቅላላ ገቢ − ቀጥተኛ ወጪ −',
+    },
+    'pnlSubPeriodB': {
+      AppLanguage.en: '-Day Accrued Overheads (Rent, Utilities, Staff Salaries) & Machinery Depreciation',
+      AppLanguage.om: ' guyyaa: baasii kuufame (kiraa, tajaajila, mindaa) fi hir\'ina gatii maashinii',
+      AppLanguage.am: ' ቀናት የተጠራቀሙ ወጪዎች (ኪራይ፣ አገልግሎቶች፣ ደመወዝ) እና የማሽን እርጅና',
+    },
+    'pnlStmtDaily': {
+      AppLanguage.en: 'Daily Operational Income Statement (Real-Truth Model):',
+      AppLanguage.om: 'Ibsa galii hojii guyyaa:',
+      AppLanguage.am: 'የቀን የሥራ ገቢ መግለጫ፦',
+    },
+    'pnlStmtMonthly': {
+      AppLanguage.en: 'Full Monthly Station Income Statement (30-Day Budget):',
+      AppLanguage.om: 'Ibsa galii buufataa ji\'a guutuu (guyyaa 30):',
+      AppLanguage.am: 'የሙሉ ወር የጣቢያ ገቢ መግለጫ (30 ቀን)፦',
+    },
+    'pnlStmtPeriodA': {
+      AppLanguage.en: 'Station Operational Income Statement (',
+      AppLanguage.om: 'Ibsa galii hojii buufataa (',
+      AppLanguage.am: 'የጣቢያ የሥራ ገቢ መግለጫ (',
+    },
+    'pnlStmtPeriodB': {
+      AppLanguage.en: '-Day Period):',
+      AppLanguage.om: ' guyyaa):',
+      AppLanguage.am: ' ቀናት)፦',
+    },
+    'pnlSec1': {
+      AppLanguage.en: 'I. OPERATING REVENUE & TAX TREATMENT',
+      AppLanguage.om: 'I. GALII HOJII FI GIBIRA',
+      AppLanguage.am: 'I. የሥራ ገቢ እና ግብር',
+    },
+    'pnlCarWash': {
+      AppLanguage.en: '1. Car Washing Services (Vatable Gross)',
+      AppLanguage.om: '1. Tajaajila dhiqannaa konkolaataa (VAT qaba)',
+      AppLanguage.am: '1. የመኪና እጥበት አገልግሎት (ቫት ያለበት)',
+    },
+    'pnlLessVat': {
+      AppLanguage.en: '   ↳ Less: 15% VAT Output (Gov Tax Liability)',
+      AppLanguage.om: '   ↳ Hir\'isi: VAT 15% (gibira mootummaa)',
+      AppLanguage.am: '   ↳ ተቀናሽ፦ 15% ቫት (የመንግሥት ግብር)',
+    },
+    'pnlNetCarWash': {
+      AppLanguage.en: '   ↳ Net Car Wash Revenue',
+      AppLanguage.om: '   ↳ Galii dhiqannaa konkolaataa qulqulluu',
+      AppLanguage.am: '   ↳ የተጣራ የመኪና እጥበት ገቢ',
+    },
+    'pnlCarpet': {
+      AppLanguage.en: '2. Carpet Washing Services (VAT Exempt 0%)',
+      AppLanguage.om: '2. Tajaajila dhiqannaa kaarpeetii (VAT 0%)',
+      AppLanguage.am: '2. የምንጣፍ እጥበት አገልግሎት (ከቫት ነፃ 0%)',
+    },
+    'pnlShower': {
+      AppLanguage.en: '3. Shower Services Facility (VAT Exempt 0%)',
+      AppLanguage.om: '3. Tajaajila shaawarii (VAT 0%)',
+      AppLanguage.am: '3. የሻወር አገልግሎት (ከቫት ነፃ 0%)',
+    },
+    'pnlRetail': {
+      AppLanguage.en: '4. Retail Merchandise Sales (ሽያጮች)',
+      AppLanguage.om: '4. Gurgurtaa meeshaalee suuqii',
+      AppLanguage.am: '4. የሱቅ እቃዎች ሽያጭ',
+    },
+    'pnlTotalNetRev': {
+      AppLanguage.en: 'TOTAL NET OPERATING REVENUE',
+      AppLanguage.om: 'GALII HOJII QULQULLUU WALIIGALAA',
+      AppLanguage.am: 'ጠቅላላ የተጣራ የሥራ ገቢ',
+    },
+    'pnlSec2': {
+      AppLanguage.en: 'II. DIRECT COST OF GOODS SOLD (COGS)',
+      AppLanguage.om: 'II. BAASII KALLATTII (COGS)',
+      AppLanguage.am: 'II. ቀጥተኛ የሽያጭ ወጪ (COGS)',
+    },
+    'pnlWasherComm': {
+      AppLanguage.en: 'Washer Team 15% Net Commission',
+      AppLanguage.om: 'Komishinii qulqulluu garee dhiqattootaa 15%',
+      AppLanguage.am: 'የአጣቢዎች ቡድን 15% ኮሚሽን',
+    },
+    'pnlSoap': {
+      AppLanguage.en: 'Storekeeper Soap Consumed (ዕቃ በዕቃ Exchange)',
+      AppLanguage.om: 'Saamunaa itti fayyadame (jijjiirraa kuusaa)',
+      AppLanguage.am: 'ጥቅም ላይ የዋለ ሳሙና (ዕቃ በዕቃ)',
+    },
+    'pnlTotalCogs': {
+      AppLanguage.en: 'Total Cost of Goods Sold',
+      AppLanguage.om: 'Baasii kallattii waliigalaa',
+      AppLanguage.am: 'ጠቅላላ ቀጥተኛ ወጪ',
+    },
+    'pnlGrossProfit': {
+      AppLanguage.en: 'GROSS OPERATING PROFIT',
+      AppLanguage.om: 'BU\'AA HOJII WALIIGALAA',
+      AppLanguage.am: 'ጠቅላላ የሥራ ትርፍ',
+    },
+    'pnlSec3Daily': {
+      AppLanguage.en: 'III. DAILY ACCRUED OPERATING OVERHEADS (Monthly ÷ 30)',
+      AppLanguage.om: 'III. BAASII HOJII GUYYAA (ji\'aa ÷ 30)',
+      AppLanguage.am: 'III. የቀን የሥራ ወጪዎች (ወርሃዊ ÷ 30)',
+    },
+    'pnlSec3Monthly': {
+      AppLanguage.en: 'III. FULL MONTHLY OPERATING OVERHEADS (30 Days Budget)',
+      AppLanguage.om: 'III. BAASII HOJII JI\'A GUUTUU (guyyaa 30)',
+      AppLanguage.am: 'III. የሙሉ ወር የሥራ ወጪዎች (30 ቀን)',
+    },
+    'pnlSec3Period': {
+      AppLanguage.en: 'III. ACCRUED OPERATING OVERHEADS',
+      AppLanguage.om: 'III. BAASII HOJII KUUFAME',
+      AppLanguage.am: 'III. የተጠራቀሙ የሥራ ወጪዎች',
+    },
+    'pnlDaysWord': {
+      AppLanguage.en: 'Days',
+      AppLanguage.om: 'Guyyaa',
+      AppLanguage.am: 'ቀናት',
+    },
+    'pnlMonthlyWord': {
+      AppLanguage.en: 'Monthly',
+      AppLanguage.om: 'Ji\'aan',
+      AppLanguage.am: 'ወርሃዊ',
+    },
+    'pnlDep': {
+      AppLanguage.en: 'Machinery Depreciation',
+      AppLanguage.om: 'Hir\'ina gatii maashinii',
+      AppLanguage.am: 'የማሽን እርጅና',
+    },
+    'pnlPetty': {
+      AppLanguage.en: 'Cashier Petty Cash / Emergency Spends',
+      AppLanguage.om: 'Baasii xixiqqoo fi tasaa kaashiraa',
+      AppLanguage.am: 'የገንዘብ ተቀባይ አነስተኛ እና ድንገተኛ ወጪ',
+    },
+    'pnlTotalOpex': {
+      AppLanguage.en: 'Total Operating Expenses (OpEx)',
+      AppLanguage.om: 'Baasii hojii waliigalaa (OpEx)',
+      AppLanguage.am: 'ጠቅላላ የሥራ ወጪዎች (OpEx)',
+    },
+    'pnlNetToday': {
+      AppLanguage.en: 'NET STATION OPERATING PROFIT (TODAY)',
+      AppLanguage.om: 'BU\'AA HOJII BUUFATAA QULQULLUU (HAR\'A)',
+      AppLanguage.am: 'የጣቢያው የተጣራ የሥራ ትርፍ (ዛሬ)',
+    },
+    'pnlNetMonth': {
+      AppLanguage.en: 'NET STATION OPERATING PROFIT (MONTH)',
+      AppLanguage.om: 'BU\'AA HOJII BUUFATAA QULQULLUU (JI\'A)',
+      AppLanguage.am: 'የጣቢያው የተጣራ የሥራ ትርፍ (ወር)',
+    },
+    'pnlNetPeriod': {
+      AppLanguage.en: 'NET STATION OPERATING PROFIT',
+      AppLanguage.om: 'BU\'AA HOJII BUUFATAA QULQULLUU',
+      AppLanguage.am: 'የጣቢያው የተጣራ የሥራ ትርፍ',
+    },
+    'pnlMonthlyBudget': {
+      AppLanguage.en: 'Monthly',
+      AppLanguage.om: 'Ji\'aan',
+      AppLanguage.am: 'ወርሃዊ',
+    },
+    // Storekeeper detail screens
+    'skExchangesToday': {
+      AppLanguage.en: 'Exchanges Today',
+      AppLanguage.om: 'Jijjiirraa har\'aa',
+      AppLanguage.am: 'የዛሬ ልውውጦች',
+    },
+    'skSlowItemsSub': {
+      AppLanguage.en: 'Abro Polish, Grinder Pads, Water Spot Remover, Headlight, Degreasers',
+      AppLanguage.om: 'Abro Polish, Grinder Pads, Water Spot Remover, Headlight, Degreasers',
+      AppLanguage.am: 'አብሮ ፖሊሽ፣ ግራይንደር ፓድ፣ የውሃ ነጠብጣብ ማስወገጃ፣ የፊት መብራት፣ ቅባት ማስወገጃ',
+    },
+    'skItems': {
+      AppLanguage.en: 'Items',
+      AppLanguage.om: 'Meeshaalee',
+      AppLanguage.am: 'እቃዎች',
+    },
+    'skLiveAudit': {
+      AppLanguage.en: 'Live Audit',
+      AppLanguage.om: 'Odiitii yeroo ammaa',
+      AppLanguage.am: 'የቀጥታ ኦዲት',
+    },
+    'skRecorded': {
+      AppLanguage.en: 'Recorded',
+      AppLanguage.om: 'Galmaa\'e',
+      AppLanguage.am: 'ተመዝግቧል',
+    },
+    'skNoExchangesToday': {
+      AppLanguage.en: 'No container refill exchanges logged yet today.',
+      AppLanguage.om: 'Har\'a jijjiirraan qodaa hin galmoofne.',
+      AppLanguage.am: 'ዛሬ የእቃ መሙያ ልውውጥ አልተመዘገበም።',
+    },
+    'skInStore': {
+      AppLanguage.en: 'in store',
+      AppLanguage.om: 'kuusaa keessa',
+      AppLanguage.am: 'በመጋዘን',
+    },
+    'skItemWord': {
+      AppLanguage.en: 'Item',
+      AppLanguage.om: 'Meeshaa',
+      AppLanguage.am: 'እቃ',
+    },
+    'skQtyWord': {
+      AppLanguage.en: 'Qty',
+      AppLanguage.om: 'Baay\'ina',
+      AppLanguage.am: 'ብዛት',
+    },
+    'skReceiverWord': {
+      AppLanguage.en: 'Receiver',
+      AppLanguage.om: 'Fudhataa',
+      AppLanguage.am: 'ተቀባይ',
+    },
+    'skBelowReorder': {
+      AppLanguage.en: 'item(s) below reorder threshold',
+      AppLanguage.om: 'meeshaalee sadarkaa ajajaa gadi',
+      AppLanguage.am: 'ከመሙያ ደረጃ በታች ያሉ እቃዎች',
+    },
+    'skAddItem': {
+      AppLanguage.en: 'Add Item',
+      AppLanguage.om: 'Meeshaa dabali',
+      AppLanguage.am: 'እቃ ጨምር',
+    },
+    'skFilterAll': {
+      AppLanguage.en: 'All',
+      AppLanguage.om: 'Hunda',
+      AppLanguage.am: 'ሁሉም',
+    },
+    'skFilterLow': {
+      AppLanguage.en: 'Low Stock',
+      AppLanguage.om: 'Kuusaa xiqqaa',
+      AppLanguage.am: 'ዝቅተኛ ክምችት',
+    },
+    'skFilterHealthy': {
+      AppLanguage.en: 'Healthy',
+      AppLanguage.om: 'Gaarii',
+      AppLanguage.am: 'ጤናማ',
+    },
+    'skNoItemsMatch': {
+      AppLanguage.en: 'No inventory items match your search filter.',
+      AppLanguage.om: 'Meeshaan barbaacha kee wajjin walsimu hin jiru.',
+      AppLanguage.am: 'ከፍለጋዎ ጋር የሚዛመድ እቃ የለም።',
+    },
+    'skEmptyZero': {
+      AppLanguage.en: 'EMPTY (0)',
+      AppLanguage.om: 'DUWWAA (0)',
+      AppLanguage.am: 'ባዶ (0)',
+    },
+    'skReorderAlert': {
+      AppLanguage.en: 'REORDER ALERT',
+      AppLanguage.om: 'AKEEKKACHIISA AJAJAA',
+      AppLanguage.am: 'የመሙያ ማስጠንቀቂያ',
+    },
+    'skHealthy': {
+      AppLanguage.en: 'HEALTHY',
+      AppLanguage.om: 'GAARII',
+      AppLanguage.am: 'ጤናማ',
+    },
+    'skStockWord': {
+      AppLanguage.en: 'Stock',
+      AppLanguage.om: 'Kuusaa',
+      AppLanguage.am: 'ክምችት',
+    },
+    'skMinWord': {
+      AppLanguage.en: 'Min',
+      AppLanguage.om: 'Xiqqaa',
+      AppLanguage.am: 'ዝቅተኛ',
+    },
+    'skSuperDelete': {
+      AppLanguage.en: 'Super Admin Permanent Delete',
+      AppLanguage.om: 'Haqaa dhaabbataa Super Admin',
+      AppLanguage.am: 'የሱፐር አስተዳዳሪ ቋሚ ማጥፊያ',
+    },
+    'skAddAsset': {
+      AppLanguage.en: 'Add Asset',
+      AppLanguage.om: 'Meeshaa dhaabbataa dabali',
+      AppLanguage.am: 'ቋሚ እቃ ጨምር',
+    },
+    'skSearchMachinery': {
+      AppLanguage.en: 'Search machinery by name, ID, or bay...',
+      AppLanguage.om: 'Maqaa, ID ykn iddoon maashinii barbaadi...',
+      AppLanguage.am: 'መሳሪያን በስም፣ መለያ ወይም ቦታ ይፈልጉ...',
+    },
+    'skNoMachinery': {
+      AppLanguage.en: 'No machinery or tools match your search.',
+      AppLanguage.om: 'Maashiniin barbaacha kee wajjin walsimu hin jiru.',
+      AppLanguage.am: 'ከፍለጋዎ ጋር የሚዛመድ መሳሪያ የለም።',
+    },
+    'skMarkedOperational': {
+      AppLanguage.en: 'marked operational!',
+      AppLanguage.om: 'hojii irra jira jedhame!',
+      AppLanguage.am: 'እየሰራ ተብሎ ተመዝግቧል!',
+    },
+    'skFlaggedRepair': {
+      AppLanguage.en: 'flagged as needing repair.',
+      AppLanguage.om: 'suphaa akka barbaadu mallattaa\'e.',
+      AppLanguage.am: 'ጥገና እንደሚያስፈልገው ተመዝግቧል።',
+    },
+    'skSelectLeader': {
+      AppLanguage.en: 'Select Washer Leader or type name:',
+      AppLanguage.om: 'Hogganaa dhiqattootaa filadhu ykn maqaa barreessi:',
+      AppLanguage.am: 'የአጣቢዎች መሪን ይምረጡ ወይም ስም ይጻፉ፦',
+    },
+    'skCustomReceiver': {
+      AppLanguage.en: 'Custom Receiver Name',
+      AppLanguage.om: 'Maqaa fudhataa biraa',
+      AppLanguage.am: 'የሌላ ተቀባይ ስም',
+    },
+    'skSetReceiver': {
+      AppLanguage.en: 'Set Receiver',
+      AppLanguage.om: 'Fudhataa murteessi',
+      AppLanguage.am: 'ተቀባይ አስቀምጥ',
+    },
+    'skExchangeWord': {
+      AppLanguage.en: 'Exchange',
+      AppLanguage.om: 'Jijjiiri',
+      AppLanguage.am: 'ቀይር',
+    },
+    'skCurrentStock': {
+      AppLanguage.en: 'Current Stock',
+      AppLanguage.om: 'Kuusaa ammaa',
+      AppLanguage.am: 'አሁን ያለ ክምችት',
+    },
+    'skQtyExchanged': {
+      AppLanguage.en: 'Quantity Exchanged',
+      AppLanguage.om: 'Baay\'ina jijjiirame',
+      AppLanguage.am: 'የተቀየረ ብዛት',
+    },
+    'skNotesOptional': {
+      AppLanguage.en: 'Notes (Optional)',
+      AppLanguage.om: 'Yaada (dirqama miti)',
+      AppLanguage.am: 'ማስታወሻ (አማራጭ)',
+    },
+    'skSelectItemIssue': {
+      AppLanguage.en: 'Select Item to Issue:',
+      AppLanguage.om: 'Meeshaa kennamu filadhu:',
+      AppLanguage.am: 'የሚሰጥ እቃ ይምረጡ፦',
+    },
+    'skQtyToIssue': {
+      AppLanguage.en: 'Quantity to Issue',
+      AppLanguage.om: 'Baay\'ina kennamu',
+      AppLanguage.am: 'የሚሰጥ ብዛት',
+    },
+    'skReceiverName': {
+      AppLanguage.en: 'Receiver Name',
+      AppLanguage.om: 'Maqaa fudhataa',
+      AppLanguage.am: 'የተቀባይ ስም',
+    },
+    'skNotesFloat': {
+      AppLanguage.en: 'Notes (e.g. New washer assigned, monthly float)',
+      AppLanguage.om: 'Yaada (fkn. dhiqataa haaraa, kennaa ji\'aa)',
+      AppLanguage.am: 'ማስታወሻ (ለምሳሌ አዲስ አጣቢ፣ ወርሃዊ)',
+    },
+    'skIssued': {
+      AppLanguage.en: 'Issued',
+      AppLanguage.om: 'Kenname',
+      AppLanguage.am: 'ተሰጥቷል',
+    },
+    'skOf': {
+      AppLanguage.en: 'of',
+      AppLanguage.om: 'kan',
+      AppLanguage.am: 'ከ',
+    },
+    'skSuccessfully': {
+      AppLanguage.en: 'successfully!',
+      AppLanguage.om: 'milkaa\'inaan!',
+      AppLanguage.am: 'በተሳካ ሁኔታ!',
+    },
+    'skConfirmIssue': {
+      AppLanguage.en: 'Confirm Issue',
+      AppLanguage.om: 'Kennuu mirkaneessi',
+      AppLanguage.am: 'መስጠቱን አረጋግጥ',
+    },
+    'skSelectItemReceived': {
+      AppLanguage.en: 'Select Item Received:',
+      AppLanguage.om: 'Meeshaa gale filadhu:',
+      AppLanguage.am: 'የገባውን እቃ ይምረጡ፦',
+    },
+    'skQtyToAdd': {
+      AppLanguage.en: 'Quantity to Add',
+      AppLanguage.om: 'Baay\'ina dabalamu',
+      AppLanguage.am: 'የሚጨመር ብዛት',
+    },
+    'skUnitCostReq': {
+      AppLanguage.en: 'Unit Cost (ETB) *',
+      AppLanguage.om: 'Gatii tokkoo (ETB) *',
+      AppLanguage.am: 'የአንዱ ዋጋ (ብር) *',
+    },
+    'skTotalCalculated': {
+      AppLanguage.en: 'Total Calculated Cost:',
+      AppLanguage.om: 'Baasii waliigalaa shallagame:',
+      AppLanguage.am: 'የተሰላ ጠቅላላ ወጪ፦',
+    },
+    'skSupplierVendor': {
+      AppLanguage.en: 'Supplier / Vendor',
+      AppLanguage.om: 'Dhiyeessaa / Gurgurtaa',
+      AppLanguage.am: 'አቅራቢ / ሻጭ',
+    },
+    'skAttachSlip': {
+      AppLanguage.en: 'Attach Delivery Note / Slip Photo',
+      AppLanguage.om: 'Suuraa nagahee geejjibaa maxxansi',
+      AppLanguage.am: 'የማድረሻ ደረሰኝ ፎቶ ያያይዙ',
+    },
+    'skReceived': {
+      AppLanguage.en: 'Received',
+      AppLanguage.om: 'Fudhatame',
+      AppLanguage.am: 'ተቀብሏል',
+    },
+    'skConfirmReceive': {
+      AppLanguage.en: 'Confirm Receive',
+      AppLanguage.om: 'Fudhachuu mirkaneessi',
+      AppLanguage.am: 'መቀበሉን አረጋግጥ',
+    },
+    'skReceiveWord': {
+      AppLanguage.en: 'Receive',
+      AppLanguage.om: 'Fudhadhu',
+      AppLanguage.am: 'ተቀበል',
+    },
+    'skTotalCost': {
+      AppLanguage.en: 'Total Cost:',
+      AppLanguage.om: 'Baasii waliigalaa:',
+      AppLanguage.am: 'ጠቅላላ ወጪ፦',
+    },
+    'skSupplierName': {
+      AppLanguage.en: 'Supplier Name',
+      AppLanguage.om: 'Maqaa dhiyeessaa',
+      AppLanguage.am: 'የአቅራቢ ስም',
+    },
+    'skAttachNote': {
+      AppLanguage.en: 'Attach Delivery Note Photo',
+      AppLanguage.om: 'Suuraa nagahee geejjibaa maxxansi',
+      AppLanguage.am: 'የማድረሻ ደረሰኝ ፎቶ ያያይዙ',
+    },
+    'skAddConsumable': {
+      AppLanguage.en: 'Add Consumable Item',
+      AppLanguage.om: 'Meeshaa itti fayyadamu dabali',
+      AppLanguage.am: 'አላቂ እቃ ጨምር',
+    },
+    'skNameEn': {
+      AppLanguage.en: 'Item Name (English)',
+      AppLanguage.om: 'Maqaa meeshaa (Afaan Ingiliffaa)',
+      AppLanguage.am: 'የእቃ ስም (እንግሊዝኛ)',
+    },
+    'skNameAm': {
+      AppLanguage.en: 'Item Name (Amharic)',
+      AppLanguage.om: 'Maqaa meeshaa (Afaan Amaaraa)',
+      AppLanguage.am: 'የእቃ ስም (አማርኛ)',
+    },
+    'skCategory': {
+      AppLanguage.en: 'Category',
+      AppLanguage.om: 'Gosa',
+      AppLanguage.am: 'ምድብ',
+    },
+    'skUnitHint': {
+      AppLanguage.en: 'Unit (e.g. Liters, Pieces, Cans)',
+      AppLanguage.om: 'Safartuu (fkn. Liitira, Baay\'ina, Qodaa)',
+      AppLanguage.am: 'መለኪያ (ለምሳሌ ሊትር፣ ቁጥር፣ ጣሳ)',
+    },
+    'skInitialStock': {
+      AppLanguage.en: 'Initial Stock',
+      AppLanguage.om: 'Kuusaa jalqabaa',
+      AppLanguage.am: 'የመጀመሪያ ክምችት',
+    },
+    'skMinReorder': {
+      AppLanguage.en: 'Min Reorder Threshold',
+      AppLanguage.om: 'Sadarkaa ajajaa xiqqaa',
+      AppLanguage.am: 'ዝቅተኛ የመሙያ ደረጃ',
+    },
+    'skUnitCost': {
+      AppLanguage.en: 'Unit Cost (ETB)',
+      AppLanguage.om: 'Gatii tokkoo (ETB)',
+      AppLanguage.am: 'የአንዱ ዋጋ (ብር)',
+    },
+    'skSaveItem': {
+      AppLanguage.en: 'Save Item',
+      AppLanguage.om: 'Meeshaa olkaa\'i',
+      AppLanguage.am: 'እቃ አስቀምጥ',
+    },
+    'skDecommission': {
+      AppLanguage.en: 'Decommission',
+      AppLanguage.om: 'Tajaajila irraa baasi',
+      AppLanguage.am: 'ከአገልግሎት አስወጣ',
+    },
+    'skDecommissionInfo': {
+      AppLanguage.en: 'Mark item as retired from daily use while preserving historical audit logs.',
+      AppLanguage.om: 'Meeshaa itti fayyadama guyyaa irraa baasi; galmeen seenaa ni turu.',
+      AppLanguage.am: 'እቃውን ከዕለት አገልግሎት ያስወጡ፤ የቀደሙ መዝገቦች ይቀመጣሉ።',
+    },
+    'skDecommissionReason': {
+      AppLanguage.en: 'Reason for Decommissioning',
+      AppLanguage.om: 'Sababa tajaajila irraa baasuu',
+      AppLanguage.am: 'ከአገልግሎት የማስወጣት ምክንያት',
+    },
+    'skDeleteConsumableTitle': {
+      AppLanguage.en: 'Super Admin: Delete Consumable',
+      AppLanguage.om: 'Super Admin: Meeshaa haqi',
+      AppLanguage.am: 'ሱፐር አስተዳዳሪ፦ አላቂ እቃ አጥፋ',
+    },
+    'skDeleteConfirm': {
+      AppLanguage.en: 'Are you sure you want to permanently delete',
+      AppLanguage.om: 'Dhaabbataan haquu barbaaddaa',
+      AppLanguage.am: 'በቋሚነት ማጥፋት እንደሚፈልጉ እርግጠኛ ነዎት',
+    },
+    'skDeletePermanently': {
+      AppLanguage.en: 'Delete Permanently',
+      AppLanguage.om: 'Dhaabbataan haqi',
+      AppLanguage.am: 'በቋሚነት አጥፋ',
+    },
+    'skAddFixedAsset': {
+      AppLanguage.en: 'Add Fixed Asset',
+      AppLanguage.om: 'Meeshaa dhaabbataa dabali',
+      AppLanguage.am: 'ቋሚ እቃ ጨምር',
+    },
+    'skAssetNameEn': {
+      AppLanguage.en: 'Asset Name (English)',
+      AppLanguage.om: 'Maqaa meeshaa (Afaan Ingiliffaa)',
+      AppLanguage.am: 'የእቃ ስም (እንግሊዝኛ)',
+    },
+    'skAssetNameAm': {
+      AppLanguage.en: 'Asset Name (Amharic)',
+      AppLanguage.om: 'Maqaa meeshaa (Afaan Amaaraa)',
+      AppLanguage.am: 'የእቃ ስም (አማርኛ)',
+    },
+    'skSerial': {
+      AppLanguage.en: 'Serial Number / Asset Tag',
+      AppLanguage.om: 'Lakkoofsa addaa / Mallattoo meeshaa',
+      AppLanguage.am: 'ተከታታይ ቁጥር / መለያ',
+    },
+    'skLocation': {
+      AppLanguage.en: 'Assigned Location',
+      AppLanguage.om: 'Iddoo ramadame',
+      AppLanguage.am: 'የተመደበበት ቦታ',
+    },
+    'skNotesSpecs': {
+      AppLanguage.en: 'Notes / Specifications',
+      AppLanguage.om: 'Yaada / Ibsa',
+      AppLanguage.am: 'ማስታወሻ / ዝርዝር',
+    },
+    'skSaveAsset': {
+      AppLanguage.en: 'Save Asset',
+      AppLanguage.om: 'Meeshaa olkaa\'i',
+      AppLanguage.am: 'እቃ አስቀምጥ',
+    },
+    'skEdit': {
+      AppLanguage.en: 'Edit',
+      AppLanguage.om: 'Gulaali',
+      AppLanguage.am: 'አርትዕ',
+    },
+    'skCondition': {
+      AppLanguage.en: 'Working Condition',
+      AppLanguage.om: 'Haala hojii',
+      AppLanguage.am: 'የሥራ ሁኔታ',
+    },
+    'skMaintNotes': {
+      AppLanguage.en: 'Maintenance Notes',
+      AppLanguage.om: 'Yaada suphaa',
+      AppLanguage.am: 'የጥገና ማስታወሻ',
+    },
+    'skDeleteAssetTitle': {
+      AppLanguage.en: 'Super Admin: Delete Asset',
+      AppLanguage.om: 'Super Admin: Meeshaa dhaabbataa haqi',
+      AppLanguage.am: 'ሱፐር አስተዳዳሪ፦ ቋሚ እቃ አጥፋ',
+    },
+    'skEnterNameEn': {
+      AppLanguage.en: 'Please enter item name in English',
+      AppLanguage.om: 'Maaloo maqaa meeshaa Afaan Ingiliffaan galchi',
+      AppLanguage.am: 'እባክዎ የእቃውን ስም በእንግሊዝኛ ያስገቡ',
+    },
+    'skEnterPrice': {
+      AppLanguage.en: 'Please enter a valid selling price',
+      AppLanguage.om: 'Maaloo gatii gurgurtaa sirrii galchi',
+      AppLanguage.am: 'እባክዎ ትክክለኛ የመሸጫ ዋጋ ያስገቡ',
+    },
+    'skSaved': {
+      AppLanguage.en: 'saved successfully!',
+      AppLanguage.om: 'milkaa\'inaan olkaa\'ame!',
+      AppLanguage.am: 'በተሳካ ሁኔታ ተቀምጧል!',
+    },
+    'skUnitCostOpt': {
+      AppLanguage.en: 'Unit Cost (ETB, optional)',
+      AppLanguage.om: 'Gatii tokkoo (ETB, dirqama miti)',
+      AppLanguage.am: 'የአንዱ ዋጋ (ብር፣ አማራጭ)',
+    },
+    'skSupplierOpt': {
+      AppLanguage.en: 'Supplier (optional)',
+      AppLanguage.om: 'Dhiyeessaa (dirqama miti)',
+      AppLanguage.am: 'አቅራቢ (አማራጭ)',
+    },
+    // Storekeeper tank gauge
+    'skReorderAt': {
+      AppLanguage.en: 'reorder at',
+      AppLanguage.om: 'sadarkaa ajajaa',
+      AppLanguage.am: 'የመሙያ ደረጃ',
+    },
+    // Storekeeper period picker
+    'storeHandedOut': {
+      AppLanguage.en: 'Handed out',
+      AppLanguage.om: 'Kenname',
+      AppLanguage.am: 'የተሰጡ',
+    },
+    'storeSuppliesUsedValue': {
+      AppLanguage.en: 'Supplies used (value)',
+      AppLanguage.om: 'Gatii meeshaalee itti fayyadaman',
+      AppLanguage.am: 'ጥቅም ላይ የዋሉ አቅርቦቶች ዋጋ',
+    },
+    // Supplies used per service (recipes, supplies check, supplies cost)
+    'supTitleRecipes': {
+      AppLanguage.en: 'Supplies used per service',
+      AppLanguage.om: 'Meeshaalee tajaajila tokkoon fayyadaman',
+      AppLanguage.am: 'በአገልግሎት የሚውሉ ዕቃዎች',
+    },
+    'supAdminCardSub': {
+      AppLanguage.en: 'How much of each storeroom item one service or package uses',
+      AppLanguage.om: 'Tajaajilli ykn paakeejiin tokko meeshaa kuusaa hammam akka fayyadamu',
+      AppLanguage.am: 'አንድ አገልግሎት ወይም ፓኬጅ ከመጋዘን ዕቃ ምን ያህል እንደሚጠቀም',
+    },
+    'supStartingEstimates': {
+      AppLanguage.en: 'Starting estimates — correct them as real numbers come in',
+      AppLanguage.om: 'Tilmaama jalqabaa — lakkoofsi dhugaa yoo dhufu sirreessaa',
+      AppLanguage.am: 'የመነሻ ግምቶች ናቸው — እውነተኛ ቁጥሮች ሲመጡ ያስተካክሏቸው',
+    },
+    'supVehicleSize': {
+      AppLanguage.en: 'Vehicle size',
+      AppLanguage.om: 'Guddina konkolaataa',
+      AppLanguage.am: 'የተሽከርካሪ መጠን',
+    },
+    'supVehicleHint': {
+      AppLanguage.en: 'Amounts are written for an Automobile. Bigger vehicles use more:',
+      AppLanguage.om: 'Hamtaan Automobiilii tokkoof barreeffame. Konkolaattonni guguddaan caalaa fayyadamu:',
+      AppLanguage.am: 'መጠኖቹ ለአንድ አውቶሞቢል የተጻፉ ናቸው። ትልልቅ ተሽከርካሪዎች የበለጠ ይጠቀማሉ፦',
+    },
+    'supTabServices': {
+      AppLanguage.en: 'Services',
+      AppLanguage.om: 'Tajaajilota',
+      AppLanguage.am: 'አገልግሎቶች',
+    },
+    'supTabPackages': {
+      AppLanguage.en: 'Packages',
+      AppLanguage.om: 'Paakeejota',
+      AppLanguage.am: 'ፓኬጆች',
+    },
+    'supTabOther': {
+      AppLanguage.en: 'Carpet & shower',
+      AppLanguage.om: 'Kaarpeetii fi shaawarii',
+      AppLanguage.am: 'ምንጣፍ እና ሻወር',
+    },
+    'supItems': {
+      AppLanguage.en: 'items',
+      AppLanguage.om: 'meeshaalee',
+      AppLanguage.am: 'ዕቃዎች',
+    },
+    'supServicesWord': {
+      AppLanguage.en: 'services',
+      AppLanguage.om: 'tajaajilota',
+      AppLanguage.am: 'አገልግሎቶች',
+    },
+    'supKindService': {
+      AppLanguage.en: 'SERVICE · EDITABLE',
+      AppLanguage.om: 'TAJAAJILA · KAN SIRRAA\'U',
+      AppLanguage.am: 'አገልግሎት · የሚስተካከል',
+    },
+    'supKindPackage': {
+      AppLanguage.en: 'PACKAGE · ADDED UP FROM ITS SERVICES',
+      AppLanguage.om: 'PAAKEEJII · TAJAAJILOOTA ISAA IRRAA IDA\'AME',
+      AppLanguage.am: 'ፓኬጅ · ከአገልግሎቶቹ የተደመረ',
+    },
+    'supKindOther': {
+      AppLanguage.en: 'CARPET & SHOWER · EDITABLE',
+      AppLanguage.om: 'KAARPEETII FI SHAAWARII · KAN SIRRAA\'U',
+      AppLanguage.am: 'ምንጣፍ እና ሻወር · የሚስተካከል',
+    },
+    'supMadeOf': {
+      AppLanguage.en: 'Made of:',
+      AppLanguage.om: 'Kan of keessaa qabu:',
+      AppLanguage.am: 'የያዘው፦',
+    },
+    'supClayExtra': {
+      AppLanguage.en: '+ Clay bar',
+      AppLanguage.om: '+ Kileey baarii',
+      AppLanguage.am: '+ ክሌይ ባር',
+    },
+    'supNotInStock': {
+      AppLanguage.en: 'Not in stock yet',
+      AppLanguage.om: 'Ammaaf kuusaa keessa hin jiru',
+      AppLanguage.am: 'እስካሁን መጋዘን ውስጥ የለም',
+    },
+    'supPriceGuess': {
+      AppLanguage.en: 'guess',
+      AppLanguage.om: 'tilmaama',
+      AppLanguage.am: 'ግምት',
+    },
+    'supRealUsePending': {
+      AppLanguage.en: 'Real use: the laptop Super AI fills this after a few weeks of exchanges',
+      AppLanguage.om: 'Itti fayyadama dhugaa: Super AI laaptooppii torbanoota muraasa booda ni guuta',
+      AppLanguage.am: 'እውነተኛ አጠቃቀም፦ የላፕቶፑ ሱፐር AI ከጥቂት ሳምንታት ልውውጥ በኋላ ይሞላዋል',
+    },
+    'supPackageNote': {
+      AppLanguage.en: 'A package adds up the recipes of its services, so you only correct the services. Tap a service above to edit it.',
+      AppLanguage.om: 'Paakeejiin tajaajilootaa isaa ida\'a; kanaaf tajaajilota qofa sirreessitu. Gulaaluuf tajaajila olii tuqaa.',
+      AppLanguage.am: 'ፓኬጅ የአገልግሎቶቹን መጠን ይደምራል፤ ስለዚህ አገልግሎቶቹን ብቻ ያስተካክላሉ። ለማስተካከል ከላይ አገልግሎት ይንኩ።',
+    },
+    'supCarpetNote': {
+      AppLanguage.en: 'Carpet amounts are per square metre; shower soap is per person. Vehicle size does not apply.',
+      AppLanguage.om: 'Hamtaan kaarpeetii meetira iskuweerii tokkoof; saamunni shaawarii nama tokkoof. Guddinni konkolaataa hin ilaallatu.',
+      AppLanguage.am: 'የምንጣፍ መጠን በካሬ ሜትር ነው፤ የሻወር ሳሙና በሰው ነው። የተሽከርካሪ መጠን አይመለከተውም።',
+    },
+    'supSaveNote': {
+      AppLanguage.en: 'Estimates for any period use the amounts saved here.',
+      AppLanguage.om: 'Tilmaamni yeroo kamiyyuu hamta asitti olkaa\'ame fayyadama.',
+      AppLanguage.am: 'የማንኛውም ጊዜ ግምት እዚህ የተቀመጡትን መጠኖች ይጠቀማል።',
+    },
+    'supChanged': {
+      AppLanguage.en: 'Changed — press Save to use it',
+      AppLanguage.om: 'Jijjiirame — fayyadamuuf Olkaa\'i tuqi',
+      AppLanguage.am: 'ተቀይሯል — ለመጠቀም አስቀምጥ ይጫኑ',
+    },
+    'supSaved': {
+      AppLanguage.en: 'Saved — Storekeeper and Accountant now use these amounts',
+      AppLanguage.om: 'Olkaa\'ame — Kuusaa eegduu fi Herregaan amma hamta kana fayyadamu',
+      AppLanguage.am: 'ተቀምጧል — ንብረት ክፍል እና ሂሳብ ሰራተኛ አሁን እነዚህን መጠኖች ይጠቀማሉ',
+    },
+    'supBackToEstimate': {
+      AppLanguage.en: 'Back to starting estimate',
+      AppLanguage.om: 'Gara tilmaama jalqabaatti deebi\'i',
+      AppLanguage.am: 'ወደ መነሻ ግምት መልስ',
+    },
+    'supSave': {
+      AppLanguage.en: 'Save recipes',
+      AppLanguage.om: 'Olkaa\'i',
+      AppLanguage.am: 'አስቀምጥ',
+    },
+    'supStartingTag': {
+      AppLanguage.en: 'Starting estimate',
+      AppLanguage.om: 'Tilmaama jalqabaa',
+      AppLanguage.am: 'የመነሻ ግምት',
+    },
+    'supCorrectedTag': {
+      AppLanguage.en: 'Corrected',
+      AppLanguage.om: 'Sirreeffame',
+      AppLanguage.am: 'ተስተካክሏል',
+    },
+    'supPerM2': {
+      AppLanguage.en: 'per m²',
+      AppLanguage.om: 'm² tokkoof',
+      AppLanguage.am: 'በካሬ ሜትር',
+    },
+    'supPerPerson': {
+      AppLanguage.en: 'per person',
+      AppLanguage.om: 'nama tokkoof',
+      AppLanguage.am: 'በሰው',
+    },
+    'supCarpetA': {
+      AppLanguage.en: 'Carpet — Standard (Type A)',
+      AppLanguage.om: 'Kaarpeetii — Idilee (Gosa A)',
+      AppLanguage.am: 'ምንጣፍ — መደበኛ (ዓይነት A)',
+    },
+    'supCarpetB': {
+      AppLanguage.en: 'Carpet — Deep clean (Type B)',
+      AppLanguage.om: 'Kaarpeetii — Gadi-fageenyaan (Gosa B)',
+      AppLanguage.am: 'ምንጣፍ — ጥልቅ እጥበት (ዓይነት B)',
+    },
+    'supShower': {
+      AppLanguage.en: 'Shower',
+      AppLanguage.om: 'Shaawarii',
+      AppLanguage.am: 'ሻወር',
+    },
+    'supNoItems': {
+      AppLanguage.en: 'No items in this recipe',
+      AppLanguage.om: 'Meeshaan kana keessa hin jiru',
+      AppLanguage.am: 'በዚህ ውስጥ ዕቃ የለም',
+    },
+    'supSectionStore': {
+      AppLanguage.en: 'Supplies check',
+      AppLanguage.om: 'Sakatta\'a meeshaalee',
+      AppLanguage.am: 'የዕቃ ፍጆታ ማረጋገጫ',
+    },
+    'supSectionStoreHint': {
+      AppLanguage.en: 'Expected use vs empties returned',
+      AppLanguage.om: 'Kan eegamu vs duwwaa deebi\'e',
+      AppLanguage.am: 'የሚጠበቅ ፍጆታ ከተመለሱ ባዶዎች ጋር',
+    },
+    'supSectionAcct': {
+      AppLanguage.en: 'Supplies cost',
+      AppLanguage.om: 'Baasii meeshaalee',
+      AppLanguage.am: 'የዕቃ ወጪ',
+    },
+    'supSectionAcctHint': {
+      AppLanguage.en: 'Estimated cost per package',
+      AppLanguage.om: 'Baasii tilmaamaa paakeejii tokkoon',
+      AppLanguage.am: 'በፓኬጅ የሚገመት ወጪ',
+    },
+    'supWorkDone': {
+      AppLanguage.en: 'Work done',
+      AppLanguage.om: 'Hojii hojjetame',
+      AppLanguage.am: 'የተሰራ ስራ',
+    },
+    'supCarsWord': {
+      AppLanguage.en: 'cars',
+      AppLanguage.om: 'konkolaattota',
+      AppLanguage.am: 'መኪኖች',
+    },
+    'supShowersWord': {
+      AppLanguage.en: 'showers',
+      AppLanguage.om: 'shaawarii',
+      AppLanguage.am: 'ሻወር',
+    },
+    'supExpected': {
+      AppLanguage.en: 'Expected supplies',
+      AppLanguage.om: 'Meeshaalee eegaman',
+      AppLanguage.am: 'የሚጠበቅ ዕቃ',
+    },
+    'supExpectedSub': {
+      AppLanguage.en: 'recipes × finished jobs (in-stock items)',
+      AppLanguage.om: 'hamta × hojii xumurame (meeshaalee kuusaa keessa jiran)',
+      AppLanguage.am: 'መጠን × የተጠናቀቁ ስራዎች (በመጋዘን ያሉ ዕቃዎች)',
+    },
+    'supFromRecipes': {
+      AppLanguage.en: 'Admin recipes × finished jobs',
+      AppLanguage.om: 'Hamta Admin × hojii xumurame',
+      AppLanguage.am: 'የአድሚን መጠን × የተጠናቀቁ ስራዎች',
+    },
+    'supUsed': {
+      AppLanguage.en: 'Used (empties returned)',
+      AppLanguage.om: 'Kan fayyadame (duwwaa deebi\'e)',
+      AppLanguage.am: 'የዋለ (የተመለሱ ባዶዎች)',
+    },
+    'supUsedSub': {
+      AppLanguage.en: 'from empty-for-full exchanges',
+      AppLanguage.om: 'jijjiirraa duwwaa-guutuu irraa',
+      AppLanguage.am: 'ከባዶ-በሙሉ ልውውጦች',
+    },
+    'supDifference': {
+      AppLanguage.en: 'Difference',
+      AppLanguage.om: 'Garaagarummaa',
+      AppLanguage.am: 'ልዩነት',
+    },
+    'supItemsUsedMore': {
+      AppLanguage.en: 'items used more than expected',
+      AppLanguage.om: 'meeshaalee eegamee ol fayyadaman',
+      AppLanguage.am: 'ከሚጠበቀው በላይ የዋሉ ዕቃዎች',
+    },
+    'supPerItem': {
+      AppLanguage.en: 'Per storeroom item',
+      AppLanguage.om: 'Meeshaa kuusaa tokkoon',
+      AppLanguage.am: 'በእያንዳንዱ የመጋዘን ዕቃ',
+    },
+    'supLumpyNote': {
+      AppLanguage.en: 'Empties come back one container at a time, so single days jump around. Compare over a week or more.',
+      AppLanguage.om: 'Duwwaan qodaa tokkoon deebi\'a; kanaaf guyyaan tokko ni jijjiirama. Torban tokkoo ol walbira qabaa.',
+      AppLanguage.am: 'ባዶዎች አንድ በአንድ ስለሚመለሱ የአንድ ቀን ቁጥር ይዋዥቃል። ከሳምንት በላይ ያወዳድሩ።',
+    },
+    'supNoWork': {
+      AppLanguage.en: 'No finished work in this period yet',
+      AppLanguage.om: 'Yeroo kana keessa hojiin xumurame hin jiru',
+      AppLanguage.am: 'በዚህ ጊዜ የተጠናቀቀ ስራ የለም',
+    },
+    'supNotInRecipe': {
+      AppLanguage.en: 'Not in any recipe',
+      AppLanguage.om: 'Hamta kamiyyuu keessa hin jiru',
+      AppLanguage.am: 'በየትኛውም መጠን ውስጥ የለም',
+    },
+    'supMore': {
+      AppLanguage.en: 'More than expected',
+      AppLanguage.om: 'Eegamee ol',
+      AppLanguage.am: 'ከሚጠበቀው በላይ',
+    },
+    'supLess': {
+      AppLanguage.en: 'Less than expected',
+      AppLanguage.om: 'Eegamee gadi',
+      AppLanguage.am: 'ከሚጠበቀው በታች',
+    },
+    'supOnTrack': {
+      AppLanguage.en: 'On track',
+      AppLanguage.om: 'Sirrii',
+      AppLanguage.am: 'በትክክል',
+    },
+    'supColExpected': {
+      AppLanguage.en: 'Expected',
+      AppLanguage.om: 'Eegame',
+      AppLanguage.am: 'የሚጠበቅ',
+    },
+    'supColUsed': {
+      AppLanguage.en: 'Used',
+      AppLanguage.om: 'Fayyadame',
+      AppLanguage.am: 'የዋለ',
+    },
+    'supWhereFrom': {
+      AppLanguage.en: 'Where "expected" comes from',
+      AppLanguage.om: '"Eegame" eessaa dhufa',
+      AppLanguage.am: '"የሚጠበቅ" ከየት ይመጣል',
+    },
+    'supWhereFromHint': {
+      AppLanguage.en: 'Each finished car, carpet and shower × its recipe set by the Admin.',
+      AppLanguage.om: 'Konkolaataa, kaarpeetii fi shaawarii xumurame hunda × hamta Admin kaa\'e.',
+      AppLanguage.am: 'እያንዳንዱ የተጠናቀቀ መኪና፣ ምንጣፍ እና ሻወር × አድሚን ያስቀመጠው መጠን።',
+    },
+    'supUnmatched': {
+      AppLanguage.en: 'checklist services not recognised (left out)',
+      AppLanguage.om: 'tajaajilota hin beekamne (hin hammatamne)',
+      AppLanguage.am: 'ያልታወቁ አገልግሎቶች (አልተካተቱም)',
+    },
+    'supEstimateNote': {
+      AppLanguage.en: 'Estimates come from the Admin recipes (starting guesses until corrected). Items not in stock yet use guessed prices.',
+      AppLanguage.om: 'Tilmaamni hamta Admin irraa dhufa (hanga sirreeffamutti tilmaama jalqabaa). Meeshaaleen kuusaa keessa hin jirre gatii tilmaamaa fayyadamu.',
+      AppLanguage.am: 'ግምቶቹ ከአድሚን መጠኖች ይመጣሉ (እስኪስተካከሉ የመነሻ ግምት ናቸው)። በመጋዘን የሌሉ ዕቃዎች የተገመተ ዋጋ ይጠቀማሉ።',
+    },
+    'supCustomGroup': {
+      AppLanguage.en: 'Custom detailing (checklist)',
+      AppLanguage.om: 'Tajaajila filatame (tarree)',
+      AppLanguage.am: 'በምርጫ የሚሰራ ዲቴይሊንግ',
+    },
+    'supCarpetGroup': {
+      AppLanguage.en: 'Carpet washing',
+      AppLanguage.om: 'Kaarpeetii dhiquu',
+      AppLanguage.am: 'የምንጣፍ እጥበት',
+    },
+    'supRevenue': {
+      AppLanguage.en: 'Revenue',
+      AppLanguage.om: 'Galii',
+      AppLanguage.am: 'ገቢ',
+    },
+    'supRevenueSub': {
+      AppLanguage.en: 'finished cars, carpets and showers',
+      AppLanguage.om: 'konkolaataa, kaarpeetii fi shaawarii xumurame',
+      AppLanguage.am: 'የተጠናቀቁ መኪኖች፣ ምንጣፎች እና ሻወሮች',
+    },
+    'supShare': {
+      AppLanguage.en: 'Supplies share',
+      AppLanguage.om: 'Qooda meeshaalee',
+      AppLanguage.am: 'የዕቃ ድርሻ',
+    },
+    'supShareSub': {
+      AppLanguage.en: 'of revenue goes to supplies',
+      AppLanguage.om: 'galii keessaa meeshaaleef',
+      AppLanguage.am: 'ከገቢው ለዕቃ የሚውል',
+    },
+    'supAfter': {
+      AppLanguage.en: 'Revenue after supplies',
+      AppLanguage.om: 'Galii meeshaalee booda',
+      AppLanguage.am: 'ከዕቃ ወጪ በኋላ ገቢ',
+    },
+    'supAfterSub': {
+      AppLanguage.en: 'before commission, VAT and overheads',
+      AppLanguage.om: 'koomishinii, VAT fi baasii biroo dura',
+      AppLanguage.am: 'ከኮሚሽን፣ ቫት እና ሌሎች ወጪዎች በፊት',
+    },
+    'supPerGroup': {
+      AppLanguage.en: 'Per package and service',
+      AppLanguage.om: 'Paakeejii fi tajaajila tokkoon',
+      AppLanguage.am: 'በፓኬጅ እና በአገልግሎት',
+    },
+    'supShareBarHint': {
+      AppLanguage.en: 'Bar = supplies as a share of that package\'s revenue',
+      AppLanguage.om: 'Sararri = qooda meeshaalee galii paakeejii sana keessaa',
+      AppLanguage.am: 'አሞሌው = ከዚያ ፓኬጅ ገቢ ለዕቃ የሚውለው ድርሻ',
+    },
+    'supColDone': {
+      AppLanguage.en: 'Done',
+      AppLanguage.om: 'Hojjetame',
+      AppLanguage.am: 'የተሰራ',
+    },
+    'supColEstCost': {
+      AppLanguage.en: 'Est. supplies',
+      AppLanguage.om: 'Meeshaalee tilmaamaa',
+      AppLanguage.am: 'የሚገመት ዕቃ',
+    },
+    'supUsedLine': {
+      AppLanguage.en: 'Supplies really used in this period (empties returned, recorded by the Storekeeper)',
+      AppLanguage.om: 'Meeshaalee yeroo kana dhugumaan fayyadaman (duwwaa deebi\'e, Kuusaa eegduun galmeesse)',
+      AppLanguage.am: 'በዚህ ጊዜ በእውነት የዋሉ ዕቃዎች (የተመለሱ ባዶዎች፣ በንብረት ክፍል የተመዘገቡ)',
+    },
+    'supRealComputedOn': {
+      AppLanguage.en: 'Real use last calculated by the laptop Super AI',
+      AppLanguage.om: 'Itti fayyadamni dhugaa yeroo dhumaa Super AI laaptooppiin herregame',
+      AppLanguage.am: 'እውነተኛ አጠቃቀም ለመጨረሻ ጊዜ በላፕቶፑ ሱፐር AI የተሰላው',
+    },
+    'supDaysWord': {
+      AppLanguage.en: 'days',
+      AppLanguage.om: 'guyyoota',
+      AppLanguage.am: 'ቀናት',
+    },
+    'supRealNoData': {
+      AppLanguage.en: 'No empties returned yet',
+      AppLanguage.om: 'Ammaaf duwwaan hin deebine',
+      AppLanguage.am: 'እስካሁን ባዶ አልተመለሰም',
+    },
+    'supCollecting': {
+      AppLanguage.en: 'Collecting',
+      AppLanguage.om: 'Walitti qabaa jira',
+      AppLanguage.am: 'በመሰብሰብ ላይ',
+    },
+    'supEmpties': {
+      AppLanguage.en: 'empties returned',
+      AppLanguage.om: 'duwwaa deebi\'e',
+      AppLanguage.am: 'የተመለሱ ባዶዎች',
+    },
+    'supRealValue': {
+      AppLanguage.en: 'Real',
+      AppLanguage.om: 'Dhugaa',
+      AppLanguage.am: 'እውነተኛ',
+    },
+    'supUseReal': {
+      AppLanguage.en: 'Use real',
+      AppLanguage.om: 'Kan dhugaa fayyadami',
+      AppLanguage.am: 'እውነተኛውን ተጠቀም',
+    },
     'missedCarKindCar': {
       AppLanguage.en: 'Car wash',
       AppLanguage.om: 'Dhiqannaa konkolaataa',

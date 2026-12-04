@@ -45,6 +45,10 @@ class SentinelConfig:
         # If empty on first start, a random one is generated, saved and printed once.
         self.console_password = ""
 
+        # Supplies: save the learned real use into the app (Admin > Supplies used per service).
+        # Off until you turn it on in config.json -> "supply_write_back": true. Try it on the TEST project first.
+        self.supply_write_back = False
+
         # Station local time (Bishoftu, Ethiopia = UTC+3, no daylight saving)
         self.utc_offset_hours = 3
 
@@ -91,6 +95,7 @@ class SentinelConfig:
                     self.telegram_chat_id = data.get("telegram_chat_id", self.telegram_chat_id)
                     self.web_port = data.get("web_port", self.web_port)
                     self.console_password = data.get("console_password", self.console_password)
+                    self.supply_write_back = bool(data.get("supply_write_back", self.supply_write_back))
             except Exception as e:
                 print(f"[SentinelConfig] Notice loading config: {e}")
 
@@ -124,6 +129,7 @@ class SentinelConfig:
                     "telegram_chat_id": self.telegram_chat_id,
                     "web_port": self.web_port,
                     "console_password": self.console_password,
+                    "supply_write_back": self.supply_write_back,
                 }, f, indent=2)
         except Exception as e:
             print(f"[SentinelConfig] Error saving config: {e}")

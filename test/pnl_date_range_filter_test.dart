@@ -32,8 +32,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Switch to Tab 3 (P&L Statement)
-      await tester.tap(find.byType(Tab).at(3), warnIfMissed: false);
+      // Open "Financial statements" (was Tab 3: P&L Statement)
+      final sectionTile = find.byKey(const ValueKey('acct_section_statements'));
+      await tester.ensureVisible(sectionTile);
+      await tester.pumpAndSettle();
+      await tester.tap(sectionTile);
       await tester.pumpAndSettle();
 
       // Verify all 3 Date Range Filter chips are present: Today, All Time, Custom Range

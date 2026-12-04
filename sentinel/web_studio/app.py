@@ -213,6 +213,9 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
         elif path == "/api/quota":
             qm = self.quota_monitor
             self._serve_json(qm.refresh() if qm else {"stats_available": False})
+        elif path == "/api/supply":
+            sl = getattr(self, "supply_learner", None)
+            self._serve_json((sl.last_result or sl.compute()) if sl else {"available": False})
         elif path == "/api/proposals":
             suggestions = self.developer_projector.detect_ux_friction_patterns(self.db.get_recent_events(limit=50))
             self._serve_json(suggestions)
@@ -393,7 +396,7 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
 
 
 def start_sentinel_web_studio(config, db, forensic, closing, projector, super_brain, ingestion=None, port=8088,
-                              health=None, quota=None):
+                              health=None, quota=None, supply=None):
     SentinelWebHandler.config = config
     SentinelWebHandler.db = db
     SentinelWebHandler.forensic_engine = forensic
@@ -403,6 +406,7 @@ def start_sentinel_web_studio(config, db, forensic, closing, projector, super_br
     SentinelWebHandler.ingestion_engine = ingestion
     SentinelWebHandler.health_checker = health
     SentinelWebHandler.quota_monitor = quota
+    SentinelWebHandler.supply_learner = supply
 
     if config.ensure_console_password():
         print("\n" + "=" * 68)

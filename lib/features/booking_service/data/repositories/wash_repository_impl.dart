@@ -856,6 +856,19 @@ class WashRepositoryImpl implements IWashRepository {
     _stockTransactions.insert(0, tx);
   }
 
+  String? _supplyRecipesJson;
+
+  @override
+  Future<String?> getSupplyRecipesJson() async => _supplyRecipesJson;
+
+  @override
+  Future<void> saveSupplyRecipesJson(String json) async {
+    _supplyRecipesJson = json;
+  }
+
+  @override
+  Future<String?> getSupplyRealUseJson() async => null;
+
   final List<RetailSaleRecord> _retailSales = [];
 
   @override

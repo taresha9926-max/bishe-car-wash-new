@@ -187,6 +187,13 @@ abstract class IInventoryRepository {
   Future<List<StaffActionEvent>> getStaffActions();
   Future<void> saveStaffActions(List<StaffActionEvent> actions);
   Future<Map<String, dynamic>> checkStationSyncTimestamps();
+
+  /// Supplies used per service (Admin recipes), saved as JSON text. Null when never saved.
+  Future<String?> getSupplyRecipesJson();
+  Future<void> saveSupplyRecipesJson(String json);
+
+  /// Real supply use learned by the laptop Super AI (read only for the app). Null when none yet.
+  Future<String?> getSupplyRealUseJson();
 }
 
 /// Domain port for digital payments, bank incoming credit verification, and sentinel health.

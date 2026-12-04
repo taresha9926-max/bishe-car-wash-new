@@ -46,6 +46,9 @@ class WashPackage {
     return features;
   }
 
+  /// Stable key of a known package ('pkg_silver', 'pkg_gold', …) or null.
+  String? get packageKey => _getPkgKey();
+
   String? _getPkgKey() {
     // 1. Exact match on known UUID suffix or ID string
     if (id.endsWith('0101') || id == 'pkg-silver') return 'pkg_silver';

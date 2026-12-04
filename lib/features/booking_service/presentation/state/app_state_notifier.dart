@@ -47,6 +47,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/fixed_asset.dart
 import 'package:bishe_car_wash/features/inventory/domain/models/consumable_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/daily_handover.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/supply_recipe.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
 import 'package:bishe_car_wash/features/inventory/data/datasources/initial_inventory_seed.dart';
 
@@ -374,6 +375,69 @@ class AppStateNotifier extends ChangeNotifier {
 
   List<StockTransaction> _stockTransactions = [];
   List<StockTransaction> get stockTransactions => _stockTransactions;
+
+  // Supplies used per service (Admin recipes). Starting estimates until the Admin saves corrections.
+  SupplyRecipeBook _supplyRecipes = SupplyRecipeBook.defaults();
+  SupplyRecipeBook get supplyRecipes => _supplyRecipes;
+
+  // Real use learned by the laptop Super AI (null until it has saved a result).
+  SupplyRealUse? _supplyRealUse;
+  SupplyRealUse? get supplyRealUse => _supplyRealUse;
+  SupplyEstimator get supplyEstimator => SupplyEstimator(book: _supplyRecipes, consumables: _consumables);
+
+  /// Expected supplies for the finished jobs (cars, carpets, showers) in a period.
+  SupplyEstimate supplyEstimateFor(bool Function(DateTime moment) inPeriod) {
+    final finished = _bookings.where(
+      (b) => b.status == WashStatus.completed && inPeriod(FinancialTotalsService.revenueMoment(b)),
+    );
+    final showers = _showerRecords
+        .where((s) => inPeriod(s.recordedAt))
+        .map((s) => (s.userCount, s.totalAmount));
+    return supplyEstimator.estimate(
+      bookings: finished,
+      packageKeyOf: (b) => b.package.packageKey,
+      showers: showers,
+    );
+  }
+
+  /// Supplies really used in a period: empties returned for full ones, plus
+  /// daily consumption records (item id → quantity).
+  Map<String, double> suppliesUsedFor(bool Function(DateTime moment) inPeriod) {
+    final out = <String, double>{};
+    for (final t in _stockTransactions) {
+      if ((t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption') && inPeriod(t.date)) {
+        out[t.itemId] = (out[t.itemId] ?? 0) + t.quantity;
+      }
+    }
+    return out;
+  }
+
+  Future<void> saveSupplyRecipes(SupplyRecipeBook book) async {
+    _supplyRecipes = book;
+    notifyListeners();
+    await _repository.saveSupplyRecipesJson(jsonEncode(book.toJson()));
+  }
+
+  Future<void> _loadSupplyRecipes() async {
+    try {
+      final raw = await _repository.getSupplyRecipesJson();
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) _supplyRecipes = SupplyRecipeBook.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (e) {
+      debugPrint('Supply recipes load failed: $e');
+    }
+    try {
+      final raw = await _repository.getSupplyRealUseJson();
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) _supplyRealUse = SupplyRealUse.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (e) {
+      debugPrint('Supply real use load failed: $e');
+    }
+  }
 
   // Monthly Fixed Overheads & Utilities (Accrued Daily as Monthly ÷ 30)
   List<MonthlyOverheadExpense> _monthlyOverheads = [
@@ -793,6 +857,7 @@ class AppStateNotifier extends ChangeNotifier {
     _dailyHandovers.clear();
     _stockTransactions.clear();
     _pendingApprovals.clear();
+    _supplyRecipes = SupplyRecipeBook.defaults();
     _consumables = List.from(InitialInventorySeed.getConsumables());
     _showerRecords.clear();
     _retailSales.clear();
@@ -4405,6 +4470,7 @@ class AppStateNotifier extends ChangeNotifier {
       }
       _dailyHandovers = List.from(results[9] as List<DailyHandover>);
       _stockTransactions = List.from(results[10] as List<StockTransaction>);
+      await _loadSupplyRecipes();
       final pricingConfig = results[11] as Map<String, dynamic>;
       if (pricingConfig.isNotEmpty) {
         _carValetDeliveryFee = (pricingConfig['carValetDeliveryFee'] as num?)?.toDouble() ?? _carValetDeliveryFee;

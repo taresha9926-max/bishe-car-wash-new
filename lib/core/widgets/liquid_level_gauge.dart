@@ -12,6 +12,12 @@ class LiquidLevelGauge extends StatelessWidget {
   final double height;
   final double width;
 
+  /// Text shown in the middle of the tank. Defaults to the fill percentage.
+  final String? centerLabel;
+
+  /// Line under the title. Defaults to "current / max".
+  final String? subtitle;
+
   const LiquidLevelGauge({
     super.key,
     required this.title,
@@ -21,6 +27,8 @@ class LiquidLevelGauge extends StatelessWidget {
     this.fluidColor,
     this.height = 140,
     this.width = 70,
+    this.centerLabel,
+    this.subtitle,
   });
 
   Color _getStatusColor() {
@@ -120,11 +128,11 @@ class LiquidLevelGauge extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '${(clampedLevel * 100).toInt()}%',
+                      centerLabel ?? '${(clampedLevel * 100).toInt()}%',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w900,
-                        fontSize: 11,
+                        fontSize: 13,
                       ),
                     ),
                   ),
@@ -140,18 +148,21 @@ class LiquidLevelGauge extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontSize: 11.5,
+            fontSize: 12.5,
             fontWeight: FontWeight.w800,
             color: Colors.white,
           ),
           textAlign: TextAlign.center,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         Text(
-          '$currentAmountStr / $maxAmountStr',
+          subtitle ?? '$currentAmountStr / $maxAmountStr',
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: statusColor,
           ),

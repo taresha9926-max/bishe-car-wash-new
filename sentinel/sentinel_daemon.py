@@ -32,6 +32,7 @@ from sentinel.web_studio.app import start_sentinel_web_studio
 from sentinel.cli_terminal import run_cli_loop
 from sentinel.core.health_checks import HealthChecker
 from sentinel.core.quota import QuotaMonitor
+from sentinel.core.supply_learning import SupplyLearner, make_writer
 
 def run_sync_worker(ingestion_engine: EventIngestionEngine, interval: int = 60):
     """Background thread that pulls new events every interval seconds."""
@@ -41,6 +42,23 @@ def run_sync_worker(ingestion_engine: EventIngestionEngine, interval: int = 60):
         except Exception as e:
             print(f"[Sentinel Daemon Worker] Sync cycle exception: {e}")
         time.sleep(interval)
+
+SUPPLY_INTERVAL_SECONDS = 3 * 60 * 60
+
+
+def run_supply_worker(learner):
+    """Every 3 hours: copy new stock/shower records and finished jobs; once a day learn real supply use."""
+    while True:
+        try:
+            result = learner.run_daily()
+            if result:
+                ready = sum(1 for i in result["items"].values() if i["ready"])
+                print(f"[Sentinel Supply] Real use computed over {result['days']} days: "
+                      f"{ready} items ready, saved to app: {result['savedToApp']}")
+        except Exception as e:
+            print(f"[Sentinel Supply] Cycle exception: {e}")
+        time.sleep(SUPPLY_INTERVAL_SECONDS)
+
 
 HEALTH_INTERVAL_SECONDS = 15 * 60
 QUOTA_INTERVAL_SECONDS = 60 * 60
@@ -80,6 +98,7 @@ def main():
     parser.add_argument("--no-browser", action="store_true", help="Do not automatically open browser on launch")
     parser.add_argument("--port", type=int, default=8088, help="Web Studio port (default: 8088)")
     parser.add_argument("--project", type=str, help="Scaffold a specific feature directly (e.g. --project quick-walkin)")
+    parser.add_argument("--supply-now", action="store_true", help="Collect supply records, learn real use now, print it and exit")
     args = parser.parse_args()
 
     # 1. Initialize Configuration & Local Database
@@ -121,6 +140,13 @@ def main():
         print(f"Scaffolded {args.project} into {res['target_dir']}")
         sys.exit(0)
 
+    supply = SupplyLearner(fetch=super_brain._sb_request, write=make_writer(config),
+                           write_back=config.supply_write_back, project_url=config.supabase_url)
+    if args.supply_now:
+        import json as _json
+        print(_json.dumps(supply.run_daily(force=True), indent=2))
+        sys.exit(0)
+
     # 4. Initial Sync Run
     print("\n[Sentinel Daemon] Running initial incremental sync from Supabase...")
     ingestion.sync_once()
@@ -140,6 +166,7 @@ def main():
     health = HealthChecker(fetch=super_brain._sb_request)
     quota = QuotaMonitor(fetch=super_brain._sb_request, db=db)
     threading.Thread(target=run_health_worker, args=(health, quota, db, handle_forensic_alert), daemon=True).start()
+    threading.Thread(target=run_supply_worker, args=(supply,), daemon=True).start()
 
     # 6. Start Local Web Studio (http://127.0.0.1:8088)
     httpd, port = start_sentinel_web_studio(
@@ -152,7 +179,8 @@ def main():
         ingestion=ingestion,
         port=config.web_port,
         health=health,
-        quota=quota
+        quota=quota,
+        supply=supply
     )
     config.web_port = port
 

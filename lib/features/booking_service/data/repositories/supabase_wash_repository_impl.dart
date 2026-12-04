@@ -2696,6 +2696,21 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<String?> getSupplyRecipesJson() async {
+    final raw = await _getStaffConfigPayload('app_config_supply_recipes');
+    return raw ?? await _fallbackLocalRepo.getSupplyRecipesJson();
+  }
+
+  @override
+  Future<String?> getSupplyRealUseJson() => _getStaffConfigPayload('app_config_supply_real_use');
+
+  @override
+  Future<void> saveSupplyRecipesJson(String json) async {
+    await _fallbackLocalRepo.saveSupplyRecipesJson(json);
+    await _saveStaffConfigPayload('app_config_supply_recipes', json);
+  }
+
+  @override
   Future<List<RetailSaleRecord>> getRetailSales() async {
     final rawJson = await _getStaffConfigPayload('app_config_retail_sales');
     if (rawJson != null) {

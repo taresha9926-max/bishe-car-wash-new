@@ -151,8 +151,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Switch to Tab 3 (Financial Statements)
-      await tester.tap(find.byType(Tab).at(3), warnIfMissed: false);
+      // Open "Financial statements" (was Tab 3)
+      final sectionTile = find.byKey(const ValueKey('acct_section_statements'));
+      await tester.ensureVisible(sectionTile);
+      await tester.pumpAndSettle();
+      await tester.tap(sectionTile);
       await tester.pumpAndSettle();
 
       // View 0: P&L Statement is default

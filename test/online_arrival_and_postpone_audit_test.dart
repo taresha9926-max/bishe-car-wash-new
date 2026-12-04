@@ -299,6 +299,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final sectionTile = find.byKey(const ValueKey('acct_section_audits'));
+      await tester.ensureVisible(sectionTile);
+      await tester.pumpAndSettle();
+      await tester.tap(sectionTile);
+      await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.textContaining('Water outage at night'));
       expect(find.textContaining(state.tr('handoffCustodyArrow')), findsOneWidget);
@@ -364,6 +369,11 @@ void main() {
           child: MaterialApp(theme: AppTheme.lightTheme, home: const AccountantDashboardScreen()),
         ),
       );
+      await tester.pumpAndSettle();
+      final sectionTile = find.byKey(const ValueKey('acct_section_audits'));
+      await tester.ensureVisible(sectionTile);
+      await tester.pumpAndSettle();
+      await tester.tap(sectionTile);
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text(state.tr('carryOverAuditTitle')));
