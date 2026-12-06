@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F172A">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PayGuard Settings"
+            android:textColor="#38BDF8"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="The Admin sets a token for each phone in the BISHE app (PayGuard card → Set token). Type that same token here."
+            android:textColor="#94A3B8"
+            android:textSize="12.5sp"
+            android:layout_marginBottom="24dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Phone name"
+            android:textColor="#CBD5E1"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etDeviceName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. Manager phone"
+            android:inputType="textCapWords"
+            android:maxLength="60"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B"
+            android:layout_marginBottom="18dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Token"
+            android:textColor="#CBD5E1"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Token from the BISHE app"
+            android:inputType="textPassword"
+            android:fontFamily="monospace"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#64748B" />
+
+        <CheckBox
+            android:id="@+id/cbShowToken"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Show token"
+            android:textColor="#94A3B8"
+            android:layout_marginBottom="24dp" />
+
+        <Button
+            android:id="@+id/btnSaveSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Save"
+            android:backgroundTint="#0284C7"
+            android:textColor="#FFFFFF" />
+    </LinearLayout>
+</ScrollView>

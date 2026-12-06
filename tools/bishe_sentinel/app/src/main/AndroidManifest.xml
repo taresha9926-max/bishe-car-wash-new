@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="PayGuard Settings" />
+
         <!-- Persistent Foreground Service to ensure 24/7 background uptime -->
         <service
             android:name=".SentinelService"

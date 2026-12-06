@@ -37,8 +37,8 @@
             android:id="@+id/tvStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="BISHE PAYGUARD: ACTIVE 🟢"
-            android:textColor="#10B981"
+            android:text="BISHE PAYGUARD"
+            android:textColor="#94A3B8"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -46,7 +46,7 @@
             android:id="@+id/tvInfo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Monitoring incoming SMS from 127 and CBE..."
+            android:text="Checking…"
             android:textColor="#CBD5E1"
             android:textSize="12sp"
             android:layout_marginTop="8dp" />
@@ -68,6 +68,15 @@
         android:text="Disable Battery Optimization (Important)"
         android:backgroundTint="#475569"
         android:textColor="#FFFFFF"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnSettings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Settings (phone name &amp; token)"
+        android:backgroundTint="#334155"
+        android:textColor="#FFFFFF"
         android:layout_marginBottom="24dp" />
 
     <!-- Live Station Protection Info Card -->
@@ -88,9 +97,10 @@
             android:layout_marginBottom="6dp" />
 
         <TextView
+            android:id="@+id/tvPhoneInfo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="• Target Telebirr: 0962274450 (127)\n• Target CBE Acc: 1000542824388 (CBE)\n• Active Protection: Double-Receipt &amp; Fake SMS Blocking\n• 24/7 Background Sentinel Active"
+            android:text="This phone: (no name yet)"
             android:textColor="#94A3B8"
             android:textSize="11.5sp"
             android:lineSpacingExtra="3dp" />

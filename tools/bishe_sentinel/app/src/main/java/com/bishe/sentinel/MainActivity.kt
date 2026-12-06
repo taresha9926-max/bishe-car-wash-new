@@ -8,19 +8,23 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.util.Date
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var statusText: TextView
     private lateinit var btnToggleService: Button
     private lateinit var btnBatteryOpt: Button
+    private lateinit var btnSettings: Button
     private lateinit var infoText: TextView
+    private lateinit var phoneInfoText: TextView
 
     companion object {
         private const val PERMISSION_REQUEST_CODE = 101
@@ -33,7 +37,9 @@ class MainActivity : AppCompatActivity() {
         statusText = findViewById(R.id.tvStatus)
         btnToggleService = findViewById(R.id.btnToggleService)
         btnBatteryOpt = findViewById(R.id.btnBatteryOpt)
+        btnSettings = findViewById(R.id.btnSettings)
         infoText = findViewById(R.id.tvInfo)
+        phoneInfoText = findViewById(R.id.tvPhoneInfo)
 
         checkAndRequestPermissions()
 
@@ -45,6 +51,18 @@ class MainActivity : AppCompatActivity() {
             requestIgnoreBatteryOptimizations()
         }
 
+        btnSettings.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        updateUiStatus(true)
+        if (!PayGuardPrefs.hasToken(this)) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
         updateUiStatus(true)
     }
 
@@ -124,14 +142,44 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Shows only what really happened: no token, last server answer, or a recent accepted report. */
     private fun updateUiStatus(isRunning: Boolean) {
-        if (isRunning) {
-            statusText.text = "BISHE PAYGUARD: ACTIVE 🟢"
-            statusText.setTextColor(0xFF10B981.toInt())
-            infoText.text = "Connected to Supabase.\nMonitoring CBE & Telebirr SIM alerts."
-        } else {
+        val name = PayGuardPrefs.deviceName(this)
+        phoneInfoText.text = if (name.isBlank()) "This phone: (no name yet)" else "This phone: $name"
+
+        if (!isRunning) {
             statusText.text = "BISHE PAYGUARD: STOPPED 🔴"
             statusText.setTextColor(0xFFEF4444.toInt())
+            return
+        }
+        if (!PayGuardPrefs.hasToken(this)) {
+            statusText.text = "SETUP NEEDED ⚠️"
+            statusText.setTextColor(0xFFF59E0B.toInt())
+            infoText.text = "No token yet. Tap Settings and enter the token the Admin set for this phone."
+            return
+        }
+        val lastOk = PayGuardPrefs.lastOkAt(this)
+        val lastError = PayGuardPrefs.lastError(this)
+        val fresh = lastOk > 0 && System.currentTimeMillis() - lastOk < 15 * 60 * 1000L
+        when {
+            fresh && lastError.isBlank() -> {
+                val server = PayGuardPrefs.lastPhoneName(this)
+                statusText.text = "BISHE PAYGUARD: CONNECTED 🟢"
+                statusText.setTextColor(0xFF10B981.toInt())
+                infoText.text = "Server knows this phone as: ${if (server.isBlank()) "?" else server}\n" +
+                    "Last report: ${DateFormat.getTimeFormat(this).format(Date(lastOk))}\n" +
+                    "Monitoring CBE & Telebirr SMS."
+            }
+            lastError.isNotBlank() -> {
+                statusText.text = "NOT CONNECTED 🔴"
+                statusText.setTextColor(0xFFEF4444.toInt())
+                infoText.text = "Last answer: $lastError"
+            }
+            else -> {
+                statusText.text = "WAITING FOR FIRST REPORT ⏳"
+                statusText.setTextColor(0xFF94A3B8.toInt())
+                infoText.text = "The phone reports every 5 minutes. Check Mobile Data or Wi-Fi if this stays."
+            }
         }
     }
 }

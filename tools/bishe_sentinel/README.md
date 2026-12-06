@@ -21,8 +21,15 @@ A dedicated, lightweight Android service app designed to run silently on the pho
      - Automatically matches any pending wash booking awaiting payment!
 
 3. **Continuous Background Heartbeat**:
-   - Reports device battery % and online heartbeat every 5 minutes to Supabase `rpc/update_sentinel_heartbeat`.
-   - The Admin Dashboard and Cashier Screen instantly display Sentinel status (`ONLINE 🟢` vs `OFFLINE 🔴`).
+   - Reports battery %, phone name and app version every 5 minutes to Supabase `rpc/update_sentinel_heartbeat`.
+   - The Admin's PayGuard card shows each phone separately: Online, Offline (with last report time) or **Never reported**.
+
+4. **One token per phone (since 1.1.0)**:
+   - Each receiving phone (Manager, Brighten, ...) is a row in `payguard_phones`; its token is stored only as a hash.
+   - Admin: BISHE app → PayGuard card → phone → **Set token** (or Generate).
+   - Phone: PayGuard app → **Settings** → phone name + the same token → Save. The main screen then shows
+     CONNECTED with the name the server knows this phone by, or the server's refusal reason.
+   - No token is built into the APK.
 
 ---
 
@@ -36,8 +43,11 @@ A dedicated, lightweight Android service app designed to run silently on the pho
 ### Option 2: Build APK via Terminal
 ```bash
 cd tools/bishe_sentinel
+# LIVE station project (default):
 ./gradlew assembleRelease
-# The APK will be generated at: app/build/outputs/apk/release/app-release.apk
+# TEST project (try new builds here first):
+./gradlew assembleDebug -Ppayguard.supabaseUrl=https://zqruekctbxsbqqfijfbv.supabase.co -Ppayguard.anonKey=<TEST anon key>
+# APKs: app/build/outputs/apk/<release|debug>/
 ```
 
 ---

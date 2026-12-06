@@ -11,6 +11,7 @@ class BankIncomingTransaction {
   final String matchStatus; // 'unmatched', 'matched', 'discrepancy'
   final String? receiptUrl;
   final DateTime receivedAt;
+  final String? phoneId; // PayGuard phone that received the SMS (null for older rows)
 
   const BankIncomingTransaction({
     required this.id,
@@ -25,6 +26,7 @@ class BankIncomingTransaction {
     this.matchStatus = 'unmatched',
     this.receiptUrl,
     required this.receivedAt,
+    this.phoneId,
   });
 
   bool get isMatched => matchStatus == 'matched' || (matchedBookingId != null && matchedBookingId!.isNotEmpty);
@@ -45,6 +47,7 @@ class BankIncomingTransaction {
     String? matchStatus,
     String? receiptUrl,
     DateTime? receivedAt,
+    String? phoneId,
   }) {
     return BankIncomingTransaction(
       id: id ?? this.id,
@@ -59,6 +62,7 @@ class BankIncomingTransaction {
       matchStatus: matchStatus ?? this.matchStatus,
       receiptUrl: receiptUrl ?? this.receiptUrl,
       receivedAt: receivedAt ?? this.receivedAt,
+      phoneId: phoneId ?? this.phoneId,
     );
   }
 
@@ -78,6 +82,7 @@ class BankIncomingTransaction {
       receivedAt: json['received_at'] != null
           ? DateTime.tryParse(json['received_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      phoneId: json['phone_id']?.toString(),
     );
   }
 
@@ -95,6 +100,7 @@ class BankIncomingTransaction {
       'match_status': matchStatus,
       'receipt_url': receiptUrl,
       'received_at': receivedAt.toIso8601String(),
+      'phone_id': phoneId,
     };
   }
 }

@@ -574,9 +574,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         (missedPending > 0 ? 1 : 0) +
         (reviewsPending > 0 ? 1 : 0);
 
-    final sentinel = state.sentinelConfig;
-    final isSentinelOnline = sentinel?.isOnline == true;
-    final sentinelBattery = sentinel?.batteryLevel ?? 100;
+    // PayGuard: judged per phone, from what the phones really reported.
+    final isSentinelOnline = state.payGuardAllOnline == true;
+    final int? sentinelBattery = state.payGuardLowestBattery;
+    final payGuardSummary =
+        '${state.payGuardOnlineCount}/${(state.payGuardPhones as List).length} ${state.tr('payGuardOnlineSuffix')}';
+    final payGuardBatteryText = sentinelBattery != null
+        ? '${state.tr('batteryLevel')} $sentinelBattery%'
+        : state.tr('payGuardNeverReported');
 
     // Live queue (same stages as the desks' queue board).
     final active = (state.bookings as List<WashBooking>).where((b) => b.status != WashStatus.cancelled);
@@ -651,8 +656,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             icon: PhosphorIconsRegular.shieldCheck,
             color: isSentinelOnline ? const Color(0xFF34D399) : const Color(0xFFEF4444),
             label: state.tr('kpiStationHealth'),
-            textValue: isSentinelOnline ? 'Sentinel Online' : 'Sentinel Idle',
-            sub: 'Battery $sentinelBattery%',
+            textValue: payGuardSummary,
+            sub: payGuardBatteryText,
           ),
         ];
 
@@ -1042,9 +1047,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     required double totalCashRevenue,
     required double totalDigitalRevenue,
   }) {
-    final sentinel = state.sentinelConfig;
-    final isSentinelOnline = sentinel?.isOnline == true;
-    final sentinelBattery = sentinel?.batteryLevel ?? 100;
+    // PayGuard: judged per phone, from what the phones really reported.
+    final isSentinelOnline = state.payGuardAllOnline == true;
+    final int? sentinelBattery = state.payGuardLowestBattery;
+    final payGuardSummary =
+        '${state.payGuardOnlineCount}/${(state.payGuardPhones as List).length} ${state.tr('payGuardOnlineSuffix')}';
+    final payGuardBatteryText = sentinelBattery != null
+        ? '${state.tr('batteryLevel')} $sentinelBattery%'
+        : state.tr('payGuardNeverReported');
 
     final cards = [
       _buildKpiCard(
@@ -1105,8 +1115,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       _buildKpiCard(
         title: state.tr('kpiStationHealth'),
-        value: isSentinelOnline ? 'Sentinel Online' : 'Sentinel Idle',
-        subtitle: 'Battery $sentinelBattery% • Bays Online',
+        value: payGuardSummary,
+        subtitle: payGuardBatteryText,
         icon: PhosphorIconsRegular.shieldCheck,
         color: isSentinelOnline ? const Color(0xFF34D399) : const Color(0xFFEF4444),
         isMobile: isMobile,
@@ -1649,8 +1659,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildExecutiveBanner(dynamic state, bool isMobile) {
     final isSuper = state.isSuperAdmin as bool;
-    final sentinel = state.sentinelConfig;
-    final isOnline = sentinel?.isOnline == true;
+    final isOnline = state.payGuardAllOnline == true;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 12 : 16),
@@ -1740,7 +1749,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    isOnline ? 'Sentinel ${sentinel?.batteryLevel ?? 100}%' : 'Sentinel Off',
+                    'PayGuard ${state.payGuardOnlineCount}/${(state.payGuardPhones as List).length}',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,

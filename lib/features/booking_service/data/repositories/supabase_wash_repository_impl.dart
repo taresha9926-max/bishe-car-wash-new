@@ -30,6 +30,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/daily_handover.d
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
@@ -2954,11 +2955,47 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<void> updateSentinelConfig(SentinelConfig config) async {
     try {
-      await _patch('app_config_sentinel?id=eq.primary', config.toJson());
+      // Only the setting the app edits. Status, battery and heartbeat come from the
+      // phones themselves and must never be overwritten by a desk's stale copy.
+      await _patch('app_config_sentinel?id=eq.primary', {'security_mode': config.securityMode});
     } catch (e) {
       debugPrint('Supabase updateSentinelConfig error: $e');
     }
     await _fallbackLocalRepo.updateSentinelConfig(config);
+  }
+
+  @override
+  Future<List<PayGuardPhone>> getPayGuardPhones() async {
+    // Staff-only table: skip the request for signed-out visitors (saves egress).
+    if (!_isStaff) return const [];
+    try {
+      final dynamic data = await _get(
+        'payguard_phones?select=id,display_name,telebirr_phone,cbe_account,reported_name,'
+        'battery_level,app_version,last_heartbeat,last_sms_at,token_hint'
+        '&is_active=eq.true&order=sort_order.asc&limit=20',
+      );
+      if (data is List) {
+        return data.whereType<Map<String, dynamic>>().map(PayGuardPhone.fromJson).toList();
+      }
+    } catch (e) {
+      debugPrint('Supabase getPayGuardPhones error: $e');
+    }
+    return const [];
+  }
+
+  @override
+  Future<String?> setPayGuardToken(String phoneId, String token) async {
+    // Never queued offline: a token must not wait in browser storage.
+    final dynamic res = await _post(
+      'rpc/admin_set_payguard_token',
+      {'p_phone_id': phoneId, 'p_token': token.trim()},
+      queueIfOffline: false,
+    );
+    if (res is Map) {
+      if (res['success'] == true) return null;
+      return res['error']?.toString() ?? 'network';
+    }
+    return 'network';
   }
 
   @override

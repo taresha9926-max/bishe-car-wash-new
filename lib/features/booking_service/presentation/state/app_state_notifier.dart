@@ -39,6 +39,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/wash_statu
 import 'package:bishe_car_wash/features/booking_service/domain/repositories/i_wash_repository.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/welcome/domain/models/customer_feedback.dart';
@@ -721,8 +722,35 @@ class AppStateNotifier extends ChangeNotifier {
   bool isStationReceiptDeleted(String bookingId) => _deletedStationReceiptBookingIds.contains(bookingId);
   bool isBankTxnDeleted(String id) => _deletedBankTxnIds.contains(id);
 
-  SentinelConfig _sentinelConfig = SentinelConfig(lastHeartbeat: DateTime.now());
+  // No heartbeat until a phone really reports: never start as "online".
+  SentinelConfig _sentinelConfig = const SentinelConfig();
   SentinelConfig get sentinelConfig => _sentinelConfig;
+
+  /// PayGuard phones (Manager, Brighten, ...) with what each one last reported.
+  List<PayGuardPhone> _payGuardPhones = [];
+  List<PayGuardPhone> get payGuardPhones => _payGuardPhones;
+
+  int get payGuardOnlineCount =>
+      _payGuardPhones.where((p) => p.status == PayGuardPhoneStatus.online).length;
+
+  /// True only when there is at least one phone and every phone reported recently.
+  bool get payGuardAllOnline =>
+      _payGuardPhones.isNotEmpty && payGuardOnlineCount == _payGuardPhones.length;
+
+  /// Lowest battery among phones that reported one; null when none has.
+  int? get payGuardLowestBattery {
+    final levels = _payGuardPhones.map((p) => p.batteryLevel).whereType<int>().toList();
+    if (levels.isEmpty) return null;
+    return levels.reduce((a, b) => a < b ? a : b);
+  }
+
+  PayGuardPhone? payGuardPhoneById(String? id) {
+    if (id == null) return null;
+    for (final p in _payGuardPhones) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 
   List<StaffMember> _staff = [];
   List<StaffMember> get staff => _staff;
@@ -779,6 +807,12 @@ class AppStateNotifier extends ChangeNotifier {
           await _refreshCredentials();
         } catch (e) {
           debugPrint('Credentials refresh after sign-in failed: $e');
+        }
+        // PayGuard data is staff-only too: load it now, not on the next page reload.
+        try {
+          await _refreshPayGuard();
+        } catch (e) {
+          debugPrint('PayGuard refresh after sign-in failed: $e');
         }
       }
       return true;
@@ -4538,6 +4572,7 @@ class AppStateNotifier extends ChangeNotifier {
         final txs = await _repository.getBankIncomingTransactions();
         _bankIncomingTransactions = List.from(txs);
         _sentinelConfig = await _repository.getSentinelConfig();
+        _payGuardPhones = List.from(await _repository.getPayGuardPhones());
       } catch (_) {}
 
       try {
@@ -5279,37 +5314,56 @@ class AppStateNotifier extends ChangeNotifier {
   /// Alias for cancelling/deleting a booking when customer leaves or booking was created by mistake
   Future<void> deleteBooking(String bookingId) => cancelBooking(bookingId);
 
+  /// Shows every bank SMS the server returns. (Earlier builds kept a hidden-list in the
+  /// browser, so SMS whose server delete was refused vanished on that device only.)
   Future<void> fetchBankIncomingTransactions() async {
     try {
       final txs = await _repository.getBankIncomingTransactions();
-      _bankIncomingTransactions = txs
-          .where((tx) => !_deletedBankTxnIds.contains(tx.id) && !_deletedBankTxnIds.contains(tx.refNo))
-          .toList();
+      _bankIncomingTransactions = List.from(txs);
       notifyListeners();
     } catch (_) {}
   }
 
+  /// Reloads bank SMS, the payment settings and every PayGuard phone's status.
+  Future<void> _refreshPayGuard() async {
+    _bankIncomingTransactions = List.from(await _repository.getBankIncomingTransactions());
+    _sentinelConfig = await _repository.getSentinelConfig();
+    _payGuardPhones = List.from(await _repository.getPayGuardPhones());
+    notifyListeners();
+  }
+
+  /// Manual refresh button on the PayGuard card.
+  Future<void> refreshPayGuard() async {
+    try {
+      await _refreshPayGuard();
+    } catch (e) {
+      debugPrint('PayGuard refresh failed: $e');
+    }
+  }
+
+  /// Admin sets a PayGuard phone's token. Returns null on success, else an error code.
+  Future<String?> setPayGuardToken(String phoneId, String token) async {
+    final err = await _repository.setPayGuardToken(phoneId, token);
+    if (err == null) {
+      try {
+        _payGuardPhones = List.from(await _repository.getPayGuardPhones());
+        notifyListeners();
+      } catch (_) {}
+    }
+    return err;
+  }
+
   void _loadDeletedIdsFromStorage() {
     try {
-      final savedBank = LocalStorageHelper.getString(LocalStorageHelper.keyDeletedBankTxnIds);
-      if (savedBank != null && savedBank.isNotEmpty) {
-        final List<dynamic> list = jsonDecode(savedBank);
-        _deletedBankTxnIds.addAll(list.map((e) => e.toString()));
+      // Restore bank SMS hidden by earlier builds: drop the old browser hidden-list.
+      if (LocalStorageHelper.getString(LocalStorageHelper.keyDeletedBankTxnIds) != null) {
+        LocalStorageHelper.setString(LocalStorageHelper.keyDeletedBankTxnIds, null);
       }
       final savedReceipts = LocalStorageHelper.getString(LocalStorageHelper.keyDeletedStationReceiptBookingIds);
       if (savedReceipts != null && savedReceipts.isNotEmpty) {
         final List<dynamic> list = jsonDecode(savedReceipts);
         _deletedStationReceiptBookingIds.addAll(list.map((e) => e.toString()));
       }
-    } catch (_) {}
-  }
-
-  void _persistDeletedBankTxnIds() {
-    try {
-      LocalStorageHelper.setString(
-        LocalStorageHelper.keyDeletedBankTxnIds,
-        jsonEncode(_deletedBankTxnIds.toList()),
-      );
     } catch (_) {}
   }
 
@@ -5324,7 +5378,6 @@ class AppStateNotifier extends ChangeNotifier {
 
   Future<void> deleteBankIncomingTransaction(String id) async {
     _deletedBankTxnIds.add(id);
-    _persistDeletedBankTxnIds();
     _bankIncomingTransactions.removeWhere((tx) => tx.id == id || tx.refNo == id);
     notifyListeners();
     await _repository.deleteBankIncomingTransaction(id);
@@ -5336,7 +5389,6 @@ class AppStateNotifier extends ChangeNotifier {
       _deletedBankTxnIds.add(tx.id);
       _deletedBankTxnIds.add(tx.refNo);
     }
-    _persistDeletedBankTxnIds();
     _bankIncomingTransactions.clear();
     notifyListeners();
     await _repository.clearAllBankIncomingTransactions();

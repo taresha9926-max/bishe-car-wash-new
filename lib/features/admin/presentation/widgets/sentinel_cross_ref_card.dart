@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +11,7 @@ import '../../../../core/utils/print_export_helper.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../cashier/domain/models/bank_incoming_transaction.dart';
+import '../../../cashier/domain/models/payguard_phone.dart';
 import '../../../cashier/domain/models/sentinel_config.dart';
 
 class SentinelCrossRefCard extends StatefulWidget {
@@ -30,11 +33,20 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
   bool _onlyUnmatchedSms = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Fresh phone status each time the card opens (no background polling).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppStateProvider.of(context).refreshPayGuard();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
     final sentinel = state.sentinelConfig ?? const SentinelConfig();
     final bankTxns = state.bankIncomingTransactions;
-    final isOnline = sentinel.isOnline;
+    final isOnline = state.payGuardAllOnline;
 
     final activeStationReceipts = widget.digitalBookings
         .where((b) => !state.isStationReceiptDeleted(b.id))
@@ -145,6 +157,12 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
     SentinelConfig sentinel,
     bool isOnline,
   ) {
+    final phones = (state.payGuardPhones as List<PayGuardPhone>);
+    final onlineCount = state.payGuardOnlineCount as int;
+    final anyReported = phones.any((p) => p.lastHeartbeat != null);
+    final Color accent = isOnline
+        ? const Color(0xFF10B981)
+        : (anyReported ? Colors.redAccent : Colors.blueGrey.shade300);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -167,21 +185,16 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                 height: 10,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isOnline ? const Color(0xFF10B981) : Colors.redAccent,
+                  color: accent,
                   boxShadow: [
-                    BoxShadow(
-                      color: (isOnline ? const Color(0xFF10B981) : Colors.redAccent)
-                          .withValues(alpha: 0.6),
-                      blurRadius: 6,
-                      spreadRadius: 2,
-                    ),
+                    BoxShadow(color: accent.withValues(alpha: 0.6), blurRadius: 6, spreadRadius: 2),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  state.tr('sentinelTitle'),
+                  state.tr('payGuardPhonesTitle'),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
@@ -196,9 +209,7 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  isOnline
-                      ? state.tr('sentinelStatusOnline')
-                      : state.tr('sentinelStatusOffline'),
+                  '$onlineCount/${phones.length} ${state.tr('payGuardOnlineSuffix')}',
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
@@ -206,41 +217,27 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    sentinel.batteryLevel > 20
-                        ? PhosphorIconsRegular.batteryCharging
-                        : PhosphorIconsRegular.batteryWarning,
-                    size: 15,
-                    color: sentinel.batteryLevel > 20
-                        ? const Color(0xFF10B981)
-                        : Colors.orangeAccent,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${sentinel.batteryLevel}% ${state.tr("batteryLevel")}',
-                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                  ),
-                ],
+              IconButton(
+                icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16, color: Colors.white70),
+                tooltip: state.tr('payGuardRefresh'),
+                constraints: const BoxConstraints(),
+                padding: const EdgeInsets.only(left: 8),
+                onPressed: () => state.refreshPayGuard(),
               ),
-              if (sentinel.lastHeartbeat != null)
-                Text(
-                  '${state.tr("lastHeartbeat")}: ${DateFormatter.formatTime(sentinel.lastHeartbeat!)}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                ),
             ],
           ),
           const SizedBox(height: 8),
+          if (phones.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                state.tr('payGuardNoPhones'),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+              ),
+            )
+          else
+            ...phones.map((p) => _buildPhoneTile(context, state, p)),
+          const SizedBox(height: 2),
           // Security Policy Switcher
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -292,6 +289,209 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  static String _when(DateTime t) {
+    final now = DateTime.now();
+    final sameDay = t.year == now.year && t.month == now.month && t.day == now.day;
+    return sameDay ? DateFormatter.formatTime(t) : DateFormatter.formatDateTime(t);
+  }
+
+  Widget _buildPhoneTile(BuildContext context, dynamic state, PayGuardPhone p) {
+    final status = p.status;
+    final Color color;
+    final String label;
+    if (status == PayGuardPhoneStatus.online) {
+      color = const Color(0xFF10B981);
+      label = state.tr('payGuardOnline');
+    } else if (status == PayGuardPhoneStatus.offline) {
+      color = Colors.redAccent;
+      label = state.tr('payGuardOffline');
+    } else {
+      color = Colors.blueGrey.shade300;
+      label = state.tr('payGuardNeverReported');
+    }
+    const meta = TextStyle(fontSize: 10.5, color: AppColors.textSecondary);
+    final battery = p.batteryLevel;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1F2937),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(PhosphorIconsRegular.deviceMobile, size: 16, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  p.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (p.telebirrPhone != null) Text('Telebirr: ${p.telebirrPhone}', style: meta),
+              if (p.cbeAccount != null) Text('CBE: ${p.cbeAccount}', style: meta),
+              if (battery != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      battery > 20 ? PhosphorIconsRegular.batteryCharging : PhosphorIconsRegular.batteryWarning,
+                      size: 14,
+                      color: battery > 20 ? const Color(0xFF10B981) : Colors.orangeAccent,
+                    ),
+                    const SizedBox(width: 3),
+                    Text('$battery% ${state.tr("batteryLevel")}', style: meta),
+                  ],
+                ),
+              if (p.lastHeartbeat != null)
+                Text('${state.tr("payGuardLastReport")}: ${_when(p.lastHeartbeat!)}', style: meta),
+              if (p.lastSmsAt != null)
+                Text('${state.tr("payGuardLastSms")}: ${_when(p.lastSmsAt!)}', style: meta),
+              if (p.reportedName != null)
+                Text('${state.tr("payGuardPhoneName")}: ${p.reportedName}', style: meta),
+              Text(
+                p.hasToken ? '${state.tr("payGuardTokenEnds")} …${p.tokenHint}' : state.tr('payGuardNoToken'),
+                style: TextStyle(fontSize: 10.5, color: p.hasToken ? AppColors.textMuted : Colors.amberAccent),
+              ),
+            ],
+          ),
+          if (state.isAdminRole == true)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  foregroundColor: const Color(0xFF38BDF8),
+                ),
+                icon: const Icon(PhosphorIconsRegular.key, size: 14),
+                label: Text(state.tr('payGuardSetToken'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                onPressed: () => _showSetTokenDialog(context, state, p),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _newToken() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    final rnd = Random.secure();
+    return List.generate(20, (_) => chars[rnd.nextInt(chars.length)]).join();
+  }
+
+  void _showSetTokenDialog(BuildContext context, dynamic state, PayGuardPhone phone) {
+    final controller = TextEditingController();
+    String? error;
+    bool saving = false;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: const Color(0xFF1F2937),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Text(
+            '${state.tr("payGuardSetToken")} • ${phone.displayName}',
+            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(state.tr('payGuardTokenHelp'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+              const SizedBox(height: 10),
+              TextField(
+                controller: controller,
+                style: const TextStyle(color: Colors.white, fontFamily: 'monospace', fontSize: 14),
+                decoration: InputDecoration(
+                  isDense: true,
+                  errorText: error,
+                  suffixIcon: IconButton(
+                    icon: const Icon(PhosphorIconsRegular.copy, size: 16, color: Colors.white70),
+                    onPressed: () => Clipboard.setData(ClipboardData(text: controller.text.trim())),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                icon: const Icon(PhosphorIconsRegular.sparkle, size: 14),
+                label: Text(state.tr('payGuardGenerate')),
+                onPressed: () => setLocal(() {
+                  controller.text = _newToken();
+                  error = null;
+                }),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.of(ctx).pop(),
+              child: Text(state.tr('cancel'), style: const TextStyle(color: AppColors.textSecondary)),
+            ),
+            ElevatedButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final token = controller.text.trim();
+                      if (token.length < 12) {
+                        setLocal(() => error = state.tr('payGuardTokenTooShort'));
+                        return;
+                      }
+                      setLocal(() => saving = true);
+                      final String? err = await state.setPayGuardToken(phone.id, token);
+                      if (!ctx.mounted) return;
+                      if (err == null) {
+                        Navigator.of(ctx).pop();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(state.tr('payGuardTokenSaved')), duration: const Duration(seconds: 3)),
+                          );
+                        }
+                      } else {
+                        setLocal(() {
+                          saving = false;
+                          error = err == 'token_too_short'
+                              ? state.tr('payGuardTokenTooShort')
+                              : err == 'token_in_use'
+                                  ? state.tr('payGuardTokenInUse')
+                                  : state.tr('payGuardTokenFailed');
+                        });
+                      }
+                    },
+              child: Text(state.tr('save')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -762,28 +962,6 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                           );
                         },
                 ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: const Icon(PhosphorIconsRegular.broom, size: 17, color: Colors.redAccent),
-                  tooltip: state.tr('clearAll'),
-                  constraints: const BoxConstraints(),
-                  padding: const EdgeInsets.all(5),
-                  onPressed: txns.isEmpty
-                      ? null
-                      : () => _confirmAction(
-                            context: context,
-                            title: state.tr('confirmClearAll'),
-                            message: state.tr('clearAllSmsConfirm'),
-                            onConfirm: () async {
-                              await state.clearAllBankIncomingTransactions();
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(state.tr('allSmsClearedSuccess')), duration: const Duration(seconds: 2)),
-                                );
-                              }
-                            },
-                          ),
-                ),
               ],
             ),
           ],
@@ -879,6 +1057,12 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                            ),
+                            Text(
+                              '${state.tr("payGuardReceivedOn")}: ${t.phoneId == null ? state.tr("payGuardPhoneNotRecorded") : (state.payGuardPhoneById(t.phoneId)?.displayName ?? t.phoneId)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
                             ),
                           ],
                         ),

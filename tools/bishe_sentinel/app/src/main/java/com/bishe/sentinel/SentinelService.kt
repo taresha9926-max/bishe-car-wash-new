@@ -90,6 +90,7 @@ class SentinelService : Service() {
                     val battery = getBatteryLevel()
                     Log.i(TAG, "Reporting heartbeat to Supabase (Battery: $battery%)...")
                     SupabaseClient.sendHeartbeat(
+                        context = applicationContext,
                         batteryLevel = battery,
                         status = "online"
                     )

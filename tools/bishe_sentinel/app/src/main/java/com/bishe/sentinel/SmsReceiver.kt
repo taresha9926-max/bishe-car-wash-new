@@ -45,6 +45,7 @@ class SmsReceiver : BroadcastReceiver() {
             if (isTelebirr) {
                 Log.i(TAG, "Detected Telebirr transaction SMS! Forwarding to Supabase...")
                 SupabaseClient.ingestBankSms(
+                    context = context,
                     rawSms = fullBody,
                     provider = "telebirr"
                 ) { success, msg ->
@@ -53,6 +54,7 @@ class SmsReceiver : BroadcastReceiver() {
             } else if (isCbe) {
                 Log.i(TAG, "Detected CBE transaction SMS! Forwarding to Supabase...")
                 SupabaseClient.ingestBankSms(
+                    context = context,
                     rawSms = fullBody,
                     provider = "cbe"
                 ) { success, msg ->

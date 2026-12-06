@@ -1,0 +1,64 @@
+/// How a PayGuard phone looks right now, judged only by what it really reported.
+enum PayGuardPhoneStatus { online, offline, neverReported }
+
+/// One phone running the PayGuard APK (e.g. the Manager's phone, the Brighten phone).
+class PayGuardPhone {
+  /// The APK reports every 5 minutes; three missed reports in a row means offline.
+  static const Duration onlineWindow = Duration(minutes: 15);
+
+  final String id;
+  final String displayName;
+  final String? telebirrPhone;
+  final String? cbeAccount;
+  final String? reportedName;
+  final int? batteryLevel;
+  final String? appVersion;
+  final DateTime? lastHeartbeat;
+  final DateTime? lastSmsAt;
+  final String? tokenHint;
+
+  const PayGuardPhone({
+    required this.id,
+    required this.displayName,
+    this.telebirrPhone,
+    this.cbeAccount,
+    this.reportedName,
+    this.batteryLevel,
+    this.appVersion,
+    this.lastHeartbeat,
+    this.lastSmsAt,
+    this.tokenHint,
+  });
+
+  bool get hasToken => tokenHint != null && tokenHint!.isNotEmpty;
+
+  PayGuardPhoneStatus statusAt(DateTime now) {
+    final beat = lastHeartbeat;
+    if (beat == null) return PayGuardPhoneStatus.neverReported;
+    return now.difference(beat) <= onlineWindow ? PayGuardPhoneStatus.online : PayGuardPhoneStatus.offline;
+  }
+
+  PayGuardPhoneStatus get status => statusAt(DateTime.now());
+
+  static DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
+
+  static String? _text(dynamic v) {
+    final s = v?.toString().trim();
+    return (s == null || s.isEmpty) ? null : s;
+  }
+
+  factory PayGuardPhone.fromJson(Map<String, dynamic> json) {
+    return PayGuardPhone(
+      id: json['id']?.toString() ?? '',
+      displayName: _text(json['display_name']) ?? json['id']?.toString() ?? '',
+      telebirrPhone: _text(json['telebirr_phone']),
+      cbeAccount: _text(json['cbe_account']),
+      reportedName: _text(json['reported_name']),
+      batteryLevel: int.tryParse(json['battery_level']?.toString() ?? ''),
+      appVersion: _text(json['app_version']),
+      lastHeartbeat: _date(json['last_heartbeat']),
+      lastSmsAt: _date(json['last_sms_at']),
+      tokenHint: _text(json['token_hint']),
+    );
+  }
+}

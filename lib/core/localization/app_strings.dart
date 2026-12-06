@@ -5188,6 +5188,111 @@ class AppStrings {
       AppLanguage.om: 'Yeroo Dhumaa Argamuu',
       AppLanguage.am: 'የመጨረሻ ግንኙነት',
     },
+    'payGuardPhonesTitle': {
+      AppLanguage.en: 'PayGuard phones',
+      AppLanguage.om: 'Bilbilota PayGuard',
+      AppLanguage.am: 'የPayGuard ስልኮች',
+    },
+    'payGuardOnlineSuffix': {
+      AppLanguage.en: 'online',
+      AppLanguage.om: 'hojirra',
+      AppLanguage.am: 'መስመር ላይ',
+    },
+    'payGuardOnline': {
+      AppLanguage.en: 'Online',
+      AppLanguage.om: 'Hojirra jira',
+      AppLanguage.am: 'መስመር ላይ ነው',
+    },
+    'payGuardOffline': {
+      AppLanguage.en: 'Offline',
+      AppLanguage.om: 'Hojirra hin jiru',
+      AppLanguage.am: 'መስመር ላይ የለም',
+    },
+    'payGuardNeverReported': {
+      AppLanguage.en: 'Never reported',
+      AppLanguage.om: 'Takkaa hin gabaasne',
+      AppLanguage.am: 'ሪፖርት ልኮ አያውቅም',
+    },
+    'payGuardNoPhones': {
+      AppLanguage.en: 'No PayGuard phones set up yet.',
+      AppLanguage.om: 'Ammaaf bilbilli PayGuard hin qindoofne.',
+      AppLanguage.am: 'እስካሁን የPayGuard ስልክ አልተዘጋጀም።',
+    },
+    'payGuardLastReport': {
+      AppLanguage.en: 'Last report',
+      AppLanguage.om: 'Gabaasa dhumaa',
+      AppLanguage.am: 'የመጨረሻ ሪፖርት',
+    },
+    'payGuardLastSms': {
+      AppLanguage.en: 'Last SMS',
+      AppLanguage.om: 'SMS dhumaa',
+      AppLanguage.am: 'የመጨረሻ ኤስኤምኤስ',
+    },
+    'payGuardPhoneName': {
+      AppLanguage.en: 'Phone name',
+      AppLanguage.om: 'Maqaa bilbilaa',
+      AppLanguage.am: 'የስልክ ስም',
+    },
+    'payGuardNoToken': {
+      AppLanguage.en: 'No token set',
+      AppLanguage.om: 'Tookanii hin qindoofne',
+      AppLanguage.am: 'ቶከን አልተሰጠም',
+    },
+    'payGuardTokenEnds': {
+      AppLanguage.en: 'Token ends',
+      AppLanguage.om: 'Tookaniin kan xumuramu',
+      AppLanguage.am: 'ቶከኑ የሚያልቀው በ',
+    },
+    'payGuardSetToken': {
+      AppLanguage.en: 'Set token',
+      AppLanguage.om: 'Tookanii qindeessi',
+      AppLanguage.am: 'ቶከን አስገባ',
+    },
+    'payGuardGenerate': {
+      AppLanguage.en: 'Generate',
+      AppLanguage.om: 'Uumi',
+      AppLanguage.am: 'ፍጠር',
+    },
+    'payGuardTokenHelp': {
+      AppLanguage.en: 'Type the same token in the PayGuard app on this phone (at least 12 characters).',
+      AppLanguage.om: 'Tookanii kana appii PayGuard bilbila kanaa irratti barreessi (yoo xiqqaate qubee 12).',
+      AppLanguage.am: 'ይህንኑ ቶከን በዚህ ስልክ ላይ ባለው PayGuard መተግበሪያ ውስጥ ያስገቡ (ቢያንስ 12 ፊደላት)።',
+    },
+    'payGuardTokenSaved': {
+      AppLanguage.en: 'Token saved. Enter it in the phone\'s PayGuard settings.',
+      AppLanguage.om: 'Tookaniin olkaa\'ameera. Qindaa\'ina PayGuard bilbilaa keessatti galchi.',
+      AppLanguage.am: 'ቶከኑ ተቀምጧል። በስልኩ PayGuard ቅንብሮች ውስጥ ያስገቡት።',
+    },
+    'payGuardTokenTooShort': {
+      AppLanguage.en: 'Token must be at least 12 characters.',
+      AppLanguage.om: 'Tookaniin yoo xiqqaate qubee 12 qabaachuu qaba.',
+      AppLanguage.am: 'ቶከኑ ቢያንስ 12 ፊደላት መሆን አለበት።',
+    },
+    'payGuardTokenInUse': {
+      AppLanguage.en: 'Another phone already uses this token.',
+      AppLanguage.om: 'Bilbilli biraa tookanii kana fayyadamaa jira.',
+      AppLanguage.am: 'ሌላ ስልክ ይህን ቶከን እየተጠቀመ ነው።',
+    },
+    'payGuardTokenFailed': {
+      AppLanguage.en: 'Could not save the token. Check the internet and try again.',
+      AppLanguage.om: 'Tookaniin hin olkaa\'amne. Interneetii mirkaneessiitii irra deebi\'ii yaali.',
+      AppLanguage.am: 'ቶከኑን ማስቀመጥ አልተቻለም። ኢንተርኔቱን አረጋግጠው እንደገና ይሞክሩ።',
+    },
+    'payGuardReceivedOn': {
+      AppLanguage.en: 'Received on',
+      AppLanguage.om: 'Kan itti fudhatame',
+      AppLanguage.am: 'የደረሰበት ስልክ',
+    },
+    'payGuardPhoneNotRecorded': {
+      AppLanguage.en: 'phone not recorded',
+      AppLanguage.om: 'bilbilli hin galmoofne',
+      AppLanguage.am: 'ስልኩ አልተመዘገበም',
+    },
+    'payGuardRefresh': {
+      AppLanguage.en: 'Refresh',
+      AppLanguage.om: 'Haaromsi',
+      AppLanguage.am: 'አድስ',
+    },
     'switchSecurityMode': {
       AppLanguage.en: 'Security Mode',
       AppLanguage.om: 'Haala Nageenyaa',

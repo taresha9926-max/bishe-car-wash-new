@@ -28,6 +28,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_transactio
 import 'package:bishe_car_wash/features/inventory/data/datasources/initial_inventory_seed.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
@@ -927,7 +928,33 @@ class WashRepositoryImpl implements IWashRepository {
 
   // --- DIGITAL PAYMENTS & SENTINEL ---
   final List<BankIncomingTransaction> _bankIncomingTransactions = [];
-  SentinelConfig _sentinelConfig = SentinelConfig(lastHeartbeat: DateTime.now());
+  SentinelConfig _sentinelConfig = const SentinelConfig();
+  final List<PayGuardPhone> _payGuardPhones = [];
+
+  @override
+  Future<List<PayGuardPhone>> getPayGuardPhones() async => List.unmodifiable(_payGuardPhones);
+
+  @override
+  Future<String?> setPayGuardToken(String phoneId, String token) async {
+    if (token.trim().length < 12) return 'token_too_short';
+    final idx = _payGuardPhones.indexWhere((p) => p.id == phoneId);
+    if (idx == -1) return 'unknown_phone';
+    final p = _payGuardPhones[idx];
+    final t = token.trim();
+    _payGuardPhones[idx] = PayGuardPhone(
+      id: p.id,
+      displayName: p.displayName,
+      telebirrPhone: p.telebirrPhone,
+      cbeAccount: p.cbeAccount,
+      reportedName: p.reportedName,
+      batteryLevel: p.batteryLevel,
+      appVersion: p.appVersion,
+      lastHeartbeat: p.lastHeartbeat,
+      lastSmsAt: p.lastSmsAt,
+      tokenHint: t.substring(t.length - 4),
+    );
+    return null;
+  }
 
   @override
   Future<List<BankIncomingTransaction>> getBankIncomingTransactions() async {

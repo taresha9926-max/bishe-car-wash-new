@@ -6,6 +6,8 @@ class SentinelConfig {
   final String targetTelebirrPhone;
   final String targetTelebirrName;
   final String securityMode; // 'flexible' (Policy 1) or 'strict' (Policy 2)
+  /// Legacy single-phone token. Tokens now live per phone (hashed) in payguard_phone_tokens;
+  /// never put a real token in code.
   final String secretToken;
   final DateTime? lastHeartbeat;
 
@@ -17,16 +19,17 @@ class SentinelConfig {
     this.targetTelebirrPhone = '0962274450',
     this.targetTelebirrName = 'Tariku Gebretsadike',
     this.securityMode = 'flexible',
-    this.secretToken = 'bishe_sentinel_sec_2026_x89',
+    this.secretToken = '',
     this.lastHeartbeat,
   });
 
   bool get isStrict => securityMode == 'strict';
   bool get isFlexible => securityMode == 'flexible';
 
+  /// Online only when a heartbeat was really received recently. No heartbeat = not online.
   bool get isOnline {
     if (status != 'online') return false;
-    if (lastHeartbeat == null) return true;
+    if (lastHeartbeat == null) return false;
     return DateTime.now().difference(lastHeartbeat!).inMinutes < 30;
   }
 
@@ -39,10 +42,10 @@ class SentinelConfig {
       targetTelebirrPhone: json['target_telebirr_phone']?.toString() ?? '0962274450',
       targetTelebirrName: json['target_telebirr_name']?.toString() ?? 'Tariku Gebretsadike',
       securityMode: json['security_mode']?.toString() ?? 'flexible',
-      secretToken: json['secret_token']?.toString() ?? 'bishe_sentinel_sec_2026_x89',
+      secretToken: json['secret_token']?.toString() ?? '',
       lastHeartbeat: json['last_heartbeat'] != null
-          ? DateTime.tryParse(json['last_heartbeat'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+          ? DateTime.tryParse(json['last_heartbeat'].toString())
+          : null,
     );
   }
 

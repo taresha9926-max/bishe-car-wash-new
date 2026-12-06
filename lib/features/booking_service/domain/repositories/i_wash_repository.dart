@@ -22,6 +22,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/daily_handover.d
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
@@ -210,6 +211,13 @@ abstract class IDigitalPaymentRepository {
     required String rawSms,
     String? secretToken,
   });
+
+  /// Every PayGuard phone with what it last reported (signed-in staff only).
+  Future<List<PayGuardPhone>> getPayGuardPhones();
+
+  /// Admin sets a phone's token. Returns null on success, else an error code
+  /// (not_allowed, token_too_short, unknown_phone, token_in_use, network).
+  Future<String?> setPayGuardToken(String phoneId, String token);
 }
 
 /// Unified repository interface combining booking, pricing, staff, marketing, inventory, and digital payment ports.
