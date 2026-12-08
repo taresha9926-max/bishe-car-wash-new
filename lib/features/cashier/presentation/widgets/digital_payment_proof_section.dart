@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/receipt_ocr_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -9,6 +8,7 @@ import '../../../../core/utils/image_picker_helper.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../domain/models/bank_incoming_transaction.dart';
 import '../../domain/models/sentinel_config.dart';
+import 'payguard_target_accounts.dart';
 
 class DigitalProofValidationResult {
   final bool ok;
@@ -196,9 +196,6 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
     final state = widget.state;
     final sentinel = state.sentinelConfig as SentinelConfig;
     final isTelebirr = widget.selectedMethod == PaymentMethod.telebirr;
-    final targetAccount = isTelebirr ? sentinel.targetTelebirrPhone : sentinel.targetCbeAccount;
-    final targetName = isTelebirr ? sentinel.targetTelebirrName : sentinel.targetCbeName;
-    final methodLabel = widget.selectedMethod.localizedName(state.currentLang);
 
     final txs = state.bankIncomingTransactions as List<BankIncomingTransaction>;
     final matchingSms = txs.where((tx) {
@@ -229,57 +226,8 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Target Account / Phone Banner + Copy
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: widget.selectedMethod.color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Row(
-              children: [
-                Icon(widget.selectedMethod.icon, color: widget.selectedMethod.color, size: 17),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$methodLabel • $targetName',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white70),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        targetAccount,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: widget.selectedMethod.color),
-                      ),
-                    ],
-                  ),
-                ),
-                InkWell(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: targetAccount));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('$methodLabel: $targetAccount'),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: widget.selectedMethod.color.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(PhosphorIconsRegular.copy, size: 15, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // Target accounts (Manager + Brighten) with copy buttons
+          PayGuardTargetAccounts(state: state, isTelebirr: isTelebirr),
 
           // 1-Tap Sentinel Incoming SMS Auto-Suggest
           if (matchingSms != null) ...[

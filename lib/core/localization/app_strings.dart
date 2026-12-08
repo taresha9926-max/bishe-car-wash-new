@@ -5188,6 +5188,31 @@ class AppStrings {
       AppLanguage.om: 'Yeroo Dhumaa Argamuu',
       AppLanguage.am: 'የመጨረሻ ግንኙነት',
     },
+    'payGuardPaidTo': {
+      AppLanguage.en: 'Paid to',
+      AppLanguage.om: 'Kan itti kaffalame',
+      AppLanguage.am: 'የተከፈለበት ስልክ',
+    },
+    'payGuardPayTo': {
+      AppLanguage.en: 'Customer pays to',
+      AppLanguage.om: 'Maamilli kan kaffaluu',
+      AppLanguage.am: 'ደንበኛው የሚከፍለው ወደ',
+    },
+    'payGuardNoNumbers': {
+      AppLanguage.en: 'No account number set. Ask the Admin to add it in the PayGuard card.',
+      AppLanguage.om: 'Lakkoofsi herregaa hin kaa\'amne. Admin kaardii PayGuard keessatti akka itti dabalu gaafadhu.',
+      AppLanguage.am: 'የመለያ ቁጥር አልተቀመጠም። አድሚኑ በPayGuard ካርድ ውስጥ እንዲያስገባው ይጠይቁ።',
+    },
+    'payGuardCopyNumber': {
+      AppLanguage.en: 'Copy number',
+      AppLanguage.om: 'Lakkoofsa kopii godhi',
+      AppLanguage.am: 'ቁጥሩን ቅዳ',
+    },
+    'payGuardCopied': {
+      AppLanguage.en: 'copied',
+      AppLanguage.om: 'kopii ta\'e',
+      AppLanguage.am: 'ተቀድቷል',
+    },
     'payGuardPhonesTitle': {
       AppLanguage.en: 'PayGuard phones',
       AppLanguage.om: 'Bilbilota PayGuard',

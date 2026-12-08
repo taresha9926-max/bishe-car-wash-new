@@ -284,6 +284,7 @@ class WashRepositoryImpl implements IWashRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    String? paidToPhone,
     DateTime? paidAt,
   }) async {
     final index = _bookings.indexWhere((b) => b.id == bookingId);
@@ -306,6 +307,7 @@ class WashRepositoryImpl implements IWashRepository {
       verificationStatus: verificationStatus,
       collectedByRole: collectedByRole,
       collectedByName: collectedByName,
+      paidToPhone: paidToPhone,
     );
 
     var updatedBooking = booking.copyWith(payment: updatedPayment);

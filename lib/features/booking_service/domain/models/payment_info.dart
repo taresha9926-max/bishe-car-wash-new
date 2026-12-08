@@ -108,6 +108,8 @@ class PaymentInfo {
   final String verificationStatus; // 'unverified', 'pending_sms', 'verified', 'discrepancy'
   final String? collectedByRole; // 'cashier', 'operationalManager', or 'admin'
   final String? collectedByName;
+  /// Which PayGuard phone the customer paid to ('manager' or 'brighten'), as ticked by the desk.
+  final String? paidToPhone;
 
   const PaymentInfo({
     this.isPaid = false,
@@ -123,6 +125,7 @@ class PaymentInfo {
     this.verificationStatus = 'unverified',
     this.collectedByRole,
     this.collectedByName,
+    this.paidToPhone,
   });
 
   double get totalPaid => amount + tipAmount;
@@ -145,6 +148,7 @@ class PaymentInfo {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    String? paidToPhone,
   }) {
     return PaymentInfo(
       isPaid: isPaid ?? this.isPaid,
@@ -160,6 +164,7 @@ class PaymentInfo {
       verificationStatus: verificationStatus ?? this.verificationStatus,
       collectedByRole: collectedByRole ?? this.collectedByRole,
       collectedByName: collectedByName ?? this.collectedByName,
+      paidToPhone: paidToPhone ?? this.paidToPhone,
     );
   }
 }

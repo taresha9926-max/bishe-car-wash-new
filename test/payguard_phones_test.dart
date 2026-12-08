@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -7,11 +8,14 @@ import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart
 import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/supabase_wash_repository_impl.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/payment_info.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_repository_impl.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
+import 'package:bishe_car_wash/features/cashier/presentation/widgets/payguard_target_accounts.dart';
 
 /// Hermetic tests for the multi-phone PayGuard. No network: every call goes to a MockClient.
 void main() {
@@ -199,4 +203,121 @@ void main() {
     await state.fetchBankIncomingTransactions();
     expect(state.bankIncomingTransactions.any((t) => t.refNo == 'DKKSHOW01'), isTrue);
   });
+
+  group('Paid-to phone is saved with the payment', () {
+    test('metadata round trip keeps paidToPhone and clean bookings stay clean', () {
+      final tag = SupabaseWashRepositoryImpl.encodeDeliveryLocationWithMeta(
+        baseText: null,
+        isOnlineBooking: false,
+        isPostponed: false,
+        paidToPhone: 'brighten',
+      );
+      expect(tag, contains('paidToPhone'));
+      expect(SupabaseWashRepositoryImpl.decodeBookingMeta(tag)['paidToPhone'], 'brighten');
+      expect(
+        SupabaseWashRepositoryImpl.encodeDeliveryLocationWithMeta(baseText: 'Gate', isOnlineBooking: false, isPostponed: false),
+        'Gate',
+      );
+    });
+
+    test('processPayment records the ticked phone; none ticked stays empty', () async {
+      final repo = WashRepositoryImpl();
+      final state = AppStateNotifier(repository: repo);
+      await state.loadData();
+      state.switchRole(UserRole.cashier);
+      final ids = <String>[];
+      for (final plate in ['AA-1', 'AA-2']) {
+        final b = await state.registerWalkIn(
+          customerName: 'Test $plate',
+          customerPhone: '0911223344',
+          carType: CarType.automobile,
+          licensePlate: plate,
+          package: state.packages.first,
+          paymentMethod: PaymentMethod.cash,
+          customTotalPrice: 100,
+        );
+        ids.add(b.id);
+      }
+      await state.processPayment(bookingId: ids[0], method: PaymentMethod.telebirr, amount: 100, paidToPhone: 'manager');
+      await state.processPayment(bookingId: ids[1], method: PaymentMethod.cbeBirr, amount: 100);
+      expect(state.bookings.firstWhere((b) => b.id == ids[0]).payment.paidToPhone, 'manager');
+      expect(state.bookings.firstWhere((b) => b.id == ids[1]).payment.paidToPhone, isNull);
+    });
+  });
+
+  group('Customer payment targets (Cashier + Manager payment screens)', () {
+    PayGuardPhone phone(String id, String name, String? tele, String? cbe) =>
+        PayGuardPhone(id: id, displayName: name, telebirrPhone: tele, cbeAccount: cbe);
+
+    test('lists Manager and Brighten, never the Owner phone, skipping empty numbers', () {
+      final phones = [
+        phone('manager', 'Manager', '0914791404', '1000553951384'),
+        phone('brighten', 'Brighten', '0983948888', null),
+        phone('owner', 'Owner', '0910046553', '1000373641457'),
+      ];
+      final tele = PayGuardPhone.customerTargets(phones, telebirr: true);
+      expect(tele.map((t) => '${t.label}:${t.number}'), ['Manager:0914791404', 'Brighten:0983948888']);
+      final cbe = PayGuardPhone.customerTargets(phones, telebirr: false);
+      expect(cbe.map((t) => '${t.label}:${t.number}'), ['Manager:1000553951384']);
+    });
+
+    test('no phones loaded = no targets (no hardcoded fallback numbers)', () {
+      expect(PayGuardPhone.customerTargets(const [], telebirr: true), isEmpty);
+      expect(PayGuardPhone.customerTargets(const [], telebirr: false), isEmpty);
+    });
+
+    testWidgets('shared box shows both numbers with copy buttons, or the empty notice', (tester) async {
+      final withPhones = _FakePayState([
+        phone('manager', 'Manager', '0914791404', '1000553951384'),
+        phone('brighten', 'Brighten', '0983948888', '1000809159179'),
+        phone('owner', 'Owner', '0910046553', '1000373641457'),
+      ]);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: PayGuardTargetAccounts(state: withPhones, isTelebirr: true)),
+      ));
+      expect(find.text('Manager: 0914791404'), findsOneWidget);
+      expect(find.text('Brighten: 0983948888'), findsOneWidget);
+      expect(find.textContaining('0910046553'), findsNothing);
+      expect(find.byType(IconButton), findsNWidgets(2));
+      // Read-only (no onSelected): no tick boxes.
+      expect(find.byType(Checkbox), findsNothing);
+
+      String? picked;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => PayGuardTargetAccounts(
+              state: withPhones,
+              isTelebirr: true,
+              selectedId: picked,
+              onSelected: (id) => setState(() => picked = id),
+            ),
+          ),
+        ),
+      ));
+      expect(find.byType(Checkbox), findsNWidgets(2));
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pump();
+      expect(picked, 'manager');
+      expect(tester.widgetList<Checkbox>(find.byType(Checkbox)).map((c) => c.value), [true, false]);
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pump();
+      expect(picked, 'brighten');
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pump();
+      expect(picked, isNull);
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: PayGuardTargetAccounts(state: _FakePayState(const []), isTelebirr: false)),
+      ));
+      expect(find.text('payGuardNoNumbers'), findsOneWidget);
+      expect(find.byType(IconButton), findsNothing);
+    });
+  });
+}
+
+class _FakePayState {
+  final List<PayGuardPhone> payGuardPhones;
+  _FakePayState(this.payGuardPhones);
+  String tr(String key) => key;
 }

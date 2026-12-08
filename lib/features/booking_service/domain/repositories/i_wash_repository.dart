@@ -55,6 +55,7 @@ abstract class IBookingRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    String? paidToPhone, // PayGuard phone the customer paid to: 'manager' or 'brighten'
     DateTime? paidAt, // when the money was taken (a missed car approved later); default now
   });
   Future<WashBooking> postponeBooking({

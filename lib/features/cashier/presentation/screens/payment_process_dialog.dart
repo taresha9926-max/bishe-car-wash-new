@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/receipt_ocr_service.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -14,6 +13,7 @@ import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
+import '../widgets/payguard_target_accounts.dart';
 
 class PaymentProcessDialog extends StatefulWidget {
   final WashBooking booking;
@@ -45,6 +45,8 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
 
   bool _isProcessing = false;
   bool _isSplitPayment = false;
+  /// PayGuard phone ticked as the one the customer paid to ('manager' / 'brighten'); saved with the payment.
+  String? _paidToPhone;
   bool _isScanningReceipt = false;
   String? _uploadedScreenshotName;
   String? _screenshotBase64;
@@ -480,67 +482,11 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               // Target Account Notice Banner
               if (_selectedMethod.isDigital || _isSplitPayment) ...[
                 const SizedBox(height: 10),
-                Builder(
-                  builder: (ctx) {
-                    final isTelebirr = _selectedMethod == PaymentMethod.telebirr;
-                    final sentinel = state.sentinelConfig;
-                    final targetNumber = isTelebirr
-                        ? (sentinel?.targetTelebirrPhone ?? '0962274450')
-                        : (sentinel?.targetCbeAccount ?? '1000542824388');
-                    final targetName = isTelebirr
-                        ? (sentinel?.targetTelebirrName ?? 'Tariku Gebretsadike')
-                        : (sentinel?.targetCbeName ?? 'Tariku G/tsadik G/silase');
-                    final providerTitle = isTelebirr ? 'Telebirr' : 'CBE';
-
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: (isTelebirr ? AppColors.telebirrBlue : AppColors.cbeBirrPurple).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: (isTelebirr ? AppColors.telebirrBlue : AppColors.cbeBirrPurple).withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isTelebirr ? PhosphorIconsRegular.deviceMobile : PhosphorIconsRegular.bank,
-                            color: isTelebirr ? AppColors.telebirrBlue : AppColors.cbeBirrPurple,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '$providerTitle: $targetNumber',
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Colors.white),
-                                ),
-                                Text(
-                                  targetName,
-                                  style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(PhosphorIconsRegular.copy, size: 18, color: Colors.white70),
-                            tooltip: 'Copy Number',
-                            onPressed: () {
-                              Clipboard.setData(ClipboardData(text: targetNumber));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Copied $providerTitle account ($targetNumber) to clipboard'),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                PayGuardTargetAccounts(
+                  state: state,
+                  isTelebirr: _selectedMethod == PaymentMethod.telebirr,
+                  selectedId: _paidToPhone,
+                  onSelected: (id) => setState(() => _paidToPhone = id),
                 ),
               ],
 
@@ -1141,6 +1087,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         verificationStatus: verificationStatus,
         collectedByRole: collectorRole,
         collectedByName: collectorName,
+        paidToPhone: isDigitalOrSplitDigital ? _paidToPhone : null,
       );
 
       if (mounted && navigator.canPop()) {

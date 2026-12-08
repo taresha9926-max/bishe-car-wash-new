@@ -61,4 +61,26 @@ class PayGuardPhone {
       tokenHint: _text(json['token_hint']),
     );
   }
+
+  /// The phones customers may pay to, with the number to show for [telebirr] (Telebirr phone) or
+  /// CBE (account). The Owner phone only receives the manager's closing deposits, so it is never
+  /// offered to customers; phones with no number set are skipped. Stored order is kept.
+  static List<PayGuardTarget> customerTargets(Iterable<PayGuardPhone> phones, {required bool telebirr}) {
+    final out = <PayGuardTarget>[];
+    for (final p in phones) {
+      if (p.id == 'owner') continue;
+      final number = telebirr ? p.telebirrPhone : p.cbeAccount;
+      if (number == null || number.isEmpty) continue;
+      out.add(PayGuardTarget(id: p.id, label: p.displayName, number: number));
+    }
+    return out;
+  }
+}
+
+/// One "pay to this number" line: which phone (label) and its number.
+class PayGuardTarget {
+  final String id;
+  final String label;
+  final String number;
+  const PayGuardTarget({required this.id, required this.label, required this.number});
 }

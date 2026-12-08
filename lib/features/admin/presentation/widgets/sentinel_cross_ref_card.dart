@@ -13,6 +13,7 @@ import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../cashier/domain/models/bank_incoming_transaction.dart';
 import '../../../cashier/domain/models/payguard_phone.dart';
 import '../../../cashier/domain/models/sentinel_config.dart';
+import '../../../cashier/presentation/widgets/payguard_target_accounts.dart';
 
 class SentinelCrossRefCard extends StatefulWidget {
   final List<WashBooking> digitalBookings;
@@ -497,70 +498,13 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
   }
 
   Widget _buildSettlementStrip(BuildContext context, dynamic state, SentinelConfig sentinel) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: sentinel.targetTelebirrPhone));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Telebirr: ${sentinel.targetTelebirrPhone} copied'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-              },
-              child: Row(
-                children: [
-                  const Icon(PhosphorIconsRegular.deviceMobile, size: 14, color: Color(0xFF0284C7)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Telebirr: ${sentinel.targetTelebirrPhone}',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Container(width: 1, height: 16, color: Colors.white24),
-          const SizedBox(width: 8),
-          Expanded(
-            child: InkWell(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: sentinel.targetCbeAccount));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('CBE: ${sentinel.targetCbeAccount} copied'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-              },
-              child: Row(
-                children: [
-                  const Icon(PhosphorIconsRegular.bank, size: 14, color: Color(0xFF8B5CF6)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'CBE: ${sentinel.targetCbeAccount}',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PayGuardTargetAccounts(state: state, isTelebirr: true),
+        const SizedBox(height: 6),
+        PayGuardTargetAccounts(state: state, isTelebirr: false),
+      ],
     );
   }
 
@@ -813,6 +757,13 @@ class _SentinelCrossRefCardState extends State<SentinelCrossRefCard> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                         ),
+                        if (b.payment.paidToPhone != null && b.payment.paidToPhone!.isNotEmpty)
+                          Text(
+                            '${state.tr("payGuardPaidTo")}: ${state.payGuardPhoneById(b.payment.paidToPhone)?.displayName ?? b.payment.paidToPhone}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                          ),
                       ],
                     ),
                   ),

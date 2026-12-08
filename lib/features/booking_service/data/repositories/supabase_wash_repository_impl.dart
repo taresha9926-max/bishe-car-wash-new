@@ -191,6 +191,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     String verificationStatus = 'unverified',
     String? collectedByRole,
     String? collectedByName,
+    String? paidToPhone,
     List<String>? washerIds,
     List<String>? crewIds,
     DateTime? washStartedAt,
@@ -199,7 +200,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
     final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || washStartedAt != null || lateDay != null || lateNote != null;
-    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty)) {
+    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty)) {
       return clean;
     }
     final meta = <String, dynamic>{
@@ -220,6 +221,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (verificationStatus != 'unverified') 'verifStatus': verificationStatus,
       if (collectedByRole != null && collectedByRole.isNotEmpty) 'collectedByRole': collectedByRole,
       if (collectedByName != null && collectedByName.isNotEmpty) 'collectedByName': collectedByName,
+      if (paidToPhone != null && paidToPhone.isNotEmpty) 'paidToPhone': paidToPhone,
       // Several assigned washers (one washer is kept in assigned_washer_id as before).
       if (washerIds != null && washerIds.length > 1) 'washerIds': washerIds,
       // Washers present at Start Wash: they share this car's commission.
@@ -257,6 +259,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       verificationStatus: b.payment.verificationStatus,
       collectedByRole: b.payment.collectedByRole,
       collectedByName: b.payment.collectedByName,
+      paidToPhone: b.payment.paidToPhone,
       washerIds: b.assignedWasherIds,
       crewIds: b.crewWasherIds,
       washStartedAt: b.washStartedAt,
@@ -1301,6 +1304,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         verificationStatus: bookingMeta['verifStatus']?.toString() ?? 'unverified',
         collectedByRole: bookingMeta['collectedByRole']?.toString(),
         collectedByName: bookingMeta['collectedByName']?.toString(),
+        paidToPhone: bookingMeta['paidToPhone']?.toString(),
       ),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       scheduledTime: json['scheduled_time'] != null ? DateTime.tryParse(json['scheduled_time'].toString())?.toLocal() : null,
@@ -1661,6 +1665,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    String? paidToPhone,
     DateTime? paidAt,
   }) async {
     try {
@@ -1681,6 +1686,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           verificationStatus: verificationStatus,
           collectedByRole: collectedByRole,
           collectedByName: collectedByName,
+          paidToPhone: paidToPhone,
         );
         final patchPayload = <String, dynamic>{
           'is_paid': true,
@@ -1756,6 +1762,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
               verificationStatus: verificationStatus,
               collectedByRole: collectedByRole,
               collectedByName: collectedByName,
+              paidToPhone: paidToPhone,
             );
           } catch (_) {}
           return updated;
@@ -1777,6 +1784,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       verificationStatus: verificationStatus,
       collectedByRole: collectedByRole,
       collectedByName: collectedByName,
+      paidToPhone: paidToPhone,
     );
   }
 

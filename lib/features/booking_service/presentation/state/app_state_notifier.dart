@@ -5111,6 +5111,7 @@ class AppStateNotifier extends ChangeNotifier {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
+    String? paidToPhone,
   }) async {
     // 0. Double-Payment Guard: strictly block any attempt to collect payment twice
     final existingIdx = _bookings.indexWhere((b) => b.id == bookingId);
@@ -5151,6 +5152,7 @@ class AppStateNotifier extends ChangeNotifier {
         verificationStatus: effectiveStatus,
         collectedByRole: effectiveRole,
         collectedByName: effectiveStaffName,
+        paidToPhone: paidToPhone,
       );
       _deletedStationReceiptBookingIds.remove(bookingId);
       final updatedList = List<WashBooking>.from(_bookings);
@@ -5172,6 +5174,7 @@ class AppStateNotifier extends ChangeNotifier {
       verificationStatus: effectiveStatus,
       collectedByRole: effectiveRole,
       collectedByName: effectiveStaffName,
+      paidToPhone: paidToPhone,
     );
 
     final stepList = [
@@ -5181,6 +5184,7 @@ class AppStateNotifier extends ChangeNotifier {
       if (tipAmount > 0) 'Tip: ${tipAmount.toStringAsFixed(0)} ETB',
       if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
       if (receiptScreenshot != null) 'Proof photo attached',
+      if (paidToPhone != null && paidToPhone.isNotEmpty) 'Paid to phone: $paidToPhone',
       'Reconciliation Status: $effectiveStatus',
     ];
 
