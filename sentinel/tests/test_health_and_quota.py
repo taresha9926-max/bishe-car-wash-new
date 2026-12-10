@@ -63,6 +63,39 @@ FAKE = {
         {"name": "ALEXANDER", "role": "admin", "commission_rate": 0.02},
     ],
     "app_config_sentinel": [{"battery_level": 38, "last_heartbeat": "2026-11-30T15:14:14+00:00", "sentinel_status": "online"}],
+    # Cars in the wash bays (app rule: busy only while assigned or washing).
+    "wash_bookings?select=id,license_plate,status,assigned_bay_id": [
+        {"id": "w1", "license_plate": "AA-111", "status": "washing", "is_carpet": False,
+         "assigned_bay_id": "b0000000-0000-0000-0000-000000000001", "created_at": "2026-11-30T10:00:00+00:00",
+         "delivery_location": "[BOOKING_META:{\"washStartedAt\": \"2026-11-30T11:00:00+00:00\"}]"},
+        {"id": "w2", "license_plate": "BB-222", "status": "washing", "is_carpet": False,
+         "assigned_bay_id": "b0000000-0000-0000-0000-000000000002", "created_at": "2026-11-30T15:00:00+00:00",
+         "delivery_location": "[BOOKING_META:{\"washStartedAt\": \"2026-11-30T15:10:00+00:00\"}]"},
+    ],
+    # Paid bookings (last 3 days) with the app's extra details.
+    "wash_bookings?select=id,license_plate,status,is_paid,is_carpet": [
+        {"id": "p1", "license_plate": "TELE-1", "status": "completed", "is_paid": True, "is_carpet": False,
+         "payment_method": "telebirr", "total_amount": 800, "created_at": "2026-11-30T09:00:00+00:00",
+         "delivery_location": "[BOOKING_META:{\"paidToPhone\": \"manager\", \"confStatus\": \"notReceived\", \"collectedByName\": \"Chaltu\"}]"},
+        {"id": "p2", "license_plate": "CBE-2", "status": "completed", "is_paid": True, "is_carpet": False,
+         "payment_method": "cbeBirr", "total_amount": 600, "created_at": "2026-11-30T14:00:00+00:00",
+         "delivery_location": "[BOOKING_META:{\"collectedByName\": \"Abebe\", \"washStartedAt\": \"2026-11-30T13:00:00+00:00\", \"crewIds\": []}]"},
+        {"id": "p3", "license_plate": "DISC-3", "status": "completed", "is_paid": True, "is_carpet": False,
+         "payment_method": "cash", "total_amount": 1000, "custom_total_price": 700, "created_at": "2026-11-30T11:00:00+00:00",
+         "delivery_location": "[BOOKING_META:{\"stdPrice\": 1000, \"priceBy\": \"Cashier \\u2022 Chaltu\", \"orderLog\": [\"11:20 Cashier \\u2022 Chaltu: -Engine wash \\u2022 change -200 ETB \\u2022 900 \\u2192 700 ETB\"]}]"},
+    ],
+    "retail_sales": [
+        {"id": "r1", "item_name": "Car Perfume", "quantity": 1, "total_amount": 1000, "payment_method": "telebirr",
+         "recorded_at": "2026-11-30T08:00:00+00:00", "recorded_by": "Chaltu", "recorded_by_role": "cashier",
+         "paid_to_phone": "brighten", "confirm_status": None},
+    ],
+    "shower_records": [],
+    "petty_cash_expenses": [
+        {"id": "pc1", "amount": 150, "category": "Water", "reason": "Bottled water", "logged_by": "Chaltu",
+         "logged_by_role": "cashier", "logged_at": "2026-11-30T09:00:00+00:00", "receipt_screenshot": None},
+        {"id": "pc2", "amount": 300, "category": "Fuel", "reason": "Generator", "logged_by": "Abebe",
+         "logged_by_role": "manager", "logged_at": "2026-11-30T10:00:00+00:00", "receipt_screenshot": "https://x/photo.jpg"},
+    ],
 }
 
 
@@ -78,11 +111,12 @@ class HealthCheckTests(unittest.TestCase):
     def setUpClass(cls):
         cls.results = {r["id"]: r for r in HealthChecker(fake_fetch, now=lambda: NOW).run_all()}
 
-    def test_bay_blocked_by_completed_booking(self):
+    def test_bays_follow_live_rule_and_flag_a_car_washing_for_hours(self):
         r = self.results["stuck_bays"]
         self.assertEqual(r["status"], "fail")
-        self.assertEqual(r["item_count"], 1)
-        self.assertIn("Bay 2", r["items"][0])
+        self.assertEqual(r["item_count"], 1)          # AA-111 washing since 11:00 UTC (4.5 h); BB-222 is fine
+        self.assertIn("AA-111", r["items"][0])
+        self.assertIn("Bay 2: BB-222", r["summary"])
 
     def test_closing_math_finds_3504_instead_of_3045_and_accepts_night_custody(self):
         r = self.results["closing_math"]
@@ -115,10 +149,36 @@ class HealthCheckTests(unittest.TestCase):
         self.assertEqual(r["item_count"], 1)
         self.assertIn("1234", r["items"][0])
 
-    def test_phone_signal_16_minutes_old_is_a_warning(self):
+    def test_payguard_on_hold_phone_and_sms_are_information_only(self):
         r = self.results["sms_phone"]
-        self.assertEqual(r["status"], "warn")
-        self.assertIn("Battery 38%", r["summary"])
+        self.assertEqual(r["status"], "ok")
+        self.assertIn("PayGuard on hold", r["summary"])
+        self.assertIn("battery 38%", r["summary"])
+        self.assertEqual(self.results["unmatched_sms"]["status"], "ok")
+
+    def test_digital_payments_not_received_no_account_and_waiting(self):
+        r = self.results["digital_checks"]
+        self.assertEqual(r["status"], "fail")
+        text = " | ".join(r["items"])
+        self.assertIn("NOT RECEIVED: TELE-1", text)
+        self.assertIn("No account ticked: CBE-2", text)
+        self.assertIn("Waiting 8 h: Car Perfume", text)
+
+    def test_discount_order_change_crew_and_petty_cash(self):
+        d = self.results["discounts"]
+        self.assertEqual(d["status"], "warn")
+        self.assertIn("DISC-3", d["items"][0])
+        self.assertIn("-30%".replace("-", "−"), d["items"][0])
+        self.assertEqual(self.results["order_changes"]["status"], "warn")
+        self.assertIn("Engine wash", self.results["order_changes"]["items"][0])
+        c = self.results["crew_missing"]
+        self.assertEqual(c["status"], "warn")
+        self.assertIn("CBE-2", c["items"][0])
+        p = self.results["petty_cash"]
+        self.assertEqual(p["status"], "warn")
+        self.assertEqual(p["item_count"], 1)
+        self.assertIn("No voucher", p["items"][0])
+        self.assertEqual(self.results["closing_digital"]["status"], "ok")
 
     def test_a_broken_source_marks_only_that_check(self):
         res = {r["id"]: r for r in HealthChecker(lambda e: None, now=lambda: NOW).run_all()}

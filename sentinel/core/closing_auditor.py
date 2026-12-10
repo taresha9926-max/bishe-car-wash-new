@@ -12,6 +12,8 @@ from typing import Optional
 from sentinel.config import SentinelConfig
 from sentinel.storage.db import LocalAuditDB
 
+from sentinel.core import app_meta
+
 class ShiftClosingAuditor:
     def __init__(self, config: SentinelConfig, db: LocalAuditDB):
         self.config = config
@@ -67,6 +69,8 @@ class ShiftClosingAuditor:
         cars_count = 0
 
         vatable_revenue = 0.0
+        # Each desk answers for what it collected, at any hour (the Manager also collects by day).
+        by_desk = {d: {"revenue": 0.0, "cash": 0.0, "digital": 0.0, "cars": 0} for d in ("cashier", "manager")}
         registered_today = sum(1 for b in today_bookings if is_local_today(b.get("created_at")))
 
         for b in today_bookings:
@@ -82,21 +86,24 @@ class ShiftClosingAuditor:
             if not b.get("is_carpet"):
                 vatable_revenue += amt  # 15% VAT applies to car wash only; carpet is exempt
 
-            # Categorize payment
-            pay_method = str(b.get("digital_provider") or b.get("payment_method") or b.get("payment_category") or "cash").lower()
+            # Categorize payment (a split payment counts its cash and digital parts separately)
+            meta = app_meta.booking_meta(b)
+            c_part, d_part = app_meta.cash_and_digital(b, meta)
+            pay_method = str(meta.get("splitMethod") or b.get("digital_provider") or b.get("payment_method")
+                             or b.get("payment_category") or "cash").lower()
+            cash_drawer += c_part
             if "telebirr" in pay_method:
-                telebirr_total += amt
+                telebirr_total += d_part
             elif "cbe" in pay_method:
-                cbe_total += amt
-            else:
-                cash_drawer += amt
+                cbe_total += d_part
+            desk = by_desk[app_meta.booking_desk(b, meta)]
+            desk["revenue"] += amt
+            desk["cash"] += c_part
+            desk["digital"] += d_part
+            desk["cars"] += 1
 
-            # Commission calculation
-            comm = float(b.get("commission_amount") or 0.0)
-            if comm <= 0 and amt > 0:
-                net_base = amt / 1.15
-                comm = round(net_base * self.config.default_washer_commission, 2)
-            total_commissions += comm
+            # Commission: same rule as the app — pool rate x amount after VAT (carpet without VAT).
+            total_commissions += app_meta.commission_for(b, self.config.default_washer_commission)
 
             # EVU calculation
             ctype = str(b.get("car_type", "")).lower()
@@ -132,6 +139,8 @@ class ShiftClosingAuditor:
             f"  • Cash in Drawer: {cash_drawer:,.2f} ETB\n"
             f"  • Telebirr Transfers: {telebirr_total:,.2f} ETB\n"
             f"  • CBE Bank Transfers: {cbe_total:,.2f} ETB\n"
+            f"  • Cashier: {by_desk['cashier']['revenue']:,.2f} ETB (cash {by_desk['cashier']['cash']:,.2f} / digital {by_desk['cashier']['digital']:,.2f}, {by_desk['cashier']['cars']} paid)\n"
+            f"  • Operational Manager: {by_desk['manager']['revenue']:,.2f} ETB (cash {by_desk['manager']['cash']:,.2f} / digital {by_desk['manager']['digital']:,.2f}, {by_desk['manager']['cars']} paid)\n"
             f"Statutory 15% VAT: {vat_amount:,.2f} ETB | Net Base: {net_revenue:,.2f} ETB\n"
             f"Washer Commissions (Labor): -{total_commissions:,.2f} ETB\n"
             f"Chemical Consumables (Materials): -{consumables_cogs:,.2f} ETB\n"
@@ -158,6 +167,7 @@ class ShiftClosingAuditor:
             "registered_today": registered_today,
             "bank_deposits_total": bank_deposits_total,
             "discrepancy_amount": 0.0,
+            "by_desk": {k: {kk: (round(vv, 2) if isinstance(vv, float) else vv) for kk, vv in v.items()} for k, v in by_desk.items()},
             "notes": "Automated Sentinel Shift Reconciliation",
             "audit_summary": summary_en
         }

@@ -147,4 +147,55 @@ class RetailSaleRecord {
       confirmedAt: DateTime.tryParse(json['confirmedAt']?.toString() ?? ''),
     );
   }
+
+  // ---- retail_sales table row (times saved in UTC) ----
+  Map<String, dynamic> toDbRow() => {
+    'id': id,
+    'item_id': itemId,
+    'item_name': itemName,
+    'quantity': quantity,
+    'unit_price': unitPrice,
+    'unit_cost': unitCost,
+    'total_amount': totalAmount,
+    'payment_method': paymentMethod.name,
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'recorded_by': recordedBy,
+    'recorded_by_role': recordedByRole,
+    'customer_name': customerName,
+    'customer_phone': customerPhone,
+    'transaction_ref': transactionRef,
+    'receipt_screenshot': receiptScreenshot,
+    'notes': notes,
+    'paid_to_phone': paidToPhone,
+    'confirm_status': confirmStatus,
+    'confirmed_by': confirmedBy,
+    'confirmed_at': confirmedAt?.toUtc().toIso8601String(),
+  };
+
+  static RetailSaleRecord fromDbRow(Map<String, dynamic> r) {
+    double n(dynamic v) => v is num ? v.toDouble() : (double.tryParse(v?.toString() ?? '') ?? 0.0);
+    DateTime? t(dynamic v) => DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+    return RetailSaleRecord.fromJson({
+      'id': r['id'],
+      'itemId': r['item_id'],
+      'itemName': r['item_name'],
+      'quantity': n(r['quantity']).toInt(),
+      'unitPrice': n(r['unit_price']),
+      'unitCost': n(r['unit_cost']),
+      'totalAmount': n(r['total_amount']),
+      'paymentMethod': r['payment_method'],
+      'recordedAt': (t(r['recorded_at']) ?? DateTime.now()).toIso8601String(),
+      'recordedBy': r['recorded_by'],
+      'recordedByRole': r['recorded_by_role'],
+      'customerName': r['customer_name'],
+      'customerPhone': r['customer_phone'],
+      'transactionRef': r['transaction_ref'],
+      'receiptScreenshot': r['receipt_screenshot'],
+      'notes': r['notes'],
+      'paidToPhone': r['paid_to_phone'],
+      'confirmStatus': r['confirm_status'],
+      'confirmedBy': r['confirmed_by'],
+      'confirmedAt': t(r['confirmed_at'])?.toIso8601String(),
+    });
+  }
 }

@@ -123,4 +123,45 @@ class ShowerRecord {
       confirmedAt: DateTime.tryParse(json['confirmedAt']?.toString() ?? ''),
     );
   }
+
+  // ---- shower_records table row (times saved in UTC) ----
+  Map<String, dynamic> toDbRow() => {
+    'id': id,
+    'user_count': userCount,
+    'unit_price': unitPrice,
+    'total_amount': totalAmount,
+    'payment_method': paymentMethod.name,
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'recorded_by': recordedBy,
+    'recorded_by_role': recordedByRole,
+    'receipt_screenshot': receiptScreenshot,
+    'transaction_ref': transactionRef,
+    'notes': notes,
+    'paid_to_phone': paidToPhone,
+    'confirm_status': confirmStatus,
+    'confirmed_by': confirmedBy,
+    'confirmed_at': confirmedAt?.toUtc().toIso8601String(),
+  };
+
+  static ShowerRecord fromDbRow(Map<String, dynamic> r) {
+    double n(dynamic v) => v is num ? v.toDouble() : (double.tryParse(v?.toString() ?? '') ?? 0.0);
+    DateTime? t(dynamic v) => DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+    return ShowerRecord.fromJson({
+      'id': r['id'],
+      'userCount': n(r['user_count']).toInt(),
+      'unitPrice': n(r['unit_price']),
+      'totalAmount': n(r['total_amount']),
+      'paymentMethod': r['payment_method'],
+      'recordedAt': (t(r['recorded_at']) ?? DateTime.now()).toIso8601String(),
+      'recordedBy': r['recorded_by'],
+      'recordedByRole': r['recorded_by_role'],
+      'receiptScreenshot': r['receipt_screenshot'],
+      'transactionRef': r['transaction_ref'],
+      'notes': r['notes'],
+      'paidToPhone': r['paid_to_phone'],
+      'confirmStatus': r['confirm_status'],
+      'confirmedBy': r['confirmed_by'],
+      'confirmedAt': t(r['confirmed_at'])?.toIso8601String(),
+    });
+  }
 }

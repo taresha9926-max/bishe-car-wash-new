@@ -30,6 +30,7 @@ from sentinel.storage.db import LocalAuditDB
 from sentinel.core.closing_auditor import ShiftClosingAuditor
 from sentinel.core.developer_projector import DeveloperProjector
 from sentinel.core.station_time import today_bounds_utc, is_local_today
+from sentinel.core import app_meta
 
 # Master Fixed Machinery Catalog (0 Egress - In Memory)
 MASTER_FIXED_ASSETS = [
@@ -144,6 +145,19 @@ class SuperBrainController:
             return self._bays_cache
         data = self._sb_request("station_bays?select=bay_number,bay_type,is_occupied,active_license_plate,assigned_washer_name&order=bay_number.asc")
         if data is not None:
+            # App rule (Dec 2026): a wash bay is busy only while a car in it is assigned or washing;
+            # drying frees it. The saved is_occupied flag is no longer kept up to date.
+            in_bay = {}
+            for b in self.get_today_bookings():
+                n = app_meta.bay_number(b)
+                if n in (1, 2) and not b.get("is_carpet") and app_meta.wash_bay_busy(b.get("status")):
+                    in_bay.setdefault(n, b)
+            for bay in data:
+                n = bay.get("bay_number")
+                if n in (1, 2):
+                    car = in_bay.get(n)
+                    bay["is_occupied"] = car is not None
+                    bay["active_license_plate"] = car.get("license_plate") if car else None
             self._bays_cache = data
             self._bays_expiry = now + 180  # 3 min TTL
         return self._bays_cache or []
@@ -162,7 +176,8 @@ class SuperBrainController:
         endpoint = (
             "wash_bookings?select=id,license_plate,car_type,total_amount,custom_total_price,status,is_paid,"
             "payment_method,payment_category,digital_provider,booking_origin,washer_1_name,washer_2_name,"
-            "commission_amount,vat_amount,is_carpet,carpet_area_sq_meters,service_type,created_at,completed_at"
+            "commission_amount,vat_amount,is_carpet,carpet_area_sq_meters,service_type,created_at,completed_at,"
+            "assigned_bay_id,delivery_location"
             f"&or={window}&order=created_at.desc&limit=200"
         )
         data = self._sb_request(endpoint)
@@ -262,8 +277,10 @@ class SuperBrainController:
         type_c = 0
         carpets = 0
 
+        vatable = 0.0
+        desk = {d: {"revenue": 0.0, "cash": 0.0, "digital": 0.0, "cars": 0} for d in ("cashier", "manager")}
         for b in bookings:
-            amt = float(b.get("total_amount") or 0.0)
+            amt = app_meta.booking_amount(b)
             is_paid = b.get("is_paid") or b.get("status") == "completed"
             st = str(b.get("status", "")).lower()
             if st == "completed":
@@ -273,18 +290,24 @@ class SuperBrainController:
 
             if is_paid:
                 gross += amt
-                pay_method = str(b.get("payment_method") or "").lower()
+                if not b.get("is_carpet"):
+                    vatable += amt  # 15% VAT on car wash only; carpet is exempt
+                meta = app_meta.booking_meta(b)
+                c_part, d_part = app_meta.cash_and_digital(b, meta)
+                cash += c_part
+                pay_method = str(meta.get("splitMethod") or b.get("payment_method") or "").lower()
                 if "telebirr" in pay_method:
-                    telebirr += amt
+                    telebirr += d_part
                 elif "cbe" in pay_method:
-                    cbe += amt
-                else:
-                    cash += amt
-
-                comm = float(b.get("commission_amount") or 0.0)
-                if comm <= 0 and amt > 0:
-                    comm = round((amt / 1.15) * 0.15, 2)
-                total_comm += comm
+                    cbe += d_part
+                # Each desk is responsible for what it collected (Cashier / Operational Manager).
+                dk = desk[app_meta.booking_desk(b, meta)]
+                dk["revenue"] += amt
+                dk["cash"] += c_part
+                dk["digital"] += d_part
+                dk["cars"] += 1
+                # Same rule as the app: pool rate x amount after VAT (carpet without VAT); tips not in the pool.
+                total_comm += app_meta.commission_for(b)
 
             # EVU
             ctype = str(b.get("car_type", "")).lower()
@@ -305,7 +328,7 @@ class SuperBrainController:
                 type_a += 1
                 total_evu += 1.0
 
-        vat = round(gross - (gross / 1.15), 2)
+        vat = round(vatable - (vatable / 1.15), 2)
         net = round(gross - vat, 2)
         cogs_chem = round(total_evu * 28.50, 2)
         ebitda = round(net - total_comm - cogs_chem, 2)
@@ -329,7 +352,16 @@ class SuperBrainController:
             "type_b_van_count": type_b_van,
             "type_c_count": type_c,
             "carpet_count": carpets,
-            "active_washers_count": len(washers)
+            "active_washers_count": len(washers),
+            "digital_revenue": round(gross - cash, 2),
+            "cashier_revenue": round(desk["cashier"]["revenue"], 2),
+            "cashier_cash": round(desk["cashier"]["cash"], 2),
+            "cashier_digital": round(desk["cashier"]["digital"], 2),
+            "cashier_cars": desk["cashier"]["cars"],
+            "manager_revenue": round(desk["manager"]["revenue"], 2),
+            "manager_cash": round(desk["manager"]["cash"], 2),
+            "manager_digital": round(desk["manager"]["digital"], 2),
+            "manager_cars": desk["manager"]["cars"],
         }
 
     def ask(self, user_question: str) -> dict:

@@ -226,14 +226,16 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
             self._reject(404, "Not found")
 
     def do_POST(self):
+        # Read the (small, capped) body first: answering before reading it makes Windows
+        # reset the connection, and the browser never sees the 403.
+        length = min(int(self.headers.get("Content-Length", 0) or 0), 64 * 1024)
+        body = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else ""
         if not self._host_ok():
             return self._reject(403, "Forbidden host")
         if not self._same_origin_ok():
             return self._reject(403, "Cross-site request blocked")
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
-        length = min(int(self.headers.get("Content-Length", 0) or 0), 64 * 1024)
-        body = self.rfile.read(length).decode("utf-8") if length > 0 else ""
 
         if path == "/login":
             return self._handle_login(body)
@@ -250,6 +252,12 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
             notes = str(payload.get("notes") or "Resolved")[:500]
             success = self.db.resolve_anomaly(anom_id, "Tare (Super Admin)", notes)
             self._serve_json({"success": success})
+        elif path == "/api/supply/run":
+            sl = getattr(self, "supply_learner", None)
+            if not sl:
+                return self._serve_json({"available": False})
+            res = sl.run_daily(force=True)
+            return self._serve_json(res)
         elif path == "/api/health/run":
             hc = self.health_checker
             results = hc.run_all() if hc else []

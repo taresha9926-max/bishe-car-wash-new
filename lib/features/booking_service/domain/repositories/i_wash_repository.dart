@@ -21,6 +21,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/consumable_item.
 import 'package:bishe_car_wash/features/inventory/domain/models/daily_handover.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
@@ -195,6 +196,14 @@ abstract class IInventoryRepository {
   Future<void> saveRetailSales(List<RetailSaleRecord> sales);
   Future<List<ShowerRecord>> getShowerRecords();
   Future<void> saveShowerRecords(List<ShowerRecord> records);
+  // One row per entry (tables retail_sales / shower_records / petty_cash_expenses):
+  // a desk saving never overwrites another desk's entries.
+  Future<void> upsertRetailSale(RetailSaleRecord sale);
+  Future<void> deleteRetailSaleRecord(String id);
+  Future<void> upsertShowerRecord(ShowerRecord record);
+  Future<void> deleteShowerRecordById(String id);
+  Future<List<PettyCashExpense>> getPettyCashExpenses();
+  Future<void> addPettyCashExpense(PettyCashExpense expense);
   Future<List<StaffActionEvent>> getStaffActions();
   Future<void> saveStaffActions(List<StaffActionEvent> actions);
   Future<Map<String, dynamic>> checkStationSyncTimestamps();

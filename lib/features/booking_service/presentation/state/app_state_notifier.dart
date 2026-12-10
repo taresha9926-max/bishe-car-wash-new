@@ -1064,7 +1064,7 @@ class AppStateNotifier extends ChangeNotifier {
 
     notifyListeners();
     try {
-      await _repository.saveShowerRecords(_showerRecords);
+      await _repository.upsertShowerRecord(record);
     } catch (e) {
       debugPrint('Failed to persist shower records: $e');
     }
@@ -1089,7 +1089,7 @@ class AppStateNotifier extends ChangeNotifier {
       );
       notifyListeners();
       try {
-        await _repository.saveShowerRecords(_showerRecords);
+        await _repository.upsertShowerRecord(_showerRecords[idx]);
       } catch (e) {
         debugPrint('Failed to update shower records: $e');
       }
@@ -1100,7 +1100,7 @@ class AppStateNotifier extends ChangeNotifier {
     _showerRecords.removeWhere((s) => s.id == id);
     notifyListeners();
     try {
-      await _repository.saveShowerRecords(_showerRecords);
+      await _repository.deleteShowerRecordById(id);
     } catch (e) {
       debugPrint('Failed to delete shower records: $e');
     }
@@ -1200,7 +1200,7 @@ class AppStateNotifier extends ChangeNotifier {
 
     notifyListeners();
 
-    await _repository.saveRetailSales(_retailSales);
+    await _repository.upsertRetailSale(record);
     await _persistPricingConfig();
     return record;
   }
@@ -1223,13 +1223,13 @@ class AppStateNotifier extends ChangeNotifier {
       notes: notes ?? existing.notes,
     );
     notifyListeners();
-    await _repository.saveRetailSales(_retailSales);
+    await _repository.upsertRetailSale(_retailSales[idx]);
   }
 
   Future<void> deleteRetailSale(String id) async {
     _retailSales.removeWhere((s) => s.id == id);
     notifyListeners();
-    await _repository.saveRetailSales(_retailSales);
+    await _repository.deleteRetailSaleRecord(id);
   }
 
   /// Cancels a retail purchase, automatically returns quantity to inventory stock,
@@ -1254,7 +1254,7 @@ class AppStateNotifier extends ChangeNotifier {
     }
 
     notifyListeners();
-    await _repository.saveRetailSales(_retailSales);
+    await _repository.deleteRetailSaleRecord(sale.id);
 
     logStaffAction(
       staffName: cancelledByStaff,
@@ -2825,6 +2825,24 @@ class AppStateNotifier extends ChangeNotifier {
   final List<PettyCashExpense> _pettyCashExpenses = [];
   List<PettyCashExpense> get pettyCashExpenses => List.unmodifiable(_pettyCashExpenses);
 
+  /// Loads petty cash from the server (last 35 days). Entries made on this device and
+  /// not yet on the server (e.g. sent later when back online) are kept.
+  Future<bool> _loadPettyCashExpenses() async {
+    try {
+      final loaded = await _repository.getPettyCashExpenses();
+      final known = loaded.map((e) => e.id).toSet();
+      final localOnly = _pettyCashExpenses.where((e) => !known.contains(e.id)).toList();
+      _pettyCashExpenses
+        ..clear()
+        ..addAll([...localOnly, ...loaded])
+        ..sort((a, b) => b.loggedAt.compareTo(a.loggedAt));
+      return true;
+    } catch (e) {
+      debugPrint('Failed to load petty cash expenses: $e');
+      return false;
+    }
+  }
+
   /// All petty cash paid out today (day cashier + night manager).
   double get todayPettyCashExpensesETB => todayTotals.pettyCash;
   double get cashierTodayPettyCashETB => cashierTodayTotals.pettyCash;
@@ -2840,7 +2858,8 @@ class AppStateNotifier extends ChangeNotifier {
   }) async {
     final screenshot = voucherScreenshot ?? receiptScreenshot;
     final expense = PettyCashExpense(
-      id: 'PCE-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      // Full timestamp: the id is the table's key, so it must not repeat.
+      id: 'PCE-${DateTime.now().millisecondsSinceEpoch}',
       amount: amount,
       category: category,
       reason: reason,
@@ -2851,6 +2870,13 @@ class AppStateNotifier extends ChangeNotifier {
     );
     _pettyCashExpenses.insert(0, expense);
     notifyListeners();
+    // Saved on the server at once (queued when offline), so every desk, the Admin and
+    // the Accountant see it, and it stays after the page is refreshed.
+    try {
+      await _repository.addPettyCashExpense(expense);
+    } catch (e) {
+      debugPrint('Failed to save petty cash expense: $e');
+    }
   }
 
   // Washer Daily Attendance Records
@@ -3656,7 +3682,7 @@ class AppStateNotifier extends ChangeNotifier {
           confirmedAt: at,
         );
       case DigitalPaymentKind.retail:
-        // Start from the latest saved list so a sale just recorded on another desk is kept.
+        // Refresh from the server so a sale just recorded on another desk is in the list.
         try {
           final latest = await _repository.getRetailSales();
           if (latest.isNotEmpty) {
@@ -3671,7 +3697,7 @@ class AppStateNotifier extends ChangeNotifier {
         if (rIdx == -1) return false;
         _retailSales[rIdx] = _retailSales[rIdx].copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at);
         notifyListeners();
-        await _repository.saveRetailSales(_retailSales);
+        await _repository.upsertRetailSale(_retailSales[rIdx]);
       case DigitalPaymentKind.shower:
         try {
           final latest = await _repository.getShowerRecords();
@@ -3687,7 +3713,7 @@ class AppStateNotifier extends ChangeNotifier {
         if (sIdx == -1) return false;
         _showerRecords[sIdx] = _showerRecords[sIdx].copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at);
         notifyListeners();
-        await _repository.saveShowerRecords(_showerRecords);
+        await _repository.upsertShowerRecord(_showerRecords[sIdx]);
     }
 
     final notReceived = status == PaymentConfirmStatus.notReceived;
@@ -4630,7 +4656,7 @@ class AppStateNotifier extends ChangeNotifier {
 
     notifyListeners();
     try {
-      await _repository.saveShowerRecords(_showerRecords);
+      await _repository.upsertShowerRecord(_showerRecords[idx]);
     } catch (e) {
       debugPrint('Failed to save shower records after admin correction: $e');
     }
@@ -4800,6 +4826,8 @@ class AppStateNotifier extends ChangeNotifier {
             stateChanged = true;
           }
         } catch (_) {}
+
+        if (await _loadPettyCashExpenses()) stateChanged = true;
 
         try {
           final actions = await _repository.getStaffActions();
@@ -5022,6 +5050,8 @@ class AppStateNotifier extends ChangeNotifier {
             ..addAll(loadedShowers);
         }
       } catch (_) {}
+
+      await _loadPettyCashExpenses();
 
       try {
         final loadedActions = await _repository.getStaffActions();

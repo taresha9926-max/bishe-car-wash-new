@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable
 
 from sentinel.core.station_time import to_local_str, parse_ts
+from sentinel.core import app_meta
 
 OPEN_STATUSES = ["pending", "confirmed", "assignedToBay", "washing", "drying", "readyForPickup"]
 WASHER_ROLES = {"washer", "leaddetailer", "lead_detailer", "detailer"}
@@ -58,7 +59,23 @@ class HealthChecker:
         since_7d = _iso(now - timedelta(days=7))
 
         data = {
-            "bays": self.fetch("station_bays?select=bay_number,bay_type,is_occupied,current_booking_id,active_license_plate&order=bay_number"),
+            # Wash bays follow the app's rule: busy only while a car in it is assigned or washing.
+            "inbay": self.fetch(
+                "wash_bookings?select=id,license_plate,status,assigned_bay_id,is_carpet,created_at,delivery_location"
+                "&status=in.(assignedToBay,washing)&order=created_at.asc&limit=20"),
+            "paid": self.fetch(
+                "wash_bookings?select=id,license_plate,status,is_paid,is_carpet,payment_method,total_amount,"
+                f"custom_total_price,created_at,completed_at,delivery_location&is_paid=eq.true&created_at=gte.{since_3d}"
+                "&order=created_at.desc&limit=300"),
+            "retail": self.fetch(
+                "retail_sales?select=id,item_name,quantity,total_amount,payment_method,recorded_at,recorded_by,"
+                f"recorded_by_role,paid_to_phone,confirm_status&recorded_at=gte.{since_3d}&order=recorded_at.desc&limit=200"),
+            "showers": self.fetch(
+                "shower_records?select=id,user_count,total_amount,payment_method,recorded_at,recorded_by,"
+                f"recorded_by_role,paid_to_phone,confirm_status&recorded_at=gte.{since_3d}&order=recorded_at.desc&limit=200"),
+            "petty": self.fetch(
+                "petty_cash_expenses?select=id,amount,category,reason,logged_by,logged_by_role,logged_at,receipt_screenshot"
+                f"&logged_at=gte.{since_7d}&order=logged_at.desc&limit=100"),
             "open": self.fetch(
                 "wash_bookings?select=id,license_plate,owner_name,status,is_carpet,created_at"
                 f"&status=in.({','.join(OPEN_STATUSES)})&order=created_at.asc&limit=100"),
@@ -70,7 +87,7 @@ class HealthChecker:
                 f"&match_status=eq.unmatched&received_at=gte.{since_3d}&order=received_at.desc&limit=50"),
             "closings": self.fetch(
                 "daily_closings?select=id,closed_at,shift_type,cashier_name,cash_revenue,petty_cash_expenses,"
-                f"cash_deposited,cash_remaining&closed_at=gte.{since_7d}&order=closed_at.asc&limit=30"),
+                f"cash_deposited,cash_remaining,notes&closed_at=gte.{since_7d}&order=closed_at.asc&limit=30"),
             "staff": self.fetch("staff_members?select=name,role,commission_rate,is_active&is_active=eq.true"),
             "phone": self.fetch("app_config_sentinel?select=battery_level,last_heartbeat,sentinel_status&limit=1"),
         }
@@ -80,6 +97,10 @@ class HealthChecker:
             self.check_closing_arithmetic, self.check_closing_shift_labels, self.check_washer_shares,
             self.check_unmatched_bank_sms, self.check_paid_without_amount, self.check_test_data,
             self.check_plate_hygiene, self.check_sentinel_phone,
+            # Dec 2026 release: manual payment checks, desk-own money, locked price, order changes,
+            # attendance at booking, petty cash in its own table.
+            self.check_digital_payments, self.check_closing_digital_warnings, self.check_negotiated_discounts,
+            self.check_order_changes, self.check_wash_without_crew, self.check_petty_cash,
         ]
         results = []
         for check in checks:
@@ -98,28 +119,33 @@ class HealthChecker:
 
     # ------------------------------------------------------------------ checks
     def check_stuck_bays(self, data, now):
-        cid, title = "stuck_bays", "Bays marked busy without an active car"
-        if self._missing(data, "bays"):
-            return _result(cid, title, "error", "Could not read station_bays.")
-        occupied = [b for b in data["bays"] if b.get("is_occupied")]
-        ids = [b["current_booking_id"] for b in occupied if b.get("current_booking_id")]
-        statuses = {}
-        if ids:
-            rows = self.fetch(f"wash_bookings?select=id,status,license_plate&id=in.({','.join(ids)})") or []
-            statuses = {r["id"]: r for r in rows}
-        stuck = []
-        for b in occupied:
-            bk = statuses.get(b.get("current_booking_id"))
-            if not bk or bk.get("status") not in OPEN_STATUSES:
-                state = bk.get("status") if bk else "no booking"
-                stuck.append(f"Bay {b.get('bay_number')} busy with {_plate(b.get('active_license_plate')) or '—'} (booking is {state})")
+        cid, title = "stuck_bays", "Wash bays: one car at a time"
+        if self._missing(data, "inbay"):
+            return _result(cid, title, "error", "Could not read cars in the bays.")
+        by_bay, problems = {}, []
+        for b in data["inbay"]:
+            if b.get("is_carpet") or not app_meta.wash_bay_busy(b.get("status")):
+                continue
+            n = app_meta.bay_number(b)
+            if n in (1, 2):
+                by_bay.setdefault(n, []).append(b)
+        for n, cars in sorted(by_bay.items()):
+            if len(cars) > 1:
+                problems.append(f"Bay {n} holds {len(cars)} cars: " + ", ".join(_plate(c.get("license_plate")) for c in cars))
+            for c in cars:
+                started = parse_ts(app_meta.booking_meta(c).get("washStartedAt")) or parse_ts(c.get("created_at"))
+                if started and (now - started).total_seconds() > 3 * 3600:
+                    problems.append(f"Bay {n}: {_plate(c.get('license_plate'))} {c.get('status')} for "
+                                    f"{(now - started).total_seconds() / 3600:.0f} h — move it to Drying or finish it")
+        shown = " · ".join(f"Bay {n}: " + (", ".join(_plate(c.get("license_plate")) for c in by_bay[n]) if n in by_bay else "free")
+                           for n in (1, 2))
         return _result(
-            cid, title, "fail" if stuck else "ok",
-            f"{len(stuck)} bay(s) blocked by finished bookings" if stuck else "All busy bays have an active car.",
-            stuck,
-            why="A blocked bay can't be assigned, so cars wait or get put in the wrong bay on every device.",
-            fix_hint="Free the bay in the same server-side step that completes, cancels or postpones a booking (finish_booking function); add an admin 'Release stuck bay' action.",
-            keywords=["station_bays", "is_occupied", "updateWashStatus", "assignBayAndWasher"])
+            cid, title, "fail" if problems else "ok",
+            f"{len(problems)} bay problem(s) · {shown}" if problems else shown,
+            problems,
+            why="The app frees a bay when its car moves to Drying. Two cars in one bay, or a car 'washing' for hours, means a step was skipped and the customer waiting time is wrong.",
+            fix_hint="Check the queue: move finished cars to Drying/Ready, or fix the bay of the second car (Edit booking).",
+            keywords=["occupiesWashBay", "assignBayAndWasher", "updateWashStatus", "get bays"])
 
     def check_cars_stuck(self, data, now):
         cid, title = "cars_stuck", "Cars stuck in one step for too long"
@@ -196,16 +222,21 @@ class HealthChecker:
         cid, title = "closing_labels", "Night closings saved as night shift"
         if self._missing(data, "closings"):
             return _result(cid, title, "error", "Could not read daily_closings.")
-        wrong = [f"{c.get('id')} saved with shift_type = {c.get('shift_type')}"
-                 for c in data["closings"]
-                 if str(c.get("id") or "").endswith("-night") and c.get("shift_type") != "night_shift"]
+        wrong = []
+        for c in data["closings"]:
+            if not str(c.get("id") or "").endswith("-night"):
+                continue
+            meta_shift = str(app_meta.closing_meta(c).get("shiftType") or "")
+            shift = meta_shift or str(c.get("shift_type") or "")
+            if shift not in ("night", "night_shift"):
+                wrong.append(f"{c.get('id')} saved as {shift or 'no shift'}")
         return _result(
             cid, title, "warn" if wrong else "ok",
             f"{len(wrong)} night closing(s) labelled as day shift" if wrong else "Shift labels are consistent.",
             wrong,
-            why="Reports split by shift (and the accountant's audit) count night money as day money.",
-            fix_hint="Save shift_type = 'night_shift' when the Operational Manager closes; fix the label in reports.",
-            keywords=["shift_type", "night_shift", "saveDailyFinancialClosing"])
+            why="The Manager's closing must be recognised as his (night) closing, or his money is checked against the Cashier's.",
+            fix_hint="Save shiftType = 'night' in the closing details when the Operational Manager closes.",
+            keywords=["shiftType", "saveDailyFinancialClosing", "encodeClosingNotesWithMeta"])
 
     def check_washer_shares(self, data, now):
         cid, title = "washer_shares", "Washer pool shares add up to 100%"
@@ -234,6 +265,15 @@ class HealthChecker:
         total = sum(float(s.get("amount") or 0) for s in old)
         items = [f"{str(s.get('provider') or '').upper()} {_money(s.get('amount'))} from {s.get('payer_name') or 'unknown'} "
                  f"at {to_local_str(s.get('received_at'), '%d %b %H:%M')} (ref {s.get('ref_no')})" for s in old]
+        if app_meta.PAYGUARD_ON_HOLD:
+            return _result(
+                cid, title, "ok",
+                f"PayGuard on hold — staff confirm payments by hand. {len(old)} bank SMS ({_money(total)}) not linked (information only)."
+                if old else "PayGuard on hold — staff confirm payments by hand.",
+                items,
+                why="While PayGuard is on hold, an unlinked SMS is only a hint for the account owner's manual check.",
+                fix_hint="Nothing to fix while PayGuard is on hold.",
+                keywords=["bank_incoming_transactions", "payGuardOnHold"])
         return _result(
             cid, title, "warn" if old else "ok",
             f"{len(old)} payment(s) worth {_money(total)} unmatched for over 30 min" if old else "All recent bank SMS are matched.",
@@ -303,6 +343,13 @@ class HealthChecker:
             status = "fail"
         elif minutes > 10 or battery < 30:
             status = "warn"
+        if app_meta.PAYGUARD_ON_HOLD:
+            return _result(
+                cid, title, "ok",
+                f"PayGuard on hold · battery {battery}% · last signal {to_local_str(p.get('last_heartbeat'), '%d %b %H:%M')} ({minutes:.0f} min ago)",
+                why="Payments are confirmed by hand while PayGuard is on hold; the phone is kept ready for later.",
+                fix_hint="Nothing to fix while PayGuard is on hold.",
+                keywords=["app_config_sentinel", "payGuardOnHold"])
         return _result(
             cid, title, status,
             f"Battery {battery}% · last signal {to_local_str(p.get('last_heartbeat'), '%d %b %H:%M')} ({minutes:.0f} min ago)",
@@ -310,3 +357,160 @@ class HealthChecker:
             why="If the phone dies, Telebirr/CBE payments stop being verified automatically.",
             fix_hint="Keep the phone on a charger; show this card on the admin Station Health panel.",
             keywords=["app_config_sentinel", "update_sentinel_heartbeat"])
+
+    # ------------------------------------------------------------ Dec 2026 checks
+    def _digital_rows(self, data):
+        """Every digital payment of the last 3 days: (kind, label, amount, method, paid_to, status, at, by)."""
+        rows = []
+        for b in data["paid"] or []:
+            if b.get("status") == "cancelled":
+                continue
+            meta = app_meta.booking_meta(b)
+            _, digital = app_meta.cash_and_digital(b, meta)
+            if digital <= 0:
+                continue
+            at = meta.get("paidAt") or b.get("completed_at") or b.get("created_at")
+            rows.append(("car" if not b.get("is_carpet") else "carpet", _plate(b.get("license_plate")), digital,
+                         meta.get("splitMethod") or b.get("payment_method"), meta.get("paidToPhone"),
+                         meta.get("confStatus"), at, meta.get("collectedByName") or app_meta.booking_desk(b, meta)))
+        for r in data.get("retail") or []:
+            if app_meta.is_digital_method(r.get("payment_method")):
+                rows.append(("retail", r.get("item_name"), float(r.get("total_amount") or 0), r.get("payment_method"),
+                             r.get("paid_to_phone"), r.get("confirm_status"), r.get("recorded_at"), r.get("recorded_by")))
+        for r in data.get("showers") or []:
+            if app_meta.is_digital_method(r.get("payment_method")):
+                rows.append(("shower", f"Shower ×{r.get('user_count')}", float(r.get("total_amount") or 0), r.get("payment_method"),
+                             r.get("paid_to_phone"), r.get("confirm_status"), r.get("recorded_at"), r.get("recorded_by")))
+        return rows
+
+    def check_digital_payments(self, data, now):
+        cid, title = "digital_checks", "Digital payments checked by the account owner"
+        if self._missing(data, "paid"):
+            return _result(cid, title, "error", "Could not read paid bookings.")
+        not_received, no_account, waiting = [], [], []
+        for kind, label, amount, method, paid_to, status, at, by in self._digital_rows(data):
+            when = to_local_str(at, "%d %b %H:%M")
+            line = f"{label} ({kind}) {_money(amount)} {str(method or '').upper()} → {paid_to or 'no account'} · {when} · {by}"
+            if status == "notReceived":
+                not_received.append("NOT RECEIVED: " + line)
+            elif not paid_to or paid_to == "none":
+                no_account.append("No account ticked: " + line)
+            elif status in (None, "", "pending"):
+                ts = parse_ts(at)
+                if ts and (now - ts).total_seconds() > 3 * 3600:
+                    waiting.append(f"Waiting {(now - ts).total_seconds() / 3600:.0f} h: " + line)
+        items = not_received + no_account + waiting
+        status = "fail" if not_received else ("warn" if items else "ok")
+        sources = "" if data.get("retail") is not None and data.get("showers") is not None else \
+            " (retail/shower tables not readable yet — run the 20261210 migration)"
+        summary = (f"{len(not_received)} not received · {len(no_account)} without account · {len(waiting)} waiting > 3 h"
+                   if items else "Every digital payment of the last 3 days has an account and is checked or recent.") + sources
+        return _result(
+            cid, title, status, summary, items,
+            why="PayGuard is on hold: the only protection against fake transfers is the account owner's manual check. "
+                "'Not received' is the scam signal.",
+            fix_hint="Make sure the Manager and the Owner check their lists daily; a payment without an account cannot be checked by anyone.",
+            keywords=["setDigitalPaymentStatus", "digitalPaymentEntries", "paidToPhone", "confirmStatus"])
+
+    def check_closing_digital_warnings(self, data, now):
+        cid, title = "closing_digital", "Closings saved with a digital mismatch"
+        if self._missing(data, "closings"):
+            return _result(cid, title, "error", "Could not read daily_closings.")
+        items = []
+        for c in data["closings"]:
+            warn = app_meta.closing_meta(c).get("digitalCheckWarning")
+            if warn:
+                items.append(f"{to_local_str(c.get('closed_at'), '%d %b %H:%M')} {c.get('cashier_name')}: {warn}")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(items)} closing(s) in 7 days closed with a digital mismatch" if items else "No closing had a digital mismatch.",
+            items,
+            why="The desk's digital total did not match the payments checked by the account owners; the stated reason must be followed up.",
+            fix_hint="Compare the closing's digital list with the Manager's and Owner's confirmations; settle with the desk.",
+            keywords=["digitalCheckWarning", "digitalCheckForDesk", "confirmDailyClosing"])
+
+    def check_negotiated_discounts(self, data, now):
+        cid, title = "discounts", "Negotiated prices far below the standard price"
+        if self._missing(data, "paid"):
+            return _result(cid, title, "error", "Could not read paid bookings.")
+        by_person, items = {}, []
+        for b in data["paid"]:
+            meta = app_meta.booking_meta(b)
+            std = float(meta.get("stdPrice") or 0)
+            price = app_meta.booking_amount(b)
+            if std <= 0 or price >= std:
+                continue
+            who = meta.get("priceBy") or "unknown"
+            by_person.setdefault(who, []).append(std - price)
+            if price < std * 0.8:
+                items.append(f"{_plate(b.get('license_plate'))}: {_money(price)} instead of {_money(std)} "
+                             f"(−{(1 - price / std) * 100:.0f}%) by {who}")
+        totals = [f"{who}: {len(v)} discount(s), {_money(sum(v))} below standard" for who, v in by_person.items()]
+        busy = [who for who, v in by_person.items() if len(v) >= 5]
+        status = "warn" if items or busy else "ok"
+        return _result(
+            cid, title, status,
+            ("; ".join(totals)) if totals else "No negotiated discounts in the last 3 days.",
+            items + [f"{who} gave 5+ discounts in 3 days" for who in busy],
+            why="Since the price is locked after Start Wash, a discount can only be given at booking — a pattern of big discounts by one person is worth a look.",
+            fix_hint="Ask the owner whether a maximum discount (e.g. 20%) or an Admin approval should be required.",
+            keywords=["standardPrice", "priceSetBy", "hasNegotiatedPrice"])
+
+    def check_order_changes(self, data, now):
+        cid, title = "order_changes", "Services removed during a wash"
+        if self._missing(data, "paid"):
+            return _result(cid, title, "error", "Could not read paid bookings.")
+        items = []
+        for b in data["paid"]:
+            for line in app_meta.booking_meta(b).get("orderLog") or []:
+                text = str(line)
+                if "change -" in text or ", -" in text or ": -" in text:
+                    items.append(f"{_plate(b.get('license_plate'))}: {text}")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(items)} order change(s) removed services or lowered the price during a wash" if items else "No services removed during a wash in the last 3 days.",
+            items,
+            why="With the price locked after Start Wash, removing services during the wash is the only way to lower it — fine when the customer asked, worth checking when frequent.",
+            fix_hint="Review with the desk; consider requiring a reason or Admin approval for removals near the end of a wash.",
+            keywords=["changeOrderDuringWash", "orderChanges", "quoteOrderChange"])
+
+    def check_wash_without_crew(self, data, now):
+        cid, title = "crew_missing", "Cars started with no washer present"
+        if self._missing(data, "paid"):
+            return _result(cid, title, "error", "Could not read paid bookings.")
+        items = []
+        for b in data["paid"]:
+            meta = app_meta.booking_meta(b)
+            if meta.get("washStartedAt") and "crewIds" in meta and not meta.get("crewIds"):
+                items.append(f"{_plate(b.get('license_plate'))} started {to_local_str(meta.get('washStartedAt'), '%d %b %H:%M')} with nobody present")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(items)} paid car(s) whose commission belongs to no washer" if items else "Every started car had washers present.",
+            items,
+            why="Each car's commission goes to the washers present at Start Wash; with nobody marked present the commission is lost or wrong.",
+            fix_hint="Remind the desk to 'Mark all present' at the start of the shift; consider blocking Start Wash when nobody is present.",
+            keywords=["crewIds", "setWasherAttendance", "presentWashersToday", "startWash"])
+
+    def check_petty_cash(self, data, now):
+        cid, title = "petty_cash", "Petty cash: large or without a voucher photo"
+        rows = data.get("petty")
+        if rows is None:
+            return _result(cid, title, "error",
+                           "Could not read petty_cash_expenses (run the 20261210 migration on this project).")
+        items, total = [], 0.0
+        for e in rows:
+            amount = float(e.get("amount") or 0)
+            total += amount
+            who = f"{e.get('logged_by')} ({app_meta.desk_of(e.get('logged_by_role'))})"
+            when = to_local_str(e.get("logged_at"), "%d %b %H:%M")
+            if not e.get("receipt_screenshot"):
+                items.append(f"No voucher: {_money(amount)} {e.get('category')} — {e.get('reason') or '—'} · {who} · {when}")
+            elif amount >= 1000:
+                items.append(f"Large: {_money(amount)} {e.get('category')} — {e.get('reason') or '—'} · {who} · {when}")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(rows)} expense(s), {_money(total)} in 7 days · {len(items)} to look at" if rows else "No petty cash in the last 7 days.",
+            items,
+            why="Petty cash leaves the drawer with no customer behind it; a voucher photo is the only proof.",
+            fix_hint="Ask for a voucher photo on every expense; consider requiring one above a set amount.",
+            keywords=["recordPettyCashExpense", "PettyCashDialog", "petty_cash_expenses"])

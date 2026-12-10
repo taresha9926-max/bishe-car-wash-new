@@ -73,13 +73,14 @@ class SupplyLearningTest(unittest.TestCase):
             })
 
     def test_separate_history_per_project(self):
-        test_l = SupplyLearner(fetch=lambda e: None, project_url="https://zqruekctbxsbqqfijfbv.supabase.co")
-        live_l = SupplyLearner(fetch=lambda e: None, project_url="https://siioobajphmwzwwarlrr.supabase.co")
-        self.assertNotEqual(test_l.db_path, live_l.db_path)
-        self.assertIn("zqruekctbxsbqqfijfbv", test_l.db_path)
-        for p in (test_l.db_path, live_l.db_path):
-            if os.path.exists(p):
-                os.remove(p)
+        # Only works out the file names, inside a temporary folder. It must never open or
+        # delete the real history files in sentinel/data (an earlier version deleted them).
+        d = self.tmp.name
+        test_p = SupplyLearner.history_path("https://zqruekctbxsbqqfijfbv.supabase.co", d)
+        live_p = SupplyLearner.history_path("https://siioobajphmwzwwarlrr.supabase.co", d)
+        self.assertNotEqual(test_p, live_p)
+        self.assertIn("zqruekctbxsbqqfijfbv", test_p)
+        self.assertTrue(test_p.startswith(d))
 
     def test_helpers(self):
         self.assertEqual(package_key("a0000000-0000-0000-0000-000000000109"), "pkg_diamond_full")

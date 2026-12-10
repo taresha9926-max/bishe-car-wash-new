@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'dart:convert';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
@@ -922,6 +923,50 @@ class WashRepositoryImpl implements IWashRepository {
     _showerRecords
       ..clear()
       ..addAll(records);
+  }
+
+  @override
+  Future<void> upsertRetailSale(RetailSaleRecord sale) async {
+    final i = _retailSales.indexWhere((r) => r.id == sale.id);
+    if (i == -1) {
+      _retailSales.insert(0, sale);
+    } else {
+      _retailSales[i] = sale;
+    }
+  }
+
+  @override
+  Future<void> deleteRetailSaleRecord(String id) async => _retailSales.removeWhere((r) => r.id == id);
+
+  @override
+  Future<void> upsertShowerRecord(ShowerRecord record) async {
+    final i = _showerRecords.indexWhere((r) => r.id == record.id);
+    if (i == -1) {
+      _showerRecords.insert(0, record);
+    } else {
+      _showerRecords[i] = record;
+    }
+  }
+
+  @override
+  Future<void> deleteShowerRecordById(String id) async => _showerRecords.removeWhere((r) => r.id == id);
+
+  final List<PettyCashExpense> _pettyCashExpenses = [];
+
+  @override
+  Future<List<PettyCashExpense>> getPettyCashExpenses() async => List.unmodifiable(_pettyCashExpenses);
+
+  @override
+  Future<void> addPettyCashExpense(PettyCashExpense expense) async {
+    _pettyCashExpenses.removeWhere((e) => e.id == expense.id);
+    _pettyCashExpenses.insert(0, expense);
+  }
+
+  /// Local copy of the server list (cache for offline use).
+  Future<void> replacePettyCashExpenses(List<PettyCashExpense> list) async {
+    _pettyCashExpenses
+      ..clear()
+      ..addAll(list);
   }
 
   final List<StaffActionEvent> _staffActions = [];

@@ -5,6 +5,7 @@ Maintains complete offline audit history on your laptop with zero network egress
 
 import os
 import sqlite3
+from contextlib import contextmanager
 import json
 from datetime import datetime
 
@@ -20,10 +21,18 @@ class LocalAuditDB:
         self.db_path = db_path
         self._init_db()
 
+    @contextmanager
     def _get_connection(self):
+        """Opens, commits (or rolls back) and always closes the connection.
+        sqlite3's own `with conn:` only commits; the file stayed open until garbage
+        collection, which on Windows keeps the .db file locked."""
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
-        return conn
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def _init_db(self):
         with self._get_connection() as conn:

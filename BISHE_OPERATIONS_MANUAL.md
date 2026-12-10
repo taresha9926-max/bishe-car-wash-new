@@ -138,3 +138,39 @@ $$\text{Washer Payout} = \text{Net Revenue} \times \text{Washer's Commission Rat
 - All physical cash exceeding the station daily reserve (3,000 ETB) must be deposited into the station's **CBE (Commercial Bank of Ethiopia)** or **Awash Bank** account.
 - The Cashier or Manager uploads a photo of the bank teller-stamped deposit slip.
 - The Accountant verifies the deposit amount against the drawer closing envelope before approving the final daily balance.
+
+---
+
+## 7. Current App Rules (December 2026 release)
+> These are the rules the live app follows since 10 Dec 2026. **Where they differ from sections 4 and 6 above, these win.**
+> The Sentinel's Super Brain, health checks and AI Fix prompts read this section.
+
+### 7.1 Tax & commission (as the app calculates)
+- **VAT 15% applies to car wash only.** Carpet cleaning, shower and retail sales are VAT-exempt.
+- **Washer commission pool** = Admin-set rate (default 15%) × revenue after VAT (car wash) + carpet revenue. Tips are not in the pool; each tip goes 100% to the washers assigned to that car.
+- The pool of each car is shared **only among washers present when Start Wash was pressed**, by their seniority shares (scaled to 100%).
+- Commission is **recorded automatically when Paid is pressed** (owed only; the Accountant/Admin pays it on payroll). There is no desk "Disburse" step and no closing gate.
+
+### 7.2 Who owns which money
+- The Cashier and the Operational Manager are **two separate desks**. Each answers for the payments **it collected** — cars, carpets, retail, showers; cash or digital — **at any hour** (the Manager also collects during the day). Money is never split by clock time.
+- Each desk sees only its own money. The Manager additionally sees the Cashier's collections in a separate card. The Admin and Accountant see the station total **split by who collected it**.
+- A Cashier cash handover accepted by the Manager with the OTP is **added to the Manager's cash** (shown as its own line), and his deposit / night closing uses that combined total.
+
+### 7.3 Digital payments (PayGuard on hold)
+- PayGuard automation is **on hold** (phones kept, no automatic verification). The desk must **tick the account the customer paid to**: Manager, Brighten or Owner. The receipt photo is optional.
+- The **account holder confirms by hand**: the Manager confirms his own account; the Owner (Admin) confirms Brighten and Owner. Each payment is *Received* or *Not received*. **"Not received" is the scam signal** and alerts the Admin.
+- A shift closing must balance cash + digital. A mismatch is allowed only with a typed reason; the closing is flagged and the Admin is notified.
+
+### 7.4 Prices, orders and edits
+- The price is negotiated **only at booking** by the Cashier/Manager. The app keeps the **standard price** and **who set the negotiated price**. After Start Wash the price is **locked** at payment.
+- While a car is washing (until paid), the desk may **add or remove services** through Edit booking; each change is written to the booking's order log with the old and new price.
+- A **paid** booking can be edited only by the Admin.
+
+### 7.5 Bays, attendance and waiting time
+- A wash bay is busy **only while its car is assigned or washing**; **Drying frees the bay** (drying happens outside the bays).
+- Customer waiting time: the two bays wash side by side — cars 1–2 start now, cars 3–4 wait about one wash, cars 5–6 about two.
+- Washer attendance is marked in the booking screen (Mark all present / Absent tick). A washer assigned to a car for tips cannot be marked absent.
+
+### 7.6 Petty cash, retail and showers
+- **Petty cash, retail sales and shower entries each have their own table** (`petty_cash_expenses`, `retail_sales`, `shower_records`), one row per entry. Petty cash is saved the moment it is logged and shows on the Manager, Admin and Accountant dashboards with who paid it.
+- Desk lists keep items **waiting for action until someone acts**; finished items show **until the end of today**, after that only on the Admin/Accountant dashboards.

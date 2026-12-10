@@ -101,6 +101,10 @@ PLACEHOLDER_MATCH = {
     "NEW-GLASS": "glass cleaner", "NEW-TRIM": "trim restorer", "NEW-CLAY": "clay bar", "NEW-CARPET": "carpet shampoo",
 }
 BOOKING_META_PREFIX = "[BOOKING_META:"
+PLACEHOLDER_NAMES = {
+    "NEW-GLASS": "Glass Cleaner (not in stock yet)", "NEW-TRIM": "Plastic Trim Restorer (not in stock yet)",
+    "NEW-CLAY": "Clay Bar (not in stock yet)", "NEW-CARPET": "Carpet Shampoo (not in stock yet)",
+}
 
 
 def _add(out: dict, recipe: dict, times: float = 1.0):
@@ -182,13 +186,17 @@ class SupplyLearner:
         if not db_path:
             d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
             os.makedirs(d, exist_ok=True)
-            # One history file per Supabase project, so TEST and live records never mix.
-            ref = urllib.parse.urlparse(project_url).hostname or "default"
-            ref = ref.split(".")[0] or "default"
-            db_path = os.path.join(d, f"bishe_supply_history_{ref}.db")
+            db_path = SupplyLearner.history_path(project_url, d)
         self.db_path = db_path
         self.last_result: dict | None = None
         self._init_db()
+
+    @staticmethod
+    def history_path(project_url: str, data_dir: str) -> str:
+        """One history file per Supabase project, so TEST and live records never mix."""
+        ref = urllib.parse.urlparse(project_url).hostname or "default"
+        ref = ref.split(".")[0] or "default"
+        return os.path.join(data_dir, f"bishe_supply_history_{ref}.db")
 
     # ---------- local storage ----------
     @contextmanager
@@ -308,8 +316,14 @@ class SupplyLearner:
 
     # ---------- learning ----------
     def _resolver(self):
-        """Placeholder ids → the real storeroom item once the Storekeeper adds one with that name."""
+        """Placeholder ids → the real storeroom item once the Storekeeper adds one with that name.
+        Also remembers item names and units for the console."""
         items = self._setting("app_config_consumables")
+        self._names = {k: (v, "") for k, v in PLACEHOLDER_NAMES.items()}
+        if isinstance(items, list):
+            for it in items:
+                if isinstance(it, dict) and it.get("id"):
+                    self._names[str(it["id"])] = (str(it.get("name") or it["id"]), str(it.get("unit") or ""))
         mapping = {}
         if isinstance(items, list):
             for ph, word in PLACEHOLDER_MATCH.items():
@@ -369,7 +383,9 @@ class SupplyLearner:
         for item in set(expected) | set(used):
             e, u, n = expected.get(item, 0.0), used.get(item, 0.0), counts.get(item, 0)
             ready = days >= MIN_DAYS and n >= MIN_EXCHANGES and e > 0
+            name, unit = getattr(self, "_names", {}).get(item, (item, ""))
             items[item] = {
+                "name": name, "unit": unit,
                 "used": round(u, 4), "expected": round(e, 4), "exchanges": n,
                 "ratio": round(u / e, 4) if e > 0 else None, "ready": ready,
             }
@@ -401,9 +417,20 @@ class SupplyLearner:
             "carpetSqMeters": round(carpet_m2, 2),
             "showerUsers": users,
             "minDays": MIN_DAYS,
+            "minExchanges": MIN_EXCHANGES,
+            "writeBack": bool(self.write_back),
             "items": items,
             "suggestions": suggestions,
         }
+        with self._conn() as c:
+            result["history"] = {
+                "file": os.path.basename(self.db_path),
+                "collectingSince": self._meta("first_collected"),
+                "stockRecords": c.execute("SELECT COUNT(*) FROM stock_tx").fetchone()[0],
+                "emptiesReturned": c.execute("SELECT COUNT(*) FROM stock_tx WHERE type IN (?, ?)", USED_TYPES).fetchone()[0],
+                "finishedJobs": c.execute("SELECT COUNT(*) FROM finished_jobs").fetchone()[0],
+                "showerRecords": c.execute("SELECT COUNT(*) FROM showers").fetchone()[0],
+            }
         self.last_result = result
         return result
 
@@ -415,15 +442,6 @@ class SupplyLearner:
             return None
         result = self.compute()
         self._meta("last_computed", self.now().isoformat())
-        with self._conn() as c:
-            result["history"] = {
-                "file": os.path.basename(self.db_path),
-                "collectingSince": self._meta("first_collected"),
-                "stockRecords": c.execute("SELECT COUNT(*) FROM stock_tx").fetchone()[0],
-                "emptiesReturned": c.execute("SELECT COUNT(*) FROM stock_tx WHERE type IN (?, ?)", USED_TYPES).fetchone()[0],
-                "finishedJobs": c.execute("SELECT COUNT(*) FROM finished_jobs").fetchone()[0],
-                "showerRecords": c.execute("SELECT COUNT(*) FROM showers").fetchone()[0],
-            }
         if self.write_back and self.write:
             ok = self.write(REAL_USE_KEY, json.dumps(result, separators=(",", ":")))
             result["savedToApp"] = bool(ok)

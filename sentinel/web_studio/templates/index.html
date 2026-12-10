@@ -329,6 +329,7 @@
     <button class="nav-btn" onclick="switchTab('tab-project')">💡 [6] Feature Projection Studio</button>
     <button class="nav-btn" onclick="switchTab('tab-health'); loadHealth();">✅ [7] Data Health <span id="healthNavBadge"></span></button>
     <button class="nav-btn" onclick="switchTab('tab-quota'); loadQuota();">📦 [8] Quota & Database</button>
+    <button class="nav-btn" onclick="switchTab('tab-supply'); loadSupply();">🧴 [9] Supplies — real use</button>
   </div>
 
   <!-- TAB 5: AI Brain Studio (Default View) -->
@@ -486,6 +487,32 @@
   </div>
 
   <!-- TAB 8: Quota & Database -->
+  <div id="tab-supply" class="tab-content">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <div class="card-title">Supplies — real use from empties returned</div>
+          <div style="font-size:12px; color:var(--text-muted);">Compares what the head washer really used up with what the Admin's recipes expect for the same work · <span id="supLast">not run yet</span></div>
+        </div>
+        <button class="btn" style="font-size:12px; padding:8px 14px;" onclick="runSupply()" id="supRunBtn">▶ Collect & calculate now</button>
+      </div>
+      <div id="supBanner" style="font-size:13px; margin-bottom:12px;"></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:14px;">
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">History collected</div><div id="supDays" style="font-size:22px; font-weight:bold;">—</div><div id="supDaysSub" style="font-size:12px; color:var(--text-muted);"></div></div>
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">Empties returned</div><div id="supEmpties" style="font-size:22px; font-weight:bold;">—</div><div style="font-size:12px; color:var(--text-muted);">empty-for-full exchanges kept</div></div>
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">Finished work</div><div id="supWork" style="font-size:22px; font-weight:bold;">—</div><div id="supWorkSub" style="font-size:12px; color:var(--text-muted);"></div></div>
+        <div class="card" style="margin:0;"><div style="font-size:12px; color:var(--text-muted);">Items with a real figure</div><div id="supReady" style="font-size:22px; font-weight:bold;">—</div><div id="supReadySub" style="font-size:12px; color:var(--text-muted);"></div></div>
+      </div>
+      <table><thead><tr><th>Item</th><th>Really used</th><th>Recipes expect</th><th>Empties</th><th>Real vs expected</th><th>Status</th></tr></thead>
+        <tbody id="supTable"><tr><td colspan="6" style="color:var(--text-muted);">Loading…</td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-title">Suggested corrections</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">The Admin sees these in the app (Admin → Supplies used per service → Real use) and decides with “Use real”. Nothing changes on its own.</div>
+      <div id="supSuggestions" style="font-size:13px;">—</div>
+    </div>
+  </div>
+
   <div id="tab-quota" class="tab-content">
     <div class="card">
       <div class="card-title">Supabase free tier</div>
@@ -604,6 +631,71 @@
         || '<tr><td colspan="3" style="color:var(--text-muted);">Run the setup SQL to see table sizes.</td></tr>';
       const phone = healthResults.find(r => r.id === 'sms_phone');
       document.getElementById('qPhone').innerText = phone ? phone.summary : 'Run Data Health checks to see the phone status.';
+    }
+    const SUP_SERVICE_NAMES = {
+      srv_body_wash: 'Body hand wash', srv_tire_clean: 'Tire cleaning & black', srv_window_polish: 'Window polish',
+      srv_machine_polish: 'Machine body polish', srv_scratch_removal: 'Scratch removal', srv_water_spot: 'Water spot removal',
+      srv_int_vacuum: 'Interior vacuum', srv_seats_out: 'Seats & carpet out', srv_roof_cleaning: 'Roof headliner',
+      srv_dashboard_detailing: 'Dashboard detailing', srv_door_panel: 'Door panels', srv_engine_shampoo: 'Engine shampoo',
+      srv_engine_chemical: 'Engine chemical degreasing', srv_headlight_restoration: 'Headlight restoration',
+      srv_plastic_trim: 'Plastic trim', carpet_a: 'Carpet — standard (per m²)', carpet_b: 'Carpet — deep clean (per m²)',
+      shower: 'Shower (per person)'
+    };
+    function supQty(v) { v = Number(v || 0); return v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : String(Number(v.toFixed(3))); }
+    function renderSupply(r) {
+      if (!r || r.available === false) {
+        document.getElementById('supTable').innerHTML = '<tr><td colspan="6" style="color:var(--text-muted);">The supplies learner is not running.</td></tr>';
+        return;
+      }
+      const h = r.history || {};
+      const minDays = r.minDays || 21, minEx = r.minExchanges || 3;
+      document.getElementById('supLast').innerText = r.computedAt ? 'last calculated ' + new Date(r.computedAt).toLocaleString() : 'not run yet';
+      document.getElementById('supDays').innerText = `${r.days} of ${minDays} days`;
+      document.getElementById('supDaysSub').innerText = h.collectingSince ? 'collecting since ' + new Date(h.collectingSince).toLocaleDateString() : '';
+      document.getElementById('supEmpties').innerText = h.emptiesReturned ?? '—';
+      document.getElementById('supWork').innerText = `${r.cars} cars`;
+      document.getElementById('supWorkSub').innerText = `${r.carpetSqMeters} m² carpet · ${r.showerUsers} showers (in the compared days)`;
+      const items = Object.entries(r.items || {});
+      const ready = items.filter(([, i]) => i.ready).length;
+      document.getElementById('supReady').innerText = `${ready} of ${items.length}`;
+      document.getElementById('supReadySub').innerText = `needs ${minDays} days and ${minEx} empties per item`;
+      const daysLeft = Math.max(0, minDays - r.days);
+      document.getElementById('supBanner').innerHTML = (daysLeft > 0
+          ? `<span class="badge badge-gold">COLLECTING</span> About ${daysLeft} more days before the first real figures. Keep the laptop on: records are copied every 3 hours.`
+          : `<span class="badge badge-green">LEARNING</span> Enough days collected. Items show a real figure once they have ${minEx} empties returned.`)
+        + ` &nbsp;·&nbsp; Sending to the app: ${r.writeBack ? '<span class="badge badge-green">ON</span>' : '<span class="badge badge-gold">OFF</span> (turn on with "supply_write_back": true in sentinel/config.json)'}`
+        + (h.file ? ` &nbsp;·&nbsp; <span style="color:var(--text-muted);">history file ${esc(h.file)}</span>` : '');
+      items.sort((a, b) => (b[1].ready - a[1].ready) || (b[1].exchanges - a[1].exchanges));
+      document.getElementById('supTable').innerHTML = items.map(([id, i]) => {
+        let status, cls;
+        if (i.ready) { status = 'Real figure ready'; cls = 'badge-green'; }
+        else if (!(i.expected > 0)) { status = 'No finished work uses it yet'; cls = 'badge-gold'; }
+        else if (r.days < minDays) { status = `Collecting — ${minDays - r.days} more days`; cls = 'badge-gold'; }
+        else { status = `Collecting — ${Math.max(0, minEx - i.exchanges)} more empties`; cls = 'badge-gold'; }
+        const pct = i.ratio == null ? '—' : `${i.ratio >= 1 ? '+' : ''}${Math.round((i.ratio - 1) * 100)}%`;
+        const pctColor = i.ratio == null ? 'var(--text-muted)' : Math.abs(i.ratio - 1) > 0.1 ? 'var(--gold)' : 'var(--green)';
+        const unit = esc(i.unit || '');
+        return `<tr><td><strong>${esc(i.name || id)}</strong><div style="font-size:11px; color:var(--text-muted);">${esc(id)}</div></td>
+          <td>${supQty(i.used)} ${unit}</td><td>${supQty(i.expected)} ${unit}</td><td>${i.exchanges}</td>
+          <td style="color:${pctColor}; font-weight:bold;">${pct}</td><td><span class="badge ${cls}">${status}</span></td></tr>`;
+      }).join('') || '<tr><td colspan="6" style="color:var(--text-muted);">Nothing collected yet. Empties returned and finished cars will appear here.</td></tr>';
+      const sug = Object.entries(r.suggestions || {});
+      document.getElementById('supSuggestions').innerHTML = sug.length ? sug.map(([rid, m]) =>
+        `<div style="margin-bottom:6px;"><strong>${esc(SUP_SERVICE_NAMES[rid] || rid)}</strong>: ` +
+        Object.entries(m).map(([item, amt]) => `${esc((r.items[item] || {}).name || item)} → ${supQty(amt)} ${esc((r.items[item] || {}).unit || '')}`).join(' · ') +
+        '</div>').join('') : '<span style="color:var(--text-muted);">None yet — they appear once items have a real figure.</span>';
+    }
+    async function loadSupply() {
+      try { renderSupply(await (await fetch('/api/supply')).json()); } catch (e) {}
+    }
+    async function runSupply() {
+      const btn = document.getElementById('supRunBtn');
+      btn.disabled = true; btn.innerText = '⏳ Collecting…';
+      try {
+        const res = await fetch('/api/supply/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+        renderSupply(await res.json());
+      } catch (e) {}
+      btn.disabled = false; btn.innerText = '▶ Collect & calculate now';
     }
     async function loadQuota() {
       try { if (!healthResults.length) await loadHealth(); renderQuota(await (await fetch('/api/quota')).json()); } catch (e) {}

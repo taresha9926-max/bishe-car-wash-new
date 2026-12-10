@@ -6,6 +6,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart'
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -2816,56 +2817,90 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     await _saveStaffConfigPayload('app_config_supply_recipes', json);
   }
 
+  // ---- Retail sales, shower entries and petty cash: one row per entry ----
+  // (tables from supabase/migrations/20261210_petty_retail_shower_tables.sql).
+  // Reads cover the last 35 days, newest first, with a limit (egress).
+  static const Duration _moneyListWindow = Duration(days: 35);
+  static const int _moneyListLimit = 300;
+
+  String get _moneyListSince =>
+      Uri.encodeComponent(DateTime.now().toUtc().subtract(_moneyListWindow).toIso8601String());
+
   @override
   Future<List<RetailSaleRecord>> getRetailSales() async {
-    final rawJson = await _getStaffConfigPayload('app_config_retail_sales');
-    if (rawJson != null) {
-      try {
-        final dynamic decoded = jsonDecode(rawJson);
-        if (decoded is List) {
-          return decoded
-              .whereType<Map>()
-              .map((e) => RetailSaleRecord.fromJson(Map<String, dynamic>.from(e)))
-              .toList();
-        }
-      } catch (e) {
-        debugPrint('Supabase decode retail sales exception: $e');
-      }
+    if (!_isStaff) return _fallbackLocalRepo.getRetailSales();
+    final res = await _get('retail_sales?select=*&recorded_at=gte.$_moneyListSince&order=recorded_at.desc&limit=$_moneyListLimit');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => RetailSaleRecord.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      await _fallbackLocalRepo.saveRetailSales(list);
+      return list;
     }
     return _fallbackLocalRepo.getRetailSales();
   }
 
+  /// Local copy only; each sale is saved on the server by [upsertRetailSale].
   @override
-  Future<void> saveRetailSales(List<RetailSaleRecord> sales) async {
-    final bounded = sales.take(120).map((s) => s.toJson()).toList();
-    await _saveStaffConfigPayload('app_config_retail_sales', jsonEncode(bounded));
-    await _fallbackLocalRepo.saveRetailSales(sales);
+  Future<void> saveRetailSales(List<RetailSaleRecord> sales) => _fallbackLocalRepo.saveRetailSales(sales);
+
+  @override
+  Future<void> upsertRetailSale(RetailSaleRecord sale) async {
+    await _fallbackLocalRepo.upsertRetailSale(sale);
+    await _post('retail_sales?on_conflict=id', sale.toDbRow(),
+        prefer: 'return=representation,resolution=merge-duplicates');
+  }
+
+  @override
+  Future<void> deleteRetailSaleRecord(String id) async {
+    await _fallbackLocalRepo.deleteRetailSaleRecord(id);
+    await _delete('retail_sales?id=eq.${Uri.encodeComponent(id)}');
   }
 
   @override
   Future<List<ShowerRecord>> getShowerRecords() async {
-    final rawJson = await _getStaffConfigPayload('app_config_shower_records');
-    if (rawJson != null) {
-      try {
-        final dynamic decoded = jsonDecode(rawJson);
-        if (decoded is List) {
-          return decoded
-              .whereType<Map>()
-              .map((e) => ShowerRecord.fromJson(Map<String, dynamic>.from(e)))
-              .toList();
-        }
-      } catch (e) {
-        debugPrint('Supabase decode shower records exception: $e');
-      }
+    if (!_isStaff) return _fallbackLocalRepo.getShowerRecords();
+    final res = await _get('shower_records?select=*&recorded_at=gte.$_moneyListSince&order=recorded_at.desc&limit=$_moneyListLimit');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => ShowerRecord.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      await _fallbackLocalRepo.saveShowerRecords(list);
+      return list;
     }
     return _fallbackLocalRepo.getShowerRecords();
   }
 
+  /// Local copy only; each entry is saved on the server by [upsertShowerRecord].
   @override
-  Future<void> saveShowerRecords(List<ShowerRecord> records) async {
-    final bounded = records.take(120).map((s) => s.toJson()).toList();
-    await _saveStaffConfigPayload('app_config_shower_records', jsonEncode(bounded));
-    await _fallbackLocalRepo.saveShowerRecords(records);
+  Future<void> saveShowerRecords(List<ShowerRecord> records) => _fallbackLocalRepo.saveShowerRecords(records);
+
+  @override
+  Future<void> upsertShowerRecord(ShowerRecord record) async {
+    await _fallbackLocalRepo.upsertShowerRecord(record);
+    await _post('shower_records?on_conflict=id', record.toDbRow(),
+        prefer: 'return=representation,resolution=merge-duplicates');
+  }
+
+  @override
+  Future<void> deleteShowerRecordById(String id) async {
+    await _fallbackLocalRepo.deleteShowerRecordById(id);
+    await _delete('shower_records?id=eq.${Uri.encodeComponent(id)}');
+  }
+
+  @override
+  Future<List<PettyCashExpense>> getPettyCashExpenses() async {
+    if (!_isStaff) return _fallbackLocalRepo.getPettyCashExpenses();
+    final res = await _get('petty_cash_expenses?select=*&logged_at=gte.$_moneyListSince&order=logged_at.desc&limit=$_moneyListLimit');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => PettyCashExpense.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      await _fallbackLocalRepo.replacePettyCashExpenses(list);
+      return list;
+    }
+    return _fallbackLocalRepo.getPettyCashExpenses();
+  }
+
+  /// Saved at once; queued and sent later when offline.
+  @override
+  Future<void> addPettyCashExpense(PettyCashExpense expense) async {
+    await _fallbackLocalRepo.addPettyCashExpense(expense);
+    await _post('petty_cash_expenses', expense.toDbRow(), prefer: 'return=representation');
   }
 
   @override
