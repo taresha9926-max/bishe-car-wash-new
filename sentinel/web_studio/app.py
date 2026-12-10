@@ -51,6 +51,7 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
     super_brain = None
     ingestion_engine = None
     health_checker = None
+    _usage_cache = None  # (time, report)
     quota_monitor = None
     sessions: dict[str, float] = {}
     _failed_logins: list[float] = []
@@ -216,6 +217,17 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
         elif path == "/api/supply":
             sl = getattr(self, "supply_learner", None)
             self._serve_json((sl.last_result or sl.compute()) if sl else {"available": False})
+        elif path == "/api/usage":
+            # Usage Watch: how staff use the Dec 2026 features (7 days). Cached 10 min (egress).
+            hc = self.health_checker
+            if not hc:
+                return self._serve_json({"available": False})
+            force = "refresh=1" in (parsed.query or "")
+            cache = SentinelWebHandler._usage_cache
+            if force or not cache or (time.time() - cache[0]) > 600:
+                from sentinel.core.usage_watch import UsageWatch
+                SentinelWebHandler._usage_cache = (time.time(), UsageWatch(hc.fetch).report())
+            self._serve_json(SentinelWebHandler._usage_cache[1])
         elif path == "/api/proposals":
             suggestions = self.developer_projector.detect_ux_friction_patterns(self.db.get_recent_events(limit=50))
             self._serve_json(suggestions)

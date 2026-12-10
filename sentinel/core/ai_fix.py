@@ -1,7 +1,8 @@
 """
 BISHE Super AI Sentinel — AI Fix Assistant
 For a failed health check: finds the matching code in the Flutter project on this laptop,
-asks Gemini for the likely cause, and returns a ready-to-paste Antigravity prompt.
+asks Gemini for the likely cause, and returns a ready-to-paste prompt for a coding assistant
+(Claude or Antigravity) that carries the project's own rules (AGENTS.md).
 Works offline too (template prompt) when Gemini is unavailable.
 Nothing is changed in the project or the database.
 """
@@ -20,6 +21,15 @@ MAX_CONTEXT_CHARS = 9000
 SAFETY_LINES = (
     "Do NOT git push or deploy. Do NOT insert, edit or delete live data. "
     "Work against the TEST Supabase project. Keep all existing features."
+)
+
+# The project's binding rules (AGENTS.md / bishe-rules), repeated so any assistant follows them.
+PROJECT_RULES = (
+    "Project rules (read AGENTS.md first): explain your plan and ask before changing existing working logic; "
+    "minimal change; when the problem is one example of a pattern, fix it app-wide; every user-facing text goes "
+    "through state.tr('key') with English, Afaan Oromoo and Amharic in app_strings.dart; anything changed for the "
+    "Cashier desk must be mirrored on the Operational Manager desk; a new database change is a migration in "
+    "supabase/migrations run on TEST first; tests are hermetic (no real Supabase)."
 )
 
 
@@ -68,7 +78,7 @@ def template_prompt(check: dict, snippets: list[dict]) -> str:
     files = sorted({s["file"] for s in snippets})
     examples = "\n".join(f"- {x}" for x in check.get("items", [])[:6]) or "- (see summary)"
     return (
-        f"{SAFETY_LINES}\n\n"
+        f"{SAFETY_LINES}\n{PROJECT_RULES}\n\n"
         f"Problem found by the Sentinel health check \"{check.get('title')}\":\n"
         f"{check.get('summary')}\n"
         f"Examples:\n{examples}\n\n"
@@ -107,7 +117,8 @@ def diagnose(check: dict, gemini_api_key: str = "", root: str = PROJECT_ROOT) ->
         "files": [f"{s['file']}:{s['line']}" for s in snippets],
         "source": "template",
         "analysis": "",
-        "antigravity_prompt": fallback,
+        "fix_prompt": fallback,
+        "antigravity_prompt": fallback,  # older consoles read this name
     }
     if not gemini_api_key:
         result["analysis"] = "Gemini is not configured — showing a ready template prompt based on the check."
@@ -125,8 +136,9 @@ def diagnose(check: dict, gemini_api_key: str = "", root: str = PROJECT_ROOT) ->
         "A read-only health check failed. Using ONLY the facts and code below:\n"
         "1. Explain the most likely cause in 2-4 plain sentences (name file and line when the code shows it).\n"
         "2. List the fix steps (max 6 bullets).\n"
-        "3. Write ONE prompt for the Antigravity coding agent inside a ```text code block. It must start with: "
-        f"\"{SAFETY_LINES}\", be specific about files and behaviour, and require a hermetic test.\n"
+        "3. Write ONE prompt for a coding assistant (Claude or Antigravity) inside a ```text code block. It must start with: "
+        f"\"{SAFETY_LINES}\" followed by \"{PROJECT_RULES}\", be specific about files and behaviour, "
+        "and require a hermetic test.\n"
         "If the code shown is not enough to be sure, say what to check first. Do not invent files.\n\n"
         f"HEALTH CHECK:\n{json.dumps({k: check.get(k) for k in ('title', 'status', 'summary', 'items', 'why', 'fix_hint')}, ensure_ascii=False, indent=1)}\n\n"
         f"CODE EXCERPTS FROM THE PROJECT:{context or ' (none found)'}"
@@ -143,5 +155,8 @@ def diagnose(check: dict, gemini_api_key: str = "", root: str = PROJECT_ROOT) ->
             prompt = block.split("\n", 1)[1].strip() if block.lower().startswith("text") else block.strip()
         except IndexError:
             pass
-    result.update({"source": "gemini", "analysis": answer, "antigravity_prompt": prompt})
+    if PROJECT_RULES not in prompt:
+        prompt = prompt.replace(SAFETY_LINES, f"{SAFETY_LINES}\n{PROJECT_RULES}", 1) if SAFETY_LINES in prompt \
+            else f"{SAFETY_LINES}\n{PROJECT_RULES}\n\n{prompt}"
+    result.update({"source": "gemini", "analysis": answer, "fix_prompt": prompt, "antigravity_prompt": prompt})
     return result
