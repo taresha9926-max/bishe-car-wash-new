@@ -198,7 +198,7 @@ void main() {
       expect(find.byType(LiveTrackingScreen), findsOneWidget);
     });
 
-    testWidgets('PaymentProcessDialog allows Cashier to enter negotiated station price', (tester) async {
+    testWidgets('PaymentProcessDialog charges the price agreed at booking (not editable)', (tester) async {
       final booking = await state.bookNewWash(
         customerName: 'Tola Gemechu',
         customerPhone: '+251 91 222 3344',
@@ -206,7 +206,8 @@ void main() {
         carType: CarType.automobile,
         licensePlate: '3-C12345 ET',
         package: state.packages.first,
-        customTotalPrice: 500.0,
+        customTotalPrice: 450.0,
+        standardPrice: 500.0,
       );
 
       await tester.pumpWidget(
@@ -220,10 +221,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final priceField = find.widgetWithText(TextField, 'Final Negotiated Price (ETB)');
-      expect(priceField, findsOneWidget);
-      await tester.enterText(priceField, '450');
-      await tester.pumpAndSettle();
+      // The price is shown read only: no editable final price field.
+      expect(find.widgetWithText(TextField, 'Final Negotiated Price (ETB)'), findsNothing);
+      expect(find.byKey(const ValueKey('payment_final_price_box')), findsOneWidget);
 
       await tester.ensureVisible(find.text('Confirm & Complete Payment'));
       await tester.tap(find.text('Confirm & Complete Payment'));

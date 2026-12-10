@@ -36,6 +36,9 @@ enum FinancialReportFilter {
 class FinancialReportsView extends StatefulWidget {
   final bool isEmbedded;
   final bool isCashierMode;
+
+  /// Whose money: a desk sees only its own (cashier or manager); Admin sees the station.
+  final MoneyScope scope;
   final FinancialReportFilter? initialFilter;
   final DateTimeRange? initialCustomRange;
 
@@ -43,6 +46,7 @@ class FinancialReportsView extends StatefulWidget {
     super.key,
     this.isEmbedded = false,
     this.isCashierMode = false,
+    this.scope = MoneyScope.station,
     this.initialFilter,
     this.initialCustomRange,
   });
@@ -129,9 +133,12 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
       return StationTime.isWithinDays(dt, rangeStart, rangeEnd);
     }
 
-    final FinancialTotals totals = state.totalsFor(inPeriod: inRange);
+    final FinancialTotals totals = state.totalsFor(inPeriod: inRange, scope: widget.scope);
     final periodBookings = state.bookings
-        .where((b) => b.payment.isPaid && inRange(FinancialTotalsService.revenueMoment(b)))
+        .where((b) =>
+            b.payment.isPaid &&
+            FinancialTotalsService.inScope(widget.scope, b.payment.collectedByRole) &&
+            inRange(FinancialTotalsService.revenueMoment(b)))
         .toList();
     final periodCarBookings = periodBookings.where((b) => !b.isCarpet).toList();
     final periodCarpetBookings = periodBookings.where((b) => b.isCarpet).toList();
@@ -160,10 +167,17 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
             (t.type == 'receiveStock' || t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
 
-    final periodDeposits = state.bankDeposits.where((d) => inRange(d.depositedAt)).toList();
+    final periodDeposits = state.bankDeposits
+        .where((d) => inRange(d.depositedAt) && FinancialTotalsService.inScope(widget.scope, state.depositRoleOf(d) as String?))
+        .toList();
     final totalCashDeposited = totals.bankDeposits;
 
-    final periodClosings = state.dailyFinancialClosings.where((c) => inRange(c.closingDate)).toList();
+    final periodClosings = state.dailyFinancialClosings
+        .where((c) =>
+            inRange(c.closingDate) &&
+            (widget.scope == MoneyScope.station ||
+                c.shiftType == (widget.scope == MoneyScope.manager ? 'night' : 'day')))
+        .toList();
 
     final dynamicTitle = _consolidatedTitle(state, rangeStart, rangeEnd);
     final rangeCaption = '${_formatDate(rangeStart)} - ${_formatDate(rangeEnd)}';

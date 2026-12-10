@@ -29,6 +29,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.d
 import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/wash_dispatcher.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_wash_service_item.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/payment_info.dart';
@@ -38,6 +39,8 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/wash_packa
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/repositories/i_wash_repository.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/digital_payment_entry.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/desk_money_row.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
@@ -704,7 +707,45 @@ class AppStateNotifier extends ChangeNotifier {
   List<WashBooking> get bookings => _bookings;
 
   List<StationBay> _bays = [];
-  List<StationBay> get bays => _bays;
+  /// Wash bays with their live status: a bay is busy only while a car in it is
+  /// assigned or washing (drying frees it), so a finished car never leaves it "Busy".
+  List<StationBay> get bays {
+    final source = _publicQueueSnapshot ?? _bookings;
+    final inBay = source.where((b) => !b.isCarpet && WashDispatcher.occupiesWashBay(b.status)).toList();
+    final used = <String>{};
+    final result = <StationBay>[];
+    for (final bay in _bays) {
+      if (bay.type == BayType.mobileVan || bay.status == BayStatus.maintenance) {
+        result.add(bay);
+        continue;
+      }
+      WashBooking? active;
+      for (final b in inBay) {
+        if (b.assignedBay == bay.type && !used.contains(b.id)) {
+          active = b;
+          break;
+        }
+      }
+      if (active != null) used.add(active.id);
+      result.add(active == null
+          ? bay.copyWith(status: BayStatus.vacant, clearActive: true)
+          : bay.copyWith(
+              status: BayStatus.occupied,
+              activeBookingId: active.id,
+              activeLicensePlate: active.licensePlate,
+              startedAt: active.washStartedAt,
+            ));
+    }
+    // Customer view: the public queue may not say which bay a car is in.
+    final unplaced = inBay.where((b) => !used.contains(b.id) && b.assignedBay == null).toList();
+    for (var i = 0; i < result.length && unplaced.isNotEmpty; i++) {
+      final bay = result[i];
+      if (bay.type == BayType.mobileVan || !bay.isVacant) continue;
+      final b = unplaced.removeAt(0);
+      result[i] = bay.copyWith(status: BayStatus.occupied, activeLicensePlate: b.licensePlate);
+    }
+    return result;
+  }
 
   List<WashPackage> _packages = [];
   List<WashPackage> get packages => _packages;
@@ -914,12 +955,13 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Privacy-safe lookup for a customer's specific vehicle
   /// Customer screens: cars still waiting or washing today (car wash only).
+  /// Drying cars are out of the bays, so they are not in this queue.
   /// For customers this comes from the station_status RPC (no names or phones).
   List<WashBooking>? _publicQueueSnapshot;
   List<WashBooking> get customerQueueAhead {
     final source = _publicQueueSnapshot ?? _bookings;
     return source
-        .where((b) => !b.isCarpet && b.status != WashStatus.completed && b.status != WashStatus.cancelled)
+        .where((b) => !b.isCarpet && WashDispatcher.needsWashBay(b.status))
         .toList();
   }
 
@@ -971,6 +1013,7 @@ class AppStateNotifier extends ChangeNotifier {
     String? receiptScreenshot,
     String? transactionRef,
     String? notes,
+    String? paidToPhone,
   }) async {
     final effectiveRole = role ?? (currentRole == UserRole.manager ? 'operationalManager' : 'cashier');
     final record = ShowerRecord(
@@ -985,6 +1028,7 @@ class AppStateNotifier extends ChangeNotifier {
       receiptScreenshot: receiptScreenshot,
       transactionRef: transactionRef,
       notes: notes,
+      paidToPhone: paymentMethod.isDigital ? paidToPhone : null,
     );
     _showerRecords.insert(0, record);
 
@@ -996,6 +1040,7 @@ class AppStateNotifier extends ChangeNotifier {
       'Payment: ${paymentMethod.name.toUpperCase()}',
       if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
       if (receiptScreenshot != null) 'Proof photo attached',
+      if (record.paidToPhone != null) 'Paid to account: ${record.paidToPhone}',
     ];
 
     String? warning;
@@ -1080,6 +1125,7 @@ class AppStateNotifier extends ChangeNotifier {
     String? receiptScreenshot,
     String? transactionRef,
     String? notes,
+    String? paidToPhone,
   }) async {
     final effectiveQty = quantity < 1 ? 1 : quantity;
     final effectiveRole = role ?? (currentRole == UserRole.manager ? 'operationalManager' : 'cashier');
@@ -1100,6 +1146,7 @@ class AppStateNotifier extends ChangeNotifier {
       receiptScreenshot: receiptScreenshot,
       transactionRef: transactionRef,
       notes: notes,
+      paidToPhone: paymentMethod.isDigital ? paidToPhone : null,
     );
     _retailSales.insert(0, record);
 
@@ -1121,6 +1168,7 @@ class AppStateNotifier extends ChangeNotifier {
       'Payment: ${paymentMethod.name.toUpperCase()}',
       if (transactionRef != null && transactionRef.isNotEmpty) 'Transaction Ref: $transactionRef',
       if (receiptScreenshot != null) 'Proof photo attached',
+      if (record.paidToPhone != null) 'Paid to account: ${record.paidToPhone}',
       if (customerName != null) 'Customer: $customerName ($customerPhone)',
       'Remaining Stock: $remaining units',
       if (isLowStock)
@@ -1627,6 +1675,12 @@ class AppStateNotifier extends ChangeNotifier {
   /// today's day-shift closing is the night manager's, everything else the cashier's.
   String _pettyRole(PettyCashExpense e) => e.loggedByRole ?? _roleByShiftTime(e.loggedAt);
   String _depositRole(BankDepositRecord d) => d.depositedByRole ?? _roleByShiftTime(d.depositedAt);
+
+  /// Which desk paid a petty cash expense ('cashier' or 'manager').
+  String pettyRoleOf(PettyCashExpense e) => _pettyRole(e);
+
+  /// Which desk made a bank deposit ('cashier' or 'manager').
+  String depositRoleOf(BankDepositRecord d) => _depositRole(d);
 
   String _roleByShiftTime(DateTime t) {
     for (final c in _dailyFinancialClosings) {
@@ -2230,6 +2284,38 @@ class AppStateNotifier extends ChangeNotifier {
   /// The desk that is signed in: Operational Manager, otherwise the Cashier.
   String get currentCommissionDesk => _currentRole == UserRole.manager ? managerDesk : cashierDesk;
 
+  // --- Desk lists: each desk sees its own. Waiting items stay until someone acts;
+  // finished items show until the end of today, then only on Admin / Accountant. ---
+  MoneyScope get _myDeskScope => _currentRole == UserRole.manager ? MoneyScope.manager : MoneyScope.cashier;
+
+  /// This desk's own money today (Cashier or Manager, by who is signed in).
+  FinancialTotals get myDeskTodayTotals => totalsForDay(scope: _myDeskScope);
+
+  /// Retail sales this desk made today, newest first.
+  List<RetailSaleRecord> get myDeskRetailSalesToday => _retailSales
+      .where((r) => FinancialTotalsService.inScope(_myDeskScope, r.recordedByRole) && StationTime.isToday(r.recordedAt))
+      .toList()
+    ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
+
+  /// Shower entries this desk recorded today, newest first.
+  List<ShowerRecord> get myDeskShowerRecordsToday => _showerRecords
+      .where((s) => FinancialTotalsService.inScope(_myDeskScope, s.recordedByRole) && StationTime.isToday(s.recordedAt))
+      .toList()
+    ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
+
+  double get myDeskShowerCashTodayETB => myDeskShowerRecordsToday
+      .where((s) => s.paymentMethod == PaymentMethod.cash)
+      .fold<double>(0, (sum, s) => sum + s.totalAmount);
+  double get myDeskShowerDigitalTodayETB => myDeskShowerRecordsToday
+      .where((s) => s.paymentMethod != PaymentMethod.cash)
+      .fold<double>(0, (sum, s) => sum + s.totalAmount);
+
+  /// This desk's missed car / carpet reports: waiting ones (any age) and ones decided today.
+  List<MissedCarRequest> get myDeskMissedCarRequests => _missedCars
+      .where((r) => r.requestedRole == currentCommissionDesk)
+      .where((r) => r.isPending || StationTime.isToday(r.decidedAt ?? r.createdAt))
+      .toList();
+
   MoneyScope _scopeOfDesk(String desk) => desk == managerDesk ? MoneyScope.manager : MoneyScope.cashier;
 
   /// Commission pool (rate x net service after VAT, plus tips) on one desk's own
@@ -2508,6 +2594,8 @@ class AppStateNotifier extends ChangeNotifier {
       metadata: {'missedCarId': r.id, 'bookingId': created.id},
     );
     await _refreshBookingsAndBays();
+    // Its commission is recorded for the desk that took the money.
+    autoRecordDeskCommission(_deskForRole(r.collectingRole), by: r.requestedBy);
     return decided;
   }
 
@@ -2596,8 +2684,22 @@ class AppStateNotifier extends ChangeNotifier {
   bool get requiresDailyCommissionDisbursementBeforeClosing =>
       undisbursedCommissionPoolTodayETB > 0.01;
 
-  void markDailyCommissionDisbursed({String? disbursedBy}) {
-    final desk = currentCommissionDesk;
+  /// Commission is recorded automatically: each time Paid is pressed (and once more at
+  /// shift closing, for any later change) the desk's commission so far is recorded as owed
+  /// to the washers who shared each car. The Accountant / Admin still pay it on payroll.
+  void autoRecordDeskCommission(String desk, {String? by}) {
+    final recorded = _disbursementFor(desk)?.poolAmount ?? 0.0;
+    if ((shiftCommissionPoolETB(desk) - recorded).abs() <= 0.01) return;
+    markDailyCommissionDisbursed(disbursedBy: by, desk: desk);
+  }
+
+  static String _deskForRole(String? role) {
+    final r = (role ?? '').toLowerCase();
+    return (r == 'operationalmanager' || r == 'manager') ? managerDesk : cashierDesk;
+  }
+
+  void markDailyCommissionDisbursed({String? disbursedBy, String? desk}) {
+    desk ??= currentCommissionDesk;
     final now = DateTime.now();
     final dividends = washerDividendsForShift(desk);
     final previous = _disbursementFor(desk);
@@ -2628,8 +2730,8 @@ class AppStateNotifier extends ChangeNotifier {
       desk: desk,
       poolAmount: shiftCommissionPoolETB(desk),
       washerShares: shares,
-      disbursedBy: disbursedBy ?? _activeStaffFullName ?? (_currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier'),
-      disbursedByRole: _currentRole == UserRole.manager ? 'manager' : 'cashier',
+      disbursedBy: disbursedBy ?? _activeStaffFullName ?? (desk == managerDesk ? 'Operational Manager' : 'Cashier'),
+      disbursedByRole: desk == managerDesk ? 'manager' : 'cashier',
       disbursedAt: now,
     );
     _todayDisbursements[desk] = record;
@@ -3300,6 +3402,315 @@ class AppStateNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Manual confirmation of digital payments (PayGuard on hold) ---
+
+  /// How far back the confirmation lists look.
+  static const Duration digitalPaymentWindow = Duration(days: 14);
+
+  /// Manual confirmation started on this day. Digital payments from before it, with no account
+  /// ticked, are not listed (they were paid before the account tick existed).
+  /// Not final only so tests can move it.
+  static DateTime manualConfirmationStart = DateTime(2026, 12, 10);
+
+  bool _listDigital(String? paidTo, DateTime at, DateTime since) {
+    if (at.isBefore(since)) return false;
+    if (paidTo != null && paidTo.isNotEmpty) return true;
+    return !at.isBefore(manualConfirmationStart);
+  }
+
+  /// Every digital payment (cars, carpets, retail, showers), newest first. A payment with no
+  /// account ticked (e.g. a missed car approved later) is listed for the Owner to check.
+  /// Today's money list of one desk (same records and day as the desk totals):
+  /// cars, carpets, retail and showers it collected, newest first. A split payment
+  /// gives a cash line and a digital line. For the Manager the cash the day cashier
+  /// handed over with the OTP is added as its own cash line.
+  List<DeskMoneyRow> deskMoneyRows({required bool manager}) {
+    final scope = manager ? MoneyScope.manager : MoneyScope.cashier;
+    final now = DateTime.now();
+    bool today(DateTime m) => StationTime.isSameDay(m, now);
+    String? account(String? id) => (id == null || id.isEmpty) ? DigitalPaymentEntry.noAccount : id;
+    final out = <DeskMoneyRow>[];
+
+    for (final b in _bookings) {
+      final p = b.payment;
+      if (!p.isPaid || b.status == WashStatus.cancelled) continue;
+      if (!FinancialTotalsService.inScope(scope, p.collectedByRole)) continue;
+      final at = FinancialTotalsService.revenueMoment(b);
+      if (!today(at)) continue;
+      final title = b.licensePlate.trim().isNotEmpty ? b.licensePlate : b.customerName;
+      final service = b.localizedServiceDisplayName(_currentLang);
+      final cash = FinancialTotalsService.cashPart(b);
+      final digital = FinancialTotalsService.digitalPart(b);
+      if (cash > 0) {
+        out.add(DeskMoneyRow(at: at, title: title, service: service, amount: cash, method: PaymentMethod.cash, isSplit: p.isSplit));
+      }
+      if (digital > 0) {
+        final method = p.isSplit
+            ? (p.splitDigitalMethod ?? (p.method == PaymentMethod.cash ? PaymentMethod.telebirr : p.method))
+            : p.method;
+        out.add(DeskMoneyRow(
+          at: at,
+          title: title,
+          service: service,
+          amount: digital,
+          method: method,
+          paidToPhone: account(p.paidToPhone),
+          confirmStatus: PaymentConfirmStatus.parse(p.confirmStatus).key,
+          isSplit: p.isSplit,
+        ));
+      }
+    }
+    for (final r in _retailSales) {
+      if (!FinancialTotalsService.inScope(scope, r.recordedByRole) || !today(r.recordedAt)) continue;
+      out.add(DeskMoneyRow(
+        at: r.recordedAt,
+        title: r.quantity > 1 ? '${r.itemName} ×${r.quantity}' : r.itemName,
+        service: tr('moneyKindRetail'),
+        amount: r.totalAmount,
+        method: r.paymentMethod,
+        paidToPhone: r.isDigital ? account(r.paidToPhone) : null,
+        confirmStatus: r.isDigital ? PaymentConfirmStatus.parse(r.confirmStatus).key : null,
+      ));
+    }
+    for (final sh in _showerRecords) {
+      if (!FinancialTotalsService.inScope(scope, sh.recordedByRole) || !today(sh.recordedAt)) continue;
+      out.add(DeskMoneyRow(
+        at: sh.recordedAt,
+        title: '${tr('moneyKindShower')} ×${sh.userCount}',
+        service: tr('moneyKindShower'),
+        amount: sh.totalAmount,
+        method: sh.paymentMethod,
+        paidToPhone: sh.isDigital ? account(sh.paidToPhone) : null,
+        confirmStatus: sh.isDigital ? PaymentConfirmStatus.parse(sh.confirmStatus).key : null,
+      ));
+    }
+    if (manager) {
+      final handover = acceptedDayHandoverToday;
+      if (handover != null && handover.cashRemaining > 0) {
+        out.add(DeskMoneyRow(
+          at: handover.acceptedAt ?? handover.closedAt,
+          title: tr('cashFromCashierOtp'),
+          service: handover.acceptedByName ?? '',
+          amount: handover.cashRemaining,
+          method: PaymentMethod.cash,
+          isHandover: true,
+        ));
+      }
+    }
+    out.sort((a, b) => b.at.compareTo(a.at));
+    return out;
+  }
+
+  /// The day cashier's cash handover (OTP) that the Manager accepted today, if any.
+  DailyFinancialClosing? get acceptedDayHandoverToday {
+    final now = DateTime.now();
+    for (final c in _dailyFinancialClosings) {
+      if (c.shiftType == 'day' &&
+          c.handoverMethod == 'manager_otp' &&
+          c.isHandoverAccepted &&
+          c.closingDate.year == now.year &&
+          c.closingDate.month == now.month &&
+          c.closingDate.day == now.day) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  List<DigitalPaymentEntry> get digitalPaymentEntries {
+    final since = DateTime.now().subtract(digitalPaymentWindow);
+    final out = <DigitalPaymentEntry>[];
+    for (final b in _bookings) {
+      final p = b.payment;
+      final paidTo = p.paidToPhone;
+      if (!p.isPaid || b.status == WashStatus.cancelled) continue;
+      final amount = FinancialTotalsService.digitalPart(b);
+      if (amount <= 0) continue;
+      final at = FinancialTotalsService.revenueMoment(b);
+      if (!_listDigital(paidTo, at, since)) continue;
+      out.add(DigitalPaymentEntry(
+        kind: b.isCarpet ? DigitalPaymentKind.carpet : DigitalPaymentKind.car,
+        id: b.id,
+        title: b.licensePlate.trim().isNotEmpty ? b.licensePlate : b.customerName,
+        amount: amount,
+        method: p.isSplit ? (p.splitDigitalMethod ?? PaymentMethod.telebirr) : p.method,
+        isSplit: p.isSplit,
+        paidToPhone: (paidTo == null || paidTo.isEmpty) ? DigitalPaymentEntry.noAccount : paidTo,
+        collectedByRole: p.collectedByRole ?? 'cashier',
+        collectedByName: p.collectedByName ?? 'Cashier',
+        at: at,
+        receiptScreenshot: p.receiptScreenshot,
+        transactionRef: p.transactionRef,
+        status: PaymentConfirmStatus.parse(p.confirmStatus),
+        confirmedBy: p.confirmedBy,
+        confirmedAt: p.confirmedAt,
+      ));
+    }
+    for (final r in _retailSales) {
+      final paidTo = r.paidToPhone;
+      if (!r.isDigital || !_listDigital(paidTo, r.recordedAt, since)) continue;
+      out.add(DigitalPaymentEntry(
+        kind: DigitalPaymentKind.retail,
+        id: r.id,
+        title: r.quantity > 1 ? '${r.itemName} ×${r.quantity}' : r.itemName,
+        amount: r.totalAmount,
+        method: r.paymentMethod,
+        paidToPhone: (paidTo == null || paidTo.isEmpty) ? DigitalPaymentEntry.noAccount : paidTo,
+        collectedByRole: r.recordedByRole,
+        collectedByName: r.recordedBy,
+        at: r.recordedAt,
+        receiptScreenshot: r.receiptScreenshot,
+        transactionRef: r.transactionRef,
+        status: PaymentConfirmStatus.parse(r.confirmStatus),
+        confirmedBy: r.confirmedBy,
+        confirmedAt: r.confirmedAt,
+      ));
+    }
+    for (final sh in _showerRecords) {
+      final paidTo = sh.paidToPhone;
+      if (!sh.isDigital || !_listDigital(paidTo, sh.recordedAt, since)) continue;
+      out.add(DigitalPaymentEntry(
+        kind: DigitalPaymentKind.shower,
+        id: sh.id,
+        title: 'Shower ×${sh.userCount}',
+        amount: sh.totalAmount,
+        method: sh.paymentMethod,
+        paidToPhone: (paidTo == null || paidTo.isEmpty) ? DigitalPaymentEntry.noAccount : paidTo,
+        collectedByRole: sh.recordedByRole,
+        collectedByName: sh.recordedBy,
+        at: sh.recordedAt,
+        receiptScreenshot: sh.receiptScreenshot,
+        transactionRef: sh.transactionRef,
+        status: PaymentConfirmStatus.parse(sh.confirmStatus),
+        confirmedBy: sh.confirmedBy,
+        confirmedAt: sh.confirmedAt,
+      ));
+    }
+    out.sort((a, b) => b.at.compareTo(a.at));
+    return out;
+  }
+
+  /// Manager desk list: payments into his own account (he confirms) and payments he collected himself.
+  /// Waiting ones stay until checked; checked ones show until the end of today
+  /// (older ones stay on the Admin list).
+  List<DigitalPaymentEntry> get managerDigitalPayments => digitalPaymentEntries
+      .where((e) => e.visibleToManager)
+      .where((e) => e.isPending || StationTime.isToday(e.confirmedAt ?? e.at))
+      .toList();
+
+  /// Admin (Owner) list: every digital payment, from every desk and account.
+  List<DigitalPaymentEntry> get adminDigitalPayments => digitalPaymentEntries;
+
+  /// Payments still waiting for the Manager (money sent to his account).
+  int get managerPaymentsToConfirmCount =>
+      digitalPaymentEntries.where((e) => e.isPending && e.canBeConfirmedBy('manager')).length;
+
+  /// Payments still waiting for the Owner (money sent to the Brighten or Owner accounts).
+  int get adminPaymentsToConfirmCount =>
+      digitalPaymentEntries.where((e) => e.isPending && e.canBeConfirmedBy('admin')).length;
+
+  /// Payments an account owner marked as not received (any account). The Admin is alerted.
+  List<DigitalPaymentEntry> get notReceivedDigitalPayments =>
+      digitalPaymentEntries.where((e) => e.isNotReceived).toList();
+
+  /// Recent closings done with digital payments not balanced (last 3 days). The Admin is alerted.
+  List<DailyFinancialClosing> get closingsWithDigitalWarnings {
+    final since = DateTime.now().subtract(const Duration(days: 3));
+    return _dailyFinancialClosings
+        .where((c) => c.digitalCheckWarning != null && c.closedAt.isAfter(since))
+        .toList();
+  }
+
+  /// Digital payments of one desk for one day, as checked at shift closing.
+  DigitalCheckSummary digitalCheckForDesk({required bool manager, DateTime? day}) {
+    final target = day ?? DateTime.now();
+    final scope = manager ? MoneyScope.manager : MoneyScope.cashier;
+    final entries = digitalPaymentEntries.where((e) =>
+        FinancialTotalsService.inScope(scope, e.collectedByRole) && StationTime.isSameDay(e.at, target));
+    return DigitalCheckSummary.from(entries, recordedDigital: totalsForDay(day: target, scope: scope).digital);
+  }
+
+  /// The account owner checks a digital payment: Manager for his account, Owner (Admin) for
+  /// Brighten and Owner. Returns false when this role may not confirm that payment.
+  Future<bool> setDigitalPaymentStatus(DigitalPaymentEntry entry, PaymentConfirmStatus status) async {
+    if (!entry.canBeConfirmedBy(currentRole.name)) return false;
+    final by = activeStaffFullName ?? currentRole.displayName;
+    final at = DateTime.now();
+    switch (entry.kind) {
+      case DigitalPaymentKind.car:
+      case DigitalPaymentKind.carpet:
+        final bIdx = _bookings.indexWhere((b) => b.id == entry.id);
+        if (bIdx != -1) {
+          final b = _bookings[bIdx];
+          final list = List<WashBooking>.from(_bookings);
+          list[bIdx] = b.copyWith(
+            payment: b.payment.copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at),
+          );
+          _bookings = list;
+          notifyListeners();
+        }
+        await _repository.setBookingPaymentConfirmation(
+          bookingId: entry.id,
+          status: status.key,
+          confirmedBy: by,
+          confirmedAt: at,
+        );
+      case DigitalPaymentKind.retail:
+        // Start from the latest saved list so a sale just recorded on another desk is kept.
+        try {
+          final latest = await _repository.getRetailSales();
+          if (latest.isNotEmpty) {
+            final known = latest.map((r) => r.id).toSet();
+            final localOnly = _retailSales.where((r) => !known.contains(r.id)).toList();
+            _retailSales
+              ..clear()
+              ..addAll([...localOnly, ...latest]);
+          }
+        } catch (_) {}
+        final rIdx = _retailSales.indexWhere((r) => r.id == entry.id);
+        if (rIdx == -1) return false;
+        _retailSales[rIdx] = _retailSales[rIdx].copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at);
+        notifyListeners();
+        await _repository.saveRetailSales(_retailSales);
+      case DigitalPaymentKind.shower:
+        try {
+          final latest = await _repository.getShowerRecords();
+          if (latest.isNotEmpty) {
+            final known = latest.map((r) => r.id).toSet();
+            final localOnly = _showerRecords.where((r) => !known.contains(r.id)).toList();
+            _showerRecords
+              ..clear()
+              ..addAll([...localOnly, ...latest]);
+          }
+        } catch (_) {}
+        final sIdx = _showerRecords.indexWhere((r) => r.id == entry.id);
+        if (sIdx == -1) return false;
+        _showerRecords[sIdx] = _showerRecords[sIdx].copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at);
+        notifyListeners();
+        await _repository.saveShowerRecords(_showerRecords);
+    }
+
+    final notReceived = status == PaymentConfirmStatus.notReceived;
+    final line = '${entry.title} • ${entry.amount.toStringAsFixed(0)} ETB • ${entry.method.shortName} '
+        '→ ${entry.paidToPhone} • collected by ${entry.collectedByName}';
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.shiftHandover,
+      title: notReceived
+          ? 'Digital payment marked NOT received: ${entry.title}'
+          : (status == PaymentConfirmStatus.confirmed
+              ? 'Digital payment confirmed: ${entry.title}'
+              : 'Digital payment check reset: ${entry.title}'),
+      stepTrail: [line],
+      relatedEntityId: entry.id,
+      anomalyWarning: notReceived ? 'Money not received on the ${entry.paidToPhone} account: $line' : null,
+      isPotentialMistake: notReceived,
+      metadata: {'paymentId': entry.id, 'kind': entry.kind.name, 'status': status.key, 'account': entry.paidToPhone},
+    );
+    return true;
+  }
+
   /// Confirms daily/shift financial transactions closing summary
   Future<DailyFinancialClosing> confirmDailyClosing({
     required String cashierName,
@@ -3310,6 +3721,7 @@ class AppStateNotifier extends ChangeNotifier {
     String handoverMethod = 'manager_otp', // 'manager_otp', 'bank_deposit', 'admin_otp'
     String? bankAccountKey,
     String? bankReferenceSlip,
+    String? digitalCheckReason,
   }) async {
     final now = DateTime.now();
     final paidToday = _bookings.where((b) => _isBookingPaidOnDate(b, now)).toList();
@@ -3345,6 +3757,8 @@ class AppStateNotifier extends ChangeNotifier {
     }
 
     final isManager = shiftType == 'night' || closedByRole == 'operationalManager' || closedByRole == 'manager';
+    // Record any commission not yet recorded (e.g. a price edited after payment).
+    autoRecordDeskCommission(isManager ? managerDesk : cashierDesk, by: cashierName);
     // Same numbers as every screen: FinancialTotalsService for this shift's role, today.
     final t = totalsForDay(scope: isManager ? MoneyScope.manager : MoneyScope.cashier);
 
@@ -3446,6 +3860,15 @@ class AppStateNotifier extends ChangeNotifier {
     if (clearedOnlineNoShows > 0) {
       auditParts.add('Expired online no-shows cleared: $clearedOnlineNoShows');
     }
+    // Digital payments must be confirmed by the account owners. Closing is still allowed,
+    // but any gap is written on the closing (with the reason) and the Admin is alerted.
+    final digitalCheck = digitalCheckForDesk(manager: isManager, day: now);
+    String? digitalWarning;
+    if (digitalCheck.hasMismatch) {
+      final reason = digitalCheckReason?.trim();
+      digitalWarning = '${digitalCheck.describe()}'
+          '${reason != null && reason.isNotEmpty ? ' • Reason: $reason' : ' • No reason given'}';
+    }
     final cleanUserNotes = notes?.trim();
     final combinedClosingNotes = [
       if (cleanUserNotes != null && cleanUserNotes.isNotEmpty) cleanUserNotes,
@@ -3489,6 +3912,7 @@ class AppStateNotifier extends ChangeNotifier {
       bankAccountName: handoverMethod == 'bank_deposit' ? (bankAccountKey == 'account_b' ? ownerAccountBName : ownerAccountAName) : null,
       bankAccountNumber: handoverMethod == 'bank_deposit' ? (bankAccountKey == 'account_b' ? ownerAccountBNumber : ownerAccountANumber) : null,
       depositSlipRef: handoverMethod == 'bank_deposit' ? bankReferenceSlip : null,
+      digitalCheckWarning: digitalWarning,
     );
 
     _dailyFinancialClosings.removeWhere((c) =>
@@ -3506,6 +3930,20 @@ class AppStateNotifier extends ChangeNotifier {
 
     _hasNewCashierClosingAlert = true;
     _latestClosingAlert = closing;
+
+    if (digitalWarning != null) {
+      logStaffAction(
+        staffName: cashierName,
+        role: isManager ? UserRole.manager : UserRole.cashier,
+        category: StaffActionCategory.shiftHandover,
+        title: '${isManager ? 'Night' : 'Day'} closing with digital payments not balanced',
+        stepTrail: [digitalWarning],
+        relatedEntityId: closing.id,
+        anomalyWarning: digitalWarning,
+        isPotentialMistake: true,
+        metadata: {'closingId': closing.id, 'shiftType': shiftType},
+      );
+    }
 
     notifyListeners();
     return closing;
@@ -3908,8 +4346,9 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   String get activeBaysSummary {
-    final occupied = _bays.where((b) => b.isOccupied).length;
-    return '$occupied/${_bays.length}';
+    final live = bays;
+    final occupied = live.where((b) => b.isOccupied).length;
+    return '$occupied/${live.length}';
   }
 
   String? get autonomousOperationalInsight {
@@ -4199,7 +4638,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   int get availableBaysCount {
-    return _bays.where((b) => b.type != BayType.mobileVan && b.isVacant).length;
+    return bays.where((b) => b.type != BayType.mobileVan && b.isVacant).length;
   }
 
   bool get isMobileVanAvailable {
@@ -4602,6 +5041,157 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   /// Customer books a new car wash
+  /// "Cashier • Chaltu" when a desk agreed a price different from the standard one, else null.
+  String? _negotiatedBy(double? price, double? standard) {
+    if (price == null || standard == null || (price - standard).abs() <= 0.5) return null;
+    if (_currentRole != UserRole.cashier && _currentRole != UserRole.manager && _currentRole != UserRole.admin) {
+      return null;
+    }
+    return '${_currentRole.displayName} • ${_activeStaffFullName ?? _currentRole.displayName}';
+  }
+
+  /// Standard (catalog) price of a booking. Older bookings without a stored one: package price
+  /// plus delivery fee for cars; custom-service bookings and carpets keep their booked price.
+  double standardPriceFor(WashBooking b) {
+    if (b.standardPrice != null && b.standardPrice! > 0) return b.standardPrice!;
+    if (b.isCarpet || (b.selectedServices != null && b.selectedServices!.isNotEmpty)) return b.totalPrice;
+    return b.package.getPriceFor(b.carType) + getDeliveryAddonFee(b.serviceType, isCarpet: false);
+  }
+
+  /// True when the booked price differs from the standard price.
+  bool hasNegotiatedPrice(WashBooking b) => (b.totalPrice - standardPriceFor(b)).abs() > 0.5;
+
+  /// Once washing has started (or it is paid), only the Admin may change the price.
+  bool isPriceLocked(WashBooking b) {
+    if (_currentRole == UserRole.admin) return false;
+    return b.washStartedAt != null ||
+        b.payment.isPaid ||
+        b.status == WashStatus.washing ||
+        b.status == WashStatus.drying ||
+        b.status == WashStatus.completed ||
+        b.status == WashStatus.readyForPickup;
+  }
+
+  // --- Order changed while washing (customer adds or drops services) ---
+
+  /// A car being washed and not yet paid: the Cashier or Manager (or Admin) may change its order.
+  bool canChangeOrderDuringWash(WashBooking b) {
+    if (b.payment.isPaid || b.isCarpet || b.status == WashStatus.cancelled) return false;
+    final started = b.washStartedAt != null ||
+        b.status == WashStatus.washing ||
+        b.status == WashStatus.drying ||
+        b.status == WashStatus.completed ||
+        b.status == WashStatus.readyForPickup;
+    if (!started) return false;
+    return _currentRole == UserRole.cashier || _currentRole == UserRole.manager || _currentRole == UserRole.admin;
+  }
+
+  /// Standard price of one service by name (0 when unknown).
+  double _servicePriceByName(String name, CarType carType) {
+    for (final i in _serviceItems) {
+      if (i.name == name) return i.getPriceFor(carType);
+    }
+    return 0.0;
+  }
+
+  /// Compares the booked order with the new one. Checklist bookings change their service list;
+  /// package bookings may switch package and add/remove single services on top (add-ons).
+  OrderChangeQuote quoteOrderChange(WashBooking b, {WashPackage? package, required Set<String> services}) {
+    final isChecklist = b.selectedServices != null && b.selectedServices!.isNotEmpty;
+    final before = (isChecklist ? b.selectedServices! : (b.addOnServices ?? const <String>[])).toSet();
+    final added = services.difference(before).toList()..sort();
+    final removed = before.difference(services).toList()..sort();
+    final newPkg = isChecklist ? b.package : (package ?? b.package);
+    final pkgChanged = newPkg.id != b.package.id;
+    final pkgDiff = pkgChanged ? newPkg.getPriceFor(b.carType) - b.package.getPriceFor(b.carType) : 0.0;
+    var std = pkgDiff;
+    for (final n in added) {
+      std += _servicePriceByName(n, b.carType);
+    }
+    for (final n in removed) {
+      std -= _servicePriceByName(n, b.carType);
+    }
+    return OrderChangeQuote(
+      isChecklist: isChecklist,
+      added: added,
+      removed: removed,
+      fromPackage: pkgChanged ? b.package : null,
+      toPackage: pkgChanged ? newPkg : null,
+      standardDelta: std,
+      addedPrices: {for (final n in added) n: _servicePriceByName(n, b.carType)},
+      removedPrices: {for (final n in removed) n: _servicePriceByName(n, b.carType)},
+    );
+  }
+
+  /// Applies an order change during the wash. [changeAmount] is the price the desk agreed for the
+  /// change (the standard difference by default, negotiable). New price = current price + change.
+  Future<WashBooking> changeOrderDuringWash({
+    required String bookingId,
+    WashPackage? package,
+    required Set<String> services,
+    required double changeAmount,
+  }) async {
+    final b = _bookings.where((x) => x.id == bookingId).firstOrNull;
+    if (b == null) throw StateError('Booking not found');
+    if (!canChangeOrderDuringWash(b)) throw StateError(tr('orderChangeNotAllowed'));
+    final q = quoteOrderChange(b, package: package, services: services);
+    if (!q.hasChange) return b;
+
+    final oldPrice = b.totalPrice;
+    final newPrice = (oldPrice + changeAmount) < 0 ? 0.0 : oldPrice + changeAmount;
+    final oldStd = standardPriceFor(b);
+    final newStd = oldStd + q.standardDelta;
+    final who = '${_currentRole.displayName} • ${_activeStaffFullName ?? _currentRole.displayName}';
+    final now = DateTime.now();
+    final hh = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final line = '$hh $who: ${q.describe()} • change ${changeAmount >= 0 ? '+' : ''}${changeAmount.toStringAsFixed(0)} ETB'
+        '${(changeAmount - q.standardDelta).abs() > 0.5 ? ' (standard ${q.standardDelta >= 0 ? '+' : ''}${q.standardDelta.toStringAsFixed(0)})' : ''}'
+        ' • ${oldPrice.toStringAsFixed(0)} → ${newPrice.toStringAsFixed(0)} ETB';
+
+    final newPkg = q.toPackage ?? b.package;
+    // 1. Package and price (the normal booking update; the desk price lock does not apply here).
+    final afterPrice = await _repository.updateBookingDetails(
+      bookingId: bookingId,
+      package: newPkg,
+      customTotalPrice: newPrice,
+    );
+    // 2. Services, add-ons, standard price, who agreed the price, and the change log.
+    final updated = afterPrice.copyWith(
+      selectedServices: q.isChecklist ? (services.toList()..sort()) : b.selectedServices,
+      addOnServices: q.isChecklist ? b.addOnServices : (services.toList()..sort()),
+      standardPrice: newStd,
+      priceSetBy: (newPrice - newStd).abs() > 0.5 ? who : '',
+      orderChanges: [...?b.orderChanges, line],
+    );
+    await _repository.saveBookingTeam(updated);
+
+    final idx = _bookings.indexWhere((x) => x.id == bookingId);
+    if (idx != -1) {
+      final list = List<WashBooking>.from(_bookings);
+      list[idx] = updated;
+      _bookings = list;
+    }
+    logStaffAction(
+      staffName: _activeStaffFullName ?? _currentRole.displayName,
+      role: _currentRole,
+      category: StaffActionCategory.vehicleBooking,
+      title: 'Order changed during wash: ${b.licensePlate}',
+      stepTrail: [line],
+      relatedEntityId: bookingId,
+      metadata: {
+        'bookingId': bookingId,
+        'added': q.added,
+        'removed': q.removed,
+        'standardDelta': q.standardDelta,
+        'changeAmount': changeAmount,
+        'oldPrice': oldPrice,
+        'newPrice': newPrice,
+      },
+    );
+    notifyListeners();
+    return updated;
+  }
+
   Future<WashBooking> bookNewWash({
     required String customerName,
     required String customerPhone,
@@ -4624,6 +5214,7 @@ class AppStateNotifier extends ChangeNotifier {
     String? assignedWasherId,
     String? assignedWasherName,
     List<String>? assignedWasherIds,
+    double? standardPrice,
   }) async {
     final bookingId = isCarpet
         ? 'CPT-${(100 + _bookings.length + 1)}'
@@ -4660,6 +5251,8 @@ class AppStateNotifier extends ChangeNotifier {
       customTotalPrice: customTotalPrice,
       selectedServices: selectedServices,
       isOnlineBooking: !isPhoneBooking,
+      standardPrice: standardPrice,
+      priceSetBy: _negotiatedBy(customTotalPrice, standardPrice),
     );
 
     final created = await _repository.createBooking(newBooking);
@@ -4692,6 +5285,7 @@ class AppStateNotifier extends ChangeNotifier {
     List<String>? selectedServices,
     double tipAmount = 0.0,
     ServiceType? serviceType,
+    double? standardPrice,
   }) async {
     final bookingId = isCarpet
         ? 'CPT-${(100 + _bookings.length + 1)}'
@@ -4734,10 +5328,15 @@ class AppStateNotifier extends ChangeNotifier {
       customTotalPrice: customTotalPrice,
       selectedServices: selectedServices,
       isOnlineBooking: false,
+      standardPrice: standardPrice,
+      priceSetBy: _negotiatedBy(customTotalPrice, standardPrice),
     );
 
     final created = await _repository.createBooking(newBooking);
     await _refreshBookingsAndBays();
+    if (markPaid) {
+      autoRecordDeskCommission(currentCommissionDesk, by: _activeStaffFullName);
+    }
 
     final stepList = <String>[
       if (isCarpet) ...[
@@ -5112,6 +5711,7 @@ class AppStateNotifier extends ChangeNotifier {
     String? collectedByRole,
     String? collectedByName,
     String? paidToPhone,
+    PaymentMethod? splitDigitalMethod,
   }) async {
     // 0. Double-Payment Guard: strictly block any attempt to collect payment twice
     final existingIdx = _bookings.indexWhere((b) => b.id == bookingId);
@@ -5153,6 +5753,7 @@ class AppStateNotifier extends ChangeNotifier {
         collectedByRole: effectiveRole,
         collectedByName: effectiveStaffName,
         paidToPhone: paidToPhone,
+        splitDigitalMethod: splitDigitalMethod,
       );
       _deletedStationReceiptBookingIds.remove(bookingId);
       final updatedList = List<WashBooking>.from(_bookings);
@@ -5175,7 +5776,11 @@ class AppStateNotifier extends ChangeNotifier {
       collectedByRole: effectiveRole,
       collectedByName: effectiveStaffName,
       paidToPhone: paidToPhone,
+      splitDigitalMethod: splitDigitalMethod,
     );
+
+    // This car's commission is recorded right away for the desk that took the money.
+    autoRecordDeskCommission(_deskForRole(effectiveRole), by: effectiveStaffName);
 
     final stepList = [
       'Booking ID: $bookingId',
@@ -5232,6 +5837,12 @@ class AppStateNotifier extends ChangeNotifier {
     String? adminReason,
   }) async {
     final existing = _bookings.where((b) => b.id == bookingId).firstOrNull;
+    final priceChanged = existing != null &&
+        customTotalPrice != null &&
+        (customTotalPrice - FinancialTotalsService.bookingAmount(existing)).abs() > 0.5;
+    if (priceChanged && isPriceLocked(existing!)) {
+      throw StateError(tr('priceLockedAfterWashStart'));
+    }
     final locked = existing != null && isBookingInClosedShift(existing);
     if (locked) {
       if (_currentRole != UserRole.admin) {
@@ -5254,6 +5865,16 @@ class AppStateNotifier extends ChangeNotifier {
       carpetDimensions: carpetDimensions,
       notes: notes,
     );
+    var result = updated;
+    if (priceChanged) {
+      // Keep who agreed the new price (and the standard price) on the booking.
+      final std = existing!.standardPrice ?? standardPriceFor(existing);
+      result = updated.copyWith(
+        standardPrice: std,
+        priceSetBy: _negotiatedBy(customTotalPrice, std) ?? '',
+      );
+      await _repository.saveBookingTeam(result);
+    }
     if (locked && existing != null) {
       logStaffAction(
         staffName: activeStaffFullName ?? 'Admin',
@@ -5274,12 +5895,12 @@ class AppStateNotifier extends ChangeNotifier {
     final idx = _bookings.indexWhere((b) => b.id == bookingId);
     if (idx != -1) {
       final list = List<WashBooking>.from(_bookings);
-      list[idx] = updated;
+      list[idx] = result;
       _bookings = list;
       notifyListeners();
     }
     await _refreshBookingsAndBays();
-    return updated;
+    return result;
   }
 
   /// A paid booking whose shift has been closed (day closing for the cashier's cars,
@@ -5512,6 +6133,7 @@ class AppStateNotifier extends ChangeNotifier {
     List<String>? selectedServices,
     double tipAmount = 0.0,
     ServiceType? serviceType,
+    double? standardPrice,
   }) => registerWalkInGate(
     customerName: customerName,
     licensePlate: licensePlate,
@@ -5535,6 +6157,7 @@ class AppStateNotifier extends ChangeNotifier {
     selectedServices: selectedServices,
     tipAmount: tipAmount,
     serviceType: serviceType,
+    standardPrice: standardPrice,
   );
 
   /// Admin edits service pricing by car type
@@ -6224,5 +6847,39 @@ class AppStateNotifier extends ChangeNotifier {
       uniqueMap.putIfAbsent(key, () => c);
     }
     return uniqueMap.values.toList();
+  }
+}
+
+/// What changed in a car's order during the wash, at standard prices.
+class OrderChangeQuote {
+  final bool isChecklist;
+  final List<String> added;
+  final List<String> removed;
+  final WashPackage? fromPackage;
+  final WashPackage? toPackage;
+  final double standardDelta;
+  final Map<String, double> addedPrices;
+  final Map<String, double> removedPrices;
+
+  const OrderChangeQuote({
+    required this.isChecklist,
+    required this.added,
+    required this.removed,
+    required this.fromPackage,
+    required this.toPackage,
+    required this.standardDelta,
+    this.addedPrices = const {},
+    this.removedPrices = const {},
+  });
+
+  bool get hasChange => added.isNotEmpty || removed.isNotEmpty || toPackage != null;
+
+  String describe() {
+    final parts = <String>[
+      if (toPackage != null) '${fromPackage!.name} → ${toPackage!.name}',
+      for (final a in added) '+$a',
+      for (final r in removed) '-$r',
+    ];
+    return parts.join(', ');
   }
 }

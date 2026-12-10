@@ -5193,6 +5193,321 @@ class AppStrings {
       AppLanguage.om: 'Kan itti kaffalame',
       AppLanguage.am: 'የተከፈለበት ስልክ',
     },
+    'payGuardTickAccountRequired': {
+      AppLanguage.en: 'Tick the account the customer paid to (Manager, Brighten or Owner).',
+      AppLanguage.om: 'Herrega maamilli itti kaffale mallattoo godhi (Manager, Brighten ykn Owner).',
+      AppLanguage.am: 'ደንበኛው የከፈለበትን መለያ ምልክት ያድርጉ (Manager፣ Brighten ወይም Owner)።',
+    },
+    'payGuardNoAccountTicked': {
+      AppLanguage.en: 'Account not ticked',
+      AppLanguage.om: 'Herregni hin filatamne',
+      AppLanguage.am: 'መለያ አልተመረጠም',
+    },
+    'sectionDigitalPayments': {
+      AppLanguage.en: 'Digital payments',
+      AppLanguage.om: 'Kaffaltii dijitaalaa',
+      AppLanguage.am: 'ዲጂታል ክፍያዎች',
+    },
+    'dpTitleManager': {
+      AppLanguage.en: 'Digital payments to check',
+      AppLanguage.om: 'Kaffaltii dijitaalaa mirkaneessuu qabdu',
+      AppLanguage.am: 'ማረጋገጥ ያለብዎት ዲጂታል ክፍያዎች',
+    },
+    'dpTitleAdmin': {
+      AppLanguage.en: 'All digital payments',
+      AppLanguage.om: 'Kaffaltii dijitaalaa hunda',
+      AppLanguage.am: 'ሁሉም ዲጂታል ክፍያዎች',
+    },
+    'dpSubtitleManager': {
+      AppLanguage.en: 'Check your phone, then mark each payment sent to your account as received or not received. Payments you collected into Brighten or Owner are checked by the Owner.',
+      AppLanguage.om: 'Bilbila kee ilaali, kaffaltii herrega keetti ergame tokkoon tokkoon isaa akka argame ykn hin argamne mallattoo godhi. Kaffaltii ati Brighten ykn Owner keessatti fudhatte Abbaan qabeenyaa ni mirkaneessa.',
+      AppLanguage.am: 'ስልክዎን ይመልከቱ፣ ከዚያ ወደ መለያዎ የተላከ እያንዳንዱን ክፍያ እንደደረሰ ወይም እንዳልደረሰ ምልክት ያድርጉ። እርስዎ ወደ Brighten ወይም Owner የተቀበሏቸውን ክፍያዎች ባለቤቱ ያረጋግጣል።',
+    },
+    'dpSubtitleAdmin': {
+      AppLanguage.en: 'Every digital payment from the Cashier and the Manager. You confirm the ones sent to Brighten and Owner; the Manager confirms his own account.',
+      AppLanguage.om: 'Kaffaltii dijitaalaa Kaashiraa fi Maneejaraa irraa dhufe hunda. Ati kanneen Brighten fi Owner tti ergaman ni mirkaneessita; Maneejarri herrega isaa ni mirkaneessa.',
+      AppLanguage.am: 'ከገንዘብ ተቀባዩ እና ከሥራ አስኪያጁ የተገኙ ሁሉም ዲጂታል ክፍያዎች። ወደ Brighten እና Owner የተላኩትን እርስዎ ያረጋግጣሉ፤ ሥራ አስኪያጁ የራሱን መለያ ያረጋግጣል።',
+    },
+    'dpWaiting': {
+      AppLanguage.en: 'Waiting',
+      AppLanguage.om: 'Eegaa jira',
+      AppLanguage.am: 'በመጠባበቅ ላይ',
+    },
+    'dpAll': {
+      AppLanguage.en: 'All',
+      AppLanguage.om: 'Hunda',
+      AppLanguage.am: 'ሁሉም',
+    },
+    'dpNoneWaiting': {
+      AppLanguage.en: 'Nothing waiting for you.',
+      AppLanguage.om: 'Wanti si eegu hin jiru.',
+      AppLanguage.am: 'እርስዎን የሚጠብቅ ነገር የለም።',
+    },
+    'dpNone': {
+      AppLanguage.en: 'No digital payments yet.',
+      AppLanguage.om: 'Ammaaf kaffaltiin dijitaalaa hin jiru.',
+      AppLanguage.am: 'እስካሁን ዲጂታል ክፍያ የለም።',
+    },
+    'dpShowMore': {
+      AppLanguage.en: 'Show more',
+      AppLanguage.om: 'Dabalataan agarsiisi',
+      AppLanguage.am: 'ተጨማሪ አሳይ',
+    },
+    'dpStatusPending': {
+      AppLanguage.en: 'Waiting for check',
+      AppLanguage.om: 'Mirkaneessa eegaa jira',
+      AppLanguage.am: 'ማረጋገጫ በመጠባበቅ ላይ',
+    },
+    'dpStatusConfirmed': {
+      AppLanguage.en: 'Confirmed',
+      AppLanguage.om: 'Mirkanaa\'e',
+      AppLanguage.am: 'ተረጋግጧል',
+    },
+    'dpStatusNotReceived': {
+      AppLanguage.en: 'NOT received',
+      AppLanguage.om: 'Hin argamne',
+      AppLanguage.am: 'አልደረሰም',
+    },
+    'dpSplit': {
+      AppLanguage.en: 'split, digital part',
+      AppLanguage.om: 'qoodame, kutaa dijitaalaa',
+      AppLanguage.am: 'የተከፋፈለ፣ ዲጂታል ክፍል',
+    },
+    'dpCollectedBy': {
+      AppLanguage.en: 'Collected by',
+      AppLanguage.om: 'Kan fudhate',
+      AppLanguage.am: 'የተቀበለው',
+    },
+    'dpManagerChecks': {
+      AppLanguage.en: 'Manager checks',
+      AppLanguage.om: 'Maneejarri ni mirkaneessa',
+      AppLanguage.am: 'ሥራ አስኪያጁ ያረጋግጣል',
+    },
+    'dpOwnerChecks': {
+      AppLanguage.en: 'Owner checks',
+      AppLanguage.om: 'Abbaan qabeenyaa ni mirkaneessa',
+      AppLanguage.am: 'ባለቤቱ ያረጋግጣል',
+    },
+    'dpPhoto': {
+      AppLanguage.en: 'Customer photo',
+      AppLanguage.om: 'Suuraa maamilaa',
+      AppLanguage.am: 'የደንበኛ ፎቶ',
+    },
+    'dpReceived': {
+      AppLanguage.en: 'Received',
+      AppLanguage.om: 'Argameera',
+      AppLanguage.am: 'ደርሷል',
+    },
+    'dpNotReceived': {
+      AppLanguage.en: 'Not received',
+      AppLanguage.om: 'Hin argamne',
+      AppLanguage.am: 'አልደረሰም',
+    },
+    'dpUndo': {
+      AppLanguage.en: 'Undo',
+      AppLanguage.om: 'Deebisi',
+      AppLanguage.am: 'ቀልብስ',
+    },
+    'dpNotAllowed': {
+      AppLanguage.en: 'Only the owner of that account can check this payment.',
+      AppLanguage.om: 'Kaffaltii kana abbaa herrega sanaa qofatu mirkaneessuu danda\'a.',
+      AppLanguage.am: 'ይህንን ክፍያ ማረጋገጥ የሚችለው የዚያ መለያ ባለቤት ብቻ ነው።',
+    },
+    'dpNotReceivedConfirmTitle': {
+      AppLanguage.en: 'Mark as NOT received?',
+      AppLanguage.om: 'Akka hin argamnetti mallattoo godhuu?',
+      AppLanguage.am: 'እንዳልደረሰ ምልክት ይደረግ?',
+    },
+    'dpNotReceivedConfirmBody': {
+      AppLanguage.en: 'Only do this after checking your phone. The Owner will be alerted.',
+      AppLanguage.om: 'Erga bilbila kee ilaaltee booda qofa raawwadhu. Abbaan qabeenyaa ni beeksifama.',
+      AppLanguage.am: 'ስልክዎን ካረጋገጡ በኋላ ብቻ ይህን ያድርጉ። ባለቤቱ ይነገረዋል።',
+    },
+    'dpAdminToConfirm': {
+      AppLanguage.en: 'Digital payments to confirm',
+      AppLanguage.om: 'Kaffaltii dijitaalaa mirkaneessuu',
+      AppLanguage.am: 'የሚረጋገጡ ዲጂታል ክፍያዎች',
+    },
+    'dpAdminNotReceived': {
+      AppLanguage.en: 'Payments marked NOT received',
+      AppLanguage.om: 'Kaffaltii akka hin argamnetti mallattoo godhame',
+      AppLanguage.am: 'እንዳልደረሱ የተመዘገቡ ክፍያዎች',
+    },
+    'dpAdminClosingWarnings': {
+      AppLanguage.en: 'Closings with digital payments not balanced',
+      AppLanguage.om: 'Cufiinsa kaffaltiin dijitaalaa hin wal simne',
+      AppLanguage.am: 'ዲጂታል ክፍያዎች ያልተመጣጠኑባቸው መዝጊያዎች',
+    },
+    'moneyKindRetail': {
+      AppLanguage.en: 'Retail sale',
+      AppLanguage.om: 'Gurgurtaa meeshaa',
+      AppLanguage.am: 'የእቃ ሽያጭ',
+    },
+    'moneyKindShower': {
+      AppLanguage.en: 'Shower',
+      AppLanguage.om: 'Shaawara',
+      AppLanguage.am: 'ሻወር',
+    },
+    'cashFromCashierOtp': {
+      AppLanguage.en: 'Cash from Cashier (OTP handover)',
+      AppLanguage.om: 'Maallaqa Kaashiirii irraa (dabarsa OTP)',
+      AppLanguage.am: 'ከገንዘብ ተቀባይ የተረከበ ጥሬ ገንዘብ (OTP)',
+    },
+    'moneyTableEmpty': {
+      AppLanguage.en: 'No payments yet today.',
+      AppLanguage.om: 'Har\'a kaffaltiin hin jiru.',
+      AppLanguage.am: 'ዛሬ እስካሁን ክፍያ የለም።',
+    },
+    'moneyColTime': {
+      AppLanguage.en: 'Time',
+      AppLanguage.om: 'Sa\'aatii',
+      AppLanguage.am: 'ሰዓት',
+    },
+    'moneyColPlate': {
+      AppLanguage.en: 'Plate / item',
+      AppLanguage.om: 'Lakk. gabatee / meeshaa',
+      AppLanguage.am: 'ሰሌዳ / እቃ',
+    },
+    'moneyColService': {
+      AppLanguage.en: 'Service',
+      AppLanguage.om: 'Tajaajila',
+      AppLanguage.am: 'አገልግሎት',
+    },
+    'moneyColAmount': {
+      AppLanguage.en: 'Amount',
+      AppLanguage.om: 'Hanga',
+      AppLanguage.am: 'መጠን',
+    },
+    'moneyColMethod': {
+      AppLanguage.en: 'Method',
+      AppLanguage.om: 'Mala kaffaltii',
+      AppLanguage.am: 'የክፍያ ዘዴ',
+    },
+    'moneyColPaidTo': {
+      AppLanguage.en: 'Paid to',
+      AppLanguage.om: 'Kan itti kaffalame',
+      AppLanguage.am: 'የተከፈለበት',
+    },
+    'moneyColStatus': {
+      AppLanguage.en: 'Status',
+      AppLanguage.om: 'Haala',
+      AppLanguage.am: 'ሁኔታ',
+    },
+    'moneySubtotal': {
+      AppLanguage.en: 'Subtotal',
+      AppLanguage.om: 'Ida\'ama xiqqaa',
+      AppLanguage.am: 'ንዑስ ድምር',
+    },
+    'moneyGrandTotal': {
+      AppLanguage.en: 'Total',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ጠቅላላ ድምር',
+    },
+    'byDeskTitle': {
+      AppLanguage.en: 'Collected by desk',
+      AppLanguage.om: 'Kan mana hojii tokkoon walitti qabame',
+      AppLanguage.am: 'በዴስክ የተሰበሰበ ገንዘብ',
+    },
+    'byDeskColDesk': {
+      AppLanguage.en: 'Collected by',
+      AppLanguage.om: 'Kan walitti qabe',
+      AppLanguage.am: 'የሰበሰበው',
+    },
+    'moneyColRevenue': {
+      AppLanguage.en: 'Revenue',
+      AppLanguage.om: 'Galii',
+      AppLanguage.am: 'ገቢ',
+    },
+    'byDeskCashier': {
+      AppLanguage.en: 'Cashier',
+      AppLanguage.om: 'Kaashiirii',
+      AppLanguage.am: 'ገንዘብ ተቀባይ',
+    },
+    'byDeskManager': {
+      AppLanguage.en: 'Operational Manager',
+      AppLanguage.om: 'Hoji-gaggeessaa',
+      AppLanguage.am: 'ኦፕሬሽን ማኔጀር',
+    },
+    'byDeskStationTotal': {
+      AppLanguage.en: 'Station total',
+      AppLanguage.om: 'Waliigala buufataa',
+      AppLanguage.am: 'የጣቢያው ጠቅላላ',
+    },
+    'cashierCollectionsTitle': {
+      AppLanguage.en: 'Cashier\'s collections today',
+      AppLanguage.om: 'Kan Kaashiiriin har\'a walitti qabde',
+      AppLanguage.am: 'ገንዘብ ተቀባይዋ ዛሬ የሰበሰበችው',
+    },
+    'pettyListTitle': {
+      AppLanguage.en: 'Petty cash expenses',
+      AppLanguage.om: 'Baasii maallaqa xiqqaa',
+      AppLanguage.am: 'የጥቃቅን ወጪዎች',
+    },
+    'pettyColCategory': {
+      AppLanguage.en: 'Category',
+      AppLanguage.om: 'Gosa',
+      AppLanguage.am: 'ምድብ',
+    },
+    'pettyColReason': {
+      AppLanguage.en: 'Reason',
+      AppLanguage.om: 'Sababa',
+      AppLanguage.am: 'ምክንያት',
+    },
+    'pettyColBy': {
+      AppLanguage.en: 'Paid by',
+      AppLanguage.om: 'Kan kaffale',
+      AppLanguage.am: 'የከፈለው',
+    },
+    'pettyNone': {
+      AppLanguage.en: 'No petty cash expenses in this period.',
+      AppLanguage.om: 'Yeroo kana keessa baasiin maallaqa xiqqaa hin jiru.',
+      AppLanguage.am: 'በዚህ ጊዜ ውስጥ የጥቃቅን ወጪ የለም።',
+    },
+    'dcTitle': {
+      AppLanguage.en: 'Digital payments check',
+      AppLanguage.om: 'Sakatta\'iinsa kaffaltii dijitaalaa',
+      AppLanguage.am: 'የዲጂታል ክፍያዎች ማረጋገጫ',
+    },
+    'dcConfirmed': {
+      AppLanguage.en: 'Confirmed by account owner',
+      AppLanguage.om: 'Abbaa herregaatiin mirkanaa\'e',
+      AppLanguage.am: 'በመለያው ባለቤት ተረጋግጧል',
+    },
+    'dcWaiting': {
+      AppLanguage.en: 'Not yet confirmed',
+      AppLanguage.om: 'Ammaaf hin mirkanoofne',
+      AppLanguage.am: 'ገና አልተረጋገጠም',
+    },
+    'dcNotReceived': {
+      AppLanguage.en: 'Marked NOT received',
+      AppLanguage.om: 'Akka hin argamnetti mallattoo godhame',
+      AppLanguage.am: 'እንዳልደረሰ ምልክት ተደርጓል',
+    },
+    'dcNoAccount': {
+      AppLanguage.en: 'No account ticked',
+      AppLanguage.om: 'Herregni hin filatamne',
+      AppLanguage.am: 'መለያ አልተመረጠም',
+    },
+    'dcBalanced': {
+      AppLanguage.en: 'All digital payments are confirmed.',
+      AppLanguage.om: 'Kaffaltiin dijitaalaa hundi mirkanaa\'eera.',
+      AppLanguage.am: 'ሁሉም ዲጂታል ክፍያዎች ተረጋግጠዋል።',
+    },
+    'dcMismatchWarn': {
+      AppLanguage.en: 'Not all digital payments are confirmed. You can still close, but the Owner will be alerted.',
+      AppLanguage.om: 'Kaffaltiin dijitaalaa hundi hin mirkanoofne. Amma illee cufuu dandeessa, garuu Abbaan qabeenyaa ni beeksifama.',
+      AppLanguage.am: 'ሁሉም ዲጂታል ክፍያዎች አልተረጋገጡም። አሁንም መዝጋት ይችላሉ፣ ነገር ግን ባለቤቱ ይነገረዋል።',
+    },
+    'dcReasonLabel': {
+      AppLanguage.en: 'Reason for the difference',
+      AppLanguage.om: 'Sababa garaagarummaa',
+      AppLanguage.am: 'የልዩነቱ ምክንያት',
+    },
+    'dcReasonHint': {
+      AppLanguage.en: 'e.g. customer will show the SMS tomorrow',
+      AppLanguage.om: 'fkn. maamilli SMS boru ni agarsiisa',
+      AppLanguage.am: 'ለምሳሌ ደንበኛው ነገ ኤስኤምኤሱን ያሳያል',
+    },
     'payGuardPayTo': {
       AppLanguage.en: 'Customer pays to',
       AppLanguage.om: 'Maamilli kan kaffaluu',
@@ -8072,6 +8387,96 @@ class AppStrings {
       AppLanguage.en: 'Negotiated Final Price (ETB)',
       AppLanguage.om: 'Gatii Xumuraa Waliigaltee (ETB)',
       AppLanguage.am: 'የተስማሙበት የመጨረሻ ዋጋ (ብር)',
+    },
+    'changeOrderTitle': {
+      AppLanguage.en: 'Change order during wash',
+      AppLanguage.om: 'Ajaja jijjiiruu yeroo dhiqaa',
+      AppLanguage.am: 'በማጠብ ጊዜ ትዕዛዝ መቀየር',
+    },
+    'changeOrderHintChecklist': {
+      AppLanguage.en: 'Tick the services the customer wants now. Unticked services are removed.',
+      AppLanguage.om: 'Tajaajila maamilli amma barbaadu mallattoo godhi. Kanneen hin filatamne ni haqamu.',
+      AppLanguage.am: 'ደንበኛው አሁን የሚፈልጋቸውን አገልግሎቶች ምልክት ያድርጉ። ያልተመረጡት ይወገዳሉ።',
+    },
+    'changeOrderHintPackage': {
+      AppLanguage.en: 'You can change the package and tick extra services on top of it (e.g. Gold + Engine wash).',
+      AppLanguage.om: 'Paakeejii jijjiiruu fi tajaajila dabalataa isa irratti mallattoo gochuu dandeessa (fkn. Gold + dhiqaa motoraa).',
+      AppLanguage.am: 'ፓኬጁን መቀየር እና በላዩ ላይ ተጨማሪ አገልግሎቶችን መምረጥ ይችላሉ (ለምሳሌ Gold + የሞተር እጥበት)።',
+    },
+    'orderAdded': {
+      AppLanguage.en: 'Added',
+      AppLanguage.om: 'Dabalame',
+      AppLanguage.am: 'ተጨምሯል',
+    },
+    'orderRemoved': {
+      AppLanguage.en: 'Removed',
+      AppLanguage.om: 'Haqame',
+      AppLanguage.am: 'ተወግዷል',
+    },
+    'orderStandardDifference': {
+      AppLanguage.en: 'Standard price difference',
+      AppLanguage.om: 'Garaagarummaa gatii idilee',
+      AppLanguage.am: 'የመደበኛ ዋጋ ልዩነት',
+    },
+    'orderChangePriceLabel': {
+      AppLanguage.en: 'Price for this change (ETB, can be negotiated)',
+      AppLanguage.om: 'Gatii jijjiirama kanaa (ETB, mari\'atamuu danda\'a)',
+      AppLanguage.am: 'የዚህ ለውጥ ዋጋ (ብር፣ መደራደር ይቻላል)',
+    },
+    'orderNewTotal': {
+      AppLanguage.en: 'New total',
+      AppLanguage.om: 'Waliigala haaraa',
+      AppLanguage.am: 'አዲስ ጠቅላላ',
+    },
+    'orderChangeNotAllowed': {
+      AppLanguage.en: 'The order can only be changed while washing and before payment.',
+      AppLanguage.om: 'Ajajni yeroo dhiqaa fi kaffaltii dura qofa jijjiiramuu danda\'a.',
+      AppLanguage.am: 'ትዕዛዙ መቀየር የሚቻለው በማጠብ ጊዜ እና ከክፍያ በፊት ብቻ ነው።',
+    },
+    'orderChangesTitle': {
+      AppLanguage.en: 'Changed during wash',
+      AppLanguage.om: 'Yeroo dhiqaa jijjiirame',
+      AppLanguage.am: 'በማጠብ ጊዜ የተቀየረ',
+    },
+    'finalPriceLocked': {
+      AppLanguage.en: 'Final price (agreed at booking, cannot be changed here)',
+      AppLanguage.om: 'Gatii xumuraa (yeroo galmee walii galame, asitti hin jijjiiramu)',
+      AppLanguage.am: 'የመጨረሻ ዋጋ (በምዝገባ ጊዜ የተስማማ፣ እዚህ አይቀየርም)',
+    },
+    'standardPriceLabel': {
+      AppLanguage.en: 'Standard price',
+      AppLanguage.om: 'Gatii idilee',
+      AppLanguage.am: 'መደበኛ ዋጋ',
+    },
+    'negotiatedPriceLabel': {
+      AppLanguage.en: 'Negotiated price',
+      AppLanguage.om: 'Gatii mari\'atamee',
+      AppLanguage.am: 'የተደራደረ ዋጋ',
+    },
+    'priceLockedAfterWashStart': {
+      AppLanguage.en: 'Price locked after washing started (Admin only)',
+      AppLanguage.om: 'Gatiin erga dhiqaan jalqabee cufameera (Admin qofa)',
+      AppLanguage.am: 'ማጠብ ከጀመረ በኋላ ዋጋው ተቆልፏል (አድሚን ብቻ)',
+    },
+    'commissionAutoRecorded': {
+      AppLanguage.en: 'Commission recorded automatically at each payment',
+      AppLanguage.om: 'Komishiniin kaffaltii hunda irratti ofumaan galmaa\'a',
+      AppLanguage.am: 'ኮሚሽን በእያንዳንዱ ክፍያ ላይ በራስ-ሰር ይመዘገባል',
+    },
+    'washersTodayReadOnly': {
+      AppLanguage.en: 'Washers today (attendance is marked in the booking screen)',
+      AppLanguage.om: 'Dhiqattoota har\'aa (argamni fuula galmee irratti mallattaa\'a)',
+      AppLanguage.am: 'የዛሬ አጣቢዎች (መገኘት በምዝገባ ገጽ ላይ ይመዘገባል)',
+    },
+    'absentTickLabel': {
+      AppLanguage.en: 'Absent',
+      AppLanguage.om: 'Hin jiru',
+      AppLanguage.am: 'የለም',
+    },
+    'washerPickerAttendanceHint': {
+      AppLanguage.en: 'Left box: washers for this car (tip shared equally). Right box: tick if the washer is absent today.',
+      AppLanguage.om: 'Saanduqa bitaa: dhiqattoota konkolaataa kanaa (tippiin walqixa qoodama). Saanduqa mirgaa: dhiqattoonni har\'a yoo hin jirre mallattoo godhi.',
+      AppLanguage.am: 'የግራ ሳጥን: ለዚህ መኪና አጣቢዎች (ቲፕ በእኩል ይከፈላል)። የቀኝ ሳጥን: አጣቢው ዛሬ ከሌለ ምልክት ያድርጉ።',
     },
     'assignWasherDuringBooking': {
       AppLanguage.en: 'Assign Washers (tick one or more; tips are shared equally)',

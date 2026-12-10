@@ -721,3 +721,85 @@ class GlanceSectionBar extends StatelessWidget {
     );
   }
 }
+
+/// Money of the period split by who collected it (day Cashier, night Manager)
+/// with the station total: Revenue · Cash · Digital · Cars.
+/// [rows] are (desk label, revenue, cash, digital, cars); the total row is added here.
+class GlanceByDeskCard extends StatelessWidget {
+  final String title;
+  final List<String> headers; // desk, revenue, cash, digital, cars
+  final List<(String, double, double, double, int)> rows;
+  final String totalLabel;
+
+  const GlanceByDeskCard({
+    super.key,
+    required this.title,
+    required this.headers,
+    required this.rows,
+    required this.totalLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = rows.fold<(double, double, double, int)>(
+      (0, 0, 0, 0),
+      (s, r) => (s.$1 + r.$2, s.$2 + r.$3, s.$3 + r.$4, s.$4 + r.$5),
+    );
+    Widget cell(String t, {bool end = false, Color color = Colors.white, FontWeight w = FontWeight.w600}) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          child: Text(t, textAlign: end ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 12.5, color: color, fontWeight: w)),
+        );
+    TableRow line(String label, double rev, double cash, double digital, int cars, {bool strong = false}) {
+      final color = strong ? AppColors.cashGreen : Colors.white;
+      final w = strong ? FontWeight.w900 : FontWeight.w700;
+      return TableRow(
+        decoration: strong ? const BoxDecoration(border: Border(top: BorderSide(color: AppColors.cardBorder))) : null,
+        children: [
+          cell(label, color: color, w: w),
+          cell(CurrencyFormatter.format(rev), end: true, color: color, w: w),
+          cell(CurrencyFormatter.format(cash), end: true, color: color, w: w),
+          cell(CurrencyFormatter.format(digital), end: true, color: color, w: w),
+          cell('$cars', end: true, color: color, w: w),
+        ],
+      );
+    }
+
+    return Container(
+      key: const Key('glance_by_desk_card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _kCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 520),
+              child: Table(
+                defaultColumnWidth: const IntrinsicColumnWidth(),
+                children: [
+                  TableRow(
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.cardBorder))),
+                    children: [
+                      for (var i = 0; i < headers.length; i++)
+                        cell(headers[i], end: i > 0, color: _kMuted, w: FontWeight.w800),
+                    ],
+                  ),
+                  for (final r in rows) line(r.$1, r.$2, r.$3, r.$4, r.$5),
+                  line(totalLabel, total.$1, total.$2, total.$3, total.$4, strong: true),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

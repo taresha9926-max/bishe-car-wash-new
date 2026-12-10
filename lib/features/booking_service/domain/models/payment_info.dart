@@ -110,6 +110,12 @@ class PaymentInfo {
   final String? collectedByName;
   /// Which PayGuard phone the customer paid to ('manager' or 'brighten'), as ticked by the desk.
   final String? paidToPhone;
+  /// Split payments: which digital channel the digital part used (Telebirr, CBE...).
+  final PaymentMethod? splitDigitalMethod;
+  /// Manual check by the account owner: 'pending' (or null), 'confirmed', 'notReceived'.
+  final String? confirmStatus;
+  final String? confirmedBy;
+  final DateTime? confirmedAt;
 
   const PaymentInfo({
     this.isPaid = false,
@@ -126,6 +132,10 @@ class PaymentInfo {
     this.collectedByRole,
     this.collectedByName,
     this.paidToPhone,
+    this.splitDigitalMethod,
+    this.confirmStatus,
+    this.confirmedBy,
+    this.confirmedAt,
   });
 
   double get totalPaid => amount + tipAmount;
@@ -149,6 +159,10 @@ class PaymentInfo {
     String? collectedByRole,
     String? collectedByName,
     String? paidToPhone,
+    PaymentMethod? splitDigitalMethod,
+    String? confirmStatus,
+    String? confirmedBy,
+    DateTime? confirmedAt,
   }) {
     return PaymentInfo(
       isPaid: isPaid ?? this.isPaid,
@@ -165,6 +179,10 @@ class PaymentInfo {
       collectedByRole: collectedByRole ?? this.collectedByRole,
       collectedByName: collectedByName ?? this.collectedByName,
       paidToPhone: paidToPhone ?? this.paidToPhone,
+      splitDigitalMethod: splitDigitalMethod ?? this.splitDigitalMethod,
+      confirmStatus: confirmStatus ?? this.confirmStatus,
+      confirmedBy: confirmedBy ?? this.confirmedBy,
+      confirmedAt: confirmedAt ?? this.confirmedAt,
     );
   }
 }

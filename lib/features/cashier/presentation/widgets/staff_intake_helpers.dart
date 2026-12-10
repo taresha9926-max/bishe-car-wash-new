@@ -92,11 +92,14 @@ class StaffNegotiatedPriceCard extends StatelessWidget {
 
 /// Tick one or more washers for a car or carpet. Washers marked absent are greyed
 /// out but can still be ticked (attendance may not be updated yet).
+/// With [editAttendance], each row also has an "Absent" tick box that updates today's
+/// washer attendance (the same list the commission uses).
 class WasherTickList extends StatelessWidget {
   final dynamic state;
   final List<StaffMember> washers;
   final Set<String> selectedIds;
   final ValueChanged<Set<String>> onChanged;
+  final bool editAttendance;
 
   const WasherTickList({
     super.key,
@@ -104,6 +107,7 @@ class WasherTickList extends StatelessWidget {
     required this.washers,
     required this.selectedIds,
     required this.onChanged,
+    this.editAttendance = false,
   });
 
   @override
@@ -112,14 +116,22 @@ class WasherTickList extends StatelessWidget {
       children: washers.map((w) {
         final ticked = selectedIds.contains(w.id);
         final present = state.isWasherPresentToday(w.id) as bool;
+        void toggleAssigned() {
+          final next = Set<String>.from(selectedIds);
+          if (ticked) {
+            next.remove(w.id);
+          } else {
+            next.add(w.id);
+            // Only washers at work can be assigned: assigning marks the washer present.
+            if (editAttendance && !present) state.setWasherAttendance(w.id, true);
+          }
+          onChanged(next);
+        }
+
         return InkWell(
           key: ValueKey('washer-tick-${w.id}'),
           borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            final next = Set<String>.from(selectedIds);
-            ticked ? next.remove(w.id) : next.add(w.id);
-            onChanged(next);
-          },
+          onTap: toggleAssigned,
           child: Container(
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -134,11 +146,7 @@ class WasherTickList extends StatelessWidget {
                   value: ticked,
                   activeColor: AppColors.liquidCyanNeon,
                   checkColor: Colors.black,
-                  onChanged: (_) {
-                    final next = Set<String>.from(selectedIds);
-                    ticked ? next.remove(w.id) : next.add(w.id);
-                    onChanged(next);
-                  },
+                  onChanged: (_) => toggleAssigned(),
                 ),
                 Expanded(
                   child: Text(
@@ -151,15 +159,46 @@ class WasherTickList extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  state.tr(present ? 'onDutyBadge' : 'absentBadge'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: present ? AppColors.statusReady : AppColors.statusCancelled,
+                if (editAttendance)
+                  // Absent tick box: ticked = absent today (not in the commission for cars started now).
+                  // Disabled while the washer is assigned to this car: an assigned washer is at work.
+                  InkWell(
+                    key: ValueKey('washer-absent-${w.id}'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: ticked ? null : () => state.setWasherAttendance(w.id, !present),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          state.tr('absentTickLabel'),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: ticked
+                                ? AppColors.textMuted
+                                : (present ? AppColors.textSecondary : AppColors.statusCancelled),
+                          ),
+                        ),
+                        Checkbox(
+                          value: !present,
+                          activeColor: AppColors.statusCancelled,
+                          visualDensity: VisualDensity.compact,
+                          onChanged: ticked ? null : (absent) => state.setWasherAttendance(w.id, !(absent ?? false)),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  Text(
+                    state.tr(present ? 'onDutyBadge' : 'absentBadge'),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: present ? AppColors.statusReady : AppColors.statusCancelled,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                ],
               ],
             ),
           ),
@@ -169,8 +208,9 @@ class WasherTickList extends StatelessWidget {
   }
 }
 
-/// Shared Washer picker used during Walk-In & Phone booking intake: tick one or more
-/// washers responsible for the booking. Its tip is shared equally among them.
+/// Shared Washer picker used during Walk-In & Phone booking intake (Cashier and Manager):
+/// tick one or more washers responsible for the booking (its tip is shared equally among
+/// them), and in the same list mark who is absent today, or mark all present.
 class StaffWasherPickerCard extends StatelessWidget {
   final dynamic state;
   final List<StaffMember> washers;
@@ -207,7 +247,26 @@ class StaffWasherPickerCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                 ),
               ),
+              TextButton.icon(
+                key: const ValueKey('washer-mark-all-present'),
+                onPressed: () => state.markAllWashersPresent(),
+                icon: const Icon(PhosphorIconsRegular.checks, size: 14, color: AppColors.statusCompleted),
+                label: Text(
+                  state.tr('markAllPresent'),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.statusCompleted),
+                ),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            state.tr('washerPickerAttendanceHint'),
+            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary, height: 1.3),
           ),
           const SizedBox(height: 8),
           if (selectedWasherIds.isEmpty)
@@ -223,6 +282,7 @@ class StaffWasherPickerCard extends StatelessWidget {
             washers: washers,
             selectedIds: selectedWasherIds,
             onChanged: (ids) => onChanged(washers.where((w) => ids.contains(w.id)).toList()),
+            editAttendance: true,
           ),
         ],
       ),

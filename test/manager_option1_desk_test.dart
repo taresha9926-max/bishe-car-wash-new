@@ -84,7 +84,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('station_bottom_tab_2')));
       await tester.pumpAndSettle();
       expect(find.text(state.tr('dailyWasherCommissionPool')), findsOneWidget);
-      expect(find.text(state.tr('markAllPresent')), findsOneWidget);
+      // Attendance is marked in the booking screen; the Team tab is read-only.
+      expect(find.text(state.tr('markAllPresent')), findsNothing);
+      expect(find.text(state.tr('commissionAutoRecorded')), findsOneWidget);
       expect(find.text(state.tr('assignedCommissionShare')), findsNothing);
 
       // Switch to Shower via Top Card -> ONLY Station Shower card shown with digital photo options

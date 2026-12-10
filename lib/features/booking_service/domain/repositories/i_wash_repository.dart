@@ -55,8 +55,17 @@ abstract class IBookingRepository {
     String? verificationStatus,
     String? collectedByRole,
     String? collectedByName,
-    String? paidToPhone, // PayGuard phone the customer paid to: 'manager' or 'brighten'
+    String? paidToPhone, // account the customer paid to: 'manager', 'brighten' or 'owner'
+    PaymentMethod? splitDigitalMethod, // split payment: channel of the digital part
     DateTime? paidAt, // when the money was taken (a missed car approved later); default now
+  });
+
+  /// Manual check of a digital payment by the account owner: 'pending', 'confirmed', 'notReceived'.
+  Future<WashBooking?> setBookingPaymentConfirmation({
+    required String bookingId,
+    required String status,
+    required String confirmedBy,
+    required DateTime confirmedAt,
   });
   Future<WashBooking> postponeBooking({
     required String bookingId,

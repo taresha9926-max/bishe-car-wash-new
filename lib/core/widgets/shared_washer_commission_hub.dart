@@ -275,32 +275,28 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                 runSpacing: 8,
                 children: [
                   if (isCashier) ...[
-                    // Button to disburse & report daily commission to accountant & admin
-                    ElevatedButton.icon(
-                      onPressed: (pool > 0 && !state.isDailyCommissionDisbursedToday)
-                          ? () => _showDisburseDailyDialog(context, state, pool,
-                              dividends.values.where((d) => ((d as dynamic).earnedETB as double) > 0).length)
-                          : null,
-                      icon: Icon(
-                        state.isDailyCommissionDisbursedToday
-                            ? PhosphorIconsFill.checkCircle
-                            : PhosphorIconsRegular.paperPlaneTilt,
-                        size: 14,
+                    // Commission is recorded automatically each time Paid is pressed (no disburse button).
+                    Container(
+                      key: const ValueKey('commission_auto_recorded_chip'),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusCompleted.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.statusCompleted.withOpacity(0.5)),
                       ),
-                      label: Text(
-                        state.isDailyCommissionDisbursedToday
-                            ? state.tr('disbursedToday')
-                            : state.tr('disburseAndReportDailyCommission'),
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: state.isDailyCommissionDisbursedToday
-                            ? Colors.grey.shade400
-                            : AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        elevation: 0,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(PhosphorIconsFill.checkCircle, size: 14, color: AppColors.statusCompleted),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              state.tr('commissionAutoRecorded'),
+                              softWrap: true,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: AppColors.statusCompleted),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     OutlinedButton.icon(
@@ -316,25 +312,6 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
-                    ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.statusCompleted,
-                        side: const BorderSide(color: AppColors.statusCompleted),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      icon: const Icon(PhosphorIconsRegular.checks, size: 14),
-                      label: Text(state.tr('markAllPresent'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
-                      onPressed: () {
-                        state.markAllWashersPresent();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(state.tr('markAllPresent')),
-                            backgroundColor: AppColors.statusCompleted,
-                          ),
-                        );
-                      },
                     ),
                   ] else ...[
                     // Monthly Date-Range Commission Payout for Admin & Accountant
@@ -697,7 +674,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
 
         // 8 Washers Attendance Toggle List
         Text(
-          '${state.tr("attendanceDesk")} (${washers.length} Washers)',
+          widget.role == WasherHubRole.cashier
+              ? '${state.tr("washersTodayReadOnly")} (${washers.length})'
+              : '${state.tr("attendanceDesk")} (${washers.length} Washers)',
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
         ),
         const SizedBox(height: 6),
@@ -776,13 +755,15 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                     ],
                   ),
                 ),
-                Switch.adaptive(
-                  value: isPresent,
-                  activeColor: AppColors.statusCompleted,
-                  onChanged: (val) {
-                    state.setWasherAttendance(w.id, val);
-                  },
-                ),
+                // Desks mark attendance in the booking screen; here it is read-only.
+                if (widget.role != WasherHubRole.cashier)
+                  Switch.adaptive(
+                    value: isPresent,
+                    activeColor: AppColors.statusCompleted,
+                    onChanged: (val) {
+                      state.setWasherAttendance(w.id, val);
+                    },
+                  ),
               ],
             ),
           );
@@ -1202,49 +1183,6 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             ),
           ),
       ],
-    );
-  }
-
-  void _showDisburseDailyDialog(BuildContext context, dynamic state, double pool, int washerCount) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            const Icon(PhosphorIconsRegular.starFour, color: AppColors.oromiaGold, size: 24),
-            const SizedBox(width: 8),
-            const Text('Disburse & Report Commission', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          ],
-        ),
-        content: Text(
-          'Confirm distribution of ${CurrencyFormatter.format(pool)} team commission dividends among the $washerCount washer(s) who shared these cars, and officially report it to the Accountant and Admin?',
-          style: const TextStyle(fontSize: 12.5, height: 1.4),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await state.disburseAndReportDailyCommissionToAdmin(
-                cashierName: state.activeStaffFullName ?? 'Cashier',
-              );
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.tr('dailyCommissionDisbursedReported')),
-                  backgroundColor: AppColors.statusCompleted,
-                ),
-              );
-            },
-            child: const Text('Confirm & Report', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
     );
   }
 

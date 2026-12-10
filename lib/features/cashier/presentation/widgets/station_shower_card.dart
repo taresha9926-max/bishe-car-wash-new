@@ -29,6 +29,8 @@ class _StationShowerCardState extends State<StationShowerCard> {
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   final TextEditingController _refController = TextEditingController();
   String? _screenshotBase64;
+  /// Account the customer paid to ('manager', 'brighten', 'owner').
+  String? _paidToPhone;
 
   @override
   void dispose() {
@@ -42,7 +44,8 @@ class _StationShowerCardState extends State<StationShowerCard> {
     final showerPrice = state.showerPricePerPerson;
     final totalToPay = _showerCount * showerPrice;
     final staffLabel = state.activeStaffFullName ?? (widget.isManager ? 'Operational Manager' : 'Cashier');
-    final records = state.showerRecords;
+    // This desk's own shower entries today (older ones: Admin / Accountant).
+    final records = (state.myDeskShowerRecordsToday as List).cast<ShowerRecord>();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -105,7 +108,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${state.todayShowerUserCount} ${state.tr("showerUsers")}',
+                        '${state.myDeskTodayTotals.showerUsers} ${state.tr("showerUsers")}',
                         style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
                     ),
@@ -285,6 +288,8 @@ class _StationShowerCardState extends State<StationShowerCard> {
             refController: _refController,
             screenshotBase64: _screenshotBase64,
             onScreenshotChanged: (val) => setState(() => _screenshotBase64 = val),
+            paidToPhone: _paidToPhone,
+            onPaidToChanged: (id) => setState(() => _paidToPhone = id),
           ),
 
           const SizedBox(height: 12),
@@ -300,6 +305,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                 amountDue: totalToPay,
                 rawRef: _refController.text,
                 screenshotBase64: _screenshotBase64,
+                paidToPhone: _paidToPhone,
               );
               if (!proof.ok) return;
 
@@ -311,6 +317,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                 role: widget.isManager ? 'operationalManager' : 'cashier',
                 receiptScreenshot: _paymentMethod.isDigital ? _screenshotBase64 : null,
                 transactionRef: proof.transactionRef,
+                paidToPhone: _paidToPhone,
               );
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -322,6 +329,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
                 setState(() {
                   _showerCount = 1;
                   _screenshotBase64 = null;
+                  _paidToPhone = null;
                   _refController.clear();
                 });
               }
@@ -334,7 +342,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
               Expanded(
                 child: _buildStatTile(
                   state.tr('showerTotalRevenue'),
-                  CurrencyFormatter.format(state.todayShowerRevenueETB),
+                  CurrencyFormatter.format(state.myDeskTodayTotals.showerRevenue),
                   const Color(0xFF0284C7),
                 ),
               ),
@@ -342,7 +350,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
               Expanded(
                 child: _buildStatTile(
                   state.tr('cashCollected'),
-                  CurrencyFormatter.format(state.todayShowerCashETB),
+                  CurrencyFormatter.format(state.myDeskShowerCashTodayETB),
                   AppColors.cashGreen,
                 ),
               ),
@@ -350,7 +358,7 @@ class _StationShowerCardState extends State<StationShowerCard> {
               Expanded(
                 child: _buildStatTile(
                   state.tr('digitalPay'),
-                  CurrencyFormatter.format(state.todayShowerDigitalETB),
+                  CurrencyFormatter.format(state.myDeskShowerDigitalTodayETB),
                   AppColors.telebirrBlue,
                 ),
               ),

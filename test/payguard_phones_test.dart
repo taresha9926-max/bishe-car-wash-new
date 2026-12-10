@@ -249,16 +249,17 @@ void main() {
     PayGuardPhone phone(String id, String name, String? tele, String? cbe) =>
         PayGuardPhone(id: id, displayName: name, telebirrPhone: tele, cbeAccount: cbe);
 
-    test('lists Manager and Brighten, never the Owner phone, skipping empty numbers', () {
+    test('lists Manager, Brighten and Owner, skipping empty numbers', () {
       final phones = [
         phone('manager', 'Manager', '0914791404', '1000553951384'),
         phone('brighten', 'Brighten', '0983948888', null),
         phone('owner', 'Owner', '0910046553', '1000373641457'),
       ];
       final tele = PayGuardPhone.customerTargets(phones, telebirr: true);
-      expect(tele.map((t) => '${t.label}:${t.number}'), ['Manager:0914791404', 'Brighten:0983948888']);
+      expect(tele.map((t) => '${t.label}:${t.number}'),
+          ['Manager:0914791404', 'Brighten:0983948888', 'Owner:0910046553']);
       final cbe = PayGuardPhone.customerTargets(phones, telebirr: false);
-      expect(cbe.map((t) => '${t.label}:${t.number}'), ['Manager:1000553951384']);
+      expect(cbe.map((t) => '${t.label}:${t.number}'), ['Manager:1000553951384', 'Owner:1000373641457']);
     });
 
     test('no phones loaded = no targets (no hardcoded fallback numbers)', () {
@@ -266,7 +267,7 @@ void main() {
       expect(PayGuardPhone.customerTargets(const [], telebirr: false), isEmpty);
     });
 
-    testWidgets('shared box shows both numbers with copy buttons, or the empty notice', (tester) async {
+    testWidgets('shared box shows all three numbers with copy buttons, or the empty notice', (tester) async {
       final withPhones = _FakePayState([
         phone('manager', 'Manager', '0914791404', '1000553951384'),
         phone('brighten', 'Brighten', '0983948888', '1000809159179'),
@@ -277,8 +278,8 @@ void main() {
       ));
       expect(find.text('Manager: 0914791404'), findsOneWidget);
       expect(find.text('Brighten: 0983948888'), findsOneWidget);
-      expect(find.textContaining('0910046553'), findsNothing);
-      expect(find.byType(IconButton), findsNWidgets(2));
+      expect(find.text('Owner: 0910046553'), findsOneWidget);
+      expect(find.byType(IconButton), findsNWidgets(3));
       // Read-only (no onSelected): no tick boxes.
       expect(find.byType(Checkbox), findsNothing);
 
@@ -295,14 +296,17 @@ void main() {
           ),
         ),
       ));
-      expect(find.byType(Checkbox), findsNWidgets(2));
+      expect(find.byType(Checkbox), findsNWidgets(3));
       await tester.tap(find.byType(Checkbox).first);
       await tester.pump();
       expect(picked, 'manager');
-      expect(tester.widgetList<Checkbox>(find.byType(Checkbox)).map((c) => c.value), [true, false]);
-      await tester.tap(find.byType(Checkbox).last);
+      expect(tester.widgetList<Checkbox>(find.byType(Checkbox)).map((c) => c.value), [true, false, false]);
+      await tester.tap(find.byType(Checkbox).at(1));
       await tester.pump();
       expect(picked, 'brighten');
+      await tester.tap(find.byType(Checkbox).last);
+      await tester.pump();
+      expect(picked, 'owner');
       await tester.tap(find.byType(Checkbox).last);
       await tester.pump();
       expect(picked, isNull);

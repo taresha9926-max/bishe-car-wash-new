@@ -12,6 +12,11 @@ class ShowerRecord {
   final String? receiptScreenshot;
   final String? transactionRef;
   final String? notes;
+  /// Account the customer paid to ('manager', 'brighten', 'owner') and its manual check.
+  final String? paidToPhone;
+  final String? confirmStatus; // 'pending' (or null), 'confirmed', 'notReceived'
+  final String? confirmedBy;
+  final DateTime? confirmedAt;
 
   const ShowerRecord({
     required this.id,
@@ -25,6 +30,10 @@ class ShowerRecord {
     this.receiptScreenshot,
     this.transactionRef,
     this.notes,
+    this.paidToPhone,
+    this.confirmStatus,
+    this.confirmedBy,
+    this.confirmedAt,
   });
 
   bool get isCash => paymentMethod == PaymentMethod.cash;
@@ -42,6 +51,10 @@ class ShowerRecord {
     String? receiptScreenshot,
     String? transactionRef,
     String? notes,
+    String? paidToPhone,
+    String? confirmStatus,
+    String? confirmedBy,
+    DateTime? confirmedAt,
   }) {
     return ShowerRecord(
       id: id ?? this.id,
@@ -55,6 +68,10 @@ class ShowerRecord {
       receiptScreenshot: receiptScreenshot ?? this.receiptScreenshot,
       transactionRef: transactionRef ?? this.transactionRef,
       notes: notes ?? this.notes,
+      paidToPhone: paidToPhone ?? this.paidToPhone,
+      confirmStatus: confirmStatus ?? this.confirmStatus,
+      confirmedBy: confirmedBy ?? this.confirmedBy,
+      confirmedAt: confirmedAt ?? this.confirmedAt,
     );
   }
 
@@ -71,6 +88,10 @@ class ShowerRecord {
       'receiptScreenshot': receiptScreenshot,
       'transactionRef': transactionRef,
       'notes': notes,
+      if (paidToPhone != null) 'paidToPhone': paidToPhone,
+      if (confirmStatus != null) 'confirmStatus': confirmStatus,
+      if (confirmedBy != null) 'confirmedBy': confirmedBy,
+      if (confirmedAt != null) 'confirmedAt': confirmedAt!.toIso8601String(),
     };
   }
 
@@ -96,6 +117,10 @@ class ShowerRecord {
       receiptScreenshot: json['receiptScreenshot']?.toString(),
       transactionRef: json['transactionRef']?.toString(),
       notes: json['notes']?.toString(),
+      paidToPhone: json['paidToPhone']?.toString(),
+      confirmStatus: json['confirmStatus']?.toString(),
+      confirmedBy: json['confirmedBy']?.toString(),
+      confirmedAt: DateTime.tryParse(json['confirmedAt']?.toString() ?? ''),
     );
   }
 }

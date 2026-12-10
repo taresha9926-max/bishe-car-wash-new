@@ -62,13 +62,12 @@ class PayGuardPhone {
     );
   }
 
-  /// The phones customers may pay to, with the number to show for [telebirr] (Telebirr phone) or
-  /// CBE (account). The Owner phone only receives the manager's closing deposits, so it is never
-  /// offered to customers; phones with no number set are skipped. Stored order is kept.
+  /// The accounts customers may pay to (Manager, Brighten, Owner), with the number to show for
+  /// [telebirr] (Telebirr phone) or CBE (account). Phones with no number set are skipped.
+  /// Stored order is kept.
   static List<PayGuardTarget> customerTargets(Iterable<PayGuardPhone> phones, {required bool telebirr}) {
     final out = <PayGuardTarget>[];
     for (final p in phones) {
-      if (p.id == 'owner') continue;
       final number = telebirr ? p.telebirrPhone : p.cbeAccount;
       if (number == null || number.isEmpty) continue;
       out.add(PayGuardTarget(id: p.id, label: p.displayName, number: number));

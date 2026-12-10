@@ -285,6 +285,7 @@ class WashRepositoryImpl implements IWashRepository {
     String? collectedByRole,
     String? collectedByName,
     String? paidToPhone,
+    PaymentMethod? splitDigitalMethod,
     DateTime? paidAt,
   }) async {
     final index = _bookings.indexWhere((b) => b.id == bookingId);
@@ -308,6 +309,7 @@ class WashRepositoryImpl implements IWashRepository {
       collectedByRole: collectedByRole,
       collectedByName: collectedByName,
       paidToPhone: paidToPhone,
+      splitDigitalMethod: splitDigitalMethod,
     );
 
     var updatedBooking = booking.copyWith(payment: updatedPayment);
@@ -333,6 +335,23 @@ class WashRepositoryImpl implements IWashRepository {
     }
 
     return updatedBooking;
+  }
+
+  @override
+  Future<WashBooking?> setBookingPaymentConfirmation({
+    required String bookingId,
+    required String status,
+    required String confirmedBy,
+    required DateTime confirmedAt,
+  }) async {
+    final index = _bookings.indexWhere((b) => b.id == bookingId);
+    if (index == -1) return null;
+    final b = _bookings[index];
+    final updated = b.copyWith(
+      payment: b.payment.copyWith(confirmStatus: status, confirmedBy: confirmedBy, confirmedAt: confirmedAt),
+    );
+    _bookings[index] = updated;
+    return updated;
   }
 
   @override
@@ -635,6 +654,11 @@ class WashRepositoryImpl implements IWashRepository {
       washStartedAt: booking.washStartedAt,
       lateCommissionDay: booking.lateCommissionDay,
       lateNote: booking.lateNote,
+      standardPrice: booking.standardPrice,
+      priceSetBy: booking.priceSetBy,
+      selectedServices: booking.selectedServices,
+      addOnServices: booking.addOnServices,
+      orderChanges: booking.orderChanges,
     );
   }
 

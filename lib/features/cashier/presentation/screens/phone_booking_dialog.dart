@@ -848,6 +848,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
         carpetAreaSqMeters: _isCarpetMode ? _carpetArea : null,
         carpetDimensions: _isCarpetMode ? '${_lengthController.text.trim()}m x ${_widthController.text.trim()}m' : null,
         customTotalPrice: _isCarpetMode ? carpetPrice : negotiatedPrice,
+        standardPrice: _isCarpetMode ? carpetPrice : suggestedServicesTotal,
         selectedServices: selectedServiceNames,
         assignedWasherId: _selectedWashers.isEmpty ? null : _selectedWashers.first.id,
         assignedWasherName: _selectedWashers.isEmpty ? null : _selectedWashers.map((w) => w.name).join(', '),

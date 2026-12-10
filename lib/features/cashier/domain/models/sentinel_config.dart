@@ -23,7 +23,15 @@ class SentinelConfig {
     this.lastHeartbeat,
   });
 
+  /// PayGuard SMS checks are ON HOLD (owner's decision, Dec 2026): payments are confirmed by
+  /// hand by the account owner instead. The phones, tokens and the Admin PayGuard card keep
+  /// running untouched; only the payment screens stop using the SMS (no auto-match, no strict block).
+  static const bool payGuardOnHold = true;
+
   bool get isStrict => securityMode == 'strict';
+
+  /// Strict mode only blocks payments while PayGuard is not on hold.
+  bool get enforceStrict => isStrict && !payGuardOnHold;
   bool get isFlexible => securityMode == 'flexible';
 
   /// Online only when a heartbeat was really received recently. No heartbeat = not online.

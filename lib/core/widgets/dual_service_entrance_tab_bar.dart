@@ -55,7 +55,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.shower,
         duoIcon: PhosphorIconsDuotone.shower,
         accent: const Color(0xFF0EA5E9),
-        badgeCount: state.todayShowerUserCount,
+        badgeCount: state.myDeskTodayTotals.showerUsers as int,
       ),
       _ServiceCardConfig(
         key: const ValueKey('desk_service_card_retail'),
@@ -65,7 +65,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.shoppingBag,
         duoIcon: PhosphorIconsDuotone.shoppingBag,
         accent: const Color(0xFFD97706),
-        badgeCount: state.todayRetailSalesCount,
+        badgeCount: state.myDeskTodayTotals.retailItems as int,
       ),
     ];
 

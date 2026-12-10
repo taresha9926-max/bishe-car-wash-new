@@ -31,6 +31,7 @@ import '../../../../core/widgets/financial_cash_flow_card.dart';
 import '../../../../core/widgets/storekeeper_chemical_reconciliation_card.dart';
 import '../../domain/models/monthly_overhead_expense.dart';
 import '../widgets/admin_glance_widgets.dart';
+import '../../../../core/widgets/petty_cash_list_card.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
@@ -439,6 +440,33 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                     const SizedBox(height: 12),
                     GlanceGrid(columns: medium ? 3 : 2, children: tiles),
                   ],
+                  const SizedBox(height: 12),
+                  FadeSlideIn(
+                    index: 2,
+                    child: GlanceByDeskCard(
+                title: state.tr('byDeskTitle'),
+                headers: [
+                  state.tr('byDeskColDesk'),
+                  state.tr('moneyColRevenue'),
+                  state.tr('glanceCash'),
+                  state.tr('glanceDigital'),
+                  state.tr('kpiCarsWashed'),
+                ],
+                totalLabel: state.tr('byDeskStationTotal'),
+                rows: [
+                  for (final (label, scope) in [
+                    (state.tr('byDeskCashier') as String, MoneyScope.cashier),
+                    (state.tr('byDeskManager') as String, MoneyScope.manager),
+                  ])
+                    (() {
+                      final FinancialTotals t = state.totalsFor(inPeriod: (DateTime d) => _inHomeRange(d), scope: scope) as FinancialTotals;
+                      return (label, t.grossRevenue, t.cash, t.digital, t.carsWashed);
+                    })(),
+                ],
+              ),
+                  ),
+                  const SizedBox(height: 12),
+                  PettyCashListCard(inPeriod: (DateTime d) => _inHomeRange(d)),
                   const SizedBox(height: 22),
                   GlanceHeading(title: state.tr('glanceOpenDetails')),
                   GlanceGrid(columns: medium ? 3 : 2, children: sections),
@@ -1151,7 +1179,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: DeskIconBox(icon: PhosphorIconsRegular.receipt, color: Colors.deepOrange),
         title: Text('${CurrencyFormatter.format(p.amount)} • ${p.category.toUpperCase()}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-        subtitle: Text('${p.reason} • ${state.tr('acctBy')}: ${p.cashierName}', style: const TextStyle(fontSize: 12.5)),
+        subtitle: Text(
+          '${p.reason} • ${state.tr('acctBy')}: ${p.cashierName} (${state.tr(((state.pettyRoleOf(p) as String) == 'manager') ? 'byDeskManager' : 'byDeskCashier')})',
+          style: const TextStyle(fontSize: 12.5),
+        ),
         trailing: p.voucherScreenshot != null && p.voucherScreenshot!.isNotEmpty
             ? TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.image, size: 14),

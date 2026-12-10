@@ -16,6 +16,7 @@ import '../../domain/models/payment_info.dart';
 import '../../domain/models/wash_booking.dart';
 import '../../domain/models/wash_status.dart';
 import '../state/app_state_provider.dart';
+import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../cashier/presentation/screens/edit_booking_dialog.dart';
 
 enum HistoryDateFilter {
@@ -692,6 +693,33 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
               ),
             ],
           ),
+          // Admin / Accountant: standard price next to the price the desk negotiated, and who set it.
+          if ((state.currentRole == UserRole.admin || state.currentRole == UserRole.accountant) &&
+              (state.hasNegotiatedPrice(b) as bool)) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${state.tr('standardPriceLabel')}: ${CurrencyFormatter.format(state.standardPriceFor(b) as double)}  →  '
+              '${state.tr('negotiatedPriceLabel')}: ${CurrencyFormatter.format(b.totalPrice)}'
+              '${(b.priceSetBy ?? '').isNotEmpty ? ' (${b.priceSetBy})' : ''}',
+              key: ValueKey('history_negotiated_${b.id}'),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFFCD34D)),
+            ),
+          ],
+          // Admin / Accountant: what the desk added or removed while the car was washing.
+          if ((state.currentRole == UserRole.admin || state.currentRole == UserRole.accountant) &&
+              b.orderChanges != null &&
+              b.orderChanges!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${state.tr('orderChangesTitle')}:',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon),
+            ),
+            for (final c in b.orderChanges!)
+              Text(
+                '• $c',
+                style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary, height: 1.3),
+              ),
+          ],
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -799,6 +827,8 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
             spacing: 8,
             runSpacing: 4,
             children: [
+              // Only the Admin edits a booking from history (desks change orders from the queue before payment).
+              if (state.currentRole == UserRole.admin)
               TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.notePencil, size: 14, color: Color(0xFF38BDF8)),
                 label: Text(

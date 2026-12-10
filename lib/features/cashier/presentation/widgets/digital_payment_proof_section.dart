@@ -32,6 +32,10 @@ class DigitalPaymentProofSection extends StatefulWidget {
   final ValueChanged<String?> onScreenshotChanged;
   final String? excludeBookingId;
 
+  /// Account the customer paid to ('manager', 'brighten', 'owner'), ticked by the desk.
+  final String? paidToPhone;
+  final ValueChanged<String?> onPaidToChanged;
+
   const DigitalPaymentProofSection({
     super.key,
     required this.state,
@@ -41,10 +45,12 @@ class DigitalPaymentProofSection extends StatefulWidget {
     required this.screenshotBase64,
     required this.onScreenshotChanged,
     this.excludeBookingId,
+    required this.paidToPhone,
+    required this.onPaidToChanged,
   });
 
-  /// Enforces mandatory receipt screenshot, auto-matches unmatched Sentinel SMS,
-  /// blocks duplicate/already-claimed refs, and enforces Strict Lockdown if enabled.
+  /// Requires the account the customer paid to (the photo is optional), blocks duplicate or
+  /// already-claimed refs. While PayGuard is on hold there is no SMS auto-match and no strict block.
   static DigitalProofValidationResult validateAndResolveRef({
     required BuildContext context,
     required dynamic state,
@@ -53,15 +59,16 @@ class DigitalPaymentProofSection extends StatefulWidget {
     required String rawRef,
     required String? screenshotBase64,
     String? excludeBookingId,
+    required String? paidToPhone,
   }) {
     if (!method.isDigital) {
       return const DigitalProofValidationResult(ok: true);
     }
 
-    if (screenshotBase64 == null || screenshotBase64.isEmpty) {
+    if (paidToPhone == null || paidToPhone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(state.tr('pleaseUploadProof')),
+          content: Text(state.tr('payGuardTickAccountRequired')),
           backgroundColor: Colors.red.shade700,
         ),
       );
@@ -71,7 +78,7 @@ class DigitalPaymentProofSection extends StatefulWidget {
     String refCode = rawRef.trim();
     final txs = state.bankIncomingTransactions as List<BankIncomingTransaction>;
 
-    if (refCode.isEmpty) {
+    if (refCode.isEmpty && !SentinelConfig.payGuardOnHold) {
       final autoMatch = txs.where((tx) {
         if (!tx.isUnmatched) return false;
         if ((tx.amount - amountDue).abs() >= 1.0) return false;
@@ -118,7 +125,7 @@ class DigitalPaymentProofSection extends StatefulWidget {
     }
 
     final sentinel = state.sentinelConfig as SentinelConfig;
-    if (sentinel.isStrict && matchedTx == null) {
+    if (sentinel.enforceStrict && matchedTx == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(state.tr('strictSentinelRequiredNotice')),
@@ -198,7 +205,8 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
     final isTelebirr = widget.selectedMethod == PaymentMethod.telebirr;
 
     final txs = state.bankIncomingTransactions as List<BankIncomingTransaction>;
-    final matchingSms = txs.where((tx) {
+    // PayGuard on hold: no SMS suggestion.
+    final matchingSms = SentinelConfig.payGuardOnHold ? null : txs.where((tx) {
       if (!tx.isUnmatched) return false;
       if (state.findDuplicateReceiptOwner(tx.refNo, excludeBookingId: widget.excludeBookingId) != null) {
         return false;
@@ -211,7 +219,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
     final dupOwner = enteredRef.isNotEmpty
         ? state.findDuplicateReceiptOwner(enteredRef, excludeBookingId: widget.excludeBookingId) as String?
         : null;
-    final matchedRefTx = enteredRef.isNotEmpty
+    final matchedRefTx = enteredRef.isNotEmpty && !SentinelConfig.payGuardOnHold
         ? txs.where((tx) => tx.refNo.trim().toLowerCase() == enteredRef.toLowerCase()).firstOrNull
         : null;
 
@@ -227,7 +235,12 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Target accounts (Manager + Brighten) with copy buttons
-          PayGuardTargetAccounts(state: state, isTelebirr: isTelebirr),
+          PayGuardTargetAccounts(
+            state: state,
+            isTelebirr: isTelebirr,
+            selectedId: widget.paidToPhone,
+            onSelected: widget.onPaidToChanged,
+          ),
 
           // 1-Tap Sentinel Incoming SMS Auto-Suggest
           if (matchingSms != null) ...[
@@ -311,12 +324,12 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
             ),
           ),
 
-          if (enteredRef.isNotEmpty) ...[
+          if (enteredRef.isNotEmpty && (dupOwner != null || !SentinelConfig.payGuardOnHold)) ...[
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: dupOwner != null || (sentinel.isStrict && matchedRefTx == null)
+                color: dupOwner != null || (sentinel.enforceStrict && matchedRefTx == null)
                     ? Colors.red.withValues(alpha: 0.16)
                     : (matchedRefTx != null
                         ? AppColors.cashGreen.withValues(alpha: 0.16)
@@ -330,7 +343,7 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
                         ? PhosphorIconsRegular.shieldWarning
                         : (matchedRefTx != null ? PhosphorIconsRegular.sealCheck : PhosphorIconsRegular.clock),
                     size: 14,
-                    color: dupOwner != null || (sentinel.isStrict && matchedRefTx == null)
+                    color: dupOwner != null || (sentinel.enforceStrict && matchedRefTx == null)
                         ? Colors.redAccent
                         : (matchedRefTx != null ? AppColors.cashGreen : Colors.amber),
                   ),
@@ -341,13 +354,13 @@ class _DigitalPaymentProofSectionState extends State<DigitalPaymentProofSection>
                           ? '${state.tr("duplicateReceiptNotice")} $dupOwner'
                           : (matchedRefTx != null
                               ? state.tr('bankVerifiedBadge')
-                              : (sentinel.isStrict
+                              : (sentinel.enforceStrict
                                   ? state.tr('strictSentinelRequiredNotice')
                                   : state.tr('bankPendingSmsBadge'))),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
-                        color: dupOwner != null || (sentinel.isStrict && matchedRefTx == null)
+                        color: dupOwner != null || (sentinel.enforceStrict && matchedRefTx == null)
                             ? Colors.redAccent
                             : (matchedRefTx != null ? AppColors.cashGreen : Colors.amber),
                       ),

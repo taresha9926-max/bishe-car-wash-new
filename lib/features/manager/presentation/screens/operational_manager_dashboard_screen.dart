@@ -199,8 +199,46 @@ class _OperationalManagerDashboardScreenState
     final pendingCashier = state.pendingCashierHandover;
     final pendingAdmin = state.pendingAdminNightHandover;
 
+    final paymentsToCheck = state.managerPaymentsToConfirmCount as int;
+
     return Column(
       children: [
+        // Digital payments sent to the Manager's account, waiting for his check (not on the Money tab itself).
+        if (paymentsToCheck > 0 && _selectedTabIndex != 1) ...[
+          Material(
+            color: const Color(0xFF451A03),
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              key: const ValueKey('manager_payments_to_check_banner'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _selectBottomTab(1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFF59E0B)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(PhosphorIconsRegular.sealCheck, color: Color(0xFFFCD34D), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${state.tr('dpTitleManager')} ($paymentsToCheck)',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                      ),
+                    ),
+                    Text(
+                      state.tr('glanceOpen'),
+                      style: const TextStyle(color: Color(0xFFFCD34D), fontWeight: FontWeight.w800, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (pendingCashier != null) ...[
           _buildPendingCashierOtpCard(context, state, pendingCashier, isMobile),
           const SizedBox(height: 12),

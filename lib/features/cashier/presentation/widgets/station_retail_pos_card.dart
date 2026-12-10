@@ -32,6 +32,8 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
   final TextEditingController _buyerController = TextEditingController();
   final TextEditingController _refController = TextEditingController();
   String? _screenshotBase64;
+  /// Account the customer paid to ('manager', 'brighten', 'owner').
+  String? _paidToPhone;
 
   @override
   void dispose() {
@@ -49,6 +51,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
         _quantity = 1;
         _paymentMethod = PaymentMethod.cash;
         _screenshotBase64 = null;
+        _paidToPhone = null;
         _refController.clear();
         _buyerController.clear();
       }
@@ -59,9 +62,10 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
     final List<RetailItem> items = state.retailItems;
-    final List<RetailSaleRecord> sales = state.retailSales;
-    final double todayTotal = state.todayRetailRevenueETB;
-    final int todayCount = state.todayRetailSalesCount;
+    // This desk's own sales today (older ones: Admin / Accountant).
+    final List<RetailSaleRecord> sales = state.myDeskRetailSalesToday;
+    final double todayTotal = state.myDeskTodayTotals.retailRevenue as double;
+    final int todayCount = state.myDeskTodayTotals.retailItems as int;
 
     const accent = Color(0xFFF59E0B);
 
@@ -599,6 +603,8 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                     refController: _refController,
                     screenshotBase64: _screenshotBase64,
                     onScreenshotChanged: (val) => setState(() => _screenshotBase64 = val),
+                    paidToPhone: _paidToPhone,
+                    onPaidToChanged: (id) => setState(() => _paidToPhone = id),
                   ),
 
                   const SizedBox(height: 12),
@@ -625,6 +631,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                           amountDue: totalAmount,
                           rawRef: _refController.text,
                           screenshotBase64: _screenshotBase64,
+                          paidToPhone: _paidToPhone,
                         );
                         if (!proof.ok) return;
 
@@ -640,6 +647,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                           customerName: _buyerController.text,
                           receiptScreenshot: _paymentMethod.isDigital ? _screenshotBase64 : null,
                           transactionRef: proof.transactionRef,
+                          paidToPhone: _paidToPhone,
                         );
                         if (context.mounted) {
                           final remaining = item.currentStock - soldQty;
@@ -659,6 +667,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                             _buyerController.clear();
                             _refController.clear();
                             _screenshotBase64 = null;
+                            _paidToPhone = null;
                           });
                         }
                       },

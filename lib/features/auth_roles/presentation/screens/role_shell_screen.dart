@@ -120,9 +120,13 @@ class RoleShellScreen extends StatelessWidget {
 
   Widget _buildNavigationRail(BuildContext context, dynamic state, UserRole currentRole) {
     return Material(
-      color: Colors.white,
+      // Dark like the rest of the app, so the white role names are readable.
+      color: AppColors.surface,
       child: Container(
         width: 230,
+        decoration: const BoxDecoration(
+          border: Border(right: BorderSide(color: AppColors.cardBorder)),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: SingleChildScrollView(
           child: Column(
@@ -133,10 +137,10 @@ class RoleShellScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(PhosphorIconsRegular.carProfile, color: AppColors.primary, size: 24),
+                child: const Icon(PhosphorIconsRegular.carProfile, color: AppColors.accent, size: 24),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -149,7 +153,7 @@ class RoleShellScreen extends StatelessWidget {
                     ),
                     Text(
                       state.tr('bishoftu'),
-                      style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                      style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
@@ -159,11 +163,11 @@ class RoleShellScreen extends StatelessWidget {
           const SizedBox(height: 24),
           ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            tileColor: AppColors.primary.withOpacity(0.08),
-            leading: const Icon(PhosphorIconsRegular.house, color: AppColors.primary, size: 20),
+            tileColor: AppColors.accent.withValues(alpha: 0.12),
+            leading: const Icon(PhosphorIconsRegular.house, color: AppColors.accent, size: 20),
             title: const Text(
               'Welcome Hub',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primary),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.accent),
             ),
             onTap: () => state.goToWelcome(),
           ),
@@ -173,7 +177,7 @@ class RoleShellScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: AppColors.textMuted,
+              color: AppColors.textSecondary,
               letterSpacing: 0.8,
             ),
           ),
@@ -184,10 +188,10 @@ class RoleShellScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                tileColor: isSelected ? AppColors.primary.withOpacity(0.09) : Colors.transparent,
+                tileColor: isSelected ? AppColors.accent.withValues(alpha: 0.16) : Colors.transparent,
                 leading: Icon(
                   role.icon,
-                  color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                  color: isSelected ? AppColors.accent : AppColors.textSecondary,
                   size: 20,
                 ),
                 title: Text(
@@ -195,7 +199,7 @@ class RoleShellScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                    color: isSelected ? AppColors.accent : AppColors.textPrimary,
                   ),
                 ),
                 onTap: () async {
@@ -215,11 +219,11 @@ class RoleShellScreen extends StatelessWidget {
           const SizedBox(height: 16),
           ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            tileColor: const Color(0xFFEF4444).withValues(alpha: 0.08),
-            leading: const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFEF4444), size: 20),
+            tileColor: const Color(0xFFEF4444).withValues(alpha: 0.14),
+            leading: const Icon(PhosphorIconsRegular.signOut, color: Color(0xFFF87171), size: 20),
             title: Text(
               state.tr('logout'),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFEF4444)),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFF87171)),
             ),
             onTap: () async {
               final confirmed = await showDialog<bool>(
@@ -281,7 +285,7 @@ class RoleShellScreen extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(PhosphorIconsRegular.mapPin, size: 16, color: AppColors.primary),
+                const Icon(PhosphorIconsRegular.mapPin, size: 16, color: AppColors.accent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

@@ -164,6 +164,12 @@ void main() {
       await tester.ensureVisible(find.byKey(const ValueKey('retail_item_row_RTL-007')));
       await tester.tap(find.byKey(const ValueKey('retail_item_row_RTL-007')));
       await tester.pumpAndSettle();
+      // The Cashier's "sale recorded" message is still showing; clear it so it does not cover the button.
+      for (final m in tester.stateList<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))) {
+        m.removeCurrentSnackBar();
+        m.clearSnackBars();
+      }
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.textContaining(state.tr('recordRetailSale')));
       await tester.tap(find.textContaining(state.tr('recordRetailSale')));
       await tester.pumpAndSettle();

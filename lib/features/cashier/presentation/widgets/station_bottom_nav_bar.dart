@@ -59,14 +59,14 @@ class StationBottomNavBar extends StatelessWidget {
         primaryFill = PhosphorIconsFill.shower;
         primaryDuo = PhosphorIconsDuotone.shower;
         primaryColor = const Color(0xFF0EA5E9);
-        primaryBadge = '${state.todayShowerUserCount}';
+        primaryBadge = '${state.myDeskTodayTotals.showerUsers}';
         break;
       case StationDeskDivision.retail:
         primaryIcon = PhosphorIconsRegular.shoppingBag;
         primaryFill = PhosphorIconsFill.shoppingBag;
         primaryDuo = PhosphorIconsDuotone.shoppingBag;
         primaryColor = const Color(0xFFD97706);
-        primaryBadge = '${state.todayRetailSalesCount}';
+        primaryBadge = '${state.myDeskTodayTotals.retailItems}';
         break;
     }
 

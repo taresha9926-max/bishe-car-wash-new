@@ -52,6 +52,14 @@ class WashBooking {
   final String? handedOverBy;
   final String? handoverNote;
   final DateTime? handedOverAt;
+  /// Catalog price at booking (package / services + delivery fee, or carpet area price).
+  final double? standardPrice;
+  /// Who agreed a negotiated price, e.g. "Cashier • Chaltu". Null when the standard price applies.
+  final String? priceSetBy;
+  /// Single services added on top of a package (e.g. Gold + Engine wash).
+  final List<String>? addOnServices;
+  /// Order changes made while washing: one line each (what was added/removed, price, who, when).
+  final List<String>? orderChanges;
 
   const WashBooking({
     required this.id,
@@ -93,6 +101,10 @@ class WashBooking {
     this.handedOverBy,
     this.handoverNote,
     this.handedOverAt,
+    this.standardPrice,
+    this.priceSetBy,
+    this.addOnServices,
+    this.orderChanges,
   });
 
   /// Assigned washer ids (one or more; empty when none).
@@ -136,7 +148,11 @@ class WashBooking {
       return '${localizedList.first} (+${localizedList.length - 1})';
     }
     final code = lang is AppLanguage ? lang.code : (lang?.toString() ?? 'en');
-    return package.localizedName(code);
+    final pkgName = package.localizedName(code);
+    if (addOnServices != null && addOnServices!.isNotEmpty) {
+      return '$pkgName + ${addOnServices!.map((s) => AppStrings.translateServiceName(s, lang)).join(' + ')}';
+    }
+    return pkgName;
   }
 
   WashBooking copyWith({
@@ -179,6 +195,10 @@ class WashBooking {
     String? handedOverBy,
     String? handoverNote,
     DateTime? handedOverAt,
+    double? standardPrice,
+    String? priceSetBy,
+    List<String>? addOnServices,
+    List<String>? orderChanges,
     bool clearAssignedBay = false,
   }) {
     return WashBooking(
@@ -221,6 +241,10 @@ class WashBooking {
       handedOverBy: handedOverBy ?? this.handedOverBy,
       handoverNote: handoverNote ?? this.handoverNote,
       handedOverAt: handedOverAt ?? this.handedOverAt,
+      standardPrice: standardPrice ?? this.standardPrice,
+      priceSetBy: priceSetBy ?? this.priceSetBy,
+      addOnServices: addOnServices ?? this.addOnServices,
+      orderChanges: orderChanges ?? this.orderChanges,
     );
   }
 }

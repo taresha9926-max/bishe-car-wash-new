@@ -13,6 +13,7 @@ import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
+import '../../domain/models/sentinel_config.dart';
 import '../widgets/payguard_target_accounts.dart';
 
 class PaymentProcessDialog extends StatefulWidget {
@@ -39,7 +40,6 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
   late PaymentMethod _selectedMethod;
   final _refCodeController = TextEditingController();
   final _tipController = TextEditingController();
-  final _agreedPriceController = TextEditingController();
   final _splitCashController = TextEditingController();
   final _splitDigitalController = TextEditingController();
 
@@ -59,7 +59,6 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     _selectedMethod = widget.booking.payment.method == PaymentMethod.cash
         ? PaymentMethod.cash
         : widget.booking.payment.method;
-    _agreedPriceController.text = widget.booking.totalPrice.toStringAsFixed(0);
     _tipAmount = widget.booking.payment.tipAmount;
     if (_tipAmount > 0) {
       _tipController.text = _tipAmount.toStringAsFixed(0);
@@ -75,7 +74,6 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
   void dispose() {
     _refCodeController.dispose();
     _tipController.dispose();
-    _agreedPriceController.dispose();
     _splitCashController.dispose();
     _splitDigitalController.dispose();
     super.dispose();
@@ -135,8 +133,10 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     final state = AppStateProvider.of(context);
     final liveBooking = state.bookings.where((b) => b.id == widget.booking.id).firstOrNull ?? widget.booking;
     final isAlreadyPaid = liveBooking.payment.isPaid;
-    final parsedAgreed = double.tryParse(_agreedPriceController.text.trim());
-    final amountDue = (parsedAgreed != null && parsedAgreed > 0) ? parsedAgreed : liveBooking.totalPrice;
+    // The price agreed at booking is final here: standard price, or the price the desk negotiated.
+    final amountDue = liveBooking.totalPrice;
+    final standardPrice = state.standardPriceFor(liveBooking);
+    final isNegotiated = state.hasNegotiatedPrice(liveBooking);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -264,20 +264,44 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               ),
               const SizedBox(height: 12),
 
-              // Cashier Negotiable Final Price Adjustment (matches customer "Prices are negotiable" flow)
-              TextField(
-                controller: _agreedPriceController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: state.tr('finalNegotiatedPriceEtb'),
-                  helperText: '${state.tr("bookedReferenceTariff")}: ${CurrencyFormatter.format(widget.booking.totalPrice)}',
-                  prefixIcon: const Icon(PhosphorIconsRegular.handshake, size: 18, color: AppColors.primary),
-                  isDense: true,
-                  filled: true,
-                  fillColor: AppColors.surfaceVariant.withOpacity(0.5),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              // Final price (read only): standard price, and the negotiated price if the desk set one.
+              Container(
+                key: const ValueKey('payment_final_price_box'),
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.cardBorder),
                 ),
-                onChanged: (_) => setState(() {}),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(PhosphorIconsRegular.lockKey, size: 16, color: AppColors.textSecondary),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            state.tr('finalPriceLocked'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _priceLine(state.tr('standardPriceLabel'), standardPrice, strike: isNegotiated),
+                    if (isNegotiated) ...[
+                      const SizedBox(height: 3),
+                      _priceLine(
+                        '${state.tr('negotiatedPriceLabel')}'
+                        '${(liveBooking.priceSetBy ?? '').isNotEmpty ? ' (${liveBooking.priceSetBy})' : ''}',
+                        amountDue,
+                        highlight: true,
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
 
@@ -490,57 +514,6 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                 ),
               ],
 
-              // Overpayment Prompt (if paid > reference tariff)
-              if (parsedAgreed != null && parsedAgreed > widget.booking.totalPrice) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade900.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.shade400, width: 1.2),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(PhosphorIconsRegular.info, color: Colors.lightBlueAccent, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${state.tr("overpaymentDetected")}: +ETB ${(parsedAgreed - widget.booking.totalPrice).toStringAsFixed(0)}',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.lightBlueAccent),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Column(
-                        children: [
-                          RadioListTile<String>(
-                            title: Text(state.tr('refundCashDrawer'), style: const TextStyle(fontSize: 11)),
-                            value: 'refund_cash',
-                            groupValue: _overpaymentAction,
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            onChanged: (val) => setState(() => _overpaymentAction = val ?? 'refund_cash'),
-                          ),
-                          RadioListTile<String>(
-                            title: Text(state.tr('addAsWasherTip'), style: const TextStyle(fontSize: 11)),
-                            value: 'washer_tip',
-                            groupValue: _overpaymentAction,
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            onChanged: (val) => setState(() => _overpaymentAction = val ?? 'washer_tip'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-
               // Digital Payment Fields & Sentinel Live Verification
               if (_selectedMethod.isDigital || _isSplitPayment) ...[
                 const SizedBox(height: 12),
@@ -586,7 +559,10 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       (tx.amount - digitalDue).abs() < 1.0
                     ).firstOrNull;
 
-                    if (matchingIncoming != null && _refCodeController.text.trim().isEmpty) {
+                    // PayGuard on hold: no SMS suggestions; the account owner confirms by hand.
+                    if (!SentinelConfig.payGuardOnHold &&
+                        matchingIncoming != null &&
+                        _refCodeController.text.trim().isEmpty) {
                       return Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: InkWell(
@@ -702,6 +678,9 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       );
                     }
 
+                    // PayGuard on hold: no "verified by SMS" or "waiting for SMS" badges.
+                    if (SentinelConfig.payGuardOnHold) return const SizedBox.shrink();
+
                     final matchedTx = state.bankIncomingTransactions
                         .where((tx) => tx.refNo.trim().toLowerCase() == cleanRef)
                         .firstOrNull;
@@ -731,7 +710,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     }
 
                     // No match yet
-                    if (state.sentinelConfig?.isStrict == true) {
+                    if (state.sentinelConfig?.enforceStrict == true) {
                       return Container(
                         margin: const EdgeInsets.only(top: 8),
                         padding: const EdgeInsets.all(10),
@@ -894,6 +873,28 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     );
   }
 
+  Widget _priceLine(String label, double value, {bool strike = false, bool highlight = false}) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 11.5, color: highlight ? AppColors.accent : AppColors.textSecondary, fontWeight: FontWeight.w700),
+          ),
+        ),
+        Text(
+          CurrencyFormatter.format(value),
+          style: TextStyle(
+            fontSize: highlight ? 14 : 12.5,
+            fontWeight: FontWeight.w900,
+            color: highlight ? AppColors.accent : AppColors.textPrimary,
+            decoration: strike ? TextDecoration.lineThrough : null,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildOption(PaymentMethod method, String label) {
     final isSelected = method == _selectedMethod;
     return GestureDetector(
@@ -977,16 +978,16 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     final isDigitalOrSplitDigital = (!_isSplitPayment && _selectedMethod.isDigital) ||
         (_isSplitPayment && splitDigital > 0);
 
-    if (isDigitalOrSplitDigital) {
-      if (_screenshotBase64 == null || _screenshotBase64!.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(state.tr('pleaseUploadProof')),
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
-        return;
-      }
+    // The customer's photo is optional; the account the customer paid to must be ticked,
+    // so that account's owner can confirm the money by hand.
+    if (isDigitalOrSplitDigital && _paidToPhone == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(state.tr('payGuardTickAccountRequired')),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
     }
 
     String? refCode = isDigitalOrSplitDigital && _refCodeController.text.trim().isNotEmpty
@@ -994,7 +995,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         : null;
 
     // If reference was omitted, check if Sentinel already captured an exact matching bank SMS
-    if (refCode == null && isDigitalOrSplitDigital) {
+    if (refCode == null && isDigitalOrSplitDigital && !SentinelConfig.payGuardOnHold) {
       final digitalAmount = _isSplitPayment ? splitDigital : amount;
       final autoMatch = state.bankIncomingTransactions.where((tx) =>
         tx.isUnmatched &&
@@ -1051,7 +1052,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     }
 
     // Enforce Policy 2 (Strict Lockdown)
-    if (isDigitalOrSplitDigital && state.sentinelConfig.isStrict && matchedTx == null) {
+    if (isDigitalOrSplitDigital && state.sentinelConfig.enforceStrict && matchedTx == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${state.tr("policyStrictMode")}: Bank credit SMS must be received by Sentinel before vehicle release.'),
@@ -1088,6 +1089,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         collectedByRole: collectorRole,
         collectedByName: collectorName,
         paidToPhone: isDigitalOrSplitDigital ? _paidToPhone : null,
+        splitDigitalMethod: _isSplitPayment && splitDigital > 0 ? _selectedMethod : null,
       );
 
       if (mounted && navigator.canPop()) {

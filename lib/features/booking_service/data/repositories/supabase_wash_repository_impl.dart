@@ -69,6 +69,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       'retailRevenue': closing.retailRevenue,
       'retailCogs': closing.retailCogs,
       'totalTipsAmount': closing.totalTipsAmount,
+      if (closing.digitalCheckWarning != null) 'digitalCheckWarning': closing.digitalCheckWarning,
     };
     final tag = '$_handoverMetaPrefix${jsonEncode(meta)}]';
     return (cleanNote == null || cleanNote.isEmpty) ? tag : '$cleanNote\n$tag';
@@ -141,6 +142,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           bankAccountName: meta['bankAccountName']?.toString(),
           bankAccountNumber: meta['bankAccountNumber']?.toString(),
           depositSlipRef: meta['depositSlipRef']?.toString(),
+          digitalCheckWarning: meta['digitalCheckWarning']?.toString(),
         );
       }
     } catch (e) {
@@ -192,15 +194,24 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     String? collectedByRole,
     String? collectedByName,
     String? paidToPhone,
+    String? splitDigitalMethod,
+    String? confirmStatus,
+    String? confirmedBy,
+    DateTime? confirmedAt,
     List<String>? washerIds,
     List<String>? crewIds,
     DateTime? washStartedAt,
     String? lateDay,
     String? lateNote,
+    double? standardPrice,
+    String? priceSetBy,
+    List<String>? services,
+    List<String>? addOnServices,
+    List<String>? orderChanges,
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
     final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || washStartedAt != null || lateDay != null || lateNote != null;
-    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty)) {
+    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty) && confirmStatus == null && standardPrice == null && priceSetBy == null && (orderChanges == null || orderChanges.isEmpty) && (addOnServices == null || addOnServices.isEmpty)) {
       return clean;
     }
     final meta = <String, dynamic>{
@@ -222,6 +233,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (collectedByRole != null && collectedByRole.isNotEmpty) 'collectedByRole': collectedByRole,
       if (collectedByName != null && collectedByName.isNotEmpty) 'collectedByName': collectedByName,
       if (paidToPhone != null && paidToPhone.isNotEmpty) 'paidToPhone': paidToPhone,
+      if (splitDigitalMethod != null && splitDigitalMethod.isNotEmpty) 'splitMethod': splitDigitalMethod,
+      // Manual check by the account owner (PayGuard on hold).
+      if (confirmStatus != null && confirmStatus.isNotEmpty) 'confStatus': confirmStatus,
+      if (confirmedBy != null && confirmedBy.isNotEmpty) 'confBy': confirmedBy,
+      if (confirmedAt != null) 'confAt': confirmedAt.toIso8601String(),
       // Several assigned washers (one washer is kept in assigned_washer_id as before).
       if (washerIds != null && washerIds.length > 1) 'washerIds': washerIds,
       // Washers present at Start Wash: they share this car's commission.
@@ -230,6 +246,13 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       // Missed car approved later: commission goes into that day's payout.
       if (lateDay != null) 'lateDay': lateDay,
       if (lateNote != null) 'lateNote': lateNote,
+      // Standard (catalog) price at booking and who agreed a negotiated price.
+      if (standardPrice != null) 'stdPrice': standardPrice,
+      if (priceSetBy != null && priceSetBy.isNotEmpty) 'priceBy': priceSetBy,
+      // Order changed while washing: current services, add-ons on a package, and the change log.
+      if (orderChanges != null && orderChanges.isNotEmpty && services != null) 'svc': services,
+      if (addOnServices != null && addOnServices.isNotEmpty) 'addOns': addOnServices,
+      if (orderChanges != null && orderChanges.isNotEmpty) 'orderLog': orderChanges,
     };
     final tag = '$_bookingMetaPrefix${jsonEncode(meta)}]';
     return (clean == null || clean.isEmpty) ? tag : '$clean\n$tag';
@@ -260,11 +283,20 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       collectedByRole: b.payment.collectedByRole,
       collectedByName: b.payment.collectedByName,
       paidToPhone: b.payment.paidToPhone,
+      splitDigitalMethod: b.payment.splitDigitalMethod?.name,
+      confirmStatus: b.payment.confirmStatus,
+      confirmedBy: b.payment.confirmedBy,
+      confirmedAt: b.payment.confirmedAt,
       washerIds: b.assignedWasherIds,
       crewIds: b.crewWasherIds,
       washStartedAt: b.washStartedAt,
       lateDay: b.lateCommissionDay,
       lateNote: b.lateNote,
+      standardPrice: b.standardPrice,
+      priceSetBy: b.priceSetBy,
+      services: b.selectedServices,
+      addOnServices: b.addOnServices,
+      orderChanges: b.orderChanges,
     );
   }
 
@@ -1253,6 +1285,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         } catch (_) {}
       }
     }
+    // Services changed during the wash are kept in the metadata and win.
+    if (bookingMeta['svc'] is List) {
+      selectedServices = (bookingMeta['svc'] as List).map((e) => e.toString()).toList();
+    }
     if (selectedServices == null && cleanLoc != null) {
       if (cleanLoc.startsWith('Services: ')) {
         selectedServices = cleanLoc.substring('Services: '.length).split(', ').map((s) => s.trim()).toList();
@@ -1291,6 +1327,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           : null,
       lateCommissionDay: bookingMeta['lateDay']?.toString(),
       lateNote: bookingMeta['lateNote']?.toString(),
+      standardPrice: double.tryParse(bookingMeta['stdPrice']?.toString() ?? ''),
+      priceSetBy: bookingMeta['priceBy']?.toString(),
+      addOnServices: bookingMeta['addOns'] is List ? (bookingMeta['addOns'] as List).map((e) => e.toString()).toList() : null,
+      orderChanges: bookingMeta['orderLog'] is List ? (bookingMeta['orderLog'] as List).map((e) => e.toString()).toList() : null,
       payment: PaymentInfo(
         isPaid: json['is_paid'] ?? false,
         method: pMethod,
@@ -1305,6 +1345,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         collectedByRole: bookingMeta['collectedByRole']?.toString(),
         collectedByName: bookingMeta['collectedByName']?.toString(),
         paidToPhone: bookingMeta['paidToPhone']?.toString(),
+        splitDigitalMethod: PaymentMethod.values.where((m) => m.name == bookingMeta['splitMethod']?.toString()).firstOrNull,
+        confirmStatus: bookingMeta['confStatus']?.toString(),
+        confirmedBy: bookingMeta['confBy']?.toString(),
+        confirmedAt: bookingMeta['confAt'] != null ? DateTime.tryParse(bookingMeta['confAt'].toString())?.toLocal() : null,
       ),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       scheduledTime: json['scheduled_time'] != null ? DateTime.tryParse(json['scheduled_time'].toString())?.toLocal() : null,
@@ -1666,6 +1710,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     String? collectedByRole,
     String? collectedByName,
     String? paidToPhone,
+    PaymentMethod? splitDigitalMethod,
     DateTime? paidAt,
   }) async {
     try {
@@ -1687,6 +1732,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           collectedByRole: collectedByRole,
           collectedByName: collectedByName,
           paidToPhone: paidToPhone,
+          splitDigitalMethod: splitDigitalMethod,
         );
         final patchPayload = <String, dynamic>{
           'is_paid': true,
@@ -1763,6 +1809,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
               collectedByRole: collectedByRole,
               collectedByName: collectedByName,
               paidToPhone: paidToPhone,
+              splitDigitalMethod: splitDigitalMethod,
             );
           } catch (_) {}
           return updated;
@@ -1785,6 +1832,51 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       collectedByRole: collectedByRole,
       collectedByName: collectedByName,
       paidToPhone: paidToPhone,
+      splitDigitalMethod: splitDigitalMethod,
+    );
+  }
+
+  @override
+  Future<WashBooking?> setBookingPaymentConfirmation({
+    required String bookingId,
+    required String status,
+    required String confirmedBy,
+    required DateTime confirmedAt,
+  }) async {
+    try {
+      if (_isUuid(bookingId)) {
+        // Read the latest booking first so nothing written by another desk is lost.
+        final existing = await getBookingById(bookingId);
+        if (existing != null) {
+          final updated = existing.copyWith(
+            payment: existing.payment.copyWith(
+              confirmStatus: status,
+              confirmedBy: confirmedBy,
+              confirmedAt: confirmedAt,
+            ),
+          );
+          await _patch('wash_bookings?id=eq.$bookingId', {
+            'delivery_location': _encodeMetaFromBooking(updated),
+          });
+          try {
+            await _fallbackLocalRepo.setBookingPaymentConfirmation(
+              bookingId: bookingId,
+              status: status,
+              confirmedBy: confirmedBy,
+              confirmedAt: confirmedAt,
+            );
+          } catch (_) {}
+          return updated;
+        }
+      }
+    } catch (e) {
+      debugPrint('Supabase setBookingPaymentConfirmation exception: $e');
+    }
+    return _fallbackLocalRepo.setBookingPaymentConfirmation(
+      bookingId: bookingId,
+      status: status,
+      confirmedBy: confirmedBy,
+      confirmedAt: confirmedAt,
     );
   }
 
@@ -2475,6 +2567,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       washStartedAt: booking.washStartedAt,
       lateCommissionDay: booking.lateCommissionDay,
       lateNote: booking.lateNote,
+      standardPrice: booking.standardPrice,
+      priceSetBy: booking.priceSetBy,
+      selectedServices: booking.selectedServices,
+      addOnServices: booking.addOnServices,
+      orderChanges: booking.orderChanges,
     );
     await _patch('wash_bookings?id=eq.${booking.id}', {
       'delivery_location': _encodeMetaFromBooking(merged),

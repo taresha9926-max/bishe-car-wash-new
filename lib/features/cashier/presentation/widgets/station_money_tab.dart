@@ -3,6 +3,7 @@ import '../../../../core/widgets/motion.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/services/financial_totals_service.dart';
 import '../../../admin/domain/models/daily_financial_closing.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/presentation/screens/financial_reports_view.dart';
@@ -11,6 +12,11 @@ import '../screens/bank_deposit_dialog.dart';
 import '../screens/daily_closing_dialog.dart';
 import '../screens/petty_cash_dialog.dart';
 import 'missed_car_widgets.dart';
+import 'digital_payments_confirm_card.dart';
+import 'desk_money_table.dart';
+import '../../../../core/widgets/petty_cash_list_card.dart';
+import '../../../../core/utils/station_time.dart';
+import '../../domain/models/desk_money_row.dart';
 
 /// Shared Station Money & Shift Closing workbench used by both Cashier
 /// (day shift closing, no custody carry) and Operational Manager
@@ -33,6 +39,9 @@ class StationMoneyTab extends StatefulWidget {
 
 class _StationMoneyTabState extends State<StationMoneyTab> {
   bool _isDigitalBreakdownExpanded = false;
+  bool _isCashListExpanded = false;
+  bool _isCashierCashExpanded = false;
+  bool _isCashierDigitalExpanded = false;
   bool _showShiftReports = false;
 
   @override
@@ -179,6 +188,12 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
         ),
         const SizedBox(height: 12),
 
+        // 1b. Manager: digital payments to check by hand (money sent to his account, and what he collected)
+        if (widget.isManager) ...[
+          DigitalPaymentsConfirmCard(forAdmin: false, isMobile: widget.isMobile),
+          const SizedBox(height: 12),
+        ],
+
         // 2. Station Today KPI Strip
         _buildShiftSummaryBanner(state, widget.isMobile),
         const SizedBox(height: 12),
@@ -193,6 +208,19 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           isClosed,
         ),
         const SizedBox(height: 14),
+
+        // 3b. Manager: the day cashier's own collections today, kept apart from his.
+        if (widget.isManager) ...[
+          _buildCashierCollectionsForManager(state),
+          const SizedBox(height: 14),
+          // Petty cash paid today by the Cashier and by himself, with who paid each.
+          PettyCashListCard(inPeriod: (m) => StationTime.isToday(m)),
+          const SizedBox(height: 14),
+        ] else ...[
+          // Cashier: only her own petty cash today.
+          PettyCashListCard(inPeriod: (m) => StationTime.isToday(m), onlyRole: 'cashier'),
+          const SizedBox(height: 14),
+        ],
 
         // 4. Missed cars: washed and paid but never registered (Admin approves)
         const MissedCarsDeskCard(),
@@ -231,9 +259,13 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                 ),
               ),
               if (_showShiftReports)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: FinancialReportsView(isEmbedded: true, isCashierMode: true),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: FinancialReportsView(
+                    isEmbedded: true,
+                    isCashierMode: true,
+                    scope: widget.isManager ? MoneyScope.manager : MoneyScope.cashier,
+                  ),
                 ),
             ],
           ),
@@ -245,15 +277,18 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
   Widget _buildShiftSummaryBanner(dynamic state, bool isMobile) {
     final commissionTitle = state.tr('commissionShort');
     final commissionSub = '${(state.teamCommissionRate * 100).toInt()}% (${state.presentWashersCount} ${state.tr("dutyWorkers")})';
+    // This desk's own money today (the Admin and Accountant see the station totals by desk).
+    final FinancialTotals desk =
+        (widget.isManager ? state.managerTodayTotals : state.cashierTodayTotals) as FinancialTotals;
     final revenueSub = state.isCarpetDivisionActive
-        ? '${state.carpetWashBookings.where((b) => b.payment.isPaid).length} ${state.tr("myCarpetCleanings")}'
-        : '${state.totalCompletedCarsToday} ${state.tr("carsWashed")}';
+        ? '${desk.carpetsCleaned} ${state.tr("myCarpetCleanings")}'
+        : '${desk.carsWashed} ${state.tr("carsWashed")}';
 
     final cols = [
-      _buildKPIColumn(state.tr('todayRevenue'), (state.totalRevenueTodayETB as num).toDouble(), revenueSub, AppColors.liquidCyanNeon, isMobile),
-      _buildKPIColumn(state.tr('digitalPay'), (state.totalDigitalRevenueETB as num).toDouble(), state.tr('digitalPayments'), const Color(0xFF38BDF8), isMobile),
-      _buildKPIColumn(state.tr('cashCollected'), (state.totalCashRevenueETB as num).toDouble(), state.tr('atFrontDesk'), const Color(0xFF34D399), isMobile),
-      _buildKPIColumn(commissionTitle, (state.teamCommissionPoolTodayETB as num).toDouble(), commissionSub, const Color(0xFFFCD34D), isMobile),
+      _buildKPIColumn(state.tr('todayRevenue'), desk.grossRevenue, revenueSub, AppColors.liquidCyanNeon, isMobile),
+      _buildKPIColumn(state.tr('digitalPay'), desk.digital, state.tr('digitalPayments'), const Color(0xFF38BDF8), isMobile),
+      _buildKPIColumn(state.tr('cashCollected'), desk.cash, state.tr('atFrontDesk'), const Color(0xFF34D399), isMobile),
+      _buildKPIColumn(commissionTitle, desk.commissionPoolWithTips, commissionSub, const Color(0xFFFCD34D), isMobile),
     ];
 
     return Container(
@@ -324,105 +359,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
   }
 
   Future<void> _onClosingPressed(BuildContext context, dynamic state, bool isClosed) async {
-    if (!isClosed && (state.requiresDailyCommissionDisbursementBeforeClosing as bool)) {
-      final pool = state.undisbursedCommissionPoolTodayETB as double;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: Row(
-            children: [
-              const Icon(PhosphorIconsRegular.lockKey, color: Color(0xFFD97706), size: 24),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  state.tr('commissionDisburseRequiredTitle'),
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                state.tr('commissionDisburseRequiredDesc'),
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFD97706).withValues(alpha: 0.5)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        state.tr('remainingCommissionPool'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF92400E)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      CurrencyFormatter.format(pool),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFFB45309)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(state.tr('cancel')),
-            ),
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.pop(ctx);
-                widget.onSwitchToTeamTab();
-              },
-              icon: const Icon(PhosphorIconsRegular.usersThree, size: 16),
-              label: Text(state.tr('goToTeamAndDisburse'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            ),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD97706),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                await state.disburseAndReportDailyCommissionToAdmin(
-                  cashierName: state.activeStaffFullName ?? (widget.isManager ? 'Dawit Manager' : 'Cashier'),
-                );
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(state.tr('dailyCommissionDisbursedReported')),
-                      backgroundColor: AppColors.statusCompleted,
-                    ),
-                  );
-                  DailyClosingDialog.show(context, isManagerClosing: widget.isManager);
-                }
-              },
-              icon: const Icon(PhosphorIconsRegular.money, size: 16),
-              label: Text(state.tr('disburseNowAndUnlockClosing'), style: const TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ],
-        ),
-      );
-      return;
+    // Commission is recorded automatically at each payment; record any remainder before closing.
+    if (!isClosed) {
+      state.autoRecordDeskCommission(widget.isManager ? 'manager' : 'cashier');
     }
-
     DailyClosingDialog.show(context, isManagerClosing: widget.isManager);
   }
 
@@ -434,12 +374,16 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
     DailyFinancialClosing? latestDayClosing,
     bool isClosed,
   ) {
-    // Today only (station day), from the shared totals — same as the cards above.
-    final methodRevenue = state.todayTotals.byMethod as Map<PaymentMethod, double>;
-    final methodCounts = state.todayTotals.countByMethod as Map<PaymentMethod, int>;
+    // Today only (station day), this desk's own collections (same totals as its closing).
+    final deskTotals = widget.isManager ? state.managerTodayTotals : state.cashierTodayTotals;
+    final methodRevenue = deskTotals.byMethod as Map<PaymentMethod, double>;
+    final methodCounts = deskTotals.countByMethod as Map<PaymentMethod, int>;
     final undepositedCash = state.undepositedCashTodayETB as double;
-    final cashRevenue = methodRevenue[PaymentMethod.cash] ?? 0.0;
-    final cashCount = methodCounts[PaymentMethod.cash] ?? 0;
+    // The Manager also holds the cash the day cashier handed over with the OTP.
+    final handoverCash = widget.isManager ? (state.managerCarriedCashETB as double) : 0.0;
+    final cashRevenue = (methodRevenue[PaymentMethod.cash] ?? 0.0) + handoverCash;
+    final cashCount = (methodCounts[PaymentMethod.cash] ?? 0) + (handoverCash > 0 ? 1 : 0);
+    final moneyRows = state.deskMoneyRows(manager: widget.isManager) as List;
 
     final digitalProviders = [
       (method: PaymentMethod.telebirr, label: state.tr('payTelebirr'), color: AppColors.telebirrBlue),
@@ -457,8 +401,6 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
       digitalCount += methodCounts[p.method] ?? 0;
     }
 
-    final needsDisburse = !isClosed && (state.requiresDailyCommissionDisbursementBeforeClosing as bool);
-
     final closingTitle = pendingHandover != null
         ? 'OTP: [ ${pendingHandover.handoverOtp} ]'
         : (isClosed
@@ -469,9 +411,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
         ? state.tr('viewVoucher')
         : (isClosed
             ? state.tr('shiftLockedLabel')
-            : (needsDisburse
-                ? state.tr('commissionDisburseRequiredTitle')
-                : state.tr('reconcileAndCloseShift')));
+            : state.tr('reconcileAndCloseShift'));
 
     final cashierCanDeposit = !isClosed && pendingHandover == null && (state.cashierDrawerBalanceETB as double) > 0.01;
     final managerCanDeposit = !isClosed && pendingHandover == null && (state.managerCustodyCashETB as double) > 0.01;
@@ -512,10 +452,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
             ? const Color(0xFFD97706)
             : (isClosed
                 ? AppColors.statusCompleted
-                : (needsDisburse ? const Color(0xFFB45309) : AppColors.primary)),
+                : AppColors.primary),
         icon: (isClosed || pendingHandover != null)
             ? PhosphorIconsRegular.sealCheck
-            : (needsDisburse ? PhosphorIconsRegular.lockKey : PhosphorIconsRegular.password),
+            : PhosphorIconsRegular.password,
         title: closingTitle,
         subtitle: closingSubtitle,
       ),
@@ -558,16 +498,25 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           Row(
             children: [
               Expanded(
-                child: _buildPaymentSummaryTile(
-                  label: state.tr('cashCollected'),
-                  value: '${CurrencyFormatter.formatShort(cashRevenue)} ($cashCount)',
-                  color: AppColors.cashGreen,
-                  icon: PhosphorIconsRegular.money,
+                child: InkWell(
+                  key: const Key('desk_cash_tile'),
+                  onTap: () => setState(() => _isCashListExpanded = !_isCashListExpanded),
+                  borderRadius: BorderRadius.circular(10),
+                  child: _buildPaymentSummaryTile(
+                    label: state.tr('cashCollected'),
+                    value: '${CurrencyFormatter.formatShort(cashRevenue)} ($cashCount)',
+                    color: AppColors.cashGreen,
+                    icon: PhosphorIconsRegular.money,
+                    trailingIcon: _isCashListExpanded
+                        ? PhosphorIconsRegular.caretUp
+                        : PhosphorIconsRegular.caretDown,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: InkWell(
+                  key: const Key('desk_digital_tile'),
                   onTap: () => setState(() => _isDigitalBreakdownExpanded = !_isDigitalBreakdownExpanded),
                   borderRadius: BorderRadius.circular(10),
                   child: _buildPaymentSummaryTile(
@@ -583,6 +532,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
               ),
             ],
           ),
+          if (_isCashListExpanded) ...[
+            const SizedBox(height: 8),
+            DeskMoneyTable(rows: moneyRows.cast<DeskMoneyRow>(), digital: false),
+          ],
           if (_isDigitalBreakdownExpanded) ...[
             const SizedBox(height: 8),
             Container(
@@ -619,6 +572,78 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
                 }).toList(),
               ),
             ),
+            const SizedBox(height: 8),
+            DeskMoneyTable(rows: moneyRows.cast<DeskMoneyRow>(), digital: true),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCashierCollectionsForManager(dynamic state) {
+    final FinancialTotals c = state.cashierTodayTotals as FinancialTotals;
+    final rows = (state.deskMoneyRows(manager: false) as List).cast<DeskMoneyRow>();
+    return Container(
+      key: const Key('manager_cashier_collections'),
+      padding: EdgeInsets.all(widget.isMobile ? 12 : 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            state.tr('cashierCollectionsTitle'),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${state.tr('todayRevenue')}: ${CurrencyFormatter.format(c.grossRevenue)} • ${c.carsWashed} ${state.tr('carsWashed')}',
+            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  key: const Key('manager_cashier_cash_tile'),
+                  onTap: () => setState(() => _isCashierCashExpanded = !_isCashierCashExpanded),
+                  borderRadius: BorderRadius.circular(10),
+                  child: _buildPaymentSummaryTile(
+                    label: state.tr('cashCollected'),
+                    value: CurrencyFormatter.formatShort(c.cash),
+                    color: AppColors.cashGreen,
+                    icon: PhosphorIconsRegular.money,
+                    trailingIcon: _isCashierCashExpanded ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  key: const Key('manager_cashier_digital_tile'),
+                  onTap: () => setState(() => _isCashierDigitalExpanded = !_isCashierDigitalExpanded),
+                  borderRadius: BorderRadius.circular(10),
+                  child: _buildPaymentSummaryTile(
+                    label: state.tr('digitalMoneyTransfer'),
+                    value: CurrencyFormatter.formatShort(c.digital),
+                    color: AppColors.telebirrBlue,
+                    icon: PhosphorIconsRegular.deviceMobileSpeaker,
+                    trailingIcon: _isCashierDigitalExpanded ? PhosphorIconsRegular.caretUp : PhosphorIconsRegular.caretDown,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_isCashierCashExpanded) ...[
+            const SizedBox(height: 8),
+            DeskMoneyTable(rows: rows, digital: false),
+          ],
+          if (_isCashierDigitalExpanded) ...[
+            const SizedBox(height: 8),
+            DeskMoneyTable(rows: rows, digital: true),
           ],
         ],
       ),

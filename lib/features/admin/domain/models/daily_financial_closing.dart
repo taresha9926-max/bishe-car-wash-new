@@ -37,6 +37,9 @@ class DailyFinancialClosing {
   final double retailRevenue;
   final double retailCogs;
   final double totalTipsAmount;
+  /// Set when the desk closed with digital payments not yet confirmed, marked not received
+  /// or without an account: what was wrong and the reason given. The Admin is alerted.
+  final String? digitalCheckWarning;
 
   const DailyFinancialClosing({
     required this.id,
@@ -77,6 +80,7 @@ class DailyFinancialClosing {
     this.retailRevenue = 0.0,
     this.retailCogs = 0.0,
     this.totalTipsAmount = 0.0,
+    this.digitalCheckWarning,
   });
 
   DailyFinancialClosing copyWith({
@@ -98,6 +102,7 @@ class DailyFinancialClosing {
     double? retailRevenue,
     double? retailCogs,
     double? totalTipsAmount,
+    String? digitalCheckWarning,
   }) {
     return DailyFinancialClosing(
       id: id,
@@ -138,6 +143,7 @@ class DailyFinancialClosing {
       retailRevenue: retailRevenue ?? this.retailRevenue,
       retailCogs: retailCogs ?? this.retailCogs,
       totalTipsAmount: totalTipsAmount ?? this.totalTipsAmount,
+      digitalCheckWarning: digitalCheckWarning ?? this.digitalCheckWarning,
     );
   }
 
@@ -176,6 +182,7 @@ class DailyFinancialClosing {
       'retailSalesCount': retailSalesCount,
       'retailRevenue': retailRevenue,
       'retailCogs': retailCogs,
+      'digitalCheckWarning': digitalCheckWarning,
     };
   }
 
@@ -232,6 +239,7 @@ class DailyFinancialClosing {
       retailSalesCount: _safeInt(map['retailSalesCount']),
       retailRevenue: _safeDouble(map['retailRevenue']),
       retailCogs: _safeDouble(map['retailCogs']),
+      digitalCheckWarning: map['digitalCheckWarning']?.toString(),
     );
   }
 }

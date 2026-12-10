@@ -915,6 +915,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         carpetAreaSqMeters: _isCarpetMode ? _carpetArea : null,
         carpetDimensions: _isCarpetMode ? '${_lengthController.text.trim()}m x ${_widthController.text.trim()}m' : null,
         customTotalPrice: _isCarpetMode ? calculatedCarpetPrice : negotiatedPrice,
+        standardPrice: _isCarpetMode ? calculatedCarpetPrice : suggestedServicesTotal,
         selectedServices: selectedServiceNames,
         serviceType: _carpetDeliveryMethod,
       );

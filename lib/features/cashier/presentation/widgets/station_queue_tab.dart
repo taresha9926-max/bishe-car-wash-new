@@ -759,6 +759,8 @@ class _StationQueueTabState extends State<StationQueueTab> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                   ),
                 ),
+              // A paid car is locked for the desk; only the Admin edits it.
+              if (!b.payment.isPaid)
               OutlinedButton.icon(
                 onPressed: () => EditBookingDialog.show(context, b),
                 icon: const Icon(PhosphorIconsRegular.notePencil, size: 14, color: Color(0xFF38BDF8)),
@@ -999,7 +1001,8 @@ class _StationQueueTabState extends State<StationQueueTab> {
     WashBooking? active1;
     WashBooking? active2;
     for (final b in bookings) {
-      if (!b.isCarpet && (b.status == WashStatus.washing || b.status == WashStatus.drying || b.status == WashStatus.assignedToBay)) {
+      // Drying is outside the wash bays, so only assigned/washing cars hold a bay.
+      if (!b.isCarpet && WashDispatcher.occupiesWashBay(b.status)) {
         if (b.assignedBay == BayType.bay1 && active1 == null) {
           active1 = b;
         } else if (b.assignedBay == BayType.bay2 && active2 == null) {

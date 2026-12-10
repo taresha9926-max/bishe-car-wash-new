@@ -6,6 +6,7 @@ import '../../../../core/services/financial_totals_service.dart';
 import '../../../../core/utils/auto_care_assets.dart';
 import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/receipt_image_helper.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../../core/widgets/app_role_header.dart';
@@ -23,9 +24,11 @@ import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../welcome/domain/models/tiktok_ad_video.dart';
 import '../widgets/admin_feedback_moderation_card.dart';
 import '../widgets/admin_glance_widgets.dart';
+import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
 import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
+import '../../../cashier/presentation/widgets/digital_payments_confirm_card.dart';
 import 'accountant_dashboard_screen.dart';
 import 'credentials_management_screen.dart';
 import 'pricing_management_screen.dart';
@@ -336,6 +339,44 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // TOP ALERTS & 3-TAB NAVIGATION BAR
   // ===========================================================================
 
+  /// A shift closed with digital payments not all confirmed: what was wrong and the reason given.
+  Widget _buildClosingDigitalWarning(dynamic state, dynamic closing) {
+    final isNight = closing.shiftType == 'night';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF451A03),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFF59E0B)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(PhosphorIconsRegular.warning, color: Color(0xFFFCD34D), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${isNight ? state.tr('nightClosingTitle') : state.tr('dailyClosing')} • ${closing.cashierName} • '
+                  '${DateFormatter.formatDateTime(closing.closedAt)}',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  closing.digitalCheckWarning ?? '',
+                  style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11.5, height: 1.35),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildClosingAlertBanner(BuildContext context, dynamic state) {
     final alert = state.latestClosingAlert!;
     final isNight = alert.shiftType == 'night';
@@ -568,7 +609,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final reviewsPending = (state.pendingCustomerFeedback as List).length;
     final approvalsPending = (state.pendingApprovals as List).length;
     final hasOtp = anyPendingDay != null || pendingNight != null;
-    final actionCount = (anyPendingDay != null ? 1 : 0) +
+    // Manual digital-payment checks (PayGuard on hold).
+    final paymentsToConfirm = state.adminPaymentsToConfirmCount;
+    final notReceivedCount = state.notReceivedDigitalPayments.length;
+    final closingWarnings = state.closingsWithDigitalWarnings.length;
+    final actionCount = (paymentsToConfirm > 0 ? 1 : 0) +
+        (notReceivedCount > 0 ? 1 : 0) +
+        (closingWarnings > 0 ? 1 : 0) +
+        (anyPendingDay != null ? 1 : 0) +
         (pendingNight != null ? 1 : 0) +
         approvalsPending +
         (missedPending > 0 ? 1 : 0) +
@@ -676,6 +724,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
         final sections = <Widget>[
           GlanceSectionTile(
+            key: const ValueKey('admin_section_payments'),
+            icon: PhosphorIconsRegular.sealCheck,
+            color: AppColors.accent,
+            label: state.tr('sectionDigitalPayments'),
+            fact1: '${state.tr('dpWaiting')}: $paymentsToConfirm',
+            fact2: '${state.tr('dpStatusNotReceived')}: $notReceivedCount',
+            onTap: () => _openSectionNamed('payments'),
+          ),
+          GlanceSectionTile(
             key: const ValueKey('admin_section_money'),
             icon: PhosphorIconsDuotone.wallet,
             color: AppColors.liquidCyanNeon,
@@ -739,6 +796,42 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               const SizedBox(height: 4),
             ],
             _buildPendingApprovalsBanner(context, state),
+            if (notReceivedCount > 0)
+              FadeSlideIn(
+                index: 1,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsRegular.warningCircle,
+                  color: Colors.redAccent,
+                  title: '${state.tr('dpAdminNotReceived')} ($notReceivedCount)',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_not_received'),
+                  onTap: () => _openSectionNamed('payments'),
+                ),
+              ),
+            if (closingWarnings > 0)
+              FadeSlideIn(
+                index: 1,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsRegular.warning,
+                  color: const Color(0xFFF59E0B),
+                  title: '${state.tr('dpAdminClosingWarnings')} ($closingWarnings)',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_closing_warnings'),
+                  onTap: () => _openSectionNamed('payments'),
+                ),
+              ),
+            if (paymentsToConfirm > 0)
+              FadeSlideIn(
+                index: 1,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsRegular.sealCheck,
+                  color: AppColors.accent,
+                  title: '${state.tr('dpAdminToConfirm')} ($paymentsToConfirm)',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_payments_to_confirm'),
+                  onTap: () => _openSectionNamed('payments'),
+                ),
+              ),
             if (missedPending > 0)
               FadeSlideIn(
                 index: 1,
@@ -788,6 +881,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ],
             const SizedBox(height: 12),
 
+            // 2b. Who collected the money (Cashier / Manager) and the station total
+            FadeSlideIn(
+              index: 2,
+              child: GlanceByDeskCard(
+                title: state.tr('byDeskTitle'),
+                headers: [
+                  state.tr('byDeskColDesk'),
+                  state.tr('moneyColRevenue'),
+                  state.tr('glanceCash'),
+                  state.tr('glanceDigital'),
+                  state.tr('kpiCarsWashed'),
+                ],
+                totalLabel: state.tr('byDeskStationTotal'),
+                rows: [
+                  for (final (label, scope) in [
+                    (state.tr('byDeskCashier') as String, MoneyScope.cashier),
+                    (state.tr('byDeskManager') as String, MoneyScope.manager),
+                  ])
+                    (() {
+                      final FinancialTotals t = state.totalsFor(inPeriod: _matchesFilter, scope: scope) as FinancialTotals;
+                      return (label, t.grossRevenue, t.cash, t.digital, t.carsWashed);
+                    })(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            // 2c. Petty cash of the period, Cashier and Manager
+            PettyCashListCard(inPeriod: _matchesFilter),
+            const SizedBox(height: 12),
+
             // 3. Station right now
             FadeSlideIn(index: 3, child: stationNow),
             const SizedBox(height: 20),
@@ -830,6 +953,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'team' => (state.tr('sectionTeamPayroll') as String, PhosphorIconsDuotone.usersThree, const Color(0xFFFCD34D)),
       'catalog' => (state.tr('sectionPricesStock') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFFD8B4FE)),
       'customers' => (state.tr('sectionCustomersMedia') as String, PhosphorIconsRegular.megaphone, const Color(0xFF6EE7B7)),
+      'payments' => (state.tr('sectionDigitalPayments') as String, PhosphorIconsRegular.sealCheck, AppColors.accent),
       _ => (state.tr('cashierTabHistory') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
     };
 
@@ -867,6 +991,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         break;
       case 'customers':
         content = _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings);
+        break;
+      case 'payments':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final c in state.closingsWithDigitalWarnings) _buildClosingDigitalWarning(state, c),
+            DigitalPaymentsConfirmCard(forAdmin: true, isMobile: isMobile),
+          ],
+        );
         break;
       default:
         content = Column(

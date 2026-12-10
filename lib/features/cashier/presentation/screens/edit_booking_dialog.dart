@@ -47,10 +47,25 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
   late String _carpetType;
   bool _isSaving = false;
 
+  /// Washing started or paid: only the Admin may change the price.
+  bool _priceLocked = false;
+
+  /// Washing and not yet paid: the desk may add or remove services (order change).
+  bool _changeOrderMode = false;
+  bool _isChecklistBooking = false;
+  final Set<String> _checkedServices = {};
+  final _changeAmountController = TextEditingController();
+  bool _changeAmountEdited = false;
+
   @override
   void initState() {
     super.initState();
     final b = widget.booking;
+    final st = AppStateProvider.read(context);
+    _priceLocked = st.isPriceLocked(b);
+    _changeOrderMode = st.canChangeOrderDuringWash(b);
+    _isChecklistBooking = b.selectedServices != null && b.selectedServices!.isNotEmpty;
+    _checkedServices.addAll(_isChecklistBooking ? b.selectedServices! : (b.addOnServices ?? const <String>[]));
     _plateController = TextEditingController(text: b.licensePlate);
     _nameController = TextEditingController(text: b.customerName);
     _phoneController = TextEditingController(text: b.customerPhone);
@@ -75,6 +90,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     _notesController.dispose();
     _dimensionsController.dispose();
     _areaController.dispose();
+    _changeAmountController.dispose();
     super.dispose();
   }
 
@@ -220,9 +236,10 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   CarTypeSelector(
                     selectedType: _carType,
                     onSelected: (newType) {
+                      if (_changeOrderMode) return; // car type is fixed once washing started
                       setState(() {
                         _carType = newType;
-                        _priceController.text = _package.getPriceFor(newType).toStringAsFixed(0);
+                        if (!_priceLocked) _priceController.text = _package.getPriceFor(newType).toStringAsFixed(0);
                       });
                     },
                   ),
@@ -243,14 +260,14 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  ...state.packages.map((pkg) {
+                  if (!(_changeOrderMode && _isChecklistBooking)) ...state.packages.map((pkg) {
                     final isSelected = pkg.id == _package.id;
                     final pkgPrice = pkg.getPriceFor(_carType);
                     return GestureDetector(
                       onTap: () {
                         setState(() {
                           _package = pkg;
-                          _priceController.text = pkgPrice.toStringAsFixed(0);
+                          if (!_priceLocked) _priceController.text = pkgPrice.toStringAsFixed(0);
                         });
                       },
                       child: Container(
@@ -274,7 +291,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                               onChanged: (_) {
                                 setState(() {
                                   _package = pkg;
-                                  _priceController.text = pkgPrice.toStringAsFixed(0);
+                                  if (!_priceLocked) _priceController.text = pkgPrice.toStringAsFixed(0);
                                 });
                               },
                             ),
@@ -423,12 +440,20 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                     ],
                   ),
                 ],
+                if (_changeOrderMode) ...[
+                  const SizedBox(height: 8),
+                  _buildChangeOrderSection(state),
+                ],
                 const SizedBox(height: 16),
 
                 // Negotiable / Custom Price (ETB)
                 CustomTextField(
+                  key: const ValueKey('edit_booking_price_field'),
                   controller: _priceController,
-                  label: '${state.tr('price')} (ETB)',
+                  readOnly: _priceLocked,
+                  label: _priceLocked
+                      ? '${state.tr('price')} (ETB) • ${state.tr('priceLockedAfterWashStart')}'
+                      : '${state.tr('price')} (ETB)',
                   hint: 'e.g. 350',
                   keyboardType: TextInputType.number,
                   prefixIcon: PhosphorIconsRegular.money,
@@ -643,6 +668,129 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     }
   }
 
+  /// Order change while washing: tick the services the customer has now (checklist booking) or
+  /// the extra services on top of the package. Shows what changed and the price for the change,
+  /// which the desk may negotiate.
+  Widget _buildChangeOrderSection(dynamic state) {
+    final b = widget.booking;
+    final quote = state.quoteOrderChange(b, package: _package, services: _checkedServices);
+    if (!_changeAmountEdited) {
+      final std = (quote.standardDelta as double).toStringAsFixed(0);
+      if (_changeAmountController.text != std) _changeAmountController.text = std;
+    }
+    final change = double.tryParse(_changeAmountController.text.trim()) ?? (quote.standardDelta as double);
+    final current = b.totalPrice;
+    final newTotal = (current + change) < 0 ? 0.0 : current + change;
+
+    Widget line(String label, double v, {Color color = AppColors.textSecondary, bool bold = false}) => Padding(
+          padding: const EdgeInsets.only(bottom: 3),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label, style: TextStyle(fontSize: 11.5, color: color, fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),
+              ),
+              Text(
+                '${v >= 0 ? '+' : ''}${CurrencyFormatter.format(v)}',
+                style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      key: const ValueKey('edit_change_order_section'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            state.tr('changeOrderTitle'),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            state.tr(_isChecklistBooking ? 'changeOrderHintChecklist' : 'changeOrderHintPackage'),
+            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.3),
+          ),
+          const SizedBox(height: 8),
+          for (final item in state.activeServiceItems)
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+              key: ValueKey('edit_service_${item.id}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              activeColor: AppColors.liquidCyanNeon,
+              checkColor: Colors.black,
+              value: _checkedServices.contains(item.name),
+              onChanged: (v) => setState(() {
+                if (v == true) {
+                  _checkedServices.add(item.name as String);
+                } else {
+                  _checkedServices.remove(item.name);
+                }
+              }),
+              title: Text(
+                item.localizedName(state.currentLang) as String,
+                style: const TextStyle(fontSize: 12.5, color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+              secondary: Text(
+                CurrencyFormatter.format(item.getPriceFor(b.carType) as double),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+              ),
+              ),
+            ),
+          if (quote.hasChange as bool) ...[
+            const Divider(height: 16),
+            if (quote.toPackage != null)
+              line(
+                '${quote.fromPackage.localizedName(state.currentLang)} → ${quote.toPackage.localizedName(state.currentLang)}',
+                (quote.toPackage.getPriceFor(b.carType) as double) - (quote.fromPackage.getPriceFor(b.carType) as double),
+                color: Colors.white,
+              ),
+            for (final n in quote.added)
+              line('${state.tr('orderAdded')}: ${n as String}', quote.addedPrices[n] as double, color: AppColors.cashGreen),
+            for (final n in quote.removed)
+              line('${state.tr('orderRemoved')}: ${n as String}', -(quote.removedPrices[n] as double), color: Colors.redAccent),
+            line(state.tr('orderStandardDifference'), quote.standardDelta as double, bold: true, color: Colors.white),
+            const SizedBox(height: 8),
+            CustomTextField(
+              key: const ValueKey('edit_change_amount_field'),
+              controller: _changeAmountController,
+              label: state.tr('orderChangePriceLabel'),
+              hint: 'e.g. 150 or -100',
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              prefixIcon: PhosphorIconsRegular.money,
+              onChanged: (_) => setState(() => _changeAmountEdited = true),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${state.tr('orderNewTotal')}: ${CurrencyFormatter.format(current)} → ',
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  CurrencyFormatter.format(newTotal),
+                  key: const ValueKey('edit_change_new_total'),
+                  style: const TextStyle(fontSize: 15, color: AppColors.liquidCyanNeon, fontWeight: FontWeight.w900),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleSave(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
@@ -673,14 +821,29 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     if (!mounted) return;
 
     try {
+      // Order changed during the wash: apply the service change and its agreed price first.
+      var orderChanged = false;
+      if (_changeOrderMode) {
+        final quote = state.quoteOrderChange(widget.booking, package: _package, services: _checkedServices);
+        if (quote.hasChange) {
+          final change = double.tryParse(_changeAmountController.text.trim()) ?? quote.standardDelta;
+          await state.changeOrderDuringWash(
+            bookingId: widget.booking.id,
+            package: _package,
+            services: Set<String>.from(_checkedServices),
+            changeAmount: change,
+          );
+          orderChanged = true;
+        }
+      }
       await state.updateBookingDetails(
         bookingId: widget.booking.id,
         licensePlate: _plateController.text.trim().toUpperCase(),
         customerName: _nameController.text.trim(),
         customerPhone: cleanPhone,
-        carType: isCarpet ? CarType.automobile : _carType,
-        package: _package,
-        customTotalPrice: parsedPrice,
+        carType: isCarpet ? CarType.automobile : (_changeOrderMode ? widget.booking.carType : _carType),
+        package: (_changeOrderMode || orderChanged) ? null : _package,
+        customTotalPrice: (_changeOrderMode || orderChanged) ? null : parsedPrice,
         carpetType: isCarpet ? _carpetType : null,
         carpetAreaSqMeters: areaVal,
         carpetDimensions: _dimensionsController.text.trim().isNotEmpty ? _dimensionsController.text.trim() : null,

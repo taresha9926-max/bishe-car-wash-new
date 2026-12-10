@@ -819,11 +819,8 @@ class MissedCarsDeskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    final mine = (state.missedCarRequests as List)
-        .cast<MissedCarRequest>()
-        .where((r) => r.requestedRole == state.currentCommissionDesk)
-        .take(8)
-        .toList();
+    // Waiting reports stay until the Admin decides; decided ones show until the end of today.
+    final mine = (state.myDeskMissedCarRequests as List).cast<MissedCarRequest>();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

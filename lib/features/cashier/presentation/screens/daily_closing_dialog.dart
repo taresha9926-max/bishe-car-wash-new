@@ -10,6 +10,7 @@ import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../../admin/domain/models/daily_financial_closing.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
+import '../../domain/models/digital_payment_entry.dart';
 
 class DailyClosingDialog extends StatefulWidget {
   final bool isManagerClosing;
@@ -31,6 +32,8 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
   final _cashierNameController = TextEditingController(text: 'Staff On Duty');
   final _notesController = TextEditingController();
   final _bankSlipController = TextEditingController();
+  /// Why digital payments are not all confirmed (optional; kept on the closing for the Admin).
+  final _digitalReasonController = TextEditingController();
   String _handoverMethod = 'manager_otp'; // 'manager_otp' or 'bank_deposit'
   String _selectedAccountKey = 'account_a';
   bool _isSubmitting = false;
@@ -51,6 +54,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     _cashierNameController.dispose();
     _notesController.dispose();
     _bankSlipController.dispose();
+    _digitalReasonController.dispose();
     super.dispose();
   }
 
@@ -71,7 +75,6 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     final remainingCash = widget.isManagerClosing ? state.managerCustodyCashETB : state.cashierDrawerBalanceETB;
     final dividends = state.washerDividendsForShift(commissionShift);
     final isAlreadyClosed = widget.isManagerClosing ? state.isTodayNightShiftClosed : state.isTodayDayShiftClosed;
-    final needsCommissionDisbursement = !isAlreadyClosed && state.requiresDailyCommissionDisbursementBeforeClosing;
     final isMobile = MediaQuery.sizeOf(context).width < 600;
 
     return Dialog(
@@ -155,20 +158,20 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                       valueColor: AppColors.primary,
                     ),
                     const Divider(height: 16),
-                    _buildClosingRow('  • Vehicle Wash Revenue (15% Vatable):', '${CurrencyFormatter.format(state.todayVehicleRevenueETB)} (${state.totalCompletedCarsToday} cars)', valueColor: AppColors.primaryDark),
+                    _buildClosingRow('  • Vehicle Wash Revenue (15% Vatable):', '${CurrencyFormatter.format(shift.carWashRevenue)} (${shift.carsWashed} cars)', valueColor: AppColors.primaryDark),
                     const SizedBox(height: 3),
-                    _buildClosingRow('  • Carpet Cleaning Revenue (VAT Exempt):', '${CurrencyFormatter.format(state.todayCarpetRevenueETB)} (${state.todayCarpetCleanedCount} carpets)', valueColor: const Color(0xFF6366F1)),
+                    _buildClosingRow('  • Carpet Cleaning Revenue (VAT Exempt):', '${CurrencyFormatter.format(shift.carpetRevenue)} (${shift.carpetsCleaned} carpets)', valueColor: const Color(0xFF6366F1)),
                     const SizedBox(height: 3),
-                    _buildClosingRow('  • Station Shower Revenue (VAT Exempt):', '${CurrencyFormatter.format(state.todayShowerRevenueETB)} (${state.todayShowerUserCount} users, 0% comm)', valueColor: const Color(0xFF0284C7)),
+                    _buildClosingRow('  • Station Shower Revenue (VAT Exempt):', '${CurrencyFormatter.format(shift.showerRevenue)} (${shift.showerUsers} users, 0% comm)', valueColor: const Color(0xFF0284C7)),
                     const SizedBox(height: 3),
-                    _buildClosingRow('  • Retail Merchandise Sales (0% comm):', '${CurrencyFormatter.format(state.todayRetailRevenueETB)} (${state.todayRetailSalesCount} items)', valueColor: const Color(0xFFF59E0B)),
-                    if ((state.vatDeductedTodayETB as double) > 0) ...[
+                    _buildClosingRow('  • Retail Merchandise Sales (0% comm):', '${CurrencyFormatter.format(shift.retailRevenue)} (${shift.retailItems} items)', valueColor: const Color(0xFFF59E0B)),
+                    if ((shift.vat as double) > 0) ...[
                       const SizedBox(height: 3),
-                      _buildClosingRow('  • Car Wash 15% VAT Output (Gov Liability):', '- ${CurrencyFormatter.format(state.vatDeductedTodayETB)}', valueColor: Colors.deepPurple),
+                      _buildClosingRow('  • Car Wash 15% VAT Output (Gov Liability):', '- ${CurrencyFormatter.format(shift.vat)}', valueColor: Colors.deepPurple),
                     ],
-                    if (state.todayCustomerTipsETB > 0) ...[
+                    if ((shift.tips as double) > 0) ...[
                       const SizedBox(height: 3),
-                      _buildClosingRow('  • Customer Tips to Washers:', '+ ${CurrencyFormatter.format(state.todayCustomerTipsETB)} (100% to assigned washer)', valueColor: Colors.amber.shade900),
+                      _buildClosingRow('  • Customer Tips to Washers:', '+ ${CurrencyFormatter.format(shift.tips)} (100% to assigned washer)', valueColor: Colors.amber.shade900),
                     ],
                     const Divider(height: 16),
                     _buildClosingRow('  • Cash Collected at Station:', CurrencyFormatter.format(cash), valueColor: AppColors.cashGreen),
@@ -223,6 +226,10 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
               ),
               const SizedBox(height: 8),
               _buildDigitalChannelsGrid(state),
+              const SizedBox(height: 12),
+
+              // Digital payments check: every digital payment must be confirmed by the account owner.
+              _buildDigitalCheck(state, state.digitalCheckForDesk(manager: widget.isManagerClosing), isAlreadyClosed),
               const SizedBox(height: 16),
 
               // Washer Commission Distribution
@@ -644,79 +651,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 },
               ),
 
-              // Strict Prerequisite Gate: Daily Washer Commissions must be disbursed first
-              if (needsCommissionDisbursement) ...[
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD97706), width: 1.5),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(PhosphorIconsRegular.lockKey, color: Color(0xFFB45309), size: 22),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              state.tr('commissionDisburseRequiredTitle'),
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF92400E),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${state.tr("commissionDisburseRequiredDesc")} (${state.tr("remainingCommissionPool")}: ${CurrencyFormatter.format(state.undisbursedCommissionPoolTodayETB)})',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF78350F), height: 1.35),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _isSubmitting
-                              ? null
-                              : () async {
-                                  final staffName = _cashierNameController.text.trim().isNotEmpty
-                                      ? _cashierNameController.text.trim()
-                                      : (widget.isManagerClosing ? 'Dawit Manager' : 'Cashier');
-                                  await state.disburseAndReportDailyCommissionToAdmin(cashierName: staffName);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(state.tr('dailyCommissionDisbursedReported')),
-                                        backgroundColor: AppColors.statusCompleted,
-                                      ),
-                                    );
-                                  }
-                                },
-                          icon: const Icon(PhosphorIconsRegular.money, size: 17),
-                          label: Text(
-                            state.tr('disburseNowAndUnlockClosing'),
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD97706),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            elevation: 0,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              // Washer commission is recorded automatically at each payment (no disburse step).
 
               // Action Buttons
               if (isAlreadyClosed) ...[
@@ -750,13 +685,11 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 ),
               ] else
                 CustomButton(
-                  text: needsCommissionDisbursement
-                      ? state.tr('commissionDisburseRequiredTitle')
-                      : state.tr('confirmDailyClosing'),
-                  icon: needsCommissionDisbursement ? PhosphorIconsRegular.lock : PhosphorIconsRegular.checkCircle,
-                  backgroundColor: needsCommissionDisbursement ? Colors.grey.shade500 : AppColors.cashGreen,
+                  text: state.tr('confirmDailyClosing'),
+                  icon: PhosphorIconsRegular.checkCircle,
+                  backgroundColor: AppColors.cashGreen,
                   isLoading: _isSubmitting,
-                  onPressed: (_isSubmitting || needsCommissionDisbursement) ? null : _handleClosingConfirm,
+                  onPressed: _isSubmitting ? null : _handleClosingConfirm,
                 ),
             ],
           ),
@@ -797,6 +730,94 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
           ),
         ),
       ],
+    );
+  }
+
+  String _accountName(dynamic state, String id) {
+    if (id == DigitalPaymentEntry.noAccount) return state.tr('payGuardNoAccountTicked') as String;
+    final phone = state.payGuardPhoneById(id);
+    return phone != null ? phone.displayName as String : id;
+  }
+
+  Widget _buildDigitalCheck(dynamic state, DigitalCheckSummary check, bool isAlreadyClosed) {
+    final mismatch = check.hasMismatch;
+    final color = mismatch ? const Color(0xFFF59E0B) : AppColors.cashGreen;
+    final accounts = check.amountByAccount.keys.toList()..sort();
+    return Container(
+      key: const ValueKey('closing_digital_check'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(mismatch ? PhosphorIconsRegular.warning : PhosphorIconsRegular.sealCheck, color: color, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  state.tr('dcTitle'),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                ),
+              ),
+              Text(
+                CurrencyFormatter.format(check.recordedDigital),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppColors.textPrimary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final id in accounts)
+            _buildClosingRow(
+              '  • ${_accountName(state, id)} (${check.countByAccount[id] ?? 0})',
+              CurrencyFormatter.format(check.amountByAccount[id] ?? 0),
+            ),
+          const Divider(height: 14),
+          _buildClosingRow(
+            '${state.tr('dcConfirmed')} (${check.confirmedCount})',
+            CurrencyFormatter.format(check.confirmedAmount),
+            valueColor: AppColors.cashGreen,
+          ),
+          if (check.pendingCount > 0)
+            _buildClosingRow(
+              '${state.tr('dcWaiting')} (${check.pendingCount})',
+              CurrencyFormatter.format(check.pendingAmount),
+              valueColor: const Color(0xFFF59E0B),
+            ),
+          if (check.notReceivedCount > 0)
+            _buildClosingRow(
+              '${state.tr('dcNotReceived')} (${check.notReceivedCount})',
+              CurrencyFormatter.format(check.notReceivedAmount),
+              valueColor: Colors.redAccent,
+            ),
+          if (check.withoutAccountAmount > 0)
+            _buildClosingRow(
+              state.tr('dcNoAccount'),
+              CurrencyFormatter.format(check.withoutAccountAmount),
+              valueColor: const Color(0xFFF59E0B),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            state.tr(mismatch ? 'dcMismatchWarn' : 'dcBalanced'),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color, height: 1.35),
+          ),
+          if (mismatch && !isAlreadyClosed) ...[
+            const SizedBox(height: 8),
+            CustomTextField(
+              key: const ValueKey('closing_digital_reason'),
+              controller: _digitalReasonController,
+              label: state.tr('dcReasonLabel'),
+              hint: state.tr('dcReasonHint'),
+              prefixIcon: PhosphorIconsRegular.notePencil,
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -852,15 +873,6 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
 
   Future<void> _handleClosingConfirm() async {
     final state = AppStateProvider.read(context);
-    if (state.requiresDailyCommissionDisbursementBeforeClosing) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.tr('commissionDisburseRequiredDesc')),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
 
     final staffName = _cashierNameController.text.trim().isNotEmpty
         ? _cashierNameController.text.trim()
@@ -887,6 +899,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
         handoverMethod: widget.isManagerClosing ? 'admin_otp' : _handoverMethod,
         bankAccountKey: _selectedAccountKey,
         bankReferenceSlip: _bankSlipController.text.trim().isNotEmpty ? _bankSlipController.text.trim() : null,
+        digitalCheckReason: _digitalReasonController.text.trim().isNotEmpty ? _digitalReasonController.text.trim() : null,
       );
 
       if (mounted) {
