@@ -30,7 +30,7 @@ from sentinel.core.station_time import now_local
 SESSION_COOKIE = "bishe_sentinel_session"
 SESSION_TTL_SECONDS = 12 * 3600
 
-LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BISHE Sentinel — Sign in</title>
+LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BISHE Sentinel — Sign in</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%A1%3C/text%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;font-family:Segoe UI,system-ui,sans-serif;background:#0B1F2A;color:#F8FAFC;display:flex;min-height:100vh;align-items:center;justify-content:center}
 form{background:#12303D;padding:28px;border-radius:14px;width:320px;display:flex;flex-direction:column;gap:12px}
@@ -161,6 +161,12 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
+        if path == "/favicon.ico":
+            # The pages carry their own icon; answer direct requests without a 404 in the console.
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path == "/login":
             return self._serve_login()
         if path == "/logout":
