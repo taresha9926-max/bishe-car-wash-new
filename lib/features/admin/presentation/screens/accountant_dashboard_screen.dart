@@ -32,6 +32,7 @@ import '../../../../core/widgets/storekeeper_chemical_reconciliation_card.dart';
 import '../../domain/models/monthly_overhead_expense.dart';
 import '../widgets/admin_glance_widgets.dart';
 import '../../../../core/widgets/petty_cash_list_card.dart';
+import '../widgets/shower_retail_history_card.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
@@ -49,6 +50,15 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
   String? _openSection;
   String _auditDateRange = 'Today'; // Today, All, Custom Range
   DateTimeRange? _auditCustomRange;
+  /// Cashier & bank audit: whose money to show ('all', 'cashier', 'manager').
+  String _auditDesk = 'all';
+
+  static String _deskOfRole(String? role) {
+    final r = (role ?? '').toLowerCase();
+    return (r == 'manager' || r == 'operationalmanager') ? 'manager' : 'cashier';
+  }
+
+  bool _auditDeskOk(String desk) => _auditDesk == 'all' || _auditDesk == desk;
   String _pnlDateRange = 'Today'; // Today, All, Custom Range
   DateTimeRange? _pnlCustomRange;
   int _selectedFinancialStatementView = 0; // 0 = P&L, 1 = Balance Sheet, 2 = Cash Flow, 3 = Chemical Audit
@@ -451,6 +461,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                   state.tr('glanceCash'),
                   state.tr('glanceDigital'),
                   state.tr('kpiCarsWashed'),
+                  state.tr('kpiCarpetsWashed'),
+                  state.tr('kpiShowersTaken'),
+                  state.tr('kpiRetailSold'),
                 ],
                 totalLabel: state.tr('byDeskStationTotal'),
                 rows: [
@@ -460,13 +473,24 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                   ])
                     (() {
                       final FinancialTotals t = state.totalsFor(inPeriod: (DateTime d) => _inHomeRange(d), scope: scope) as FinancialTotals;
-                      return (label, t.grossRevenue, t.cash, t.digital, t.carsWashed);
+                      return GlanceDeskRow(
+                        label: label,
+                        revenue: t.grossRevenue,
+                        cash: t.cash,
+                        digital: t.digital,
+                        cars: t.carsWashed,
+                        carpets: t.carpetsCleaned,
+                        showerUsers: t.showerUsers,
+                        retailItems: t.retailItems,
+                      );
                     })(),
                 ],
               ),
                   ),
                   const SizedBox(height: 12),
                   PettyCashListCard(inPeriod: (DateTime d) => _inHomeRange(d)),
+                  const SizedBox(height: 12),
+                  DeletedRecordsCard(inPeriod: (DateTime d) => _inHomeRange(d)),
                   const SizedBox(height: 22),
                   GlanceHeading(title: state.tr('glanceOpenDetails')),
                   GlanceGrid(columns: medium ? 3 : 2, children: sections),
@@ -565,13 +589,20 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
         predicate = (d) => true;
     }
 
-    final filteredClosings = closings.where((c) => predicate(c.closingDate)).toList();
-    final filteredDeposits = deposits.where((d) => predicate(d.depositedAt)).toList();
-    final filteredPetty = pettyExpenses.where((p) => predicate(p.loggedAt)).toList();
+    // Both desks (Cashier and Operational Manager), or one of them (desk filter chips).
+    final filteredClosings = closings
+        .where((c) => predicate(c.closingDate) && _auditDeskOk(c.shiftType == 'night' ? 'manager' : 'cashier'))
+        .toList();
+    final filteredDeposits = deposits
+        .where((d) => predicate(d.depositedAt) && _auditDeskOk(_deskOfRole(state.depositRoleOf(d) as String?)))
+        .toList();
+    final filteredPetty = pettyExpenses
+        .where((p) => predicate(p.loggedAt) && _auditDeskOk(_deskOfRole(state.pettyRoleOf(p) as String?)))
+        .toList();
     final filteredDigitalBookings = allBookings.where((b) {
       if (!b.payment.isPaid || !b.payment.method.isDigital) return false;
       final d = b.payment.paidAt ?? b.createdAt;
-      return predicate(d);
+      return predicate(d) && _auditDeskOk(_deskOfRole(b.payment.collectedByRole));
     }).toList();
 
     return SingleChildScrollView(
@@ -684,6 +715,26 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                   ),
                 ],
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Whose money: both desks or one of them.
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final (id, label) in [
+                ('all', state.tr('auditBothDesks') as String),
+                ('cashier', state.tr('byDeskCashier') as String),
+                ('manager', state.tr('byDeskManager') as String),
+              ])
+                ChoiceChip(
+                  key: ValueKey('acct_audit_desk_$id'),
+                  label: Text(label, style: const TextStyle(fontSize: 12)),
+                  selected: _auditDesk == id,
+                  onSelected: (_) => setState(() => _auditDesk = id),
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -972,6 +1023,30 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
           ),
           const SizedBox(height: 14),
 
+          // Corrected after closing: records the Super Admin deleted from this shift.
+          if (c.adminCorrections.isNotEmpty) ...[
+            Container(
+              key: ValueKey('closing_corrected_${c.id}'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF87171).withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFF87171).withValues(alpha: 0.5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(state.tr('closingCorrectedTitle'),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFFF87171))),
+                  for (final line in c.adminCorrections)
+                    Text(line, style: const TextStyle(fontSize: 11.5, color: Colors.white)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Figures
           DeskInfoGrid(
             minItemWidth: 140,
@@ -1148,7 +1223,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: DeskIconBox(icon: PhosphorIconsRegular.bank, color: AppColors.primary),
         title: Text('${CurrencyFormatter.format(d.amount)} → ${d.targetAccount}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-        subtitle: Text('${state.tr('acctSlipNo')}: ${d.referenceSlipNumber} • ${state.tr('acctCashier')}: ${d.cashierName}', style: const TextStyle(fontSize: 12.5)),
+        subtitle: Text(
+          '${state.tr('acctSlipNo')}: ${d.referenceSlipNumber} • ${state.tr('acctBy')}: ${d.cashierName} '
+          '(${state.tr(_deskOfRole(state.depositRoleOf(d) as String?) == 'manager' ? 'byDeskManager' : 'byDeskCashier')})',
+          style: const TextStyle(fontSize: 12.5),
+        ),
         trailing: d.receiptScreenshot != null && d.receiptScreenshot!.isNotEmpty
             ? TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.image, size: 14),
@@ -1242,7 +1321,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
-            'Ref: ${b.payment.transactionRef ?? 'N/A'} • $dateStr • ${b.package.name}',
+            'Ref: ${b.payment.transactionRef ?? 'N/A'} • $dateStr • ${b.package.name} • '
+            '${b.payment.collectedByName ?? ''} (${state.tr(_deskOfRole(b.payment.collectedByRole) == 'manager' ? 'byDeskManager' : 'byDeskCashier')})',
             style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
           ),
         ),

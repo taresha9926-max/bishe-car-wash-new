@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/core/widgets/super_admin_delete_dialog.dart';
 import 'dart:math' as math;
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
@@ -842,6 +843,39 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                 ),
                 onPressed: () => EditBookingDialog.show(context, b),
               ),
+              // Super Admin only: delete a car / carpet recorded by mistake (all totals undone, note kept).
+              if (state.currentRole == UserRole.admin && state.isSuperAdmin == true)
+                TextButton.icon(
+                  key: ValueKey('history_delete_${b.id}'),
+                  icon: const Icon(PhosphorIconsRegular.trash, size: 14, color: Color(0xFFF87171)),
+                  label: Text(
+                    state.tr('deleteRecord'),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFF87171)),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () async {
+                    final done = await SuperAdminDeleteDialog.show(
+                      context,
+                      title: state.tr(b.isCarpet ? 'deleteCarpetTitle' : 'deleteCarTitle'),
+                      lines: [
+                        '${b.licensePlate} • ${b.localizedServiceDisplayName(state.currentLang)}',
+                        '${CurrencyFormatter.format(b.payment.isPaid ? b.payment.amount + b.payment.tipAmount : b.totalPrice)}'
+                            ' • ${b.payment.isPaid ? b.payment.method.localizedName(state.currentLang) : state.tr('dpStatusPending')}',
+                        if (b.payment.collectedByName != null) '${state.tr('dpCollectedBy')}: ${b.payment.collectedByName}',
+                      ],
+                      onDelete: (reason) async => await state.superAdminDeleteBooking(b.id, reason: reason) as String?,
+                    );
+                    if (done && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(state.tr('deleteDoneToast')), backgroundColor: AppColors.statusCompleted),
+                      );
+                    }
+                  },
+                ),
               TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.receipt, size: 14, color: AppColors.primary),
                 label: Text(

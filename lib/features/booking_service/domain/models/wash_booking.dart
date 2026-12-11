@@ -136,8 +136,10 @@ class WashBooking {
 
   String localizedServiceDisplayName(dynamic lang) {
     if (isCarpet) {
+      // Screens pass the language either as AppLanguage or as its code ('EN', 'om', ...).
+      final appLang = lang is AppLanguage ? lang : AppLanguage.fromCode(lang?.toString() ?? 'en');
       final dims = carpetDimensions != null && carpetDimensions!.isNotEmpty ? ' ($carpetDimensions)' : '';
-      final carpetName = carpetType == 'type_b' ? AppStrings.get('carpetTypeB', lang) : AppStrings.get('carpetTypeA', lang);
+      final carpetName = carpetType == 'type_b' ? AppStrings.get('carpetTypeB', appLang) : AppStrings.get('carpetTypeA', appLang);
       return '$carpetName$dims';
     }
     if (selectedServices != null && selectedServices!.isNotEmpty) {

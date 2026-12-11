@@ -165,11 +165,11 @@ void main() {
       home: Scaffold(
         body: GlanceByDeskCard(
           title: 'Collected by desk',
-          headers: ['Collected by', 'Revenue', 'Cash', 'Digital', 'Cars'],
+          headers: ['Collected by', 'Revenue', 'Cash', 'Digital', 'Cars', 'Carpets', 'Showers', 'Retail'],
           totalLabel: 'Station total',
           rows: [
-            ('Cashier', 9905, 4100, 5805, 6),
-            ('Manager', 2150, 1300, 850, 2),
+            GlanceDeskRow(label: 'Cashier', revenue: 9905, cash: 4100, digital: 5805, cars: 6, carpets: 1, showerUsers: 11, retailItems: 3),
+            GlanceDeskRow(label: 'Manager', revenue: 2150, cash: 1300, digital: 850, cars: 2, carpets: 2, showerUsers: 5, retailItems: 1),
           ],
         ),
       ),
@@ -177,7 +177,9 @@ void main() {
     expect(find.text('Cashier'), findsOneWidget);
     expect(find.text('Manager'), findsOneWidget);
     expect(find.text('Station total'), findsOneWidget);
-    expect(find.text('8'), findsOneWidget);
+    expect(find.text('8'), findsOneWidget); // cars 6 + 2
+    expect(find.text('16'), findsOneWidget); // shower users 11 + 5
+    expect(find.text('4'), findsOneWidget); // retail 3 + 1
     expect(tester.takeException(), isNull);
   });
 

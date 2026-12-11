@@ -22,6 +22,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/daily_handover.d
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
@@ -199,11 +200,19 @@ abstract class IInventoryRepository {
   // One row per entry (tables retail_sales / shower_records / petty_cash_expenses):
   // a desk saving never overwrites another desk's entries.
   Future<void> upsertRetailSale(RetailSaleRecord sale);
-  Future<void> deleteRetailSaleRecord(String id);
+  /// True when the row was really deleted on the server.
+  Future<bool> deleteRetailSaleRecord(String id);
   Future<void> upsertShowerRecord(ShowerRecord record);
-  Future<void> deleteShowerRecordById(String id);
+  Future<bool> deleteShowerRecordById(String id);
   Future<List<PettyCashExpense>> getPettyCashExpenses();
   Future<void> addPettyCashExpense(PettyCashExpense expense);
+  // Super Admin deletes a record made by mistake: a note is kept (table deleted_records).
+  Future<List<DeletedRecord>> getDeletedRecords();
+  Future<void> addDeletedRecord(DeletedRecord record);
+  /// Super Admin delete of a booking with its commission entries; true when really deleted.
+  Future<bool> deleteBookingCompletely(String bookingId);
+  /// A bank SMS matched to a deleted booking goes back to "unmatched".
+  Future<void> unmatchBankSmsForBooking(String bookingId);
   Future<List<StaffActionEvent>> getStaffActions();
   Future<void> saveStaffActions(List<StaffActionEvent> actions);
   Future<Map<String, dynamic>> checkStationSyncTimestamps();

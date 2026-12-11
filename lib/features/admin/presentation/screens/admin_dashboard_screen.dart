@@ -25,6 +25,7 @@ import '../../../welcome/domain/models/tiktok_ad_video.dart';
 import '../widgets/admin_feedback_moderation_card.dart';
 import '../widgets/admin_glance_widgets.dart';
 import '../../../../core/widgets/petty_cash_list_card.dart';
+import '../widgets/shower_retail_history_card.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
 import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
@@ -892,6 +893,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   state.tr('glanceCash'),
                   state.tr('glanceDigital'),
                   state.tr('kpiCarsWashed'),
+                  state.tr('kpiCarpetsWashed'),
+                  state.tr('kpiShowersTaken'),
+                  state.tr('kpiRetailSold'),
                 ],
                 totalLabel: state.tr('byDeskStationTotal'),
                 rows: [
@@ -901,7 +905,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ])
                     (() {
                       final FinancialTotals t = state.totalsFor(inPeriod: _matchesFilter, scope: scope) as FinancialTotals;
-                      return (label, t.grossRevenue, t.cash, t.digital, t.carsWashed);
+                      return GlanceDeskRow(
+                        label: label,
+                        revenue: t.grossRevenue,
+                        cash: t.cash,
+                        digital: t.digital,
+                        cars: t.carsWashed,
+                        carpets: t.carpetsCleaned,
+                        showerUsers: t.showerUsers,
+                        retailItems: t.retailItems,
+                      );
                     })(),
                 ],
               ),
@@ -909,6 +922,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const SizedBox(height: 12),
             // 2c. Petty cash of the period, Cashier and Manager
             PettyCashListCard(inPeriod: _matchesFilter),
+            const SizedBox(height: 12),
+            // Shower & retail entries (Super Admin can delete one recorded by mistake) and deletion notes
+            ShowerRetailHistoryCard(inPeriod: _matchesFilter),
+            const SizedBox(height: 12),
+            DeletedRecordsCard(inPeriod: _matchesFilter),
             const SizedBox(height: 12),
 
             // 3. Station right now

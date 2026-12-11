@@ -1,4 +1,5 @@
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'dart:convert';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
@@ -936,7 +937,11 @@ class WashRepositoryImpl implements IWashRepository {
   }
 
   @override
-  Future<void> deleteRetailSaleRecord(String id) async => _retailSales.removeWhere((r) => r.id == id);
+  Future<bool> deleteRetailSaleRecord(String id) async {
+    final before = _retailSales.length;
+    _retailSales.removeWhere((r) => r.id == id);
+    return _retailSales.length < before;
+  }
 
   @override
   Future<void> upsertShowerRecord(ShowerRecord record) async {
@@ -949,7 +954,17 @@ class WashRepositoryImpl implements IWashRepository {
   }
 
   @override
-  Future<void> deleteShowerRecordById(String id) async => _showerRecords.removeWhere((r) => r.id == id);
+  Future<bool> deleteShowerRecordById(String id) async {
+    final before = _showerRecords.length;
+    _showerRecords.removeWhere((r) => r.id == id);
+    return _showerRecords.length < before;
+  }
+
+  @override
+  Future<bool> deleteBookingCompletely(String bookingId) async {
+    await deleteBooking(bookingId);
+    return true;
+  }
 
   final List<PettyCashExpense> _pettyCashExpenses = [];
 
@@ -968,6 +983,27 @@ class WashRepositoryImpl implements IWashRepository {
       ..clear()
       ..addAll(list);
   }
+
+  final List<DeletedRecord> _deletedRecords = [];
+
+  @override
+  Future<List<DeletedRecord>> getDeletedRecords() async => List.unmodifiable(_deletedRecords);
+
+  @override
+  Future<void> addDeletedRecord(DeletedRecord record) async {
+    _deletedRecords.removeWhere((r) => r.id == record.id);
+    _deletedRecords.insert(0, record);
+  }
+
+  /// Local copy of the server list (cache for offline use).
+  Future<void> replaceDeletedRecords(List<DeletedRecord> list) async {
+    _deletedRecords
+      ..clear()
+      ..addAll(list);
+  }
+
+  @override
+  Future<void> unmatchBankSmsForBooking(String bookingId) async {}
 
   final List<StaffActionEvent> _staffActions = [];
 

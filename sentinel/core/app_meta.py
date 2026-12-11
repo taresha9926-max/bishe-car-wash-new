@@ -85,10 +85,16 @@ def cash_and_digital(booking: dict, meta: dict = None) -> tuple[float, float]:
     return (0.0, amt) if is_digital_method(booking.get("payment_method")) else (amt, 0.0)
 
 
+def vat_of(amount: float) -> float:
+    """Station rule: VAT is 15% of the price paid (1,000 ETB paid -> 150 ETB VAT)."""
+    return round(float(amount or 0.0) * VAT_RATE, 2)
+
+
 def commission_for(booking: dict, rate: float = DEFAULT_POOL_RATE) -> float:
-    """App rule: pool rate × amount after 15% VAT for car wash; carpet has no VAT. Tips are not in the pool."""
+    """App rule: pool rate x (car wash price - 15% VAT); carpet has no VAT. Tips are not in the pool.
+    Example: 1,000 ETB paid -> 150 VAT -> commission worked out from 850."""
     amt = booking_amount(booking)
-    net = amt if booking.get("is_carpet") else amt / (1 + VAT_RATE)
+    net = amt if booking.get("is_carpet") else amt - vat_of(amt)
     return round(net * rate, 2)
 
 

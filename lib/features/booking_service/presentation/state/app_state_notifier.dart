@@ -16,6 +16,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursem
 import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/monthly_overhead_expense.dart';
@@ -4828,6 +4829,10 @@ class AppStateNotifier extends ChangeNotifier {
         } catch (_) {}
 
         if (await _loadPettyCashExpenses()) stateChanged = true;
+        if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
+          await _loadDeletedRecords();
+          stateChanged = true;
+        }
 
         try {
           final actions = await _repository.getStaffActions();
@@ -5052,6 +5057,7 @@ class AppStateNotifier extends ChangeNotifier {
       } catch (_) {}
 
       await _loadPettyCashExpenses();
+      await _loadDeletedRecords();
 
       try {
         final loadedActions = await _repository.getStaffActions();
@@ -5946,6 +5952,239 @@ class AppStateNotifier extends ChangeNotifier {
       if (closesThisCar && !paidMoment.isAfter(c.closedAt)) return true;
     }
     return false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Super Admin: delete a car wash, carpet, shower entry or retail sale recorded by mistake.
+  // The record leaves the app and every total; related entries are undone; a note is kept
+  // (who, when, what, how much, why, what was undone) for the Admin and the Accountant.
+  // ---------------------------------------------------------------------------
+  final List<DeletedRecord> _deletedRecords = [];
+  List<DeletedRecord> get deletedRecords => List.unmodifiable(_deletedRecords);
+
+  Future<void> _loadDeletedRecords() async {
+    if (_currentRole != UserRole.admin && _currentRole != UserRole.accountant) return;
+    try {
+      final loaded = await _repository.getDeletedRecords();
+      final known = loaded.map((e) => e.id).toSet();
+      final localOnly = _deletedRecords.where((e) => !known.contains(e.id)).toList();
+      _deletedRecords
+        ..clear()
+        ..addAll([...localOnly, ...loaded])
+        ..sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    } catch (e) {
+      debugPrint('Failed to load deleted records: $e');
+    }
+  }
+
+  /// Null when the Super Admin may delete with this reason, else the message key.
+  String? _deleteBlockedReason(String reason) {
+    if (_currentRole != UserRole.admin || !_isSuperAdmin) return 'deleteSuperAdminOnly';
+    if (reason.trim().isEmpty) return 'deleteReasonRequired';
+    return null;
+  }
+
+  /// The confirmed closing that already counted money taken at [moment] by this desk, if any.
+  DailyFinancialClosing? _closingCovering(DateTime moment, {required bool manager}) {
+    for (final c in _dailyFinancialClosings) {
+      if (!c.isConfirmed) continue;
+      if (c.shiftType != (manager ? 'night' : 'day')) continue;
+      if (!StationTime.isSameDay(c.closingDate, moment)) continue;
+      if (!moment.isAfter(c.closedAt)) return c;
+    }
+    return null;
+  }
+
+  /// Marks a closed shift "corrected after closing" with one line for the deleted record.
+  Future<String?> _markClosingCorrected(DateTime moment, {required bool manager, required String line}) async {
+    final c = _closingCovering(moment, manager: manager);
+    if (c == null) return null;
+    final updated = c.copyWith(adminCorrections: [...c.adminCorrections, line]);
+    final i = _dailyFinancialClosings.indexWhere((x) => x.id == c.id);
+    if (i != -1) _dailyFinancialClosings[i] = updated;
+    try {
+      await _repository.saveDailyFinancialClosing(updated);
+    } catch (e) {
+      debugPrint('Failed to mark closing corrected: $e');
+    }
+    return '${tr('deleteUndoneClosing')} (${c.cashierName}, ${StationTime.dayOf(c.closingDate).toIso8601String().substring(0, 10)})';
+  }
+
+  String _deskLabel(bool manager) => tr(manager ? 'byDeskManager' : 'byDeskCashier');
+
+  Future<void> _saveDeletedRecord(DeletedRecord r) async {
+    _deletedRecords.insert(0, r);
+    try {
+      await _repository.addDeletedRecord(r);
+    } catch (e) {
+      debugPrint('Failed to save deletion note: $e');
+    }
+    logStaffAction(
+      staffName: r.deletedBy,
+      role: UserRole.admin,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Super Admin deleted ${r.kind} record: ${r.label} (${r.amount.toStringAsFixed(0)} ETB)',
+      stepTrail: ['Reason: ${r.reason}', if (r.undone.isNotEmpty) 'Undone: ${r.undone}'],
+      relatedEntityId: r.recordId,
+      metadata: {'kind': r.kind, 'recordId': r.recordId, 'amount': r.amount, 'reason': r.reason},
+    );
+  }
+
+  /// Deletes a car wash or carpet recorded by mistake. Returns null when done, else a message key.
+  Future<String?> superAdminDeleteBooking(String bookingId, {required String reason}) async {
+    final blocked = _deleteBlockedReason(reason);
+    if (blocked != null) return blocked;
+    final idx = _bookings.indexWhere((x) => x.id == bookingId);
+    if (idx == -1) return 'deleteNotFound';
+    final b = _bookings[idx];
+    final manager = _isManagerBooking(b);
+    final at = FinancialTotalsService.revenueMoment(b);
+    final amount = b.payment.isPaid ? FinancialTotalsService.bookingAmount(b) + b.payment.tipAmount : 0.0;
+    final who = activeStaffFullName ?? 'Super Admin';
+    final undone = <String>[];
+
+    // 1. Delete on the server first (with its commission entries). Nothing changes here
+    //    unless the server confirms, so a refused delete never "comes back" later.
+    final deleted = await _repository.deleteBookingCompletely(b.id);
+    if (!deleted) return 'deleteFailed';
+    _commissionLogs = _commissionLogs.where((l) => l.bookingId != b.id).toList();
+
+    // Commission and tips of this car.
+    if (b.payment.isPaid) {
+      final shares = teamDividendsFor([b]);
+      final names = shares.values.where((d) => d.earnedETB > 0.009).map((d) => d.washerName).toList();
+      final carCommission = shares.values.fold<double>(0, (sum, d) => sum + d.earnedETB);
+      if (StationTime.isToday(at)) {
+        // Owed today: take this car's part back from each washer, then re-record the desk's day.
+        for (final d in shares.values) {
+          if (d.earnedETB <= 0.009) continue;
+          final existing = getWasherAttendanceForDate(d.washerId, DateTime.now());
+          if (existing == null) continue;
+          final left = existing.commissionEarnedETB - d.earnedETB;
+          recordWasherDailyAttendance(
+            washerId: d.washerId,
+            washerName: d.washerName,
+            date: DateTime.now(),
+            isPresent: existing.isPresent,
+            carsWashedCount: existing.carsWashedCount,
+            commissionEarnedETB: left < 0 ? 0.0 : left,
+          );
+        }
+        undone.add('${tr('deleteUndoneCommissionToday')} ${carCommission.toStringAsFixed(0)} ETB'
+            '${names.isEmpty ? '' : ' (${names.join(', ')})'}');
+      } else if (carCommission > 0.009) {
+        // Earlier day: possibly already paid on payroll — noted only (owner's decision).
+        undone.add('${tr('deleteUndoneCommissionNoted')} ${carCommission.toStringAsFixed(0)} ETB'
+            '${names.isEmpty ? '' : ' (${names.join(', ')})'}');
+      }
+    }
+
+    // Closed shift that already counted this money.
+    if (b.payment.isPaid) {
+      final line = '${DateTime.now().toIso8601String().substring(0, 16)} $who: ${tr('deleteClosingLine')} '
+          '${b.licensePlate} ${amount.toStringAsFixed(0)} ETB (${b.payment.method.name}) — $reason';
+      final mark = await _markClosingCorrected(at, manager: manager, line: line);
+      if (mark != null) undone.add(mark);
+    }
+
+    // A bank SMS matched to it becomes unmatched; a missed-car report it came from is noted.
+    try {
+      await _repository.unmatchBankSmsForBooking(b.id);
+    } catch (_) {}
+    if (b.payment.isPaid && b.payment.method != PaymentMethod.cash) undone.add(tr('deleteUndoneBankSms'));
+    if (_missedCars.any((r) => r.bookingId == b.id)) undone.add(tr('deleteUndoneMissedCar'));
+    if (b.assignedBay != null && !b.isCarpet && WashDispatcher.occupiesWashBay(b.status)) undone.add(tr('deleteUndoneBay'));
+
+    _bookings.removeWhere((x) => x.id == b.id);
+    notifyListeners();
+    if (b.payment.isPaid && StationTime.isToday(at)) {
+      autoRecordDeskCommission(manager ? managerDesk : cashierDesk, by: who);
+    }
+
+    await _saveDeletedRecord(DeletedRecord(
+      id: 'DEL-${DateTime.now().millisecondsSinceEpoch}',
+      deletedAt: DateTime.now(),
+      deletedBy: who,
+      kind: b.isCarpet ? 'carpet' : 'car',
+      recordId: b.id,
+      label: b.licensePlate.trim().isNotEmpty ? b.licensePlate : b.customerName,
+      amount: amount,
+      paymentMethod: b.payment.isPaid ? b.payment.method.name : null,
+      collectedByRole: b.payment.collectedByRole ?? (manager ? 'manager' : 'cashier'),
+      recordAt: at,
+      reason: reason.trim(),
+      undone: [_deskLabel(manager), ...undone].join(' • '),
+    ));
+    notifyListeners();
+    return null;
+  }
+
+  /// Deletes a retail sale recorded by mistake; its quantity goes back into stock.
+  Future<String?> superAdminDeleteRetailSale(String saleId, {required String reason}) async {
+    final blocked = _deleteBlockedReason(reason);
+    if (blocked != null) return blocked;
+    final sale = _retailSales.where((r) => r.id == saleId).firstOrNull;
+    if (sale == null) return 'deleteNotFound';
+    final manager = _isManagerRoleStr(sale.recordedByRole);
+    final who = activeStaffFullName ?? 'Super Admin';
+    // Delete on the server first; nothing changes here unless it confirms.
+    if (!await _repository.deleteRetailSaleRecord(sale.id)) return 'deleteFailed';
+    final undone = <String>['${tr('deleteUndoneStock')} +${sale.quantity}'];
+    final line = '${DateTime.now().toIso8601String().substring(0, 16)} $who: ${tr('deleteClosingLine')} '
+        '${sale.itemName} ×${sale.quantity} ${sale.totalAmount.toStringAsFixed(0)} ETB (${sale.paymentMethod.name}) — $reason';
+    final mark = await _markClosingCorrected(sale.recordedAt, manager: manager, line: line);
+    if (mark != null) undone.add(mark);
+    await cancelRetailSale(saleId: saleId, reason: reason.trim(), cancelledByStaff: who, cancelledByRole: UserRole.admin);
+    await _saveDeletedRecord(DeletedRecord(
+      id: 'DEL-${DateTime.now().millisecondsSinceEpoch}',
+      deletedAt: DateTime.now(),
+      deletedBy: who,
+      kind: 'retail',
+      recordId: sale.id,
+      label: sale.quantity > 1 ? '${sale.itemName} ×${sale.quantity}' : sale.itemName,
+      amount: sale.totalAmount,
+      paymentMethod: sale.paymentMethod.name,
+      collectedByRole: sale.recordedByRole,
+      recordAt: sale.recordedAt,
+      reason: reason.trim(),
+      undone: [_deskLabel(manager), ...undone].join(' • '),
+    ));
+    notifyListeners();
+    return null;
+  }
+
+  /// Deletes a shower entry recorded by mistake.
+  Future<String?> superAdminDeleteShower(String recordId, {required String reason}) async {
+    final blocked = _deleteBlockedReason(reason);
+    if (blocked != null) return blocked;
+    final sh = _showerRecords.where((r) => r.id == recordId).firstOrNull;
+    if (sh == null) return 'deleteNotFound';
+    final manager = _isManagerRoleStr(sh.recordedByRole);
+    final who = activeStaffFullName ?? 'Super Admin';
+    // Delete on the server first; nothing changes here unless it confirms.
+    if (!await _repository.deleteShowerRecordById(sh.id)) return 'deleteFailed';
+    final undone = <String>[];
+    final line = '${DateTime.now().toIso8601String().substring(0, 16)} $who: ${tr('deleteClosingLine')} '
+        '${tr('moneyKindShower')} ×${sh.userCount} ${sh.totalAmount.toStringAsFixed(0)} ETB (${sh.paymentMethod.name}) — $reason';
+    final mark = await _markClosingCorrected(sh.recordedAt, manager: manager, line: line);
+    if (mark != null) undone.add(mark);
+    await deleteShowerRecord(recordId);
+    await _saveDeletedRecord(DeletedRecord(
+      id: 'DEL-${DateTime.now().millisecondsSinceEpoch}',
+      deletedAt: DateTime.now(),
+      deletedBy: who,
+      kind: 'shower',
+      recordId: sh.id,
+      label: '${tr('moneyKindShower')} ×${sh.userCount}',
+      amount: sh.totalAmount,
+      paymentMethod: sh.paymentMethod.name,
+      collectedByRole: sh.recordedByRole,
+      recordAt: sh.recordedAt,
+      reason: reason.trim(),
+      undone: [_deskLabel(manager), ...undone].join(' • '),
+    ));
+    notifyListeners();
+    return null;
   }
 
   /// Cancels / deletes an unstarted or mistaken booking from the queue and frees any assigned bay immediately

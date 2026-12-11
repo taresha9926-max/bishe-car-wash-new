@@ -26,6 +26,8 @@ class StationShowerCard extends StatefulWidget {
 
 class _StationShowerCardState extends State<StationShowerCard> {
   int _showerCount = 1;
+  /// True while the entry is being saved (button disabled).
+  bool _isRecording = false;
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   final TextEditingController _refController = TextEditingController();
   String? _screenshotBase64;
@@ -294,10 +296,14 @@ class _StationShowerCardState extends State<StationShowerCard> {
 
           const SizedBox(height: 12),
           CustomButton(
-            text: '${state.tr("recordShowerEntry")} • ${CurrencyFormatter.format(totalToPay)}',
+            text: _isRecording
+                ? state.tr('recordingInProgress')
+                : '${state.tr("recordShowerEntry")} • ${CurrencyFormatter.format(totalToPay)}',
             icon: PhosphorIconsFill.checkCircle,
             backgroundColor: const Color(0xFF0284C7),
-            onPressed: () async {
+            isLoading: _isRecording,
+            // Disabled while saving: a second tap cannot record the same showers twice.
+            onPressed: _isRecording ? null : () async {
               final proof = DigitalPaymentProofSection.validateAndResolveRef(
                 context: context,
                 state: state,
@@ -310,6 +316,8 @@ class _StationShowerCardState extends State<StationShowerCard> {
               if (!proof.ok) return;
 
               final recordedCount = _showerCount;
+              setState(() => _isRecording = true);
+              try {
               await state.recordShowerEntry(
                 userCount: recordedCount,
                 paymentMethod: _paymentMethod,
@@ -332,6 +340,9 @@ class _StationShowerCardState extends State<StationShowerCard> {
                   _paidToPhone = null;
                   _refController.clear();
                 });
+              }
+              } finally {
+                if (mounted) setState(() => _isRecording = false);
               }
             },
           ),

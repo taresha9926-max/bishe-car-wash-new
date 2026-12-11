@@ -328,7 +328,7 @@ class SuperBrainController:
                 type_a += 1
                 total_evu += 1.0
 
-        vat = round(vatable - (vatable / 1.15), 2)
+        vat = app_meta.vat_of(vatable)  # 15% of the car wash price paid
         net = round(gross - vat, 2)
         cogs_chem = round(total_evu * 28.50, 2)
         ebitda = round(net - total_comm - cogs_chem, 2)
@@ -420,7 +420,7 @@ class SuperBrainController:
             name = w.get("name", "Unknown")
             rate = float(w.get("commission_rate") or 0.15)
             jobs = sum(1 for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
-            earned = sum(float(b.get("commission_amount") or (float(b.get("total_amount") or 0.0) / 1.15 * rate)) for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
+            earned = sum(float(b.get("commission_amount") or (float(b.get("total_amount") or 0.0) * (1 - app_meta.VAT_RATE) * rate)) for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
             w_lines.append(f"| **{name}** | {w.get('role','washer')} | {rate*100:.0f}% | {jobs} | {earned:,.2f} |")
         washers_summary_str = "\n".join(w_lines)
 
@@ -483,8 +483,8 @@ THE 22 MASTER CONSUMABLE CHEMICALS:
 {extra_context_str}
 
 AUTHORITATIVE RULES:
-- Car & carpet washes subject to 15% VAT; Showers are 0% VAT exempt.
-- Washer commissions are calculated STRICTLY on Net Base Revenue (Gross ÷ 1.15) at individual rates.
+- Only car wash is subject to 15% VAT; carpet, shower and retail are VAT exempt.
+- VAT is 15% of the car wash price paid (1,000 ETB -> 150 ETB VAT). Washer commissions are calculated STRICTLY on Net Base Revenue (price - 15% VAT, e.g. 850 of 1,000) at individual rates.
 - Unmatched incoming bank SMS credits contribute 0.00 ETB to station revenue until matched and confirmed.
 - The Super Admin has full pricing authority (no artificial minimum tariff floor).
 - 5L Snow Foam (CS-009) benchmark is ~40 EVU (25 to 55 tolerance). Empty-for-Full exchange required.
@@ -625,7 +625,7 @@ AUTHORITATIVE RULES:
                 name = w.get("name", "Unknown")
                 rate = float(w.get("commission_rate") or 0.15)
                 jobs = sum(1 for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
-                earned = sum(float(b.get("commission_amount") or (float(b.get("total_amount") or 0.0) / 1.15 * rate)) for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
+                earned = sum(float(b.get("commission_amount") or (float(b.get("total_amount") or 0.0) * (1 - app_meta.VAT_RATE) * rate)) for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
                 lines.append(f"| **{name}** | {w.get('role','washer')} | {rate*100:.0f}% | {jobs} | **{earned:,.2f} ETB** |")
             lines.append(f"\n**Total Washer Direct Labor Commission Settled:** {kpi['commissions_amount']:,.2f} ETB")
             return "\n".join(lines)

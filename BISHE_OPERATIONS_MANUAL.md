@@ -147,6 +147,7 @@ $$\text{Washer Payout} = \text{Net Revenue} \times \text{Washer's Commission Rat
 
 ### 7.1 Tax & commission (as the app calculates)
 - **VAT 15% applies to car wash only.** Carpet cleaning, shower and retail sales are VAT-exempt.
+- **How VAT is calculated:** 15% of the price the customer paid. Example: 1,000 ETB paid → VAT 150 ETB → commission is worked out from 850 ETB. (This replaces the "Gross ÷ 1.15" formula in section 4.1.)
 - **Washer commission pool** = Admin-set rate (default 15%) × revenue after VAT (car wash) + carpet revenue. Tips are not in the pool; each tip goes 100% to the washers assigned to that car.
 - The pool of each car is shared **only among washers present when Start Wash was pressed**, by their seniority shares (scaled to 100%).
 - Commission is **recorded automatically when Paid is pressed** (owed only; the Accountant/Admin pays it on payroll). There is no desk "Disburse" step and no closing gate.

@@ -7,6 +7,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursem
 import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -71,6 +72,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       'retailCogs': closing.retailCogs,
       'totalTipsAmount': closing.totalTipsAmount,
       if (closing.digitalCheckWarning != null) 'digitalCheckWarning': closing.digitalCheckWarning,
+      if (closing.adminCorrections.isNotEmpty) 'adminCorrections': closing.adminCorrections,
     };
     final tag = '$_handoverMetaPrefix${jsonEncode(meta)}]';
     return (cleanNote == null || cleanNote.isEmpty) ? tag : '$cleanNote\n$tag';
@@ -144,6 +146,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           bankAccountNumber: meta['bankAccountNumber']?.toString(),
           depositSlipRef: meta['depositSlipRef']?.toString(),
           digitalCheckWarning: meta['digitalCheckWarning']?.toString(),
+          adminCorrections: meta['adminCorrections'] is List
+              ? (meta['adminCorrections'] as List).map((e) => e.toString()).toList()
+              : base.adminCorrections,
         );
       }
     } catch (e) {
@@ -455,7 +460,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         }
       }
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (method == 'DELETE') return true;
+        // A DELETE asked to return the removed rows (Prefer: return=representation) gives
+        // them back, so the caller can check the row was really deleted (not hidden by RLS).
+        if (method == 'DELETE') {
+          return (prefer != null && response.body.isNotEmpty) ? jsonDecode(response.body) : true;
+        }
         return response.body.isNotEmpty ? jsonDecode(response.body) : [];
       }
       debugPrint('Supabase $method [$endpoint] error ${response.statusCode}: ${response.body}');
@@ -2105,6 +2114,40 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     await _fallbackLocalRepo.deleteBooking(bookingId);
   }
 
+  /// Super Admin delete: removes the booking and its commission entries on the server,
+  /// frees its bay, and reports whether the booking row was really deleted.
+  @override
+  Future<bool> deleteBookingCompletely(String bookingId) async {
+    if (!_isUuid(bookingId)) {
+      await _fallbackLocalRepo.deleteBooking(bookingId);
+      return true;
+    }
+    final id = Uri.encodeComponent(bookingId);
+    try {
+      final existing = await getBookingById(bookingId);
+      if (existing?.assignedBay != null && !(existing?.isCarpet ?? false)) {
+        _cachedBays = null;
+        _baysFetchedAt = null;
+        final bayNum = existing!.assignedBay == BayType.bay1 ? 1 : (existing.assignedBay == BayType.bay2 ? 2 : 3);
+        await _patch('station_bays?bay_number=eq.$bayNum&current_booking_id=eq.$id', {
+          'is_occupied': false,
+          'current_booking_id': null,
+          'active_license_plate': null,
+          'assigned_washer_name': null,
+        });
+      }
+      // Commission entries point to the booking (foreign key): they go first.
+      await _request('DELETE', 'commission_logs?booking_id=eq.$id', prefer: 'return=minimal', queueIfOffline: false);
+      final res = await _request('DELETE', 'wash_bookings?id=eq.$id', prefer: 'return=representation', queueIfOffline: false);
+      final ok = res is List && res.isNotEmpty;
+      if (ok) await _fallbackLocalRepo.deleteBooking(bookingId);
+      return ok;
+    } catch (e) {
+      debugPrint('Supabase deleteBookingCompletely exception: $e');
+      return false;
+    }
+  }
+
   @override
   Future<void> clearAllBookings() async {
     _dataPurgeEpoch = DateTime.now();
@@ -2850,9 +2893,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
-  Future<void> deleteRetailSaleRecord(String id) async {
+  Future<bool> deleteRetailSaleRecord(String id) async {
     await _fallbackLocalRepo.deleteRetailSaleRecord(id);
-    await _delete('retail_sales?id=eq.${Uri.encodeComponent(id)}');
+    final res = await _request('DELETE', 'retail_sales?id=eq.${Uri.encodeComponent(id)}',
+        prefer: 'return=representation', queueIfOffline: false);
+    return res is List && res.isNotEmpty;
   }
 
   @override
@@ -2879,9 +2924,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
-  Future<void> deleteShowerRecordById(String id) async {
+  Future<bool> deleteShowerRecordById(String id) async {
     await _fallbackLocalRepo.deleteShowerRecordById(id);
-    await _delete('shower_records?id=eq.${Uri.encodeComponent(id)}');
+    final res = await _request('DELETE', 'shower_records?id=eq.${Uri.encodeComponent(id)}',
+        prefer: 'return=representation', queueIfOffline: false);
+    return res is List && res.isNotEmpty;
   }
 
   @override
@@ -2894,6 +2941,35 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       return list;
     }
     return _fallbackLocalRepo.getPettyCashExpenses();
+  }
+
+  /// Deletion notes, newest first (last 90 days, limit 200). Admin and Accountant only.
+  @override
+  Future<List<DeletedRecord>> getDeletedRecords() async {
+    if (!_isStaff) return _fallbackLocalRepo.getDeletedRecords();
+    final since = Uri.encodeComponent(DateTime.now().toUtc().subtract(const Duration(days: 90)).toIso8601String());
+    final res = await _get('deleted_records?select=*&deleted_at=gte.$since&order=deleted_at.desc&limit=200');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => DeletedRecord.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      await _fallbackLocalRepo.replaceDeletedRecords(list);
+      return list;
+    }
+    return _fallbackLocalRepo.getDeletedRecords();
+  }
+
+  @override
+  Future<void> addDeletedRecord(DeletedRecord record) async {
+    await _fallbackLocalRepo.addDeletedRecord(record);
+    await _post('deleted_records', record.toDbRow(), prefer: 'return=representation');
+  }
+
+  @override
+  Future<void> unmatchBankSmsForBooking(String bookingId) async {
+    if (!_isUuid(bookingId)) return;
+    await _patch('bank_incoming_transactions?matched_booking_id=eq.${Uri.encodeComponent(bookingId)}', {
+      'match_status': 'unmatched',
+      'matched_booking_id': null,
+    });
   }
 
   /// Saved at once; queued and sent later when offline.

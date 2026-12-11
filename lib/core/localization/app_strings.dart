@@ -1837,9 +1837,9 @@ class AppStrings {
     },
     // Accountant & Storekeeper front screens
     'acctSectionAudits': {
-      AppLanguage.en: 'Cashier & bank audits',
-      AppLanguage.om: 'Odiitii kaashiraa fi baankii',
-      AppLanguage.am: 'የገንዘብ ተቀባይ እና የባንክ ኦዲት',
+      AppLanguage.en: 'Cashier, Manager & bank audits',
+      AppLanguage.om: 'Odiitii kaashiraa, hoji-gaggeessaa fi baankii',
+      AppLanguage.am: 'የገንዘብ ተቀባይ፣ የማኔጀር እና የባንክ ኦዲት',
     },
     'acctSectionPayroll': {
       AppLanguage.en: 'Washer payroll',
@@ -5462,6 +5462,176 @@ class AppStrings {
       AppLanguage.en: 'No petty cash expenses in this period.',
       AppLanguage.om: 'Yeroo kana keessa baasiin maallaqa xiqqaa hin jiru.',
       AppLanguage.am: 'በዚህ ጊዜ ውስጥ የጥቃቅን ወጪ የለም።',
+    },
+    'auditBothDesks': {
+      AppLanguage.en: 'Both desks',
+      AppLanguage.om: 'Mana hojii lamaanuu',
+      AppLanguage.am: 'ሁለቱም ዴስኮች',
+    },
+    'recordingInProgress': {
+      AppLanguage.en: 'Recording…',
+      AppLanguage.om: 'Galmeessaa jira…',
+      AppLanguage.am: 'በመመዝገብ ላይ…',
+    },
+    'deleteSuperAdminOnly': {
+      AppLanguage.en: 'Only the Super Admin can delete records.',
+      AppLanguage.om: 'Galmee haquu kan danda\'u Super Admin qofa.',
+      AppLanguage.am: 'መዝገብ መሰረዝ የሚችለው ሱፐር አድሚን ብቻ ነው።',
+    },
+    'deleteReasonRequired': {
+      AppLanguage.en: 'Please type why this record is deleted.',
+      AppLanguage.om: 'Maaloo galmeen kun maaliif akka haqamu barreessi.',
+      AppLanguage.am: 'እባክዎ ይህ መዝገብ ለምን እንደሚሰረዝ ይጻፉ።',
+    },
+    'deleteNotFound': {
+      AppLanguage.en: 'This record was not found (it may already be deleted).',
+      AppLanguage.om: 'Galmeen kun hin argamne (duraan haqamee ta\'uu danda\'a).',
+      AppLanguage.am: 'ይህ መዝገብ አልተገኘም (ቀድሞ ተሰርዞ ሊሆን ይችላል)።',
+    },
+    'deleteFailed': {
+      AppLanguage.en: 'The record could not be deleted on the server. Check the connection and try again.',
+      AppLanguage.om: 'Galmeen sarvarii irratti hin haqamne. Walqunnamtii mirkaneessiitii irra deebi\'i yaali.',
+      AppLanguage.am: 'መዝገቡ በሰርቨሩ ላይ ሊሰረዝ አልቻለም። ግንኙነቱን አረጋግጠው እንደገና ይሞክሩ።',
+    },
+    'deleteUndoneClosing': {
+      AppLanguage.en: 'closed shift marked corrected after closing',
+      AppLanguage.om: 'sagantaan cufame booda sirreeffame jedhamee mallattaa\'e',
+      AppLanguage.am: 'የተዘጋው ፈረቃ ከመዝጊያ በኋላ እንደተስተካከለ ምልክት ተደርጓል',
+    },
+    'deleteUndoneCommissionToday': {
+      AppLanguage.en: 'today\'s washer commission reduced by',
+      AppLanguage.om: 'komishiniin dhiqattootaa har\'aa hir\'ate:',
+      AppLanguage.am: 'የዛሬው የአጣቢዎች ኮሚሽን ቀንሷል፦',
+    },
+    'deleteUndoneCommissionNoted': {
+      AppLanguage.en: 'commission of an earlier day noted (not deducted):',
+      AppLanguage.om: 'komishiniin guyyaa darbe galmaa\'e (hin hir\'anne):',
+      AppLanguage.am: 'ያለፈ ቀን ኮሚሽን ተመዝግቧል (አልተቀነሰም)፦',
+    },
+    'deleteClosingLine': {
+      AppLanguage.en: 'Super Admin deleted',
+      AppLanguage.om: 'Super Admin haqe',
+      AppLanguage.am: 'ሱፐር አድሚን ሰረዘ',
+    },
+    'deleteUndoneBankSms': {
+      AppLanguage.en: 'matched bank SMS set back to unmatched',
+      AppLanguage.om: 'SMS baankii walsimate gara hin walsimneetti deebi\'e',
+      AppLanguage.am: 'የተዛመደው የባንክ SMS ወደ ያልተዛመደ ተመልሷል',
+    },
+    'deleteUndoneMissedCar': {
+      AppLanguage.en: 'came from an approved missed-car report (report kept)',
+      AppLanguage.om: 'gabaasa konkolaataa irraanfatame mirkanaa\'e irraa dhufe (gabaasni ni turaa)',
+      AppLanguage.am: 'ከጸደቀ የተረሳ መኪና ሪፖርት የመጣ ነው (ሪፖርቱ ተይዟል)',
+    },
+    'deleteUndoneBay': {
+      AppLanguage.en: 'wash bay freed',
+      AppLanguage.om: 'iddoon dhiqannaa bilisa ta\'e',
+      AppLanguage.am: 'የማጠቢያ ቦታው ተለቋል',
+    },
+    'deleteUndoneStock': {
+      AppLanguage.en: 'quantity returned to stock',
+      AppLanguage.om: 'baay\'inni gara kuusaatti deebi\'e',
+      AppLanguage.am: 'ብዛቱ ወደ ክምችት ተመልሷል',
+    },
+    'deleteWhatHappens': {
+      AppLanguage.en: 'The record is removed from the app and from every total (desk, closing check, Admin and Accountant reports, Sentinel). Related entries are undone. A note with your reason is kept for the Admin and the Accountant.',
+      AppLanguage.om: 'Galmeen appii fi ida\'ama hunda keessaa ni haqama (mana hojii, mirkaneessa cufaa, gabaasa Admin fi Herregaa, Sentinel). Galmeewwan walqabatan ni deebi\'u. Yaadannoon sababa kee qabu Admin fi Herregaaf ni hafa.',
+      AppLanguage.am: 'መዝገቡ ከመተግበሪያው እና ከሁሉም ድምሮች (ዴስክ፣ የመዝጊያ ማረጋገጫ፣ የአድሚን እና የሂሳብ ሹም ሪፖርቶች፣ ሴንቲነል) ይወገዳል። ተያያዥ መዝገቦች ይመለሳሉ። ምክንያትዎን የያዘ ማስታወሻ ለአድሚን እና ለሂሳብ ሹም ይቀመጣል።',
+    },
+    'deleteReasonLabel': {
+      AppLanguage.en: 'Reason',
+      AppLanguage.om: 'Sababa',
+      AppLanguage.am: 'ምክንያት',
+    },
+    'deleteReasonHint': {
+      AppLanguage.en: 'e.g. recorded twice by mistake',
+      AppLanguage.om: 'fkn. dogoggoraan si\'a lama galmaa\'e',
+      AppLanguage.am: 'ለምሳሌ፦ በስህተት ሁለት ጊዜ ተመዝግቧል',
+    },
+    'deletePermanently': {
+      AppLanguage.en: 'Delete permanently',
+      AppLanguage.om: 'Guutummaatti haqi',
+      AppLanguage.am: 'በቋሚነት ሰርዝ',
+    },
+    'deleteCarTitle': {
+      AppLanguage.en: 'Delete this car wash?',
+      AppLanguage.om: 'Dhiqannaa konkolaataa kana haquu?',
+      AppLanguage.am: 'ይህን የመኪና እጥበት ይሰርዙ?',
+    },
+    'deleteCarpetTitle': {
+      AppLanguage.en: 'Delete this carpet order?',
+      AppLanguage.om: 'Ajaja kaarpeetii kana haquu?',
+      AppLanguage.am: 'ይህን የምንጣፍ ትዕዛዝ ይሰርዙ?',
+    },
+    'deleteRetailTitle': {
+      AppLanguage.en: 'Delete this retail sale?',
+      AppLanguage.om: 'Gurgurtaa meeshaa kana haquu?',
+      AppLanguage.am: 'ይህን የእቃ ሽያጭ ይሰርዙ?',
+    },
+    'deleteShowerTitle': {
+      AppLanguage.en: 'Delete this shower entry?',
+      AppLanguage.om: 'Galmee shaawaraa kana haquu?',
+      AppLanguage.am: 'ይህን የሻወር መዝገብ ይሰርዙ?',
+    },
+    'deleteRetailStockNote': {
+      AppLanguage.en: 'The quantity goes back into stock.',
+      AppLanguage.om: 'Baay\'inni gara kuusaatti deebi\'a.',
+      AppLanguage.am: 'ብዛቱ ወደ ክምችት ይመለሳል።',
+    },
+    'deleteDoneToast': {
+      AppLanguage.en: 'Record deleted and all totals updated. A note was kept.',
+      AppLanguage.om: 'Galmeen haqame, ida\'amni hundi haaromfame. Yaadannoon kaa\'ame.',
+      AppLanguage.am: 'መዝገቡ ተሰርዟል፣ ሁሉም ድምሮች ተዘምነዋል። ማስታወሻ ተቀምጧል።',
+    },
+    'showerRetailHistoryTitle': {
+      AppLanguage.en: 'Shower & retail history',
+      AppLanguage.om: 'Seenaa shaawaraa fi gurgurtaa meeshaa',
+      AppLanguage.am: 'የሻወር እና የእቃ ሽያጭ ታሪክ',
+    },
+    'deletedRecordsTitle': {
+      AppLanguage.en: 'Deleted records',
+      AppLanguage.om: 'Galmeewwan haqaman',
+      AppLanguage.am: 'የተሰረዙ መዝገቦች',
+    },
+    'deletedRecordsSub': {
+      AppLanguage.en: 'removed by the Super Admin, with the reason',
+      AppLanguage.om: 'Super Admin\'n kan haqaman, sababa waliin',
+      AppLanguage.am: 'በሱፐር አድሚን የተሰረዙ፣ ከምክንያቱ ጋር',
+    },
+    'deletedRecordsNone': {
+      AppLanguage.en: 'Nothing was deleted in this period.',
+      AppLanguage.om: 'Yeroo kana keessa wanti haqame hin jiru.',
+      AppLanguage.am: 'በዚህ ጊዜ ውስጥ የተሰረዘ ነገር የለም።',
+    },
+    'deletedOn': {
+      AppLanguage.en: 'Deleted',
+      AppLanguage.om: 'Kan haqame',
+      AppLanguage.am: 'የተሰረዘው',
+    },
+    'deletedRecordedOn': {
+      AppLanguage.en: 'recorded',
+      AppLanguage.om: 'kan galmaa\'e',
+      AppLanguage.am: 'የተመዘገበው',
+    },
+    'deletedUndone': {
+      AppLanguage.en: 'Undone',
+      AppLanguage.om: 'Kan deebi\'e',
+      AppLanguage.am: 'የተመለሰው',
+    },
+    'deletedKindCar': {
+      AppLanguage.en: 'Car wash',
+      AppLanguage.om: 'Dhiqannaa konkolaataa',
+      AppLanguage.am: 'የመኪና እጥበት',
+    },
+    'deletedKindCarpet': {
+      AppLanguage.en: 'Carpet',
+      AppLanguage.om: 'Kaarpeetii',
+      AppLanguage.am: 'ምንጣፍ',
+    },
+    'closingCorrectedTitle': {
+      AppLanguage.en: 'Corrected after closing',
+      AppLanguage.om: 'Cufamee booda sirreeffame',
+      AppLanguage.am: 'ከመዝጊያ በኋላ ተስተካክሏል',
     },
     'dcTitle': {
       AppLanguage.en: 'Digital payments check',

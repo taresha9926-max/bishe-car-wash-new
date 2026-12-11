@@ -34,6 +34,8 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
   String? _screenshotBase64;
   /// Account the customer paid to ('manager', 'brighten', 'owner').
   String? _paidToPhone;
+  /// True while a sale is being saved: the button is disabled so a second tap cannot record it twice.
+  bool _isRecording = false;
 
   @override
   void dispose() {
@@ -618,12 +620,16 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      icon: const Icon(PhosphorIconsRegular.cashRegister, size: 18),
+                      icon: _isRecording
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(PhosphorIconsRegular.cashRegister, size: 18),
                       label: Text(
-                        '${state.tr("recordRetailSale")} • ${CurrencyFormatter.format(totalAmount)}',
+                        _isRecording
+                            ? state.tr('recordingInProgress')
+                            : '${state.tr("recordRetailSale")} • ${CurrencyFormatter.format(totalAmount)}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                       ),
-                      onPressed: () async {
+                      onPressed: _isRecording ? null : () async {
                         final proof = DigitalPaymentProofSection.validateAndResolveRef(
                           context: context,
                           state: state,
@@ -638,6 +644,8 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                         final staffName = state.activeStaffFullName ??
                             (widget.isManager ? 'Operational Manager' : 'Cashier');
                         final soldQty = _quantity;
+                        setState(() => _isRecording = true);
+                        try {
                         await state.recordRetailSale(
                           item: item,
                           quantity: soldQty,
@@ -669,6 +677,9 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                             _screenshotBase64 = null;
                             _paidToPhone = null;
                           });
+                        }
+                        } finally {
+                          if (mounted) setState(() => _isRecording = false);
                         }
                       },
                     ),

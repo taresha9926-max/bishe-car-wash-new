@@ -722,13 +722,35 @@ class GlanceSectionBar extends StatelessWidget {
   }
 }
 
-/// Money of the period split by who collected it (day Cashier, night Manager)
-/// with the station total: Revenue · Cash · Digital · Cars.
-/// [rows] are (desk label, revenue, cash, digital, cars); the total row is added here.
+/// Money of the period split by who collected it (Cashier, Operational Manager)
+/// with the station total: Revenue · Cash · Digital · Cars · Carpets · Shower users · Retail items.
+class GlanceDeskRow {
+  final String label;
+  final double revenue;
+  final double cash;
+  final double digital;
+  final int cars;
+  final int carpets;
+  final int showerUsers;
+  final int retailItems;
+
+  const GlanceDeskRow({
+    required this.label,
+    required this.revenue,
+    required this.cash,
+    required this.digital,
+    required this.cars,
+    this.carpets = 0,
+    this.showerUsers = 0,
+    this.retailItems = 0,
+  });
+}
+
 class GlanceByDeskCard extends StatelessWidget {
   final String title;
-  final List<String> headers; // desk, revenue, cash, digital, cars
-  final List<(String, double, double, double, int)> rows;
+  /// desk, revenue, cash, digital, cars, carpets, shower users, retail items
+  final List<String> headers;
+  final List<GlanceDeskRow> rows;
   final String totalLabel;
 
   const GlanceByDeskCard({
@@ -741,25 +763,34 @@ class GlanceByDeskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = rows.fold<(double, double, double, int)>(
-      (0, 0, 0, 0),
-      (s, r) => (s.$1 + r.$2, s.$2 + r.$3, s.$3 + r.$4, s.$4 + r.$5),
+    final total = GlanceDeskRow(
+      label: totalLabel,
+      revenue: rows.fold(0.0, (s, r) => s + r.revenue),
+      cash: rows.fold(0.0, (s, r) => s + r.cash),
+      digital: rows.fold(0.0, (s, r) => s + r.digital),
+      cars: rows.fold(0, (s, r) => s + r.cars),
+      carpets: rows.fold(0, (s, r) => s + r.carpets),
+      showerUsers: rows.fold(0, (s, r) => s + r.showerUsers),
+      retailItems: rows.fold(0, (s, r) => s + r.retailItems),
     );
     Widget cell(String t, {bool end = false, Color color = Colors.white, FontWeight w = FontWeight.w600}) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           child: Text(t, textAlign: end ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 12.5, color: color, fontWeight: w)),
         );
-    TableRow line(String label, double rev, double cash, double digital, int cars, {bool strong = false}) {
+    TableRow line(GlanceDeskRow r, {bool strong = false}) {
       final color = strong ? AppColors.cashGreen : Colors.white;
       final w = strong ? FontWeight.w900 : FontWeight.w700;
       return TableRow(
         decoration: strong ? const BoxDecoration(border: Border(top: BorderSide(color: AppColors.cardBorder))) : null,
         children: [
-          cell(label, color: color, w: w),
-          cell(CurrencyFormatter.format(rev), end: true, color: color, w: w),
-          cell(CurrencyFormatter.format(cash), end: true, color: color, w: w),
-          cell(CurrencyFormatter.format(digital), end: true, color: color, w: w),
-          cell('$cars', end: true, color: color, w: w),
+          cell(r.label, color: color, w: w),
+          cell(CurrencyFormatter.format(r.revenue), end: true, color: color, w: w),
+          cell(CurrencyFormatter.format(r.cash), end: true, color: color, w: w),
+          cell(CurrencyFormatter.format(r.digital), end: true, color: color, w: w),
+          cell('${r.cars}', end: true, color: color, w: w),
+          cell('${r.carpets}', end: true, color: color, w: w),
+          cell('${r.showerUsers}', end: true, color: color, w: w),
+          cell('${r.retailItems}', end: true, color: color, w: w),
         ],
       );
     }
@@ -781,7 +812,7 @@ class GlanceByDeskCard extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 520),
+              constraints: const BoxConstraints(minWidth: 720),
               child: Table(
                 defaultColumnWidth: const IntrinsicColumnWidth(),
                 children: [
@@ -792,8 +823,8 @@ class GlanceByDeskCard extends StatelessWidget {
                         cell(headers[i], end: i > 0, color: _kMuted, w: FontWeight.w800),
                     ],
                   ),
-                  for (final r in rows) line(r.$1, r.$2, r.$3, r.$4, r.$5),
-                  line(totalLabel, total.$1, total.$2, total.$3, total.$4, strong: true),
+                  for (final r in rows) line(r),
+                  line(total, strong: true),
                 ],
               ),
             ),

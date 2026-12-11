@@ -93,7 +93,7 @@ class ClosingTotalsTests(unittest.TestCase):
             self.assertEqual(r["cars_count"], 2)              # unpaid and old bookings excluded
             self.assertEqual(r["registered_today"], 3)
             self.assertAlmostEqual(r["gross_revenue"], 1750)
-            self.assertAlmostEqual(r["vat_amount"], 150)      # 15% inside 1,150 only; carpet exempt
+            self.assertAlmostEqual(r["vat_amount"], 172.5)    # 15% of the 1,150 car wash price; carpet exempt
             self.assertAlmostEqual(r["cash_drawer"], 1150)
             self.assertAlmostEqual(r["telebirr_total"], 600)
             self.assertAlmostEqual(r["petty_cash_expenses"], 555)

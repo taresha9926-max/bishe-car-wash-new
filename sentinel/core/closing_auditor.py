@@ -119,7 +119,8 @@ class ShiftClosingAuditor:
             else:
                 total_evu += 1.0
 
-        vat_amount = round(vatable_revenue - (vatable_revenue / (1 + self.config.vat_rate)), 2)
+        # Station rule: VAT = 15% of the car wash price paid (1,000 -> 150).
+        vat_amount = round(vatable_revenue * self.config.vat_rate, 2)
         net_revenue = round(gross_revenue - vat_amount, 2)
         consumables_cogs = round(total_evu * 28.50, 2) # Average ~28.50 ETB / EVU
         # Petty cash and bank deposits come from today's submitted shift closings

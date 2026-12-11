@@ -40,6 +40,9 @@ class DailyFinancialClosing {
   /// Set when the desk closed with digital payments not yet confirmed, marked not received
   /// or without an account: what was wrong and the reason given. The Admin is alerted.
   final String? digitalCheckWarning;
+  /// "Corrected after closing": one line per record the Super Admin deleted from this
+  /// shift after it was closed (what, how much, why). The closing totals stay as saved.
+  final List<String> adminCorrections;
 
   const DailyFinancialClosing({
     required this.id,
@@ -81,6 +84,7 @@ class DailyFinancialClosing {
     this.retailCogs = 0.0,
     this.totalTipsAmount = 0.0,
     this.digitalCheckWarning,
+    this.adminCorrections = const [],
   });
 
   DailyFinancialClosing copyWith({
@@ -103,6 +107,7 @@ class DailyFinancialClosing {
     double? retailCogs,
     double? totalTipsAmount,
     String? digitalCheckWarning,
+    List<String>? adminCorrections,
   }) {
     return DailyFinancialClosing(
       id: id,
@@ -144,6 +149,7 @@ class DailyFinancialClosing {
       retailCogs: retailCogs ?? this.retailCogs,
       totalTipsAmount: totalTipsAmount ?? this.totalTipsAmount,
       digitalCheckWarning: digitalCheckWarning ?? this.digitalCheckWarning,
+      adminCorrections: adminCorrections ?? this.adminCorrections,
     );
   }
 
@@ -183,6 +189,7 @@ class DailyFinancialClosing {
       'retailRevenue': retailRevenue,
       'retailCogs': retailCogs,
       'digitalCheckWarning': digitalCheckWarning,
+      'adminCorrections': adminCorrections,
     };
   }
 
@@ -240,6 +247,9 @@ class DailyFinancialClosing {
       retailRevenue: _safeDouble(map['retailRevenue']),
       retailCogs: _safeDouble(map['retailCogs']),
       digitalCheckWarning: map['digitalCheckWarning']?.toString(),
+      adminCorrections: (map['adminCorrections'] is List)
+          ? (map['adminCorrections'] as List).map((e) => e.toString()).toList()
+          : const [],
     );
   }
 }
