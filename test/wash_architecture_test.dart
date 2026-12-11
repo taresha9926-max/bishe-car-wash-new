@@ -311,7 +311,7 @@ void main() {
 
     test('8 Washers form a single team with seniority weights and dividends', () {
       final staff = MockWashDataSource.getInitialStaff();
-      final washers = staff.where((s) => s.role == StaffRole.washer || s.role == StaffRole.leadDetailer).toList();
+      final washers = staff.where((s) => s.isWasher).toList();
       expect(washers.length, equals(8));
 
       // 10,000 ETB revenue * 15% rate = 1,500 ETB pool
@@ -323,7 +323,7 @@ void main() {
       final totalWeight = washers.fold<int>(0, (sum, w) => sum + w.skillSeniorityLevel);
       expect(totalWeight, greaterThan(0));
 
-      final lead = washers.firstWhere((w) => w.role == StaffRole.leadDetailer);
+      final lead = washers.firstWhere((w) => w.skillSeniorityLevel == 4);
       final leadDividend = (lead.skillSeniorityLevel / totalWeight) * pool;
 
       final junior = washers.firstWhere((w) => w.skillSeniorityLevel == 1);

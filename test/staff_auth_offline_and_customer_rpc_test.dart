@@ -298,4 +298,35 @@ void main() {
     SupabaseWashRepositoryImpl(supabaseUrl: 'https://t.local', anonKey: 'anon', httpClient: MockClient((r) async => http.Response('[]', 200)));
     expect(storage.containsKey(StaffSessionStore.legacyPlainPinCacheKey), isFalse);
   });
+
+  test('Admin button: the PIN decides between the Super Admin and the Secondary Admin login', () async {
+    final emails = <String>[];
+    final client = MockClient((r) async {
+      if (r.url.path.endsWith('/auth/v1/token')) {
+        final email = (jsonDecode(r.body) as Map)['email']?.toString() ?? '';
+        emails.add(email);
+        // 111222 is the Secondary Admin's PIN only.
+        if (email == 'admin2@staff.bishe.app') return authOk();
+        return http.Response('{"error":"invalid_grant"}', 400);
+      }
+      if (r.url.path.endsWith('/rpc/my_staff_profile')) {
+        return http.Response(
+            jsonEncode({'id': 'y', 'username': 'admin2', 'full_name': 'Second Admin', 'role': 'admin', 'is_active': true}),
+            200);
+      }
+      return http.Response('[]', 200);
+    });
+    final repo = SupabaseWashRepositoryImpl(supabaseUrl: 'https://t.local', anonKey: 'anon', httpClient: client);
+
+    expect(await repo.verifyStaffPin(UserRole.admin, '111222'), isTrue);
+    expect(emails, ['admin@staff.bishe.app', 'admin2@staff.bishe.app']);
+    expect(repo.currentStaffSession?.isSuperAdmin, isFalse);
+    expect(repo.currentStaffSession?.fullName, 'Second Admin');
+
+    // Other roles still use only their own login.
+    emails.clear();
+    await repo.signOutStaff();
+    expect(await repo.verifyStaffPin(UserRole.cashier, '111222'), isFalse);
+    expect(emails, ['cashier@staff.bishe.app']);
+  });
 }

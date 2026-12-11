@@ -2920,7 +2920,6 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   items: const [
                     DropdownMenuItem(value: 'Rent', child: Text('Rent')),
                     DropdownMenuItem(value: 'Utilities', child: Text('Utilities')),
-                    DropdownMenuItem(value: 'Payroll', child: Text('Payroll')),
                     DropdownMenuItem(value: 'Taxes', child: Text('Taxes')),
                     DropdownMenuItem(value: 'Operational', child: Text('Operational')),
                   ],

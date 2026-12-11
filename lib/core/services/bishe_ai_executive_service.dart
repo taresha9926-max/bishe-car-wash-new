@@ -2516,7 +2516,8 @@ We prioritize transparency in our wash services, package quality, and customer p
       return d.year == targetDate.year && d.month == targetDate.month && d.day == targetDate.day;
     }).fold(0.0, (sum, p) => sum + p.amount);
 
-    final dailyOverheadAccrual = state.totalDailyOverheadAccrual;
+    // Overheads plus the real salaries of the staff & payroll list (monthly ÷ 30).
+    final dailyOverheadAccrual = state.totalDailyOverheadAccrual + state.monthlyTotalBaseSalary / 30.0;
     final dailyDepreciation = state.dailyMachineryDepreciation;
     final totalDailyOpEx = dailyOverheadAccrual + dailyDepreciation + pettyExpenses;
     final netOperatingProfit = grossProfit - totalDailyOpEx;

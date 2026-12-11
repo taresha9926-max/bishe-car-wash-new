@@ -17,6 +17,7 @@ import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attenda
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/monthly_overhead_expense.dart';
@@ -40,6 +41,8 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/wash_packa
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/repositories/i_wash_repository.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
+import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
+import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/digital_payment_entry.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/desk_money_row.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
@@ -151,6 +154,10 @@ class AppStateNotifier extends ChangeNotifier {
   final List<PendingApprovalRequest> _pendingApprovals = [];
   List<PendingApprovalRequest> get pendingApprovals => List.unmodifiable(_pendingApprovals);
 
+  /// A Secondary Admin (Admin login that is not the Super Admin): every change waits
+  /// for the Super Admin.
+  bool get _needsSuperApproval => _currentRole == UserRole.admin && !_isSuperAdmin;
+
   void submitPendingApproval({
     required ApprovalActionType actionType,
     required String title,
@@ -164,70 +171,410 @@ class AppStateNotifier extends ChangeNotifier {
       description: description,
       payload: payload,
       requestedAt: DateTime.now(),
-      requestedBy: 'Secondary Admin',
+      requestedBy: _activeStaffFullName ?? 'Secondary Admin',
     );
     _pendingApprovals.insert(0, req);
     notifyListeners();
+    // Saved for the Super Admin on any device (login / PIN requests stay on this device).
+    if (req.isShared) {
+      _repository.addPendingApproval(req).catchError((Object e) {
+        debugPrint('Approval request not saved: $e');
+      });
+    }
   }
 
+  /// Saves a Secondary Admin's change as a request. [action] names the change and
+  /// [args] holds plain values; the Super Admin's approval runs the same change.
+  /// Returns true when the change was turned into a request (caller must stop).
+  bool _deferToSuperAdmin(String action, String title, Map<String, dynamic> args, {String description = ''}) {
+    if (!_needsSuperApproval) return false;
+    submitPendingApproval(
+      actionType: ApprovalActionType.otherChange,
+      title: title,
+      description: description,
+      payload: {'action': action, 'args': args},
+    );
+    return true;
+  }
+
+  /// Requests saved by a Secondary Admin on any device (Admin only).
+  Future<void> _loadPendingApprovals() async {
+    if (_currentRole != UserRole.admin) return;
+    try {
+      final loaded = await _repository.getPendingApprovals();
+      final localOnly = _pendingApprovals.where((r) => !r.isShared).toList();
+      _pendingApprovals
+        ..clear()
+        ..addAll([...localOnly, ...loaded])
+        ..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
+    } catch (e) {
+      debugPrint('Failed to load approval requests: $e');
+    }
+  }
+
+  /// Reloads the requests (e.g. when the Super Admin opens the dashboard).
+  Future<void> refreshPendingApprovals() async {
+    await _loadPendingApprovals();
+    notifyListeners();
+  }
+
+  static double _num(dynamic v) => v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0.0;
+
   Future<void> approveRequest(String requestId) async {
+    if (!_isSuperAdmin) return;
     final index = _pendingApprovals.indexWhere((r) => r.id == requestId);
     if (index == -1) return;
-    final req = _pendingApprovals.removeAt(index);
+    final req = _pendingApprovals[index];
+    if (req.isShared) {
+      var stillWaiting = false;
+      try {
+        stillWaiting = await _repository.decidePendingApproval(
+          req.id,
+          approved: true,
+          decidedBy: _activeStaffFullName ?? 'Super Admin',
+        );
+      } catch (e) {
+        debugPrint('Approval could not be saved: $e');
+        return; // keep it in the list; try again
+      }
+      _pendingApprovals.removeWhere((r) => r.id == requestId);
+      if (!stillWaiting) {
+        notifyListeners(); // already decided on another device
+        return;
+      }
+    } else {
+      _pendingApprovals.removeAt(index);
+    }
 
-    switch (req.actionType) {
-      case ApprovalActionType.changePin:
-        try {
-          if (req.payload['action'] == 'delete') {
-            await _repository.deleteStaffCredential(req.payload['id']);
-          } else if (req.payload['cred'] is StaffCredential) {
-            await _repository.addStaffCredential(req.payload['cred'] as StaffCredential);
-          } else if (req.payload['pin'] != null) {
-            await _repository.updateStaffCredential(
-              req.payload['id'],
-              req.payload['pin'],
-              req.payload['fullName'],
-            );
+    final p = req.payload;
+    try {
+      switch (req.actionType) {
+        case ApprovalActionType.changePin:
+          if (p['action'] == 'delete') {
+            await _repository.deleteStaffCredential(p['id']);
+          } else if (p['cred'] is StaffCredential) {
+            await _repository.addStaffCredential(p['cred'] as StaffCredential);
+          } else if (p['pin'] != null) {
+            await _repository.updateStaffCredential(p['id'], p['pin'], p['fullName']);
           }
-        } catch (e) {
-          debugPrint('Approval could not be applied: $e');
-        }
-        await _refreshCredentials();
-        break;
-      case ApprovalActionType.addStaff:
-        await _repository.addStaffMember(req.payload['staff'] as StaffMember);
-        await _refreshStaff();
-        break;
-      case ApprovalActionType.deleteStaff:
-        await _repository.deleteStaffMember(req.payload['staffId']);
-        await _refreshStaff();
-        break;
-      case ApprovalActionType.updateSalary:
-        await _repository.updateStaffSalary(
-          req.payload['staffId'],
-          req.payload['baseSalary'],
-          req.payload['commissionRate'],
-        );
-        await _refreshStaff();
-        break;
-      case ApprovalActionType.updatePrice:
-        await _repository.updatePackagePrice(
-          req.payload['packageId'],
-          req.payload['carType'] as CarType,
-          req.payload['newPrice'],
-        );
-        await _refreshPricing();
-        break;
-      case ApprovalActionType.updateSeniorityShare:
-        _seniorityTierPercentages = Map<int, double>.from(req.payload['shares']);
-        break;
+          await _refreshCredentials();
+          break;
+        case ApprovalActionType.addStaff:
+          final m = Map<String, dynamic>.from(p['staff'] as Map);
+          final roleText = m['role']?.toString() ?? 'washer';
+          await _repository.addStaffMember(StaffMember(
+            id: m['id']?.toString() ?? 'stf-${DateTime.now().millisecondsSinceEpoch}',
+            name: m['name']?.toString() ?? 'Staff',
+            phone: m['phone']?.toString() ?? '',
+            role: StaffRole.fromDb(roleText),
+            baseSalaryMonthlyETB: _num(m['baseSalary']),
+            commissionRate: _num(m['commissionRate']),
+            skillSeniorityLevel: (m['seniority'] as num?)?.toInt() ?? 2,
+            customTitle: StaffRole.customTitleFromDb(roleText),
+          ));
+          await _refreshStaff();
+          break;
+        case ApprovalActionType.deleteStaff:
+          await _repository.deleteStaffMember(p['staffId'].toString());
+          await _refreshStaff();
+          break;
+        case ApprovalActionType.updateSalary:
+          await _repository.updateStaffSalary(p['staffId'].toString(), _num(p['baseSalary']), _num(p['commissionRate']));
+          await _refreshStaff();
+          break;
+        case ApprovalActionType.updatePrice:
+          final carType = CarType.values.where((c) => c.name == p['carType']?.toString()).firstOrNull;
+          if (carType != null) {
+            await _repository.updatePackagePrice(p['packageId'].toString(), carType, _num(p['newPrice']));
+            await _refreshPricing();
+          }
+          break;
+        case ApprovalActionType.updateSeniorityShare:
+          final raw = Map<String, dynamic>.from(p['shares'] as Map);
+          _seniorityTierPercentages = {
+            for (final e in raw.entries) int.parse(e.key.toString()): _num(e.value),
+          };
+          break;
+        case ApprovalActionType.otherChange:
+          await _applyOtherChange(p['action']?.toString() ?? '', Map<String, dynamic>.from((p['args'] as Map?) ?? {}));
+          break;
+      }
+    } catch (e) {
+      debugPrint('Approval could not be applied: $e');
     }
     notifyListeners();
   }
 
+  /// Runs a change a Secondary Admin asked for (the Super Admin approved it).
+  Future<void> _applyOtherChange(String action, Map<String, dynamic> a) async {
+    Map<String, dynamic> obj(String k) => Map<String, dynamic>.from(a[k] as Map);
+    switch (action) {
+      case 'teamCommissionRate':
+        await setTeamCommissionRate(_num(a['rate']));
+      case 'showerPrice':
+        updateShowerPrice(_num(a['price']));
+      case 'retailItemSave':
+        await addOrUpdateRetailItem(RetailItem.fromJson(obj('item')));
+      case 'retailItemDelete':
+        await deleteRetailItem(a['id'].toString());
+      case 'serviceItemAdd':
+        await addCustomServiceItem(CarWashServiceItem.fromMap(obj('item')));
+      case 'serviceItemUpdate':
+        await updateCustomServiceItem(CarWashServiceItem.fromMap(obj('item')));
+      case 'serviceItemDelete':
+        await deleteCustomServiceItem(a['id'].toString());
+      case 'serviceItemToggle':
+        await toggleServiceItemActive(a['id'].toString());
+      case 'carpetAddonAdd':
+        addCarpetAddonService(obj('item'));
+      case 'carpetAddonUpdate':
+        updateCarpetAddonService(obj('item'));
+      case 'carpetAddonDelete':
+        deleteCarpetAddonService(a['id'].toString());
+      case 'missedCarApprove':
+        await approveMissedCar(a['id'].toString(), note: a['note']?.toString());
+      case 'missedCarReject':
+        await rejectMissedCar(a['id'].toString(), note: a['note']?.toString());
+      case 'supplyRecipes':
+        await saveSupplyRecipes(SupplyRecipeBook.fromJson(obj('book')));
+      case 'feedbackDelete':
+        await deleteCustomerFeedback(a['id'].toString());
+      case 'bankSmsDelete':
+        await deleteBankIncomingTransaction(a['id'].toString());
+      case 'receiptDelete':
+        await deleteStationReceipt(a['id'].toString());
+      case 'receiptsClearAll':
+        await clearAllStationReceipts();
+      case 'sentinelMode':
+        await setSentinelSecurityMode(a['mode'].toString());
+      case 'cashierSmsPhone':
+        setCashierSmsPhone(a['phone'].toString());
+      case 'bookingPhone':
+        await setCustomerPhoneBookingNumber(a['phone'].toString());
+      default:
+        debugPrint('Unknown approved change: $action');
+    }
+  }
+
+  /// What a request changes, in detail (now -> requested), for the Super Admin.
+  /// Worked out when shown, so "now" is the value at the moment of deciding.
+  List<ApprovalDetailLine> approvalDetails(PendingApprovalRequest req) {
+    final lang = _currentLang;
+    String money(dynamic v) => CurrencyFormatter.format(_num(v));
+    String pct(dynamic v) => '${(_num(v) * 100).toStringAsFixed(1)}%';
+    String yesNo(bool v) => tr(v ? 'apprYes' : 'apprNo');
+    final out = <ApprovalDetailLine>[];
+    void line(String key, {String? before, String? after}) => out.add(ApprovalDetailLine(tr(key), before: before, after: after));
+    final p = req.payload;
+    StaffMember? staffById(dynamic id) => _staff.where((s) => s.id == id?.toString()).firstOrNull;
+
+    switch (req.actionType) {
+      case ApprovalActionType.changePin:
+        // The PIN itself is never shown.
+        line('apprLogin', after: (p['fullName'] ?? (p['cred'] is StaffCredential ? (p['cred'] as StaffCredential).fullName : null) ?? p['id'])?.toString());
+        line('apprWhat', after: p['action'] == 'delete' ? tr('apprLoginOff') : tr('apprPinChange'));
+      case ApprovalActionType.addStaff:
+        final m = Map<String, dynamic>.from((p['staff'] as Map?) ?? {});
+        final role = StaffRole.fromDb(m['role']?.toString());
+        final title = StaffRole.customTitleFromDb(m['role']?.toString());
+        line('apprName', after: m['name']?.toString());
+        line('apprRole', after: role == StaffRole.custom && title != null ? title : role.localizedName(lang));
+        line('apprPhone', after: m['phone']?.toString());
+        line('apprSalary', after: money(m['baseSalary']));
+        if (role == StaffRole.washer) line('apprCommissionShare', after: pct(m['commissionRate']));
+      case ApprovalActionType.deleteStaff:
+        final st = staffById(p['staffId']);
+        line('apprName', before: st?.name ?? p['staffId']?.toString());
+        if (st != null) {
+          line('apprRole', before: st.roleLabel(lang));
+          line('apprSalary', before: money(st.baseSalaryMonthlyETB));
+        }
+      case ApprovalActionType.updateSalary:
+        final st = staffById(p['staffId']);
+        line('apprName', after: st?.name ?? p['staffId']?.toString());
+        line('apprSalary', before: st == null ? null : money(st.baseSalaryMonthlyETB), after: money(p['baseSalary']));
+        if (st == null || st.isWasher) {
+          line('apprCommissionShare', before: st == null ? null : pct(st.commissionRate), after: pct(p['commissionRate']));
+        }
+      case ApprovalActionType.updatePrice:
+        final pkg = _packages.where((x) => x.id == p['packageId']?.toString()).firstOrNull;
+        final car = CarType.values.where((c) => c.name == p['carType']?.toString()).firstOrNull;
+        line('apprPackage', after: pkg?.localizedName(lang) ?? p['packageId']?.toString());
+        if (car != null) line('apprCarType', after: car.localizedName(lang));
+        line('apprPrice', before: (pkg != null && car != null) ? money(pkg.getPriceFor(car)) : null, after: money(p['newPrice']));
+      case ApprovalActionType.updateSeniorityShare:
+        final raw = Map<String, dynamic>.from((p['shares'] as Map?) ?? {});
+        for (final tier in [4, 3, 2, 1]) {
+          out.add(ApprovalDetailLine('${tr('apprTier')} $tier',
+              before: '${(_seniorityTierPercentages[tier] ?? 0).toStringAsFixed(1)}%',
+              after: '${_num(raw['$tier']).toStringAsFixed(1)}%'));
+        }
+      case ApprovalActionType.otherChange:
+        _otherChangeDetails(p['action']?.toString() ?? '', Map<String, dynamic>.from((p['args'] as Map?) ?? {}), out, money, pct, yesNo);
+    }
+    return out;
+  }
+
+  void _otherChangeDetails(
+    String action,
+    Map<String, dynamic> a,
+    List<ApprovalDetailLine> out,
+    String Function(dynamic) money,
+    String Function(dynamic) pct,
+    String Function(bool) yesNo,
+  ) {
+    final lang = _currentLang;
+    void line(String key, {String? before, String? after}) => out.add(ApprovalDetailLine(tr(key), before: before, after: after));
+    Map<String, dynamic> obj(String k) => Map<String, dynamic>.from((a[k] as Map?) ?? {});
+    switch (action) {
+      case 'teamCommissionRate':
+        line('apprTeamRate', before: pct(_teamCommissionRate), after: pct(a['rate']));
+      case 'showerPrice':
+        line('apprShowerPrice', before: money(_showerPricePerPerson), after: money(a['price']));
+      case 'retailItemSave':
+        final n = RetailItem.fromJson(obj('item'));
+        final o = _retailItems.where((r) => r.id == n.id).firstOrNull;
+        line('apprName', before: o?.localizedName(lang), after: n.localizedName(lang));
+        if (o == null) line('apprWhat', after: tr('apprNewItem'));
+        line('apprPrice', before: o == null ? null : money(o.sellingPriceEtb), after: money(n.sellingPriceEtb));
+        line('apprCost', before: o == null ? null : money(o.unitCostEtb), after: money(n.unitCostEtb));
+        line('apprStock', before: o?.currentStock.toString(), after: n.currentStock.toString());
+        line('apprMinStock', before: o?.minThreshold.toString(), after: n.minThreshold.toString());
+        line('apprActive', before: o == null ? null : yesNo(o.isActive), after: yesNo(n.isActive));
+      case 'retailItemDelete':
+        final o = _retailItems.where((r) => r.id == a['id']?.toString()).firstOrNull;
+        line('apprName', before: o?.localizedName(lang) ?? a['id']?.toString());
+        if (o != null) {
+          line('apprPrice', before: money(o.sellingPriceEtb));
+          line('apprStock', before: o.currentStock.toString());
+        }
+      case 'serviceItemAdd':
+      case 'serviceItemUpdate':
+        final n = CarWashServiceItem.fromMap(obj('item'));
+        final o = _serviceItems.where((i) => i.id == n.id).firstOrNull;
+        line('apprName', before: o?.localizedName(lang), after: n.localizedName(lang));
+        if (o == null) line('apprWhat', after: tr('apprNewItem'));
+        for (final car in CarType.values) {
+          final after = n.pricingByCarType[car];
+          if (after == null) continue;
+          final before = o?.pricingByCarType[car];
+          line('apprPrice', before: before == null ? null : money(before), after: '${money(after)} (${car.localizedName(lang)})');
+        }
+        line('apprActive', before: o == null ? null : yesNo(o.isActive), after: yesNo(n.isActive));
+      case 'serviceItemDelete':
+      case 'serviceItemToggle':
+        final o = _serviceItems.where((i) => i.id == a['id']?.toString()).firstOrNull;
+        line('apprName', before: o?.localizedName(lang) ?? a['id']?.toString());
+        if (o != null) {
+          if (action == 'serviceItemToggle') {
+            line('apprActive', before: yesNo(o.isActive), after: yesNo(!o.isActive));
+          } else {
+            line('apprWhat', after: tr('apprRemoved'));
+          }
+        }
+      case 'carpetAddonAdd':
+      case 'carpetAddonUpdate':
+        final n = obj('item');
+        final o = _carpetAddonServices.where((c) => c['id']?.toString() == n['id']?.toString()).firstOrNull;
+        line('apprName', before: o?['name']?.toString(), after: n['name']?.toString());
+        line('apprPrice', before: o == null ? null : money(o['price']), after: money(n['price']));
+        if ((n['description'] ?? '').toString().isNotEmpty) {
+          line('apprDescription', before: o?['description']?.toString(), after: n['description']?.toString());
+        }
+      case 'carpetAddonDelete':
+        final o = _carpetAddonServices.where((c) => c['id']?.toString() == a['id']?.toString()).firstOrNull;
+        line('apprName', before: o?['name']?.toString() ?? a['id']?.toString());
+        if (o != null) line('apprPrice', before: money(o['price']));
+      case 'missedCarApprove':
+      case 'missedCarReject':
+        final r = _missedCars.where((m) => m.id == a['id']?.toString()).firstOrNull;
+        line('apprWhat', after: tr(action == 'missedCarApprove' ? 'apprMissedApprove' : 'apprMissedReject'));
+        if (r != null) {
+          line('apprPlate', after: r.plate);
+          line('apprPackage', after: r.packageName);
+          line('apprPrice', after: money(r.price + r.tip));
+          line('apprPayment', after: r.paymentMethod);
+          line('apprWashedAt', after: DateFormatter.formatDateTime(r.washedAt));
+          line('apprReportedBy', after: r.requestedBy);
+          if (r.reason.isNotEmpty) line('apprReason', after: r.reason);
+        }
+        final note = a['note']?.toString() ?? '';
+        if (note.isNotEmpty) line('apprNote', after: note);
+      case 'supplyRecipes':
+        final n = SupplyRecipeBook.fromJson(obj('book'));
+        final o = _supplyRecipes;
+        var changes = 0;
+        void diff(Map<String, Map<String, double>> before, Map<String, Map<String, double>> after) {
+          final keys = {...before.keys, ...after.keys};
+          for (final k in keys) {
+            final b = before[k] ?? const <String, double>{};
+            final f = after[k] ?? const <String, double>{};
+            for (final s in {...b.keys, ...f.keys}) {
+              if (b[s] == f[s]) continue;
+              changes++;
+              if (changes <= 12) {
+                out.add(ApprovalDetailLine('$k • $s', before: b[s]?.toString(), after: f[s]?.toString()));
+              }
+            }
+          }
+        }
+        diff(o.services, n.services);
+        diff(o.other, n.other);
+        if (o.minibusFactor != n.minibusFactor) {
+          line('apprMinibusFactor', before: o.minibusFactor.toString(), after: n.minibusFactor.toString());
+        }
+        if (o.truckFactor != n.truckFactor) {
+          line('apprTruckFactor', before: o.truckFactor.toString(), after: n.truckFactor.toString());
+        }
+        if (changes > 12) line('apprMoreChanges', after: '+${changes - 12}');
+        if (changes == 0 && o.minibusFactor == n.minibusFactor && o.truckFactor == n.truckFactor) {
+          line('apprWhat', after: tr('apprNoChange'));
+        }
+      case 'feedbackDelete':
+        final f = _customerFeedback.where((x) => x.id == a['id']?.toString()).firstOrNull;
+        line('apprName', before: f?.customerName ?? a['id']?.toString());
+        if (f != null) {
+          line('apprStars', before: '${f.stars}★');
+          if (f.comment.isNotEmpty) line('apprComment', before: f.comment);
+        }
+      case 'bankSmsDelete':
+        final t = _bankIncomingTransactions.where((x) => x.id == a['id']?.toString() || x.refNo == a['id']?.toString()).firstOrNull;
+        line('apprRef', before: t?.refNo ?? a['id']?.toString());
+        if (t != null) {
+          line('apprPrice', before: money(t.amount));
+          line('apprPayer', before: t.payerName ?? t.payerPhone ?? '-');
+          line('apprWhen', before: DateFormatter.formatDateTime(t.receivedAt));
+        }
+      case 'receiptDelete':
+        final b = _bookings.where((x) => x.id == a['id']?.toString()).firstOrNull;
+        line('apprPlate', before: b?.licensePlate ?? a['id']?.toString());
+        if (b != null) line('apprPrice', before: money(b.totalPrice));
+      case 'receiptsClearAll':
+        line('apprWhat', after: tr('apprReceiptsClear'));
+      case 'sentinelMode':
+        line('apprSentinelMode', before: _sentinelConfig.securityMode, after: a['mode']?.toString());
+      case 'cashierSmsPhone':
+        line('apprCashierSmsPhone', before: _cashierSmsPhone, after: a['phone']?.toString().trim());
+      case 'bookingPhone':
+        line('apprBookingPhone', before: _customerPhoneBookingNumber, after: a['phone']?.toString().trim());
+      default:
+        line('apprWhat', after: action);
+    }
+  }
+
   void rejectRequest(String requestId) {
+    if (!_isSuperAdmin) return;
+    final req = _pendingApprovals.where((r) => r.id == requestId).firstOrNull;
     _pendingApprovals.removeWhere((r) => r.id == requestId);
     notifyListeners();
+    if (req != null && req.isShared) {
+      _repository
+          .decidePendingApproval(req.id, approved: false, decidedBy: _activeStaffFullName ?? 'Super Admin')
+          .catchError((Object e) {
+        debugPrint('Rejection not saved: $e');
+        return false;
+      });
+    }
   }
 
   void goToWelcome() {
@@ -275,6 +622,7 @@ class AppStateNotifier extends ChangeNotifier {
   String _cashierSmsPhone = AppConstants.stationPhoneNumber;
   String get cashierSmsPhone => _cashierSmsPhone;
   void setCashierSmsPhone(String phone) {
+    if (_deferToSuperAdmin('cashierSmsPhone', '${tr('apprCashierSmsPhone')}: ${phone.trim()}', {'phone': phone})) return;
     _cashierSmsPhone = phone.trim();
     notifyListeners();
   }
@@ -283,6 +631,7 @@ class AppStateNotifier extends ChangeNotifier {
   String _customerPhoneBookingNumber = '0910046553';
   String get customerPhoneBookingNumber => _customerPhoneBookingNumber;
   Future<void> setCustomerPhoneBookingNumber(String phone) async {
+    if (_deferToSuperAdmin('bookingPhone', '${tr('apprBookingPhone')}: ${phone.trim()}', {'phone': phone})) return;
     _customerPhoneBookingNumber = phone.trim();
     notifyListeners();
     try {
@@ -418,6 +767,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> saveSupplyRecipes(SupplyRecipeBook book) async {
+    if (_deferToSuperAdmin('supplyRecipes', tr('apprRecipes'), {'book': book.toJson()})) return;
     _supplyRecipes = book;
     notifyListeners();
     await _repository.saveSupplyRecipesJson(jsonEncode(book.toJson()));
@@ -500,24 +850,8 @@ class AppStateNotifier extends ChangeNotifier {
       category: 'Operational',
       isDefault: true,
     ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_staff_salaries',
-      name: 'Management & Office Staff Salaries',
-      nameAmharic: 'የአስተዳደርና የቢሮ ሰራተኞች ደመወዝ',
-      nameOromo: 'Miindaa Hojjettoota Waajjiraa',
-      monthlyAmountEtb: 36000.0,
-      category: 'Payroll',
-      isDefault: true,
-    ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_washer_base',
-      name: 'Guaranteed Washer Base Salary Reserve (8 Washers)',
-      nameAmharic: 'የአጣቢዎች ዝቅተኛ ዋስትና ደመወዝ (8 አጣቢዎች)',
-      nameOromo: 'Qophii Miindaa Bu\'uuraa Dhiqxootaa (8)',
-      monthlyAmountEtb: 28000.0,
-      category: 'Payroll',
-      isDefault: true,
-    ),
+    // Salaries are not an overhead estimate: they come from the staff & payroll list
+    // (monthlyTotalBaseSalary).
     const MonthlyOverheadExpense(
       id: 'overhead_misc',
       name: 'Miscellaneous Emergency Contingency',
@@ -682,6 +1016,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> deleteCustomerFeedback(String id) async {
+    if (_deferToSuperAdmin('feedbackDelete', '${tr('apprFeedbackDelete')}: $id', {'id': id})) return;
     _customerFeedback.removeWhere((f) => f.id == id);
     notifyListeners();
     try {
@@ -1002,6 +1337,7 @@ class AppStateNotifier extends ChangeNotifier {
   double get showerPricePerPerson => _showerPricePerPerson;
 
   void updateShowerPrice(double price) {
+    if (_deferToSuperAdmin('showerPrice', '${tr('apprShowerPrice')}: ${price.toStringAsFixed(0)} ETB', {'price': price})) return;
     _showerPricePerPerson = price;
     notifyListeners();
   }
@@ -1285,6 +1621,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> addOrUpdateRetailItem(RetailItem item) async {
+    if (_deferToSuperAdmin('retailItemSave', '${tr('apprRetailSave')}: ${item.name}', {'item': item.toJson()})) return;
     final idx = _retailItems.indexWhere((r) => r.id == item.id);
     if (idx != -1) {
       _retailItems[idx] = item;
@@ -1314,6 +1651,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<bool> deleteRetailItem(String id) async {
+    if (_deferToSuperAdmin('retailItemDelete', '${tr('apprRetailDelete')}: ${_retailItems.where((r) => r.id == id).firstOrNull?.name ?? id}', {'id': id})) return false;
     if (!isSuperAdmin && _currentRole != UserRole.admin) return false;
     _retailItems.removeWhere((r) => r.id == id);
     notifyListeners();
@@ -1586,11 +1924,13 @@ class AppStateNotifier extends ChangeNotifier {
   List<Map<String, dynamic>> get carpetAddonServices => _carpetAddonServices;
 
   void addCarpetAddonService(Map<String, dynamic> item) {
+    if (_deferToSuperAdmin('carpetAddonAdd', '${tr('apprCarpetAdd')}: ${item['name'] ?? ''}', {'item': item})) return;
     _carpetAddonServices.add(item);
     notifyListeners();
   }
 
   void updateCarpetAddonService(Map<String, dynamic> updated) {
+    if (_deferToSuperAdmin('carpetAddonUpdate', '${tr('apprCarpetUpdate')}: ${updated['name'] ?? ''}', {'item': updated})) return;
     final idx = _carpetAddonServices.indexWhere((i) => i['id'] == updated['id']);
     if (idx != -1) {
       _carpetAddonServices[idx] = updated;
@@ -1599,6 +1939,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   void deleteCarpetAddonService(String id) {
+    if (_deferToSuperAdmin('carpetAddonDelete', '${tr('apprCarpetDelete')}: $id', {'id': id})) return;
     _carpetAddonServices.removeWhere((i) => i['id'] == id);
     notifyListeners();
   }
@@ -1969,6 +2310,7 @@ class AppStateNotifier extends ChangeNotifier {
   double get teamCommissionRate => _teamCommissionRate;
 
   Future<void> setTeamCommissionRate(double rate) async {
+    if (_deferToSuperAdmin('teamCommissionRate', '${tr('apprTeamRate')}: ${(rate * 100).toStringAsFixed(0)}%', {'rate': rate})) return;
     _teamCommissionRate = rate;
     notifyListeners();
     await _persistPricingConfig();
@@ -2018,6 +2360,15 @@ class AppStateNotifier extends ChangeNotifier {
   void setWasherAttendance(String washerId, bool isPresent) => _setShiftAttendance({washerId: isPresent});
 
   void markAllWashersPresent() => _setShiftAttendance({for (final w in availableWashers) w.id: true});
+
+  /// Staff who are not washers (cashier, manager, security, cleaner, ...).
+  List<StaffMember> get nonWasherStaff => _staff.where((s) => !s.isWasher).toList();
+
+  /// Daily attendance for every staff member uses the same day list as washers
+  /// (washer_shift_attendance keeps the staff id). Non-washers never enter the commission.
+  bool isStaffPresentToday(String staffId) => isWasherPresentToday(staffId);
+
+  void setStaffAttendance(String staffId, bool isPresent) => _setShiftAttendance({staffId: isPresent});
 
   void _setShiftAttendance(Map<String, bool> changes) {
     _resetShiftAttendanceIfNewDay();
@@ -2088,7 +2439,7 @@ class AppStateNotifier extends ChangeNotifier {
         actionType: ApprovalActionType.updateSeniorityShare,
         title: 'Update Seniority Commission Shares',
         description: 'T4: ${newPercentages[4]}%, T3: ${newPercentages[3]}%, T2: ${newPercentages[2]}%, T1: ${newPercentages[1]}%',
-        payload: {'shares': newPercentages},
+        payload: {'shares': {for (final e in newPercentages.entries) '${e.key}': e.value}},
       );
       return;
     }
@@ -2524,6 +2875,7 @@ class AppStateNotifier extends ChangeNotifier {
     if (i == -1) throw StateError('missedCarNotFound');
     final r = _missedCars[i];
     if (!r.isPending) return r;
+    if (_deferToSuperAdmin('missedCarApprove', '${tr('apprMissedApprove')}: ${r.plate}', {'id': requestId, 'note': note})) return r;
     final adminName = _activeStaffFullName ?? 'Admin';
     final package = _packages.firstWhere((p) => p.id == r.packageId, orElse: () => _packages.first);
     final carType = CarType.values.firstWhere((c) => c.name == r.carType, orElse: () => CarType.automobile);
@@ -2602,6 +2954,7 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Admin rejects a missed car report (nothing is counted).
   Future<void> rejectMissedCar(String requestId, {String? note}) async {
+    if (_deferToSuperAdmin('missedCarReject', '${tr('apprMissedReject')}: $requestId', {'id': requestId, 'note': note})) return;
     final i = _missedCars.indexWhere((r) => r.id == requestId);
     if (i == -1 || !_missedCars[i].isPending) return;
     final decided = _missedCars[i].decide(
@@ -4011,9 +4364,9 @@ class AppStateNotifier extends ChangeNotifier {
     return weeklyPaid.isEmpty ? 0.0 : getCommissionPoolForDateRange(startOfWeek, now);
   }
 
-  /// Total monthly base salary obligation for active washers (Salaries are paid monthly)
+  /// Total monthly salary of everyone in the staff & payroll list (paid monthly).
   double get monthlyTotalBaseSalary {
-    return availableWashers.fold<double>(0.0, (sum, w) => sum + w.baseSalaryMonthlyETB);
+    return _staff.fold<double>(0.0, (sum, s) => sum + s.baseSalaryMonthlyETB);
   }
 
   // --- Weekly Washer Commission Reports (Reported by Cashier to Admin) ---
@@ -4677,7 +5030,8 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   List<StaffMember> get availableWashers {
-    return _staff.where((s) => s.role == StaffRole.washer || s.role == StaffRole.leadDetailer).toList();
+    // Only staff saved as Washer (older Lead Detailer records are read as Washer).
+    return _staff.where((s) => s.isWasher).toList();
   }
 
   // --- Cross-Device Station Synchronization Engine ---
@@ -4831,6 +5185,7 @@ class AppStateNotifier extends ChangeNotifier {
         if (await _loadPettyCashExpenses()) stateChanged = true;
         if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
           await _loadDeletedRecords();
+          await _loadPendingApprovals();
           stateChanged = true;
         }
 
@@ -5058,6 +5413,7 @@ class AppStateNotifier extends ChangeNotifier {
 
       await _loadPettyCashExpenses();
       await _loadDeletedRecords();
+      await _loadPendingApprovals();
 
       try {
         final loadedActions = await _repository.getStaffActions();
@@ -5977,6 +6333,172 @@ class AppStateNotifier extends ChangeNotifier {
     }
   }
 
+  // --- Payroll: every staff member's salary; washers also their commission ---
+  // Commission comes from the desks' daily payout records (commission_disbursements);
+  // absences from the daily attendance list. Salaries are paid once a month: the
+  // Accountant (or Super Admin) records each payment in salary_payments.
+  // Any date range can be viewed; a payment is recorded when one calendar month is picked.
+  DateTime _payrollFrom = SalaryPayment.monthStart(DateTime.now());
+  DateTime _payrollTo = DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
+  DateTime get payrollFrom => _payrollFrom;
+  DateTime get payrollTo => _payrollTo;
+  /// Month of the range start (the month a payment is recorded for).
+  DateTime get payrollMonth => SalaryPayment.monthStart(_payrollFrom);
+  final List<SalaryPayment> _salaryPayments = [];
+  Map<String, int> _payrollAbsentDays = {};
+  Map<String, double> _payrollCommission = {};
+  bool _payrollLoading = false;
+  bool get payrollLoading => _payrollLoading;
+  String? _payrollLoadedKey;
+
+  static DateTime _dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// True when the range is exactly one calendar month (payments can be recorded).
+  bool get payrollIsSingleMonth =>
+      _payrollFrom.day == 1 &&
+      _payrollTo.year == _payrollFrom.year &&
+      _payrollTo.month == _payrollFrom.month &&
+      _payrollTo.day == DateTime(_payrollFrom.year, _payrollFrom.month + 1, 0).day;
+
+  /// Calendar months the range touches (monthly salary is counted once per month).
+  int get payrollMonthsInRange =>
+      (_payrollTo.year * 12 + _payrollTo.month) - (_payrollFrom.year * 12 + _payrollFrom.month) + 1;
+
+  bool get canPaySalaries =>
+      _currentRole == UserRole.accountant || (_currentRole == UserRole.admin && _isSuperAdmin);
+
+  /// Loads one calendar month.
+  Future<void> loadPayrollMonth(DateTime month, {bool force = false}) {
+    final start = SalaryPayment.monthStart(month);
+    return loadPayrollRange(start, DateTime(start.year, start.month + 1, 0), force: force);
+  }
+
+  /// Loads the payroll for [from]..[to] (both days included).
+  Future<void> loadPayrollRange(DateTime from, DateTime to, {bool force = false}) async {
+    var a = _dayOnly(from);
+    var b = _dayOnly(to);
+    if (b.isBefore(a)) {
+      final t = a;
+      a = b;
+      b = t;
+    }
+    final key = '${a.toIso8601String()}|${b.toIso8601String()}';
+    if (!force && _payrollLoadedKey == key) return;
+    _payrollFrom = a;
+    _payrollTo = b;
+    _payrollLoading = true;
+    notifyListeners();
+    final endExclusive = b.add(const Duration(days: 1));
+    try {
+      final payments = await _repository.getSalaryPayments(
+          SalaryPayment.monthStart(a), SalaryPayment.monthStart(b));
+      final absent = await _repository.getStaffAbsentDays(a, endExclusive);
+      final payouts = await _repository.getCommissionDisbursementsInRange(a, endExclusive);
+      if (_payrollFrom != a || _payrollTo != b) return; // another range was picked meanwhile
+      final commission = <String, double>{};
+      for (final d in payouts) {
+        d.washerShares.forEach((id, amount) => commission[id] = (commission[id] ?? 0.0) + amount);
+      }
+      _salaryPayments
+        ..clear()
+        ..addAll(payments);
+      _payrollAbsentDays = absent;
+      _payrollCommission = commission;
+      _payrollLoadedKey = key;
+    } catch (e) {
+      debugPrint('Payroll load failed: $e');
+    } finally {
+      _payrollLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// One line per staff member for the picked range (plus anyone already paid in
+  /// the range who has since left the list).
+  List<PayrollLine> get payrollLines {
+    final months = payrollMonthsInRange;
+    final single = payrollIsSingleMonth;
+    final paidBy = <String, double>{};
+    final byStaff = <String, SalaryPayment>{};
+    for (final p in _salaryPayments) {
+      paidBy[p.staffId] = (paidBy[p.staffId] ?? 0.0) + p.netPaid;
+      byStaff[p.staffId] = p;
+    }
+    final lines = _staff
+        .map((s) => PayrollLine(
+              staffId: s.id,
+              name: s.name,
+              roleLabel: s.roleLabel(_currentLang),
+              isWasher: s.isWasher,
+              absentDays: _payrollAbsentDays[s.id] ?? 0,
+              baseSalary: s.baseSalaryMonthlyETB * months,
+              commission: s.isWasher ? (_payrollCommission[s.id] ?? 0.0) : 0.0,
+              payment: single ? byStaff[s.id] : null,
+              paidAmount: paidBy[s.id] ?? 0.0,
+            ))
+        .toList();
+    final known = _staff.map((s) => s.id).toSet();
+    final added = <String>{};
+    for (final p in _salaryPayments) {
+      if (known.contains(p.staffId) || !added.add(p.staffId)) continue;
+      lines.add(PayrollLine(
+        staffId: p.staffId,
+        name: p.staffName,
+        roleLabel: p.staffRole,
+        isWasher: p.commission > 0,
+        absentDays: _payrollAbsentDays[p.staffId] ?? 0,
+        baseSalary: single ? p.baseSalary : 0.0,
+        commission: single ? p.commission : 0.0,
+        payment: single ? p : null,
+        paidAmount: paidBy[p.staffId] ?? 0.0,
+      ));
+    }
+    return lines;
+  }
+
+  /// Records (or corrects) one staff member's pay for the picked calendar month.
+  /// Returns null when saved, otherwise a message key.
+  Future<String?> recordSalaryPayment({
+    required String staffId,
+    required double deductions,
+    String note = '',
+    required String method,
+  }) async {
+    if (!canPaySalaries) return 'payrollPayNotAllowed';
+    if (!payrollIsSingleMonth) return 'payrollPickOneMonth';
+    final line = payrollLines.where((l) => l.staffId == staffId).firstOrNull;
+    if (line == null) return 'payrollPayFailed';
+    if (deductions < 0 || deductions > line.totalDue) return 'payrollDeductionInvalid';
+    final month = payrollMonth;
+    final payment = SalaryPayment(
+      id: SalaryPayment.idFor(month, staffId),
+      payMonth: month,
+      staffId: staffId,
+      staffName: line.name,
+      staffRole: line.roleLabel,
+      baseSalary: line.baseSalary,
+      commission: line.commission,
+      deductions: deductions,
+      deductionNote: note.trim(),
+      netPaid: line.totalDue - deductions,
+      method: method == 'bank' ? 'bank' : 'cash',
+      paidAt: DateTime.now(),
+      paidBy: _activeStaffFullName ?? _currentRole.name,
+    );
+    var ok = false;
+    try {
+      ok = await _repository.saveSalaryPayment(payment);
+    } catch (e) {
+      debugPrint('Salary payment save failed: $e');
+    }
+    if (!ok) return 'payrollPayFailed';
+    _salaryPayments
+      ..removeWhere((p) => p.id == payment.id)
+      ..add(payment);
+    notifyListeners();
+    return null;
+  }
+
   /// Null when the Super Admin may delete with this reason, else the message key.
   String? _deleteBlockedReason(String reason) {
     if (_currentRole != UserRole.admin || !_isSuperAdmin) return 'deleteSuperAdminOnly';
@@ -6237,6 +6759,8 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Admin sets a PayGuard phone's token. Returns null on success, else an error code.
   Future<String?> setPayGuardToken(String phoneId, String token) async {
+    // A PayGuard token is a secret: never put in the approvals list. Super Admin only.
+    if (_needsSuperApproval) return 'superAdminOnlyAction';
     final err = await _repository.setPayGuardToken(phoneId, token);
     if (err == null) {
       try {
@@ -6271,6 +6795,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> deleteBankIncomingTransaction(String id) async {
+    if (_deferToSuperAdmin('bankSmsDelete', '${tr('apprBankSmsDelete')}: $id', {'id': id})) return;
     _deletedBankTxnIds.add(id);
     _bankIncomingTransactions.removeWhere((tx) => tx.id == id || tx.refNo == id);
     notifyListeners();
@@ -6290,6 +6815,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> deleteStationReceipt(String bookingId) async {
+    if (_deferToSuperAdmin('receiptDelete', '${tr('apprReceiptDelete')}: $bookingId', {'id': bookingId})) return;
     _deletedStationReceiptBookingIds.add(bookingId);
     _persistDeletedStationReceiptBookingIds();
     final idx = _bookings.indexWhere((b) => b.id == bookingId);
@@ -6308,6 +6834,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> clearAllStationReceipts() async {
+    if (_deferToSuperAdmin('receiptsClearAll', tr('apprReceiptsClear'), {})) return;
     for (int i = 0; i < _bookings.length; i++) {
       final b = _bookings[i];
       _deletedStationReceiptBookingIds.add(b.id);
@@ -6327,6 +6854,7 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   Future<void> setSentinelSecurityMode(String mode) async {
+    if (_deferToSuperAdmin('sentinelMode', '${tr('apprSentinelMode')}: $mode', {'mode': mode})) return;
     _sentinelConfig = SentinelConfig(
       status: _sentinelConfig.status,
       batteryLevel: _sentinelConfig.batteryLevel,
@@ -6370,6 +6898,7 @@ class AppStateNotifier extends ChangeNotifier {
     required double baseSalary,
     double commissionRate = AppConstants.defaultCommissionRate,
     int skillSeniorityLevel = 2,
+    String? customTitle,
   }) => addNewStaff(
     name: name,
     phone: phone,
@@ -6377,6 +6906,7 @@ class AppStateNotifier extends ChangeNotifier {
     baseSalary: baseSalary,
     commissionRate: commissionRate,
     skillSeniorityLevel: skillSeniorityLevel,
+    customTitle: customTitle,
   );
 
   Future<WashBooking> registerWalkIn({
@@ -6442,7 +6972,7 @@ class AppStateNotifier extends ChangeNotifier {
         description: 'Update price of package $packageId to $newPrice ETB',
         payload: {
           'packageId': packageId,
-          'carType': carType,
+          'carType': carType.name,
           'newPrice': newPrice,
         },
       );
@@ -6473,6 +7003,7 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Admin or manager adds dynamic custom service item
   Future<void> addCustomServiceItem(CarWashServiceItem item) async {
+    if (_deferToSuperAdmin('serviceItemAdd', '${tr('apprServiceAdd')}: ${item.name}', {'item': item.toMap()})) return;
     _serviceItems.add(item);
     notifyListeners();
     await _repository.saveServiceItems(_serviceItems);
@@ -6480,6 +7011,7 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Admin or manager updates custom service item
   Future<void> updateCustomServiceItem(CarWashServiceItem updated) async {
+    if (_deferToSuperAdmin('serviceItemUpdate', '${tr('apprServiceUpdate')}: ${updated.name}', {'item': updated.toMap()})) return;
     final idx = _serviceItems.indexWhere((i) => i.id == updated.id);
     if (idx != -1) {
       _serviceItems[idx] = updated;
@@ -6490,6 +7022,7 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Admin deletes a custom service item
   Future<void> deleteCustomServiceItem(String itemId) async {
+    if (_deferToSuperAdmin('serviceItemDelete', '${tr('apprServiceDelete')}: ${_serviceItems.where((i) => i.id == itemId).firstOrNull?.name ?? itemId}', {'id': itemId})) return;
     _serviceItems.removeWhere((i) => i.id == itemId);
     notifyListeners();
     await _repository.saveServiceItems(_serviceItems);
@@ -6497,6 +7030,7 @@ class AppStateNotifier extends ChangeNotifier {
 
   /// Admin toggles active state of custom service item
   Future<void> toggleServiceItemActive(String itemId) async {
+    if (_deferToSuperAdmin('serviceItemToggle', '${tr('apprServiceToggle')}: ${_serviceItems.where((i) => i.id == itemId).firstOrNull?.name ?? itemId}', {'id': itemId})) return;
     final idx = _serviceItems.indexWhere((i) => i.id == itemId);
     if (idx != -1) {
       final current = _serviceItems[idx];
@@ -6538,6 +7072,7 @@ class AppStateNotifier extends ChangeNotifier {
     required double baseSalary,
     double commissionRate = AppConstants.defaultCommissionRate,
     int skillSeniorityLevel = 2,
+    String? customTitle,
   }) async {
     final newMember = StaffMember(
       id: 'stf-${(_staff.length + 1).toString().padLeft(2, '0')}',
@@ -6545,8 +7080,10 @@ class AppStateNotifier extends ChangeNotifier {
       phone: phone,
       role: role,
       baseSalaryMonthlyETB: baseSalary,
-      commissionRate: commissionRate,
+      // Only washers earn commission.
+      commissionRate: role == StaffRole.washer ? commissionRate : 0.0,
       skillSeniorityLevel: skillSeniorityLevel,
+      customTitle: role == StaffRole.custom ? customTitle?.trim() : null,
     );
 
     if (!_isSuperAdmin) {
@@ -6554,7 +7091,17 @@ class AppStateNotifier extends ChangeNotifier {
         actionType: ApprovalActionType.addStaff,
         title: 'Add ${role.name.toUpperCase()}: $name',
         description: 'Phone: $phone, Salary: $baseSalary ETB',
-        payload: {'staff': newMember},
+        payload: {
+          'staff': {
+            'id': newMember.id,
+            'name': newMember.name,
+            'phone': newMember.phone,
+            'role': newMember.roleDbValue,
+            'baseSalary': newMember.baseSalaryMonthlyETB,
+            'commissionRate': newMember.commissionRate,
+            'seniority': newMember.skillSeniorityLevel,
+          },
+        },
       );
       return;
     }

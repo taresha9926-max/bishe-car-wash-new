@@ -3706,7 +3706,7 @@ class AppStrings {
 
     // Staff Roles
     'roleWasher': {
-      AppLanguage.en: 'Car Washer',
+      AppLanguage.en: 'Washer',
       AppLanguage.om: 'Dhiqaa Konkolaataa',
       AppLanguage.am: 'መኪና አጣቢ',
     },
@@ -3724,6 +3724,586 @@ class AppStrings {
       AppLanguage.en: 'Lead Detailer',
       AppLanguage.om: 'Gaggeessaa Qulqullinaa',
       AppLanguage.am: 'ዋና የእጥበት ባለሙያ',
+    },
+    'roleOperationalManager': {
+      AppLanguage.en: 'Operational Manager',
+      AppLanguage.om: 'Maneejara Hojii',
+      AppLanguage.am: 'ኦፕሬሽን ስራ አስኪያጅ',
+    },
+    'roleSecondaryAdmin': {
+      AppLanguage.en: 'Secondary Admin',
+      AppLanguage.om: 'Bulchaa Lammaffaa',
+      AppLanguage.am: 'ሁለተኛ አስተዳዳሪ',
+    },
+    'roleStorekeeperStaff': {
+      AppLanguage.en: 'Storekeeper',
+      AppLanguage.om: 'Eegaa Kuusaa',
+      AppLanguage.am: 'የዕቃ ግምጃ ቤት ኃላፊ',
+    },
+    'roleAccountantStaff': {
+      AppLanguage.en: 'Accountant',
+      AppLanguage.om: 'Ogeessa Herregaa',
+      AppLanguage.am: 'የሂሳብ ሰራተኛ',
+    },
+    'roleSecurity': {
+      AppLanguage.en: 'Security',
+      AppLanguage.om: 'Eegumsa',
+      AppLanguage.am: 'ጥበቃ',
+    },
+    'roleCleaner': {
+      AppLanguage.en: 'Cleaner',
+      AppLanguage.om: 'Qulqulleessaa',
+      AppLanguage.am: 'የጽዳት ሰራተኛ',
+    },
+    'roleSecretary': {
+      AppLanguage.en: 'Secretary',
+      AppLanguage.om: 'Barreessaa',
+      AppLanguage.am: 'ጸሐፊ',
+    },
+    'roleCustomStaff': {
+      AppLanguage.en: 'Custom (type the title)',
+      AppLanguage.om: 'Kan biroo (maqaa hojii barreessi)',
+      AppLanguage.am: 'ሌላ (የስራ መደቡን ይጻፉ)',
+    },
+    'staffMemberRoleLabel': {
+      AppLanguage.en: 'Staff member role',
+      AppLanguage.om: 'Gahee hojjetaa',
+      AppLanguage.am: 'የሰራተኛው የስራ መደብ',
+    },
+    'staffFullNameLabel': {
+      AppLanguage.en: 'Full name',
+      AppLanguage.om: 'Maqaa guutuu',
+      AppLanguage.am: 'ሙሉ ስም',
+    },
+    'staffPhoneLabel': {
+      AppLanguage.en: 'Phone number',
+      AppLanguage.om: 'Lakkoofsa bilbilaa',
+      AppLanguage.am: 'ስልክ ቁጥር',
+    },
+    'customStaffTitle': {
+      AppLanguage.en: 'Job title',
+      AppLanguage.om: 'Maqaa hojii',
+      AppLanguage.am: 'የስራ መደብ ስም',
+    },
+    'customStaffTitleHint': {
+      AppLanguage.en: 'e.g. Driver',
+      AppLanguage.om: 'fkn. Konkolaachisaa',
+      AppLanguage.am: 'ለምሳሌ ሹፌር',
+    },
+    'customStaffTitleRequired': {
+      AppLanguage.en: 'Type the job title for this staff member.',
+      AppLanguage.om: 'Maqaa hojii hojjetaa kanaa barreessi.',
+      AppLanguage.am: 'የዚህን ሰራተኛ የስራ መደብ ስም ይጻፉ።',
+    },
+    'staffSalaryOnly': {
+      AppLanguage.en: 'Salary only (no commission)',
+      AppLanguage.om: 'Mindaa qofa (komishinii malee)',
+      AppLanguage.am: 'ደመወዝ ብቻ (ኮሚሽን የለም)',
+    },
+    'allStaffMembers': {
+      AppLanguage.en: 'All staff members',
+      AppLanguage.om: 'Hojjettoota hunda',
+      AppLanguage.am: 'ሁሉም ሰራተኞች',
+    },
+    'staffAttendanceTitle': {
+      AppLanguage.en: 'Other staff attendance today',
+      AppLanguage.om: 'Argama hojjettoota biroo har\'aa',
+      AppLanguage.am: 'የሌሎች ሰራተኞች የዛሬ ክትትል',
+    },
+    'staffAttendanceSub': {
+      AppLanguage.en: 'Cashier, manager, security, cleaner and other staff. Washers are marked in the washer list.',
+      AppLanguage.om: 'Kaashiyara, maneejara, eegumsa, qulqulleessaa fi hojjettoota biroo. Dhiqxoonni tarree dhiqxootaa keessatti mallatteeffamu.',
+      AppLanguage.am: 'ገንዘብ ያዥ፣ ስራ አስኪያጅ፣ ጥበቃ፣ ጽዳት እና ሌሎች ሰራተኞች። አጣቢዎች በአጣቢዎች ዝርዝር ውስጥ ይመዘገባሉ።',
+    },
+    'staffAttendanceNone': {
+      AppLanguage.en: 'No other staff in the staff list yet.',
+      AppLanguage.om: 'Ammaaf hojjettoonni biroo tarree keessa hin jiran.',
+      AppLanguage.am: 'እስካሁን በዝርዝሩ ውስጥ ሌሎች ሰራተኞች የሉም።',
+    },
+    'payrollAllStaffTitle': {
+      AppLanguage.en: 'Monthly payroll: all staff',
+      AppLanguage.om: 'Kaffaltii mindaa ji\'aa: hojjettoota hunda',
+      AppLanguage.am: 'ወርሃዊ የደመወዝ ክፍያ፡ ሁሉም ሰራተኞች',
+    },
+    'payrollAllStaffSub': {
+      AppLanguage.en: 'Salary for every staff member. Washers also get the commission the desks recorded this month. Absent days come from daily attendance.',
+      AppLanguage.om: 'Mindaa hojjetaa hundaaf. Dhiqxoonni komishinii deeskiin ji\'a kana galmeesse ni argatu. Guyyoonni hin dhufne argama guyyaa irraa dhufu.',
+      AppLanguage.am: 'ለእያንዳንዱ ሰራተኛ ደመወዝ። አጣቢዎች በዚህ ወር ዴስኮቹ የመዘገቡትን ኮሚሽንም ያገኛሉ። የቀሩባቸው ቀናት ከዕለታዊ ክትትል ይመጣሉ።',
+    },
+    'payrollColStaff': {
+      AppLanguage.en: 'Staff',
+      AppLanguage.om: 'Hojjetaa',
+      AppLanguage.am: 'ሰራተኛ',
+    },
+    'payrollColAbsent': {
+      AppLanguage.en: 'Absent days',
+      AppLanguage.om: 'Guyyoota hin dhufne',
+      AppLanguage.am: 'የቀሩባቸው ቀናት',
+    },
+    'payrollColSalary': {
+      AppLanguage.en: 'Salary',
+      AppLanguage.om: 'Mindaa',
+      AppLanguage.am: 'ደመወዝ',
+    },
+    'payrollColCommission': {
+      AppLanguage.en: 'Commission',
+      AppLanguage.om: 'Komishinii',
+      AppLanguage.am: 'ኮሚሽን',
+    },
+    'payrollColDue': {
+      AppLanguage.en: 'Total due',
+      AppLanguage.om: 'Waliigala kaffalamuu qabu',
+      AppLanguage.am: 'ጠቅላላ የሚከፈል',
+    },
+    'payrollColStatus': {
+      AppLanguage.en: 'Paid',
+      AppLanguage.om: 'Kaffalame',
+      AppLanguage.am: 'ተከፍሏል',
+    },
+    'payrollPayButton': {
+      AppLanguage.en: 'Pay',
+      AppLanguage.om: 'Kaffali',
+      AppLanguage.am: 'ክፈል',
+    },
+    'payrollNotPaid': {
+      AppLanguage.en: 'Not paid yet',
+      AppLanguage.om: 'Ammallee hin kaffalamne',
+      AppLanguage.am: 'ገና አልተከፈለም',
+    },
+    'payrollPayTitle': {
+      AppLanguage.en: 'Record salary payment',
+      AppLanguage.om: 'Kaffaltii mindaa galmeessi',
+      AppLanguage.am: 'የደመወዝ ክፍያ መዝግብ',
+    },
+    'payrollDeductions': {
+      AppLanguage.en: 'Deductions (absence, advance) in ETB',
+      AppLanguage.om: 'Hir\'isa (hafuu, durgo) ETB',
+      AppLanguage.am: 'ተቀናሽ (መቅረት፣ ቅድመ ክፍያ) በብር',
+    },
+    'payrollDeductionNote': {
+      AppLanguage.en: 'Reason for the deduction',
+      AppLanguage.om: 'Sababa hir\'isaa',
+      AppLanguage.am: 'የተቀናሹ ምክንያት',
+    },
+    'payrollNetPay': {
+      AppLanguage.en: 'Net pay',
+      AppLanguage.om: 'Kaffaltii qulqulluu',
+      AppLanguage.am: 'የተጣራ ክፍያ',
+    },
+    'payrollMethodCash': {
+      AppLanguage.en: 'Cash',
+      AppLanguage.om: 'Maallaqa harkaa',
+      AppLanguage.am: 'ጥሬ ገንዘብ',
+    },
+    'payrollMethodBank': {
+      AppLanguage.en: 'Bank',
+      AppLanguage.om: 'Baankii',
+      AppLanguage.am: 'ባንክ',
+    },
+    'payrollPayConfirm': {
+      AppLanguage.en: 'Record payment',
+      AppLanguage.om: 'Kaffaltii galmeessi',
+      AppLanguage.am: 'ክፍያውን መዝግብ',
+    },
+    'payrollTotals': {
+      AppLanguage.en: 'Totals',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ድምር',
+    },
+    'payrollTotalPaid': {
+      AppLanguage.en: 'Paid so far',
+      AppLanguage.om: 'Hanga ammaatti kaffalame',
+      AppLanguage.am: 'እስካሁን የተከፈለ',
+    },
+    'payrollCorrect': {
+      AppLanguage.en: 'Correct this payment',
+      AppLanguage.om: 'Kaffaltii kana sirreessi',
+      AppLanguage.am: 'ይህን ክፍያ አስተካክል',
+    },
+    'payrollPayNotAllowed': {
+      AppLanguage.en: 'Only the Accountant or the Super Admin can record salary payments.',
+      AppLanguage.om: 'Kaffaltii mindaa galmeessuu kan danda\'an Ogeessa Herregaa ykn Bulchaa Olaanaa qofa.',
+      AppLanguage.am: 'የደመወዝ ክፍያ መመዝገብ የሚችሉት ሂሳብ ሹሙ ወይም ዋና አስተዳዳሪው ብቻ ናቸው።',
+    },
+    'payrollPayFailed': {
+      AppLanguage.en: 'The payment was not saved. Check the connection and try again.',
+      AppLanguage.om: 'Kaffaltiin hin olkaawamne. Walqunnamtii mirkaneessiitii irra deebi\'aa yaali.',
+      AppLanguage.am: 'ክፍያው አልተቀመጠም። ግንኙነቱን አረጋግጠው እንደገና ይሞክሩ።',
+    },
+    'payrollDeductionInvalid': {
+      AppLanguage.en: 'Deductions must be between 0 and the total due.',
+      AppLanguage.om: 'Hir\'isni 0 fi waliigala kaffalamuu qabu gidduu ta\'uu qaba.',
+      AppLanguage.am: 'ተቀናሹ ከ0 እስከ ጠቅላላ የሚከፈለው መሆን አለበት።',
+    },
+    'payrollSavedToast': {
+      AppLanguage.en: 'Salary payment recorded.',
+      AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
+      AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
+    },
+    'payrollLastMonth': {
+      AppLanguage.en: 'Last month',
+      AppLanguage.om: 'Ji\'a darbe',
+      AppLanguage.am: 'ያለፈው ወር',
+    },
+    'payrollRangeNote': {
+      AppLanguage.en: 'Several months or part of a month: salary is counted once per month. Payments are recorded with one calendar month picked.',
+      AppLanguage.om: 'Ji\'oota hedduu ykn walakkaa ji\'aa: mindaan ji\'atti al tokko lakkaa\'ama. Kaffaltiin yeroo ji\'i guutuun tokko filatame galmeeffama.',
+      AppLanguage.am: 'ብዙ ወራት ወይም የወር ከፊል፡ ደመወዝ በወር አንድ ጊዜ ይቆጠራል። ክፍያ የሚመዘገበው አንድ ሙሉ ወር ሲመረጥ ነው።',
+    },
+    'payrollMonthsWord': {
+      AppLanguage.en: 'months',
+      AppLanguage.om: 'ji\'oota',
+      AppLanguage.am: 'ወራት',
+    },
+    'payrollPickOneMonth': {
+      AppLanguage.en: 'Pick one calendar month to record a payment.',
+      AppLanguage.om: 'Kaffaltii galmeessuuf ji\'a guutuu tokko filadhu.',
+      AppLanguage.am: 'ክፍያ ለመመዝገብ አንድ ሙሉ ወር ይምረጡ።',
+    },
+    'glanceRecordsHeading': {
+      AppLanguage.en: 'Lists & records',
+      AppLanguage.om: 'Tarreewwan fi galmeewwan',
+      AppLanguage.am: 'ዝርዝሮች እና መዝገቦች',
+    },
+    'glanceEntries': {
+      AppLanguage.en: 'Entries',
+      AppLanguage.om: 'Galmeewwan',
+      AppLanguage.am: 'መዝገቦች',
+    },
+    'payrollSalariesPerMonth': {
+      AppLanguage.en: 'Salaries / month',
+      AppLanguage.om: 'Mindaa / ji\'a',
+      AppLanguage.am: 'ደመወዝ / በወር',
+    },
+    'glanceTotalWord': {
+      AppLanguage.en: 'Total',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ድምር',
+    },
+    'apprTeamRate': {
+      AppLanguage.en: 'Washer commission pool rate',
+      AppLanguage.om: 'Sadarkaa komishinii dhiqxootaa',
+      AppLanguage.am: 'የአጣቢዎች የኮሚሽን ድርሻ መጠን',
+    },
+    'apprShowerPrice': {
+      AppLanguage.en: 'Shower price per person',
+      AppLanguage.om: 'Gatii shaawarii nama tokkoof',
+      AppLanguage.am: 'የሻወር ዋጋ በሰው',
+    },
+    'apprRetailSave': {
+      AppLanguage.en: 'Shop item: save',
+      AppLanguage.om: 'Meeshaa suuqii: olkaa\'i',
+      AppLanguage.am: 'የሱቅ ዕቃ፡ አስቀምጥ',
+    },
+    'apprRetailDelete': {
+      AppLanguage.en: 'Shop item: delete',
+      AppLanguage.om: 'Meeshaa suuqii: haqi',
+      AppLanguage.am: 'የሱቅ ዕቃ፡ ሰርዝ',
+    },
+    'apprServiceAdd': {
+      AppLanguage.en: 'Price list: add service',
+      AppLanguage.om: 'Tarree gatii: tajaajila ida\'i',
+      AppLanguage.am: 'የዋጋ ዝርዝር፡ አገልግሎት ጨምር',
+    },
+    'apprServiceUpdate': {
+      AppLanguage.en: 'Price list: edit service',
+      AppLanguage.om: 'Tarree gatii: tajaajila gulaali',
+      AppLanguage.am: 'የዋጋ ዝርዝር፡ አገልግሎት አስተካክል',
+    },
+    'apprServiceDelete': {
+      AppLanguage.en: 'Price list: delete service',
+      AppLanguage.om: 'Tarree gatii: tajaajila haqi',
+      AppLanguage.am: 'የዋጋ ዝርዝር፡ አገልግሎት ሰርዝ',
+    },
+    'apprServiceToggle': {
+      AppLanguage.en: 'Price list: switch service on/off',
+      AppLanguage.om: 'Tarree gatii: tajaajila bani/cufi',
+      AppLanguage.am: 'የዋጋ ዝርዝር፡ አገልግሎት አብራ/አጥፋ',
+    },
+    'apprCarpetAdd': {
+      AppLanguage.en: 'Carpet add-on: add',
+      AppLanguage.om: 'Tajaajila dabalataa kaarpeetii: ida\'i',
+      AppLanguage.am: 'የምንጣፍ ተጨማሪ አገልግሎት፡ ጨምር',
+    },
+    'apprCarpetUpdate': {
+      AppLanguage.en: 'Carpet add-on: edit',
+      AppLanguage.om: 'Tajaajila dabalataa kaarpeetii: gulaali',
+      AppLanguage.am: 'የምንጣፍ ተጨማሪ አገልግሎት፡ አስተካክል',
+    },
+    'apprCarpetDelete': {
+      AppLanguage.en: 'Carpet add-on: delete',
+      AppLanguage.om: 'Tajaajila dabalataa kaarpeetii: haqi',
+      AppLanguage.am: 'የምንጣፍ ተጨማሪ አገልግሎት፡ ሰርዝ',
+    },
+    'apprMissedApprove': {
+      AppLanguage.en: 'Missed car: approve',
+      AppLanguage.om: 'Konkolaataa hafe: mirkaneessi',
+      AppLanguage.am: 'ያመለጠ መኪና፡ አጽድቅ',
+    },
+    'apprMissedReject': {
+      AppLanguage.en: 'Missed car: reject',
+      AppLanguage.om: 'Konkolaataa hafe: didi',
+      AppLanguage.am: 'ያመለጠ መኪና፡ ውድቅ አድርግ',
+    },
+    'apprRecipes': {
+      AppLanguage.en: 'Supplies recipes: save',
+      AppLanguage.om: 'Qajeelfama meeshaalee: olkaa\'i',
+      AppLanguage.am: 'የአቅርቦት መጠኖች፡ አስቀምጥ',
+    },
+    'apprFeedbackDelete': {
+      AppLanguage.en: 'Customer review: delete',
+      AppLanguage.om: 'Yaada maamilaa: haqi',
+      AppLanguage.am: 'የደንበኛ አስተያየት፡ ሰርዝ',
+    },
+    'apprBankSmsDelete': {
+      AppLanguage.en: 'Bank SMS: delete',
+      AppLanguage.om: 'SMS baankii: haqi',
+      AppLanguage.am: 'የባንክ መልዕክት፡ ሰርዝ',
+    },
+    'apprReceiptDelete': {
+      AppLanguage.en: 'Station receipt: delete',
+      AppLanguage.om: 'Nagahee buufataa: haqi',
+      AppLanguage.am: 'የጣቢያ ደረሰኝ፡ ሰርዝ',
+    },
+    'apprReceiptsClear': {
+      AppLanguage.en: 'Station receipts: clear all',
+      AppLanguage.om: 'Nagahee buufataa: hunda haqi',
+      AppLanguage.am: 'የጣቢያ ደረሰኞች፡ ሁሉንም አጽዳ',
+    },
+    'apprSentinelMode': {
+      AppLanguage.en: 'Sentinel security mode',
+      AppLanguage.om: 'Haala eegumsa Sentinel',
+      AppLanguage.am: 'የሴንቲነል ጥበቃ ሁነታ',
+    },
+    'apprCashierSmsPhone': {
+      AppLanguage.en: 'Cashier SMS phone',
+      AppLanguage.om: 'Bilbila SMS kaashiyaraa',
+      AppLanguage.am: 'የገንዘብ ያዥ የመልዕክት ስልክ',
+    },
+    'apprBookingPhone': {
+      AppLanguage.en: 'Phone booking number',
+      AppLanguage.om: 'Lakkoofsa bilbilaan qabachuu',
+      AppLanguage.am: 'የስልክ ቀጠሮ ቁጥር',
+    },
+    'superAdminOnlyAction': {
+      AppLanguage.en: 'Only the Super Admin can do this.',
+      AppLanguage.om: 'Kana Bulchaa Olaanaa qofatu hojjechuu danda\'a.',
+      AppLanguage.am: 'ይህን ማድረግ የሚችለው ዋና አስተዳዳሪው ብቻ ነው።',
+    },
+    'secondaryAdminStaffNotice': {
+      AppLanguage.en: 'You are a Secondary Admin: staff changes you make are sent to the Super Admin for approval.',
+      AppLanguage.om: 'Bulchaa Lammaffaa dha: jijjiiramni hojjettootaa ati gootu mirkaneessaaf Bulchaa Olaanaatti ergama.',
+      AppLanguage.am: 'ሁለተኛ አስተዳዳሪ ነዎት፡ የሚያደርጉት የሰራተኞች ለውጥ ለማጽደቅ ወደ ዋና አስተዳዳሪው ይላካል።',
+    },
+    'apprYes': {
+      AppLanguage.en: 'Yes',
+      AppLanguage.om: 'Eeyyee',
+      AppLanguage.am: 'አዎ',
+    },
+    'apprNo': {
+      AppLanguage.en: 'No',
+      AppLanguage.om: 'Lakki',
+      AppLanguage.am: 'አይ',
+    },
+    'apprLogin': {
+      AppLanguage.en: 'Login',
+      AppLanguage.om: 'Seensa',
+      AppLanguage.am: 'መግቢያ',
+    },
+    'apprWhat': {
+      AppLanguage.en: 'Request',
+      AppLanguage.om: 'Gaaffii',
+      AppLanguage.am: 'ጥያቄ',
+    },
+    'apprLoginOff': {
+      AppLanguage.en: 'Turn this login off',
+      AppLanguage.om: 'Seensa kana dhaabi',
+      AppLanguage.am: 'ይህን መግቢያ አጥፋ',
+    },
+    'apprPinChange': {
+      AppLanguage.en: 'Change PIN / name (the PIN is not shown)',
+      AppLanguage.om: 'PIN / maqaa jijjiiri (PIN-n hin mul\'atu)',
+      AppLanguage.am: 'ፒን / ስም ቀይር (ፒኑ አይታይም)',
+    },
+    'apprName': {
+      AppLanguage.en: 'Name',
+      AppLanguage.om: 'Maqaa',
+      AppLanguage.am: 'ስም',
+    },
+    'apprRole': {
+      AppLanguage.en: 'Role',
+      AppLanguage.om: 'Gahee',
+      AppLanguage.am: 'የስራ መደብ',
+    },
+    'apprPhone': {
+      AppLanguage.en: 'Phone',
+      AppLanguage.om: 'Bilbila',
+      AppLanguage.am: 'ስልክ',
+    },
+    'apprSalary': {
+      AppLanguage.en: 'Monthly salary',
+      AppLanguage.om: 'Mindaa ji\'aa',
+      AppLanguage.am: 'ወርሃዊ ደመወዝ',
+    },
+    'apprCommissionShare': {
+      AppLanguage.en: 'Commission share',
+      AppLanguage.om: 'Qooda komishinii',
+      AppLanguage.am: 'የኮሚሽን ድርሻ',
+    },
+    'apprPackage': {
+      AppLanguage.en: 'Package',
+      AppLanguage.om: 'Paakeejii',
+      AppLanguage.am: 'ፓኬጅ',
+    },
+    'apprCarType': {
+      AppLanguage.en: 'Car type',
+      AppLanguage.om: 'Gosa konkolaataa',
+      AppLanguage.am: 'የመኪና አይነት',
+    },
+    'apprPrice': {
+      AppLanguage.en: 'Price',
+      AppLanguage.om: 'Gatii',
+      AppLanguage.am: 'ዋጋ',
+    },
+    'apprTier': {
+      AppLanguage.en: 'Seniority level',
+      AppLanguage.om: 'Sadarkaa muuxannoo',
+      AppLanguage.am: 'የልምድ ደረጃ',
+    },
+    'apprCost': {
+      AppLanguage.en: 'Cost',
+      AppLanguage.om: 'Baasii',
+      AppLanguage.am: 'ወጪ',
+    },
+    'apprStock': {
+      AppLanguage.en: 'Stock',
+      AppLanguage.om: 'Kuusaa',
+      AppLanguage.am: 'ክምችት',
+    },
+    'apprMinStock': {
+      AppLanguage.en: 'Low-stock alert at',
+      AppLanguage.om: 'Akeekkachiisa kuusaa xiqqaa',
+      AppLanguage.am: 'የዝቅተኛ ክምችት ማስጠንቀቂያ',
+    },
+    'apprActive': {
+      AppLanguage.en: 'On sale / active',
+      AppLanguage.om: 'Hojii irra jira',
+      AppLanguage.am: 'በስራ ላይ',
+    },
+    'apprNewItem': {
+      AppLanguage.en: 'New item',
+      AppLanguage.om: 'Meeshaa haaraa',
+      AppLanguage.am: 'አዲስ ዕቃ',
+    },
+    'apprRemoved': {
+      AppLanguage.en: 'Removed',
+      AppLanguage.om: 'Haqame',
+      AppLanguage.am: 'ይሰረዛል',
+    },
+    'apprDescription': {
+      AppLanguage.en: 'Description',
+      AppLanguage.om: 'Ibsa',
+      AppLanguage.am: 'መግለጫ',
+    },
+    'apprPlate': {
+      AppLanguage.en: 'Plate',
+      AppLanguage.om: 'Lakkoofsa gabatee',
+      AppLanguage.am: 'ሰሌዳ',
+    },
+    'apprPayment': {
+      AppLanguage.en: 'Payment',
+      AppLanguage.om: 'Kaffaltii',
+      AppLanguage.am: 'ክፍያ',
+    },
+    'apprWashedAt': {
+      AppLanguage.en: 'Washed at',
+      AppLanguage.om: 'Yeroo dhiqame',
+      AppLanguage.am: 'የታጠበበት ጊዜ',
+    },
+    'apprReportedBy': {
+      AppLanguage.en: 'Reported by',
+      AppLanguage.om: 'Kan gabaase',
+      AppLanguage.am: 'ሪፖርት ያደረገው',
+    },
+    'apprReason': {
+      AppLanguage.en: 'Reason',
+      AppLanguage.om: 'Sababa',
+      AppLanguage.am: 'ምክንያት',
+    },
+    'apprNote': {
+      AppLanguage.en: 'Note',
+      AppLanguage.om: 'Yaadannoo',
+      AppLanguage.am: 'ማስታወሻ',
+    },
+    'apprMinibusFactor': {
+      AppLanguage.en: 'Minibus factor',
+      AppLanguage.om: 'Safartuu miniibasii',
+      AppLanguage.am: 'የሚኒባስ መጠን',
+    },
+    'apprTruckFactor': {
+      AppLanguage.en: 'Truck factor',
+      AppLanguage.om: 'Safartuu konkolaataa fe\'iisaa',
+      AppLanguage.am: 'የጭነት መኪና መጠን',
+    },
+    'apprMoreChanges': {
+      AppLanguage.en: 'More changes',
+      AppLanguage.om: 'Jijjiirama dabalataa',
+      AppLanguage.am: 'ተጨማሪ ለውጦች',
+    },
+    'apprNoChange': {
+      AppLanguage.en: 'Nothing changes',
+      AppLanguage.om: 'Homtuu hin jijjiiramu',
+      AppLanguage.am: 'ምንም ለውጥ የለም',
+    },
+    'apprStars': {
+      AppLanguage.en: 'Stars',
+      AppLanguage.om: 'Urjii',
+      AppLanguage.am: 'ኮከብ',
+    },
+    'apprComment': {
+      AppLanguage.en: 'Comment',
+      AppLanguage.om: 'Yaada',
+      AppLanguage.am: 'አስተያየት',
+    },
+    'apprRef': {
+      AppLanguage.en: 'Reference',
+      AppLanguage.om: 'Lakkoofsa ragaa',
+      AppLanguage.am: 'ማጣቀሻ ቁጥር',
+    },
+    'apprPayer': {
+      AppLanguage.en: 'Payer',
+      AppLanguage.om: 'Kan kaffale',
+      AppLanguage.am: 'ከፋይ',
+    },
+    'apprWhen': {
+      AppLanguage.en: 'When',
+      AppLanguage.om: 'Yoom',
+      AppLanguage.am: 'መቼ',
+    },
+    'apprRequestedBy': {
+      AppLanguage.en: 'Requested by',
+      AppLanguage.om: 'Kan gaafate',
+      AppLanguage.am: 'የጠየቀው',
+    },
+    'apprNowLabel': {
+      AppLanguage.en: 'Now',
+      AppLanguage.om: 'Amma',
+      AppLanguage.am: 'አሁን',
+    },
+    'apprRequestedLabel': {
+      AppLanguage.en: 'Requested',
+      AppLanguage.om: 'Kan gaafatame',
+      AppLanguage.am: 'የተጠየቀው',
+    },
+    'apprShowDetails': {
+      AppLanguage.en: 'Details',
+      AppLanguage.om: 'Bal\'ina',
+      AppLanguage.am: 'ዝርዝር',
+    },
+    'pnlStaffSalaries': {
+      AppLanguage.en: 'Staff salaries (payroll list)',
+      AppLanguage.om: 'Mindaa hojjettootaa (tarree kaffaltii)',
+      AppLanguage.am: 'የሰራተኞች ደመወዝ (የክፍያ ዝርዝር)',
     },
 
     // Cashier Screen
@@ -7034,9 +7614,9 @@ class AppStrings {
       AppLanguage.am: 'የአገልግሎት ዋጋዎች ማስተካከያ',
     },
     'carWashHistoryTitle': {
-      AppLanguage.en: 'Car Wash History',
-      AppLanguage.om: 'Seenaa Dhiqa Konkolaataa',
-      AppLanguage.am: 'የመኪና እጥበት ታሪክ',
+      AppLanguage.en: 'Wash History',
+      AppLanguage.om: 'Seenaa Dhiqannaa',
+      AppLanguage.am: 'የእጥበት ታሪክ',
     },
     'carpetWashHistoryTitle': {
       AppLanguage.en: 'Carpet Cleaning History',

@@ -15,6 +15,7 @@ import '../../../../core/widgets/financial_pnl_statement_card.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../core/widgets/shared_washer_commission_hub.dart';
+import '../../../../core/widgets/staff_attendance_card.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/wash_status.dart';
@@ -26,6 +27,9 @@ import '../widgets/admin_feedback_moderation_card.dart';
 import '../widgets/admin_glance_widgets.dart';
 import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../widgets/shower_retail_history_card.dart';
+import '../widgets/staff_payroll_card.dart';
+import '../../domain/models/pending_approval_request.dart';
+import '../widgets/records_section_tiles.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
 import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
@@ -920,13 +924,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            // 2c. Petty cash of the period, Cashier and Manager
-            PettyCashListCard(inPeriod: _matchesFilter),
-            const SizedBox(height: 12),
-            // Shower & retail entries (Super Admin can delete one recorded by mistake) and deletion notes
-            ShowerRetailHistoryCard(inPeriod: _matchesFilter),
-            const SizedBox(height: 12),
-            DeletedRecordsCard(inPeriod: _matchesFilter),
+            // 2c. Lists & records as tiles (like Open details): payroll of all staff, petty cash,
+            // shower & retail entries (Super Admin can delete a mistake) and deletion notes.
+            GlanceHeading(title: state.tr('glanceRecordsHeading')),
+            GlanceGrid(
+              columns: wide ? 4 : 2,
+              children: recordsSectionTiles(
+                state: state,
+                inPeriod: _matchesFilter,
+                onOpen: _openSectionNamed,
+                keyPrefix: 'admin',
+              ),
+            ),
             const SizedBox(height: 12),
 
             // 3. Station right now
@@ -972,6 +981,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'catalog' => (state.tr('sectionPricesStock') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFFD8B4FE)),
       'customers' => (state.tr('sectionCustomersMedia') as String, PhosphorIconsRegular.megaphone, const Color(0xFF6EE7B7)),
       'payments' => (state.tr('sectionDigitalPayments') as String, PhosphorIconsRegular.sealCheck, AppColors.accent),
+      'payrollAll' => (state.tr('payrollAllStaffTitle') as String, PhosphorIconsRegular.wallet, const Color(0xFFFCD34D)),
+      'petty' => (state.tr('pettyListTitle') as String, PhosphorIconsRegular.receipt, const Color(0xFFF87171)),
+      'showerRetail' => (state.tr('showerRetailHistoryTitle') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFF34D399)),
+      'deleted' => (state.tr('deletedRecordsTitle') as String, PhosphorIconsRegular.trashSimple, const Color(0xFF94A3B8)),
       _ => (state.tr('cashierTabHistory') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
     };
 
@@ -1009,6 +1022,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         break;
       case 'customers':
         content = _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings);
+        break;
+      case 'payrollAll':
+        content = StaffPayrollCard(state: state);
+        break;
+      case 'petty':
+        content = PettyCashListCard(inPeriod: _matchesFilter, initiallyExpanded: true);
+        break;
+      case 'showerRetail':
+        content = ShowerRetailHistoryCard(inPeriod: _matchesFilter, initiallyExpanded: true);
+        break;
+      case 'deleted':
+        content = DeletedRecordsCard(inPeriod: _matchesFilter, initiallyExpanded: true);
         break;
       case 'payments':
         content = Column(
@@ -1538,12 +1563,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           isExpanded: _isCommissionPoolExpanded,
           onToggle: () => setState(() => _isCommissionPoolExpanded = !_isCommissionPoolExpanded),
           isMobile: isMobile,
-          child: SharedWasherCommissionHub(
-            state: state,
-            role: WasherHubRole.admin,
-            isMobile: isMobile,
-            initiallyExpanded: true,
-            respectInitiallyExpanded: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SharedWasherCommissionHub(
+                state: state,
+                role: WasherHubRole.admin,
+                isMobile: isMobile,
+                initiallyExpanded: true,
+                respectInitiallyExpanded: true,
+              ),
+              StaffAttendanceCard(state: state),
+            ],
           ),
         ),
 
@@ -2033,62 +2064,130 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const SizedBox(height: 10),
           ...state.pendingApprovals.map((req) {
+            final details = (state.approvalDetails(req) as List).cast<ApprovalDetailLine>();
+            final isSuper = state.isSuperAdmin == true;
             return Container(
+              key: ValueKey('approval_${req.id}'),
               margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: const Color(0xFF1E293B),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: Colors.amber.shade400.withValues(alpha: 0.5)),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(req.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        const SizedBox(height: 2),
-                        Text(req.description, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                      ],
-                    ),
+                  Text(req.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: Colors.white)),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${state.tr('apprRequestedBy')}: ${req.requestedBy} • ${DateFormatter.formatDateTime(req.requestedAt)}',
+                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                   ),
-                  if (state.isSuperAdmin) ...[
-                    TextButton(
-                      onPressed: () async {
-                        await state.rejectRequest(req.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${state.tr("rejectAction")}: ${req.title}'), backgroundColor: Colors.redAccent),
-                          );
-                        }
-                      },
-                      child: Text(state.tr('rejectAction'), style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
-                    const SizedBox(width: 4),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.statusCompleted,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      onPressed: () async {
-                        await state.approveRequest(req.id);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${state.tr("approveAction")}: ${req.title}'), backgroundColor: AppColors.statusCompleted),
-                          );
-                        }
-                      },
-                      child: Text(state.tr('approveAction'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                    ),
-                  ] else
+                  if (req.description.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(req.description, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                  ],
+                  if (details.isNotEmpty) ...[
+                    const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
-                      child: Text(state.tr('pendingReviewBadge'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.brown)),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final d in details)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: 150,
+                                    child: Text(d.label,
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                                  ),
+                                  Expanded(
+                                    child: Text.rich(
+                                      TextSpan(children: [
+                                        if (d.before != null)
+                                          TextSpan(
+                                            text: d.before,
+                                            style: TextStyle(
+                                              color: d.after == null || d.isChange ? Colors.redAccent : Colors.white,
+                                              decoration: d.after == null || d.isChange ? TextDecoration.lineThrough : null,
+                                            ),
+                                          ),
+                                        if (d.before != null && d.after != null && d.isChange)
+                                          const TextSpan(text: '  →  ', style: TextStyle(color: AppColors.textMuted)),
+                                        if (d.after != null && (d.before == null || d.isChange))
+                                          TextSpan(
+                                            text: d.after,
+                                            style: TextStyle(
+                                              color: d.before == null ? Colors.white : const Color(0xFF34D399),
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                      ]),
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (isSuper) ...[
+                        TextButton(
+                          key: ValueKey('approval_reject_${req.id}'),
+                          onPressed: () async {
+                            await state.rejectRequest(req.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('${state.tr("rejectAction")}: ${req.title}'), backgroundColor: Colors.redAccent),
+                              );
+                            }
+                          },
+                          child: Text(state.tr('rejectAction'), style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12)),
+                        ),
+                        const SizedBox(width: 4),
+                        ElevatedButton(
+                          key: ValueKey('approval_approve_${req.id}'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.statusCompleted,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () async {
+                            await state.approveRequest(req.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('${state.tr("approveAction")}: ${req.title}'), backgroundColor: AppColors.statusCompleted),
+                              );
+                            }
+                          },
+                          child: Text(state.tr('approveAction'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        ),
+                      ] else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
+                          child: Text(state.tr('pendingReviewBadge'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.brown)),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             );

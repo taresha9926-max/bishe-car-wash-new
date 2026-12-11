@@ -50,6 +50,7 @@ void main() {
       expect(state.shiftCommissionPoolTodayETB, poolBefore);
 
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // Admin decisions are the Super Admin's
       final decided = await state.approveMissedCar(r.id, note: 'Seen on CCTV');
       expect(decided.status, MissedCarRequest.approved);
       expect(state.pendingMissedCars, isEmpty);
@@ -80,6 +81,7 @@ void main() {
       expect(pendingReport.status, MissedCarRequest.pending); // desk reports wait for the Admin
 
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // Admin decisions are the Super Admin's
       final r = await state.approveMissedCar(pendingReport.id);
       expect(r.status, MissedCarRequest.approved);
 
@@ -108,6 +110,7 @@ void main() {
       );
       expect(r.collectingRole, 'manager');
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // Admin decisions are the Super Admin's
       await state.approveMissedCar(r.id);
       state.switchRole(UserRole.manager);
       expect(state.shiftCommissionPoolTodayETB, closeTo(poolBefore + 127.5, 0.01));
@@ -117,6 +120,7 @@ void main() {
       state.switchRole(UserRole.cashier);
       final r = await report(washedAt: DateTime.now(), plate: 'MC-40004');
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // Admin decisions are the Super Admin's
       await state.rejectMissedCar(r.id, note: 'Not on CCTV');
       expect(state.missedCarRequests.first.status, MissedCarRequest.rejected);
       expect(state.bookings.any((x) => x.licensePlate == 'MC-40004'), isFalse);
@@ -141,6 +145,7 @@ void main() {
       expect(r.selectedServices, ['Body Wash', 'Tire Clean']);
       expect(MissedCarRequest.fromJson(r.toJson())!.selectedServices, ['Body Wash', 'Tire Clean']);
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // Admin decisions are the Super Admin's
       await state.approveMissedCar(r.id);
       final car = state.bookings.firstWhere((x) => x.licensePlate == 'MC-50005');
       expect(car.carType, CarType.minibus);
@@ -172,6 +177,7 @@ void main() {
       expect(back.carpetAreaSqMeters, 6.0);
       expect(back.selectedServices, isNull);
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // Admin decisions are the Super Admin's
       await state.approveMissedCar(r.id);
       final carpet = state.bookings.firstWhere((x) => x.licensePlate == 'CPT-6006');
       expect(carpet.isCarpet, isTrue);

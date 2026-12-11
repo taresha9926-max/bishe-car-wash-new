@@ -7,9 +7,13 @@ import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/language_switcher_action.dart';
 import '../../../admin/domain/models/staff_member.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
+import '../../../auth_roles/domain/models/user_role.dart';
 
 class StaffManagementScreen extends StatelessWidget {
   const StaffManagementScreen({super.key});
+
+  /// Super Admin, or a Secondary Admin (whose changes wait for the Super Admin).
+  bool _isAdmin(dynamic state) => state.isSuperAdmin == true || state.currentRole == UserRole.admin;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,8 @@ class StaffManagementScreen extends StatelessWidget {
           LanguageSwitcherAction(isDark: false),
         ],
       ),
-      floatingActionButton: state.isSuperAdmin
+      // A Secondary Admin may use it too: the change is sent for Super Admin approval.
+      floatingActionButton: _isAdmin(state)
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -63,7 +68,7 @@ class StaffManagementScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        state.tr('superAdminOnlyStaffNotice'),
+                        state.tr('secondaryAdminStaffNotice'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -80,7 +85,7 @@ class StaffManagementScreen extends StatelessWidget {
 
             // Washers Commission 100% Allocation Status Banner
             Builder(builder: (context) {
-              final washers = staffList.where((s) => s.role == StaffRole.washer).toList();
+              final washers = staffList.where((s) => s.isWasher).toList();
               final totalWasherCommission = washers.fold<double>(0.0, (sum, w) => sum + (w.commissionRate * 100));
               final is100Percent = (totalWasherCommission - 100.0).abs() < 0.05;
 
@@ -131,7 +136,7 @@ class StaffManagementScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             Text(
-              state.tr('activeWashers'),
+              state.tr('allStaffMembers'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 12),
@@ -185,13 +190,13 @@ class StaffManagementScreen extends StatelessWidget {
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                     ),
                     Text(
-                      '${member.role.localizedName(state.currentLang)} • ${member.phone}',
+                      '${member.roleLabel(state.currentLang)} • ${member.phone}',
                       style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
               ),
-              if (state.isSuperAdmin)
+              if (_isAdmin(state)) // Secondary Admin: edits are sent for Super Admin approval
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -247,6 +252,7 @@ class StaffManagementScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (member.isWasher) ...[
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,6 +280,14 @@ class StaffManagementScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              ] else
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    state.tr('staffSalaryOnly'),
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                  ),
+                ),
             ],
           ),
         ],
@@ -441,15 +455,6 @@ class StaffManagementScreen extends StatelessWidget {
 
   void _showEditSalaryDialog(BuildContext context, StaffMember member) {
     final state = AppStateProvider.read(context);
-    if (!state.isSuperAdmin) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.tr('superAdminOnlyStaffNotice')),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
     final salaryCtrl = TextEditingController(text: member.baseSalaryMonthlyETB.toStringAsFixed(0));
     final commissionCtrl = TextEditingController(text: (member.commissionRate * 100).toStringAsFixed(0));
 
@@ -468,6 +473,7 @@ class StaffManagementScreen extends StatelessWidget {
               keyboardType: TextInputType.number,
               prefixIcon: PhosphorIconsRegular.wallet,
             ),
+            if (member.isWasher) ...[
             const SizedBox(height: 12),
             CustomTextField(
               controller: commissionCtrl,
@@ -478,6 +484,7 @@ class StaffManagementScreen extends StatelessWidget {
               keyboardType: TextInputType.number,
               prefixIcon: PhosphorIconsRegular.percent,
             ),
+            ],
           ],
         ),
         actions: [
@@ -520,15 +527,6 @@ class StaffManagementScreen extends StatelessWidget {
 
   void _showDeleteStaffDialog(BuildContext context, StaffMember member) {
     final state = AppStateProvider.read(context);
-    if (!state.isSuperAdmin) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.tr('superAdminOnlyStaffNotice')),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
@@ -536,7 +534,7 @@ class StaffManagementScreen extends StatelessWidget {
         title: Text('Delete ${member.name}?'),
         content: Text(
           state.isSuperAdmin
-              ? 'Are you sure you want to remove this staff member (${member.role.name}) from the system?'
+              ? 'Are you sure you want to remove this staff member (${member.roleLabel(state.currentLang)}) from the system?'
               : 'As a secondary admin, this deletion request will be submitted to the Super Admin for confirmation.',
         ),
         actions: [
@@ -571,19 +569,11 @@ class StaffManagementScreen extends StatelessWidget {
 
   void _showAddStaffDialog(BuildContext context) {
     final state = AppStateProvider.read(context);
-    if (!state.isSuperAdmin) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.tr('superAdminOnlyStaffNotice')),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
-    }
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController(text: '+251 9');
     final salaryCtrl = TextEditingController(text: '4200');
     final commissionCtrl = TextEditingController(text: '15');
+    final titleCtrl = TextEditingController();
     StaffRole selectedRole = StaffRole.washer;
     int selectedSeniority = 2;
 
@@ -600,14 +590,15 @@ class StaffManagementScreen extends StatelessWidget {
               children: [
                 CustomTextField(
                   controller: nameCtrl,
-                  label: 'Full Name',
+                  label: state.tr('staffFullNameLabel'),
                   hint: 'e.g. Tolosa Desta',
                   prefixIcon: PhosphorIconsRegular.user,
                 ),
                 const SizedBox(height: 10),
-                Text(state.tr('customerRole'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                Text(state.tr('staffMemberRoleLabel'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
                 DropdownButtonFormField<StaffRole>(
+                  key: const ValueKey('add_staff_role'),
                   value: selectedRole,
                   decoration: InputDecoration(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -620,10 +611,20 @@ class StaffManagementScreen extends StatelessWidget {
                     if (val != null) setDialogState(() => selectedRole = val);
                   },
                 ),
+                if (selectedRole == StaffRole.custom) ...[
+                  const SizedBox(height: 10),
+                  CustomTextField(
+                    key: const ValueKey('add_staff_custom_title'),
+                    controller: titleCtrl,
+                    label: state.tr('customStaffTitle'),
+                    hint: state.tr('customStaffTitleHint'),
+                    prefixIcon: PhosphorIconsRegular.identificationBadge,
+                  ),
+                ],
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: phoneCtrl,
-                  label: state.tr('customerPhone'),
+                  label: state.tr('staffPhoneLabel'),
                   hint: '+251 91 234 5678',
                   keyboardType: TextInputType.phone,
                   prefixIcon: PhosphorIconsRegular.deviceMobile,
@@ -636,6 +637,8 @@ class StaffManagementScreen extends StatelessWidget {
                   keyboardType: TextInputType.number,
                   prefixIcon: PhosphorIconsRegular.money,
                 ),
+                // Only washers earn commission.
+                if (selectedRole == StaffRole.washer) ...[
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: commissionCtrl,
@@ -646,6 +649,7 @@ class StaffManagementScreen extends StatelessWidget {
                   keyboardType: TextInputType.number,
                   prefixIcon: PhosphorIconsRegular.percent,
                 ),
+                ],
               ],
             ),
           ),
@@ -660,6 +664,13 @@ class StaffManagementScreen extends StatelessWidget {
               onPressed: () async {
                 final name = nameCtrl.text.trim();
                 if (name.isEmpty) return;
+                final customTitle = titleCtrl.text.trim();
+                if (selectedRole == StaffRole.custom && customTitle.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.tr('customStaffTitleRequired')), backgroundColor: Colors.redAccent),
+                  );
+                  return;
+                }
 
                 final salary = double.tryParse(salaryCtrl.text.trim()) ?? 4200;
                 final comm = (double.tryParse(commissionCtrl.text.trim()) ?? 15) / 100.0;
@@ -672,6 +683,7 @@ class StaffManagementScreen extends StatelessWidget {
                   baseSalary: salary,
                   commissionRate: comm,
                   skillSeniorityLevel: selectedSeniority,
+                  customTitle: selectedRole == StaffRole.custom ? customTitle : null,
                 );
 
                 if (context.mounted) {

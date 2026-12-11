@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/features/booking_service/presentation/screens/vehicle_history_screen.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
@@ -79,7 +80,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('station_bottom_tab_1')));
       await tester.pumpAndSettle();
       expect(find.text(state.tr('physicalCashInDrawer')), findsOneWidget);
-      expect(find.text(state.tr('carWashHistoryTitle')), findsNothing);
+      // "Wash History" is also the bottom tab's name: check that the history list is not shown.
+      expect(find.byType(VehicleHistoryScreen), findsNothing);
       expect(find.text(state.tr('carpetWashHistoryTitle')), findsNothing);
 
       await tester.ensureVisible(find.text(state.tr('dailyFinancialReportsTab')));

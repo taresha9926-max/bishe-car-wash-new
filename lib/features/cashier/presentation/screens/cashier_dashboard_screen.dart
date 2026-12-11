@@ -8,6 +8,7 @@ import '../../../../core/widgets/dual_service_entrance_tab_bar.dart';
 import '../../../../core/widgets/online_booking_alert_banner.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../core/widgets/shared_washer_commission_hub.dart';
+import '../../../../core/widgets/staff_attendance_card.dart';
 import '../../../booking_service/domain/models/bay_station.dart';
 import '../../../booking_service/presentation/state/app_state_notifier.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
@@ -142,7 +143,7 @@ class _CashierDashboardScreenState extends State<CashierDashboardScreen> {
                                   isMobile: isMobile,
                                   onSwitchToTeamTab: () => setState(() => _selectedTabIndex = 2),
                                 )
-                              else if (_selectedTabIndex == 2)
+                              else if (_selectedTabIndex == 2) ...[
                                 SharedWasherCommissionHub(
                                   state: state,
                                   role: WasherHubRole.cashier,
@@ -150,7 +151,9 @@ class _CashierDashboardScreenState extends State<CashierDashboardScreen> {
                                   initiallyExpanded: true,
                                   respectInitiallyExpanded: true,
                                   showAssignedShareList: false,
-                                )
+                                ),
+                                StaffAttendanceCard(state: state),
+                              ]
                               else
                                 VehicleHistoryScreen(
                                   isEmbedded: true,

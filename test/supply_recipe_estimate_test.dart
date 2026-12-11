@@ -186,6 +186,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       state.switchRole(UserRole.admin);
+      state.setSuperAdminStatus(true); // a Secondary Admin's recipe change waits for approval
       await tester.pumpWidget(AppStateProvider(
         notifier: state,
         child: MaterialApp(theme: AppTheme.lightTheme, home: const SupplyRecipesScreen()),
@@ -213,6 +214,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       realState.switchRole(UserRole.admin);
+      realState.setSuperAdminStatus(true); // a Secondary Admin's recipe change waits for approval
       await tester.pumpWidget(AppStateProvider(
         notifier: realState,
         child: MaterialApp(theme: AppTheme.lightTheme, home: const SupplyRecipesScreen()),

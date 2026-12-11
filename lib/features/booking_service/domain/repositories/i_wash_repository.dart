@@ -23,6 +23,8 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_transactio
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/sentinel_config.dart';
@@ -209,6 +211,23 @@ abstract class IInventoryRepository {
   // Super Admin deletes a record made by mistake: a note is kept (table deleted_records).
   Future<List<DeletedRecord>> getDeletedRecords();
   Future<void> addDeletedRecord(DeletedRecord record);
+
+  // Secondary Admin changes waiting for the Super Admin (table pending_approvals).
+  Future<List<PendingApprovalRequest>> getPendingApprovals();
+  Future<void> addPendingApproval(PendingApprovalRequest request);
+  /// Marks a waiting request approved / rejected. False when it was not waiting any
+  /// more (e.g. already decided on another device).
+  Future<bool> decidePendingApproval(String id, {required bool approved, required String decidedBy});
+
+  // Monthly payroll for all staff (table salary_payments).
+  /// Payments for the months [fromMonth]..[toMonth] (both included).
+  Future<List<SalaryPayment>> getSalaryPayments(DateTime fromMonth, DateTime toMonth);
+  /// Saves one payment; true only when the server (or the in-memory store) kept it.
+  Future<bool> saveSalaryPayment(SalaryPayment payment);
+  /// Days each staff member was marked absent in [from, toExclusive): staffId -> days.
+  Future<Map<String, int>> getStaffAbsentDays(DateTime from, DateTime toExclusive);
+  /// Desk commission payout records in [from, toExclusive).
+  Future<List<CommissionDisbursement>> getCommissionDisbursementsInRange(DateTime from, DateTime toExclusive);
   /// Super Admin delete of a booking with its commission entries; true when really deleted.
   Future<bool> deleteBookingCompletely(String bookingId);
   /// A bank SMS matched to a deleted booking goes back to "unmatched".

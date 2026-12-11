@@ -71,14 +71,15 @@ Widget _collapsibleShell({
 /// The Super Admin can delete one recorded by mistake (stock returned, note kept).
 class ShowerRetailHistoryCard extends StatefulWidget {
   final bool Function(DateTime moment) inPeriod;
-  const ShowerRetailHistoryCard({super.key, required this.inPeriod});
+  final bool initiallyExpanded;
+  const ShowerRetailHistoryCard({super.key, required this.inPeriod, this.initiallyExpanded = false});
 
   @override
   State<ShowerRetailHistoryCard> createState() => _ShowerRetailHistoryCardState();
 }
 
 class _ShowerRetailHistoryCardState extends State<ShowerRetailHistoryCard> {
-  bool _open = false;
+  late bool _open = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -171,14 +172,15 @@ class _ShowerRetailHistoryCardState extends State<ShowerRetailHistoryCard> {
 /// what was undone). Notes cannot be edited or deleted.
 class DeletedRecordsCard extends StatefulWidget {
   final bool Function(DateTime moment) inPeriod;
-  const DeletedRecordsCard({super.key, required this.inPeriod});
+  final bool initiallyExpanded;
+  const DeletedRecordsCard({super.key, required this.inPeriod, this.initiallyExpanded = false});
 
   @override
   State<DeletedRecordsCard> createState() => _DeletedRecordsCardState();
 }
 
 class _DeletedRecordsCardState extends State<DeletedRecordsCard> {
-  bool _open = false;
+  late bool _open = widget.initiallyExpanded;
 
   String _kindLabel(dynamic state, String kind) => state.tr(switch (kind) {
         'carpet' => 'deletedKindCarpet',

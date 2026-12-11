@@ -206,7 +206,13 @@ void main() {
         nameOromoo: 'Qulqulleessaa Daawitii',
         sellingPriceEtb: 750.0,
       );
+      // A Secondary Admin's change waits for the Super Admin's approval.
       await state.addOrUpdateRetailItem(customItem);
+      expect(state.allRetailItems.any((r) => r.id == 'RTL-TEST-CUSTOM'), isFalse);
+      expect(state.pendingApprovals.length, 1);
+      state.setSuperAdminStatus(true);
+      await state.approveRequest(state.pendingApprovals.first.id);
+      expect(state.pendingApprovals, isEmpty);
       expect(state.allRetailItems.any((r) => r.id == 'RTL-TEST-CUSTOM'), isTrue);
 
       await state.addOrUpdateRetailItem(customItem.copyWith(sellingPriceEtb: 800.0));

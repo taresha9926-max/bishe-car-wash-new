@@ -33,6 +33,8 @@ import '../../domain/models/monthly_overhead_expense.dart';
 import '../widgets/admin_glance_widgets.dart';
 import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../widgets/shower_retail_history_card.dart';
+import '../widgets/staff_payroll_card.dart';
+import '../widgets/records_section_tiles.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
@@ -488,9 +490,18 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
               ),
                   ),
                   const SizedBox(height: 12),
-                  PettyCashListCard(inPeriod: (DateTime d) => _inHomeRange(d)),
-                  const SizedBox(height: 12),
-                  DeletedRecordsCard(inPeriod: (DateTime d) => _inHomeRange(d)),
+                  const SizedBox(height: 10),
+                  // Lists & records as tiles (like Open details).
+                  GlanceHeading(title: state.tr('glanceRecordsHeading')),
+                  GlanceGrid(
+                    columns: wide ? 4 : 2,
+                    children: recordsSectionTiles(
+                      state: state,
+                      inPeriod: (DateTime d) => _inHomeRange(d),
+                      onOpen: _open,
+                      keyPrefix: 'acct',
+                    ),
+                  ),
                   const SizedBox(height: 22),
                   GlanceHeading(title: state.tr('glanceOpenDetails')),
                   GlanceGrid(columns: medium ? 3 : 2, children: sections),
@@ -512,6 +523,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       'expenses' => (state.tr('acctSectionExpenses') as String, PhosphorIconsRegular.receipt, const Color(0xFFF87171)),
       'statements' => (state.tr('acctSectionStatements') as String, PhosphorIconsRegular.chartBar, const Color(0xFF34D399)),
       'supplies' => (state.tr('supSectionAcct') as String, PhosphorIconsRegular.flask, const Color(0xFFFBBF24)),
+      'payrollAll' => (state.tr('payrollAllStaffTitle') as String, PhosphorIconsRegular.wallet, const Color(0xFFFCD34D)),
+      'petty' => (state.tr('pettyListTitle') as String, PhosphorIconsRegular.receipt, const Color(0xFFF87171)),
+      'showerRetail' => (state.tr('showerRetailHistoryTitle') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFF34D399)),
+      'deleted' => (state.tr('deletedRecordsTitle') as String, PhosphorIconsRegular.trashSimple, const Color(0xFF94A3B8)),
       _ => (state.tr('carWashHistoryTitle') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
     };
     final Widget content = switch (id) {
@@ -519,6 +534,29 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       'payroll' => _buildCommissionsTab(context, state, isMobile),
       'expenses' => _buildExpensesTab(context, state, isMobile),
       'statements' => _buildPnLTab(context, state, isMobile),
+      'payrollAll' || 'petty' || 'showerRetail' || 'deleted' => SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 24, vertical: 16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1180),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (id != 'payrollAll') ...[
+                    _buildHomeRangeBar(context, state),
+                    const SizedBox(height: 12),
+                  ],
+                  switch (id) {
+                    'payrollAll' => StaffPayrollCard(state: state),
+                    'petty' => PettyCashListCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
+                    'showerRetail' => ShowerRetailHistoryCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
+                    _ => DeletedRecordsCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
+                  },
+                ],
+              ),
+            ),
+          ),
+        ),
       'supplies' => Column(children: [
           Padding(
             padding: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 12, isMobile ? 12 : 24, 0),
@@ -1404,6 +1442,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Monthly payroll for every staff member: the Accountant records each payment.
+          StaffPayrollCard(state: state),
           // Action Bar: Print & Export
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -1923,12 +1963,14 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
     final periodDepreciation = dailyDepreciation * rangeDays;
 
     final periodOverheads = overheads.fold<double>(0.0, (sum, o) => sum + (o.dailyAccrualEtb * rangeDays));
+    // Real salaries of everyone in the staff & payroll list (Monthly ÷ 30 × rangeDays).
+    final periodSalaries = (state.monthlyTotalBaseSalary as double) / 30.0 * rangeDays;
 
     final cogs = commissionPaid + suppliesCost;
     final grossProfit = totalNetRevenue - cogs;
 
     // OpEx calculation prorated by exact rangeDays (Monthly ÷ 30 × rangeDays)
-    final opex = periodOverheads + periodDepreciation + pettyCost;
+    final opex = periodOverheads + periodSalaries + periodDepreciation + pettyCost;
     final netOperatingProfit = grossProfit - opex;
 
     String heroTitle;
@@ -2082,9 +2124,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                               ['Supplies & Chemical Usage', 'Direct COGS', CurrencyFormatter.format(suppliesCost), 'Consumables'],
                               ['Total Cost of Goods Sold (COGS)', 'Direct COGS', CurrencyFormatter.format(cogs), 'Commissions + Soap'],
                               ['GROSS OPERATING PROFIT', 'Gross Profit', CurrencyFormatter.format(grossProfit), 'Net Revenue − COGS'],
-                              ['Rent & Space Allocation', 'OpEx', CurrencyFormatter.format(periodOverheads * 0.4), 'Accrued facility rent'],
-                              ['Utilities (Water & Power)', 'OpEx', CurrencyFormatter.format(periodOverheads * 0.3), 'Accrued utilities'],
-                              ['Staff Salaries & Overhead', 'OpEx', CurrencyFormatter.format(periodOverheads * 0.3), 'Accrued management salaries'],
+                              ...overheads.map((o) => [o.name, 'OpEx', CurrencyFormatter.format(o.dailyAccrualEtb * rangeDays), o.category]),
+                              ['Staff Salaries (payroll list)', 'OpEx', CurrencyFormatter.format(periodSalaries), 'All staff, monthly ÷ 30'],
                               ['Machinery Depreciation', 'OpEx', CurrencyFormatter.format(periodDepreciation), 'Fixed asset wear'],
                               ['Petty Cash & Incidentals', 'OpEx', CurrencyFormatter.format(pettyCost), 'Cashier emergency disbursements'],
                               ['Total Operating Expenses (OpEx)', 'Total OpEx', CurrencyFormatter.format(opex), 'Accrued fixed + variable'],
@@ -2156,9 +2197,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                               ['Supplies & Soap Usage', 'COGS', suppliesCost, 'Chemical swaps'],
                               ['Total COGS', 'COGS', cogs, 'Commissions + Soap'],
                               ['Gross Operating Profit', 'Gross Margin', grossProfit, 'Net Revenue − COGS'],
-                              ['Rent & Space Allocation', 'OpEx', periodOverheads * 0.4, 'Facility rent'],
-                              ['Utilities (Water & Power)', 'OpEx', periodOverheads * 0.3, 'Power & water'],
-                              ['Staff Salaries & Overhead', 'OpEx', periodOverheads * 0.3, 'Salaries'],
+                              ...overheads.map((o) => [o.name, 'OpEx', o.dailyAccrualEtb * rangeDays, o.category]),
+                              ['Staff Salaries (payroll list)', 'OpEx', periodSalaries, 'All staff, monthly ÷ 30'],
                               ['Machinery Depreciation', 'OpEx', periodDepreciation, 'Depreciation'],
                               ['Petty Cash Outflow', 'OpEx', pettyCost, 'Petty cash'],
                               ['Total OpEx', 'OpEx', opex, 'Total operating expenses'],
@@ -2376,6 +2416,12 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                 isRent,
               );
             }),
+            _buildPnLLine(
+              '${state.tr('pnlStaffSalaries')} (${CurrencyFormatter.format(state.monthlyTotalBaseSalary as double)}/mo)',
+              '- ${CurrencyFormatter.format(periodSalaries)}',
+              Colors.deepOrange.shade300,
+              false,
+            ),
             _buildPnLLine(
               rangeDays == 1
                   ? '${state.tr('pnlDep')} (÷ 30)'

@@ -8,6 +8,8 @@ import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attenda
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
@@ -660,10 +662,18 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       return false;
     }
 
-    final email = '${role.name.toLowerCase()}@staff.bishe.app';
-    http.Response r;
+    // The Admin button has two logins: the Super Admin (admin@) and the Secondary Admin
+    // (admin2@). The PIN decides who signs in: the Super Admin's login is tried first.
+    final emails = role == UserRole.admin
+        ? const ['admin@staff.bishe.app', 'admin2@staff.bishe.app']
+        : ['${role.name.toLowerCase()}@staff.bishe.app'];
+    late http.Response r;
     try {
-      r = await _authCall('token?grant_type=password', {'email': email, 'password': pin});
+      for (final email in emails) {
+        r = await _authCall('token?grant_type=password', {'email': email, 'password': pin});
+        final accepted = r.statusCode >= 200 && r.statusCode < 300;
+        if (accepted || r.statusCode >= 500) break;
+      }
     } catch (e) {
       debugPrint('Staff sign-in network error: $e');
       return _unlockOffline(role, pin);
@@ -1066,15 +1076,8 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       }
 
       final staff = data.map((json) {
-        StaffRole role = StaffRole.washer;
-        final roleStr = (json['role'] ?? '').toString().toLowerCase();
-        if (roleStr.contains('lead') || roleStr.contains('detailer')) {
-          role = StaffRole.leadDetailer;
-        } else if (roleStr.contains('cashier')) {
-          role = StaffRole.cashier;
-        } else if (roleStr.contains('admin')) {
-          role = StaffRole.admin;
-        }
+        final roleText = (json['role'] ?? '').toString();
+        final role = StaffRole.fromDb(roleText);
 
         return StaffMember(
           id: json['id'].toString(),
@@ -1086,6 +1089,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           isAvailable: json['is_active'] ?? true,
           completedWashesCount: 0,
           totalCommissionEarnedETB: 0.0,
+          customTitle: StaffRole.customTitleFromDb(roleText),
         );
       }).toList();
 
@@ -1119,7 +1123,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     try {
       await _post('staff_members', {
         'name': staff.name,
-        'role': staff.role.name,
+        'role': staff.roleDbValue,
         'phone': staff.phone,
         'base_salary': staff.baseSalaryMonthlyETB,
         'commission_rate': staff.commissionRate,
@@ -2961,6 +2965,96 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   Future<void> addDeletedRecord(DeletedRecord record) async {
     await _fallbackLocalRepo.addDeletedRecord(record);
     await _post('deleted_records', record.toDbRow(), prefer: 'return=representation');
+  }
+
+  @override
+  Future<List<PendingApprovalRequest>> getPendingApprovals() async {
+    if (!_isStaff) return _fallbackLocalRepo.getPendingApprovals();
+    final res = await _get('pending_approvals?status=eq.pending&select=*&order=created_at.desc&limit=50');
+    if (res is List) {
+      final list = res.map(PendingApprovalRequest.fromDbRow).whereType<PendingApprovalRequest>().toList();
+      await _fallbackLocalRepo.replacePendingApprovals(list);
+      return list;
+    }
+    return _fallbackLocalRepo.getPendingApprovals();
+  }
+
+  @override
+  Future<void> addPendingApproval(PendingApprovalRequest request) async {
+    await _fallbackLocalRepo.addPendingApproval(request);
+    await _post('pending_approvals', request.toDbRow(), prefer: 'return=minimal');
+  }
+
+  /// Only a request still waiting is changed, so two devices cannot apply it twice.
+  @override
+  Future<bool> decidePendingApproval(String id, {required bool approved, required String decidedBy}) async {
+    if (!_isStaff) return _fallbackLocalRepo.decidePendingApproval(id, approved: approved, decidedBy: decidedBy);
+    final res = await _request(
+      'PATCH',
+      'pending_approvals?id=eq.${Uri.encodeComponent(id)}&status=eq.pending',
+      data: {
+        'status': approved ? 'approved' : 'rejected',
+        'decided_at': DateTime.now().toUtc().toIso8601String(),
+        'decided_by': decidedBy,
+      },
+      prefer: 'return=representation',
+      queueIfOffline: false,
+    );
+    await _fallbackLocalRepo.decidePendingApproval(id, approved: approved, decidedBy: decidedBy);
+    return res is List && res.isNotEmpty;
+  }
+
+  @override
+  Future<List<SalaryPayment>> getSalaryPayments(DateTime fromMonth, DateTime toMonth) async {
+    if (!_isStaff) return _fallbackLocalRepo.getSalaryPayments(fromMonth, toMonth);
+    final a = '${SalaryPayment.monthKey(fromMonth)}-01';
+    final b = '${SalaryPayment.monthKey(toMonth)}-01';
+    final res = await _get('salary_payments?pay_month=gte.$a&pay_month=lte.$b&select=*&order=pay_month.desc&limit=1000');
+    if (res is List) {
+      final list = res.map(SalaryPayment.fromDbRow).whereType<SalaryPayment>().toList();
+      await _fallbackLocalRepo.replaceSalaryPayments(fromMonth, toMonth, list);
+      return list;
+    }
+    return _fallbackLocalRepo.getSalaryPayments(fromMonth, toMonth);
+  }
+
+  /// Not queued offline: the Accountant must see at once whether the payment was saved.
+  @override
+  Future<bool> saveSalaryPayment(SalaryPayment payment) async {
+    final res = await _post('salary_payments?on_conflict=id', payment.toDbRow(),
+        prefer: 'return=representation,resolution=merge-duplicates', queueIfOffline: false);
+    final ok = res is List && res.isNotEmpty;
+    if (ok) await _fallbackLocalRepo.saveSalaryPayment(payment);
+    return ok;
+  }
+
+  @override
+  Future<Map<String, int>> getStaffAbsentDays(DateTime from, DateTime toExclusive) async {
+    if (!_isStaff) return _fallbackLocalRepo.getStaffAbsentDays(from, toExclusive);
+    final a = WasherShiftAttendance.dateKey(from);
+    final b = WasherShiftAttendance.dateKey(toExclusive);
+    final res = await _get(
+        'washer_shift_attendance?is_present=eq.false&shift_date=gte.$a&shift_date=lt.$b&select=washer_id,shift_date&limit=2000');
+    if (res is! List) return _fallbackLocalRepo.getStaffAbsentDays(from, toExclusive);
+    final days = <String, Set<String>>{};
+    for (final row in res.whereType<Map>()) {
+      final id = row['washer_id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      days.putIfAbsent(id, () => <String>{}).add(row['shift_date']?.toString() ?? '');
+    }
+    return {for (final e in days.entries) e.key: e.value.length};
+  }
+
+  @override
+  Future<List<CommissionDisbursement>> getCommissionDisbursementsInRange(DateTime from, DateTime toExclusive) async {
+    if (!_isStaff) return _fallbackLocalRepo.getCommissionDisbursementsInRange(from, toExclusive);
+    final a = CommissionDisbursement.dateKey(from);
+    final b = CommissionDisbursement.dateKey(toExclusive);
+    final res = await _get('commission_disbursements?shift_date=gte.$a&shift_date=lt.$b&select=shift_date,desk,washer_shares,id&limit=800');
+    if (res is List) {
+      return res.map(CommissionDisbursement.fromJson).whereType<CommissionDisbursement>().toList();
+    }
+    return _fallbackLocalRepo.getCommissionDisbursementsInRange(from, toExclusive);
   }
 
   @override

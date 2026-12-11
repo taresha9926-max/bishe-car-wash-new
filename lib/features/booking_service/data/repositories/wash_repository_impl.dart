@@ -1,5 +1,7 @@
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'dart:convert';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/staff_session_store.dart';
@@ -993,6 +995,85 @@ class WashRepositoryImpl implements IWashRepository {
   Future<void> addDeletedRecord(DeletedRecord record) async {
     _deletedRecords.removeWhere((r) => r.id == record.id);
     _deletedRecords.insert(0, record);
+  }
+
+  final List<PendingApprovalRequest> _pendingApprovals = [];
+
+  @override
+  Future<List<PendingApprovalRequest>> getPendingApprovals() async => List.unmodifiable(_pendingApprovals);
+
+  @override
+  Future<void> addPendingApproval(PendingApprovalRequest request) async {
+    _pendingApprovals.removeWhere((r) => r.id == request.id);
+    _pendingApprovals.insert(0, request);
+  }
+
+  @override
+  Future<bool> decidePendingApproval(String id, {required bool approved, required String decidedBy}) async {
+    final before = _pendingApprovals.length;
+    _pendingApprovals.removeWhere((r) => r.id == id);
+    return _pendingApprovals.length < before;
+  }
+
+  /// Local copy of the server list (cache for offline use).
+  Future<void> replacePendingApprovals(List<PendingApprovalRequest> list) async {
+    _pendingApprovals
+      ..clear()
+      ..addAll(list);
+  }
+
+  final List<SalaryPayment> _salaryPayments = [];
+
+  @override
+  Future<List<SalaryPayment>> getSalaryPayments(DateTime fromMonth, DateTime toMonth) async {
+    final a = SalaryPayment.monthStart(fromMonth);
+    final b = SalaryPayment.monthStart(toMonth);
+    return _salaryPayments.where((p) {
+      final m = SalaryPayment.monthStart(p.payMonth);
+      return !m.isBefore(a) && !m.isAfter(b);
+    }).toList();
+  }
+
+  @override
+  Future<bool> saveSalaryPayment(SalaryPayment payment) async {
+    _salaryPayments.removeWhere((p) => p.id == payment.id);
+    _salaryPayments.add(payment);
+    return true;
+  }
+
+  /// Local copy of the server list for some months (cache for offline use).
+  Future<void> replaceSalaryPayments(DateTime fromMonth, DateTime toMonth, List<SalaryPayment> list) async {
+    final a = SalaryPayment.monthStart(fromMonth);
+    final b = SalaryPayment.monthStart(toMonth);
+    _salaryPayments
+      ..removeWhere((p) {
+        final m = SalaryPayment.monthStart(p.payMonth);
+        return !m.isBefore(a) && !m.isAfter(b);
+      })
+      ..addAll(list);
+  }
+
+  @override
+  Future<Map<String, int>> getStaffAbsentDays(DateTime from, DateTime toExclusive) async {
+    final days = <String, Set<String>>{};
+    final start = DateTime(from.year, from.month, from.day);
+    final end = DateTime(toExclusive.year, toExclusive.month, toExclusive.day);
+    for (final a in _shiftAttendance.values) {
+      final d = DateTime(a.shiftDate.year, a.shiftDate.month, a.shiftDate.day);
+      if (a.isPresent || d.isBefore(start) || !d.isBefore(end)) continue;
+      days.putIfAbsent(a.washerId, () => <String>{}).add(WasherShiftAttendance.dateKey(d));
+    }
+    return {for (final e in days.entries) e.key: e.value.length};
+  }
+
+  @override
+  Future<List<CommissionDisbursement>> getCommissionDisbursementsInRange(DateTime from, DateTime toExclusive) async {
+    final start = DateTime(from.year, from.month, from.day);
+    final end = DateTime(toExclusive.year, toExclusive.month, toExclusive.day);
+    return _commissionDisbursements.where((d) {
+      final day = DateTime(d.shiftDate.year, d.shiftDate.month, d.shiftDate.day);
+      return !day.isBefore(start) && day.isBefore(end);
+    }).toList();
   }
 
   /// Local copy of the server list (cache for offline use).

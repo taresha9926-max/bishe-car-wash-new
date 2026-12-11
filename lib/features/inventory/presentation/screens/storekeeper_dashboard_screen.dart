@@ -1672,10 +1672,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
   void _showReceiverSelectionDialog(BuildContext context, dynamic state) {
     final staff = state.staff as List;
-    final washerStaff = staff.where((s) {
-      final role = s.role.name.toLowerCase();
-      return role.contains('washer') || role.contains('head') || role.contains('lead');
-    }).toList();
+    // Only staff saved as Washer.
+    final washerStaff = staff.where((s) => s.isWasher as bool).toList();
 
     final customCtrl = TextEditingController(text: _selectedReceiver);
 
