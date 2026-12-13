@@ -17,21 +17,41 @@ class LiveWashStepper extends StatelessWidget {
     this.serviceType = ServiceType.walkInStation,
   });
 
+  /// Five steps, matching the desk buttons (Start Washing, Move to Drying, Mark Complete):
+  /// 1 booked & arrived (pending / confirmed), 2 queued in bay, 3 washing,
+  /// 4 drying & detailing, 5 completed & ready to pick up (ready / completed).
   static const List<WashStatus> _steps = [
     WashStatus.pending,
-    WashStatus.confirmed,
     WashStatus.assignedToBay,
     WashStatus.washing,
     WashStatus.drying,
-    WashStatus.readyForPickup,
     WashStatus.completed,
   ];
+
+  static int stepIndexOf(WashStatus s) {
+    switch (s) {
+      case WashStatus.pending:
+      case WashStatus.confirmed:
+        return 0;
+      case WashStatus.assignedToBay:
+        return 1;
+      case WashStatus.washing:
+        return 2;
+      case WashStatus.drying:
+        return 3;
+      case WashStatus.readyForPickup:
+      case WashStatus.completed:
+        return 4;
+      case WashStatus.cancelled:
+        return -1;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
     final langCode = state.currentLang;
-    final currentIndex = _steps.indexOf(currentStatus);
+    final currentIndex = stepIndexOf(currentStatus);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -276,9 +296,8 @@ class LiveWashStepper extends StatelessWidget {
 
     switch (step) {
       case WashStatus.pending:
-        return state.tr('bookingApprovedStep');
       case WashStatus.confirmed:
-        return state.tr('phaseApprovedArrived');
+        return state.tr('bookedArrivedStep');
       case WashStatus.assignedToBay:
         return state.tr('queuedInBayStep');
       case WashStatus.washing:
@@ -286,9 +305,8 @@ class LiveWashStepper extends StatelessWidget {
       case WashStatus.drying:
         return state.tr('dryingDetailingStep');
       case WashStatus.readyForPickup:
-        return state.tr('readyForPickupStep');
       case WashStatus.completed:
-        return state.tr('statusCompleted');
+        return state.tr('completedReadyStep');
       default:
         return step.localizedName(langCode);
     }

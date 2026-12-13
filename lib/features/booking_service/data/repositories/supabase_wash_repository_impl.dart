@@ -889,12 +889,23 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   /// Customer search by plate or phone (only that booking's status comes back).
   @override
-  Future<WashBooking?> findCustomerBooking(String plateOrPhone) async {
+  Future<WashBooking?> findCustomerBooking({required String code, String plate = ''}) async {
     if (_isStaff) return null;
-    final res = await _publicRpc('track_my_bookings', {'p_search': plateOrPhone});
+    // The server checks the code (and the plate when given) and returns only a car in progress.
+    final res = await _publicRpc('track_my_bookings', {'p_search': plate.trim(), 'p_code': code.trim()});
     if (res is! List || res.isEmpty) return null;
     final packages = await getPackages();
-    final found = _mapBookingFromJson(res.first, packages);
+    // Newest first; a wash marked Completed (or cancelled) can no longer be tracked.
+    WashBooking? open;
+    for (final row in res) {
+      final b = _mapBookingFromJson(row, packages);
+      if (b.status != WashStatus.completed && b.status != WashStatus.cancelled) {
+        open = b;
+        break;
+      }
+    }
+    if (open == null) return null;
+    final found = open;
     _rememberMyBookingId(found.id);
     final local = await _fallbackLocalRepo.getBookings();
     if (!local.any((b) => b.id == found.id)) {
@@ -1340,6 +1351,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           ? DateTime.tryParse(bookingMeta['washStartedAt'].toString())?.toLocal()
           : null,
       lateCommissionDay: bookingMeta['lateDay']?.toString(),
+      trackCode: (json is Map && json['track_code'] != null) ? json['track_code'].toString() : null,
       lateNote: bookingMeta['lateNote']?.toString(),
       standardPrice: double.tryParse(bookingMeta['stdPrice']?.toString() ?? ''),
       priceSetBy: bookingMeta['priceBy']?.toString(),
@@ -2597,6 +2609,13 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   /// Saves who is responsible for a car (assigned washers) and who shares its
   /// commission (crew present at Start Wash). Queued and sent later when offline.
+  @override
+  Future<void> saveTrackCode(String bookingId, String code) async {
+    await _fallbackLocalRepo.saveTrackCode(bookingId, code);
+    if (!_isStaff || !_isUuid(bookingId)) return;
+    await _patch('wash_bookings?id=eq.$bookingId', {'track_code': code});
+  }
+
   @override
   Future<void> saveBookingTeam(WashBooking booking) async {
     await _fallbackLocalRepo.saveBookingTeam(booking);

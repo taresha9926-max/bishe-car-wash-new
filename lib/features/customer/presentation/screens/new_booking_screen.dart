@@ -1028,10 +1028,15 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
             content: Text('${state.tr("bookingSuccess")} (#${booking.id})'),
           ),
         );
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => LiveTrackingScreen(bookingId: booking.id)),
-        );
+        if (booking.isCarpet) {
+          // Carpets are not tracked: back to the home screen after booking.
+          Navigator.of(context).maybePop();
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => LiveTrackingScreen(bookingId: booking.id)),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {

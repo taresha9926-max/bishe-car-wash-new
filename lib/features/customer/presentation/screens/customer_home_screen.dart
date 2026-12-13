@@ -38,8 +38,8 @@ class CustomerHomeScreen extends StatefulWidget {
 
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   late int _selectedTabIndex;
-  bool _trackIsCarpet = false;
-  final TextEditingController _trackController = TextEditingController();
+  final TextEditingController _trackController = TextEditingController(); // plate (optional)
+  final TextEditingController _trackCodeController = TextEditingController(); // SMS code (required)
 
   @override
   void initState() {
@@ -50,6 +50,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   @override
   void dispose() {
     _trackController.dispose();
+    _trackCodeController.dispose();
     super.dispose();
   }
 
@@ -66,10 +67,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  void _handleTrackLookup(BuildContext context, dynamic state, {required bool isCarpet}) {
-    final query = _trackController.text.trim();
-    if (query.isEmpty) return;
-    final found = state.findBookingByPhoneOrPlate(query, isCarpet: isCarpet);
+  /// Tracking needs the 4-digit code sent by SMS at Start Wash; the plate is optional.
+  Future<void> _handleTrackLookup(BuildContext context, dynamic state) async {
+    final code = _trackCodeController.text.trim();
+    final plate = _trackController.text.trim();
+    if (!RegExp(r'^\d{4}$').hasMatch(code)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: AppColors.primaryDark, content: Text(state.tr('trackCodeRequired'))),
+      );
+      return;
+    }
+    final found = await state.searchCustomerBooking(code, plate: plate) as WashBooking?;
+    if (!context.mounted) return;
     if (found != null) {
       state.setActiveTrackingBooking(found.id);
       Navigator.push(
@@ -80,7 +89,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.primaryDark,
-          content: Text(state.tr('noActiveWashFound')),
+          content: Text(state.tr('trackCodeNotFound')),
         ),
       );
     }
@@ -93,8 +102,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     final isMobile = ResponsiveLayout.isMobile(context);
 
     final activeWash = state.activeTrackingBooking;
+    // Tracking closes once the desk marks the wash Completed.
     final displayActiveWash = (activeWash != null &&
             activeWash.status != WashStatus.pending &&
+            activeWash.status != WashStatus.completed &&
             activeWash.status != WashStatus.cancelled)
         ? activeWash
         : null;
@@ -253,9 +264,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     required bool isDesktop,
     required WashBooking? activeWash,
   }) {
-    final matchingActiveWash = (activeWash != null && activeWash.isCarpet == _trackIsCarpet)
-        ? activeWash
-        : null;
+    // Carpets are not tracked.
+    final matchingActiveWash = (activeWash != null && !activeWash.isCarpet) ? activeWash : null;
 
     return RefreshIndicator(
       onRefresh: () => state.loadData(),
@@ -268,72 +278,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Switch between tracking Car vs Carpet cleanly
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _trackIsCarpet = false),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: !_trackIsCarpet ? AppColors.primary : Colors.transparent,
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              state.tr('trackMyCar'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: !_trackIsCarpet ? Colors.white : AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _trackIsCarpet = true),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: _trackIsCarpet ? const Color(0xFF4F46E5) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              state.tr('trackMyCarpet'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: _trackIsCarpet ? Colors.white : AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
                 if (matchingActiveWash != null) ...[
                   _buildActiveWashCard(context, state, matchingActiveWash),
                   const SizedBox(height: 14),
                 ],
-                _buildVehicleLookupCard(context, state, isCarpet: _trackIsCarpet),
+                _buildVehicleLookupCard(context, state),
                 const SizedBox(height: 16),
                 const AdVideoShowcaseCard(),
                 const SizedBox(height: 16),
@@ -678,8 +627,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  Widget _buildVehicleLookupCard(BuildContext context, dynamic state, {bool isCarpet = false}) {
-    final accent = isCarpet ? const Color(0xFF4F46E5) : AppColors.primary;
+  Widget _buildVehicleLookupCard(BuildContext context, dynamic state) {
+    const accent = AppColors.primary;
+    InputDecoration deco(String hint, IconData icon) => InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+          prefixIcon: Icon(icon, size: 18, color: AppColors.textMuted),
+          counterText: '',
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.cardBorder)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.cardBorder)),
+          fillColor: AppColors.surfaceVariant,
+          filled: true,
+        );
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF111827),
@@ -713,11 +673,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isCarpet ? state.tr('trackMyCarpet') : state.tr('trackMyCar'),
+                      state.tr('trackMyCar'),
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppColors.textPrimary),
                     ),
                     Text(
-                      isCarpet ? state.tr('trackCarpetPrompt') : state.tr('trackVehiclePrompt'),
+                      state.tr('trackCodePrompt'),
                       style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
                     ),
                   ],
@@ -726,30 +686,31 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ],
           ),
           const SizedBox(height: 10),
+          SizedBox(
+            height: 48,
+            child: TextField(
+              key: const ValueKey('track_code_field'),
+              controller: _trackCodeController,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 4),
+              decoration: deco(state.tr('trackCodeHint'), PhosphorIconsRegular.lockKey),
+              onSubmitted: (_) => _handleTrackLookup(context, state),
+            ),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
                 child: SizedBox(
                   height: 48,
                   child: TextField(
+                    key: const ValueKey('track_plate_field'),
                     controller: _trackController,
                     textCapitalization: TextCapitalization.characters,
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                    decoration: InputDecoration(
-                      hintText: isCarpet ? state.tr('carpetTagOrPhoneHint') : state.tr('plateOrPhoneHint'),
-                      hintStyle: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                      prefixIcon: Icon(
-                        isCarpet ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car,
-                        size: 18,
-                        color: AppColors.textMuted,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.cardBorder)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.cardBorder)),
-                      fillColor: AppColors.surfaceVariant,
-                      filled: true,
-                    ),
-                    onSubmitted: (_) => _handleTrackLookup(context, state, isCarpet: isCarpet),
+                    decoration: deco(state.tr('trackPlateOptionalHint'), PhosphorIconsRegular.car),
+                    onSubmitted: (_) => _handleTrackLookup(context, state),
                   ),
                 ),
               ),
@@ -757,7 +718,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: () => _handleTrackLookup(context, state, isCarpet: isCarpet),
+                  key: const ValueKey('track_submit'),
+                  onPressed: () => _handleTrackLookup(context, state),
                   icon: const Icon(PhosphorIconsRegular.target, size: 16),
                   label: Text(state.tr('trackNow'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                   style: ElevatedButton.styleFrom(

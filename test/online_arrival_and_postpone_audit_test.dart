@@ -58,8 +58,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Header card + LiveWashStepper both show "Booking Approved" and NOT "Pending Approval"
-      expect(find.text('Booking Approved'), findsAtLeastNWidgets(2));
+      // Header card shows "Booking Approved"; the 5-step pipeline starts at "Booked & Arrived"
+      // (the two online steps are merged). Never "Pending Approval".
+      expect(find.text('Booking Approved'), findsAtLeastNWidgets(1));
+      expect(find.text(state.tr('bookedArrivedStep')), findsOneWidget);
       expect(find.text('Pending Approval'), findsNothing);
       expect(find.text('CURRENT'), findsOneWidget);
     });

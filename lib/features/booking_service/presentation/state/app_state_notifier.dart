@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1302,16 +1303,53 @@ class AppStateNotifier extends ChangeNotifier {
   }
 
   /// Customer search: this phone's bookings first, then the server (status only).
-  Future<WashBooking?> searchCustomerBooking(String query, {bool? isCarpet}) async {
-    final local = findBookingByPhoneOrPlate(query, isCarpet: isCarpet);
+  /// Customer tracking: the car in progress (washing, drying, ready) with this 4-digit
+  /// [code], sent by SMS at Start Wash. The [plate] is optional; when given it must match.
+  /// Carpets are not tracked. Null when nothing matches.
+  Future<WashBooking?> searchCustomerBooking(String code, {String plate = ''}) async {
+    final c = code.trim();
+    if (!RegExp(r'^\d{4}$').hasMatch(c)) return null;
+    final local = _findTrackableByCode(c, plate);
     if (local != null) return local;
-    final remote = await _repository.findCustomerBooking(query);
-    if (remote == null || (isCarpet != null && remote.isCarpet != isCarpet)) return null;
+    final remote = await _repository.findCustomerBooking(code: c, plate: plate);
+    if (remote == null || remote.isCarpet || !_isTrackableStatus(remote.status)) return null;
     if (!_bookings.any((b) => b.id == remote.id)) {
       _bookings = [remote, ..._bookings];
       notifyListeners();
     }
     return remote;
+  }
+
+  static bool _isTrackableStatus(WashStatus s) =>
+      s == WashStatus.washing || s == WashStatus.drying || s == WashStatus.readyForPickup;
+
+  static String _cleanPlate(String p) => p.trim().toUpperCase().replaceAll(' ', '').replaceAll('-', '');
+
+  WashBooking? _findTrackableByCode(String code, String plate) {
+    final p = _cleanPlate(plate);
+    for (final b in _bookings) {
+      if (b.isCarpet || b.trackCode != code || !_isTrackableStatus(b.status)) continue;
+      if (p.isNotEmpty && _cleanPlate(b.licensePlate) != p) continue;
+      return b;
+    }
+    return null;
+  }
+
+  /// Gives a car its 4-digit tracking code at Start Wash (once), saved with the booking.
+  Future<String?> _ensureTrackCode(String bookingId) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1 || _bookings[i].isCarpet) return null;
+    final existing = _bookings[i].trackCode;
+    if (existing != null && existing.isNotEmpty) return existing;
+    final code = (1000 + math.Random.secure().nextInt(9000)).toString();
+    _bookings[i] = _bookings[i].copyWith(trackCode: code);
+    notifyListeners();
+    try {
+      await _repository.saveTrackCode(bookingId, code);
+    } catch (e) {
+      debugPrint('Track code save error: $e');
+    }
+    return code;
   }
 
   WashBooking? findBookingByPhoneOrPlate(String query, {bool? isCarpet}) {
@@ -1320,6 +1358,8 @@ class AppStateNotifier extends ChangeNotifier {
     try {
       return _bookings.firstWhere((b) {
         if (isCarpet != null && b.isCarpet != isCarpet) return false;
+        // Customer tracking: a wash marked Completed (or cancelled) can no longer be tracked.
+        if (b.status == WashStatus.completed || b.status == WashStatus.cancelled) return false;
         final pPlate = b.licensePlate.toUpperCase().replaceAll(' ', '').replaceAll('-', '');
         final pPhone = b.customerPhone.replaceAll(' ', '').replaceAll('-', '');
         return pPlate.contains(clean) || clean.contains(pPlate) || pPhone.contains(clean) || clean.contains(pPhone);
@@ -5910,6 +5950,42 @@ class AppStateNotifier extends ChangeNotifier {
     return 'Dear $customerName, car wash ($pkgName, $plate) is ready. Pay $amountStr.$footer';
   }
 
+  /// SMS with the 4-digit tracking code (sent at Start Wash), in the desk's language.
+  String getTrackCodeSmsText(WashBooking booking) {
+    final name = booking.customerName.isNotEmpty ? booking.customerName : 'Valued Customer';
+    final code = booking.trackCode ?? '';
+    final plate = booking.licensePlate;
+    if (currentLang == 'OM') {
+      return 'Kabajamaa $name, konkolaataan keessan ($plate) dhiqamuu jalqabeera. Hordofuuf $webAppUrl banaa, "Hordofi" keessatti koodii $code galchaa. Koodiin hanga dhiqaan xumuramutti hojjeta.';
+    } else if (currentLang == 'AM') {
+      return 'ውድ $name፣ መኪናዎ ($plate) መታጠብ ጀምሯል። ለመከታተል $webAppUrl ይክፈቱ፣ በ"ክትትል" ውስጥ ኮድ $code ያስገቡ። ኮዱ እጥበቱ እስኪጠናቀቅ ይሰራል።';
+    }
+    return 'Dear $name, your car ($plate) is now being washed. To follow it live, open $webAppUrl, tap Track and enter code $code. The code works until the wash is completed.';
+  }
+
+  /// Opens the desk's SMS app with the tracking code (the cashier taps Send), like the
+  /// "car is ready" SMS. The text is also copied, so it can be pasted elsewhere.
+  Future<bool> sendTrackCodeSms(WashBooking booking) async {
+    final live = _bookings.where((b) => b.id == booking.id).firstOrNull ?? booking;
+    if (live.trackCode == null || live.trackCode!.isEmpty) return false;
+    final cleanPhone = live.customerPhone.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    final message = getTrackCodeSmsText(live);
+    try {
+      WidgetsFlutterBinding.ensureInitialized();
+      await Clipboard.setData(ClipboardData(text: message));
+    } catch (e) {
+      debugPrint('Clipboard copy error: $e');
+    }
+    if (cleanPhone.isEmpty) return false;
+    try {
+      await UrlLauncherHelper.openUrl('sms:$cleanPhone?body=${Uri.encodeComponent(message)}');
+      return true;
+    } catch (e) {
+      debugPrint('SMS launcher error: $e');
+      return false;
+    }
+  }
+
   /// Dispatches completion SMS to customer using cashier's personal device SIM / SMS app
   Future<bool> sendCustomerCompletionSms(WashBooking booking) async {
     final rawPhone = booking.customerPhone.trim();
@@ -6008,9 +6084,11 @@ class AppStateNotifier extends ChangeNotifier {
     );
 
     await _refreshBookingsAndBays();
-    // Start Wash: the washers present now share this car's commission.
+    // Start Wash: the washers present now share this car's commission,
+    // and the car gets its tracking code (sent to the customer by SMS from the desk).
     if (newStatus == WashStatus.washing) {
       await _saveWashTeam(bookingId);
+      await _ensureTrackCode(bookingId);
     }
   }
 

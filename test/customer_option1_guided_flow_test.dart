@@ -187,7 +187,7 @@ void main() {
       await tester.tap(find.text(state.tr('carpetDimensionsTitle')));
       await tester.pumpAndSettle();
 
-      // Submitting booking directly opens LiveTrackingScreen at end of booking
+      // Booking a carpet does not open tracking (carpets are not tracked)
       await tester.ensureVisible(find.byType(TextFormField).first);
       await tester.enterText(find.byType(TextFormField).first, 'Gemechu T.');
       final bookBtn = find.textContaining(state.tr('bookCarpetCleaning'));
@@ -195,7 +195,7 @@ void main() {
       await tester.tap(bookBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byType(LiveTrackingScreen), findsOneWidget);
+      expect(find.byType(LiveTrackingScreen), findsNothing);
     });
 
     testWidgets('PaymentProcessDialog charges the price agreed at booking (not editable)', (tester) async {

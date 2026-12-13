@@ -776,6 +776,33 @@ class _StationQueueTabState extends State<StationQueueTab> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                 ),
               ),
+              // Tracking code sent at Start Wash: shown so the desk can read it out, with Resend.
+              if (!b.isCarpet &&
+                  (b.trackCode ?? '').isNotEmpty &&
+                  (b.status == WashStatus.washing || b.status == WashStatus.drying || b.status == WashStatus.readyForPickup))
+                OutlinedButton.icon(
+                  key: ValueKey('track_code_resend_${b.id}'),
+                  onPressed: () async {
+                    await state.sendTrackCodeSms(b);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('${b.licensePlate}: ${state.tr('trackCodeSmsReady')}')),
+                      );
+                    }
+                  },
+                  icon: const Icon(PhosphorIconsRegular.chatText, size: 14, color: Color(0xFFFCD34D)),
+                  label: Text(
+                    '${state.tr('trackCodeLabel')} ${b.trackCode} • ${state.tr('trackCodeResend')}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Color(0xFFFCD34D)),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFFFCD34D)),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                  ),
+                ),
               if (b.status == WashStatus.pending || b.status == WashStatus.confirmed || b.status == WashStatus.assignedToBay)
                 OutlinedButton.icon(
                   onPressed: () => _confirmCancelBooking(context, state, b),
@@ -1164,6 +1191,11 @@ class _StationQueueTabState extends State<StationQueueTab> {
     if (next == WashStatus.completed) {
       await state.sendCustomerCompletionSms(booking);
     }
+    // Start Wash: the customer gets the 4-digit tracking code by SMS.
+    final sendsTrackCode = next == WashStatus.washing && !booking.isCarpet;
+    if (sendsTrackCode) {
+      await state.sendTrackCodeSms(booking);
+    }
 
     if (context.mounted) {
       final nextLabel = next.localizedName(state.currentLang);
@@ -1171,7 +1203,9 @@ class _StationQueueTabState extends State<StationQueueTab> {
           ? '${booking.licensePlate}: ${state.tr("carpetCompletionSmsSent")}'
           : isCarpetArrivalSms
               ? '${booking.licensePlate}: ${state.tr("carpetIntakeSmsSent")}'
-              : '${booking.licensePlate}: $nextLabel';
+              : sendsTrackCode
+                  ? '${booking.licensePlate}: $nextLabel • ${state.tr('trackCodeSmsReady')}'
+                  : '${booking.licensePlate}: $nextLabel';
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

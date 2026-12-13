@@ -31,7 +31,8 @@ class LiveTrackingScreen extends StatefulWidget {
 }
 
 class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController = TextEditingController(); // plate (optional)
+  final TextEditingController _codeController = TextEditingController(); // SMS code (required)
   String? _queriedBookingId;
   bool _showSearchHeader = false;
   bool _isOffline = false;
@@ -71,13 +72,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   void dispose() {
     _liveSyncTimer?.cancel();
     _searchController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
-  Future<void> _performSearch(dynamic state, {bool? isCarpet}) async {
-    final query = _searchController.text.trim();
-    if (query.isEmpty) return;
-    final found = await state.searchCustomerBooking(query, isCarpet: isCarpet);
+  /// Tracking needs the 4-digit code sent by SMS at Start Wash; the plate is optional.
+  Future<void> _performSearch(dynamic state) async {
+    final code = _codeController.text.trim();
+    if (!RegExp(r'^\d{4}$').hasMatch(code)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: AppColors.primaryDark, content: Text(state.tr('trackCodeRequired'))),
+      );
+      return;
+    }
+    final found = await state.searchCustomerBooking(code, plate: _searchController.text.trim());
     if (!mounted) return;
     if (found != null) {
       setState(() {
@@ -89,11 +97,29 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.primaryDark,
-          content: Text(state.tr('noActiveWashFound')),
+          content: Text(state.tr('trackCodeNotFound')),
         ),
       );
     }
   }
+
+  Widget _codeField(dynamic state, {bool dense = false}) => TextField(
+        key: const ValueKey('live_track_code_field'),
+        controller: _codeController,
+        keyboardType: TextInputType.number,
+        maxLength: 4,
+        style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: 4),
+        decoration: InputDecoration(
+          hintText: state.tr('trackCodeHint'),
+          counterText: '',
+          isDense: dense,
+          prefixIcon: const Icon(PhosphorIconsRegular.lockKey),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(dense ? 8 : 12)),
+          filled: !dense,
+          fillColor: const Color(0xFF1E293B),
+        ),
+        onSubmitted: (_) => _performSearch(state),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +132,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       } catch (_) {}
     }
 
-    if (booking == null) {
+    // Tracking closes once the Cashier / Operational Manager marks the wash Completed.
+    // Carpets are not tracked.
+    if (booking != null && booking.isCarpet) booking = null;
+    final trackingClosed = booking != null &&
+        (booking.status == WashStatus.completed || booking.status == WashStatus.cancelled);
+
+    if (booking == null || trackingClosed) {
       return Scaffold(
         appBar: AppBar(
           title: Text(state.tr('liveTrackingTitle')),
@@ -122,6 +154,33 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (trackingClosed) ...[
+                    Container(
+                      key: const ValueKey('tracking_closed_notice'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      margin: const EdgeInsets.only(bottom: 18),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusCompleted.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.statusCompleted.withOpacity(0.45)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(PhosphorIconsRegular.lockKey, color: AppColors.statusCompleted, size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '${booking!.licensePlate}: ${state.tr('trackingClosedCompleted')}',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    LiveWashStepper(currentStatus: WashStatus.completed, serviceType: booking!.serviceType),
+                    const SizedBox(height: 18),
+                  ],
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -132,33 +191,35 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    !state.isCarWashDivisionActive ? state.tr('trackMyCarpet') : state.tr('trackMyCar'),
+                    state.tr('trackMyCar'),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    !state.isCarWashDivisionActive ? state.tr('trackCarpetPrompt') : state.tr('trackVehiclePrompt'),
+                    state.tr('trackCodePrompt'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 20),
+                  _codeField(state),
+                  const SizedBox(height: 10),
                   TextField(
                     controller: _searchController,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
-                      hintText: !state.isCarWashDivisionActive ? state.tr('carpetTagOrPhoneHint') : state.tr('plateOrPhoneHint'),
-                      prefixIcon: Icon(!state.isCarWashDivisionActive ? PhosphorIconsRegular.rug : PhosphorIconsRegular.car),
+                      hintText: state.tr('trackPlateOptionalHint'),
+                      prefixIcon: const Icon(PhosphorIconsRegular.car),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       filled: true,
                       fillColor: const Color(0xFF1E293B),
                     ),
-                    onSubmitted: (_) => _performSearch(state, isCarpet: !state.isCarWashDivisionActive),
+                    onSubmitted: (_) => _performSearch(state),
                   ),
                   const SizedBox(height: 14),
                   CustomButton(
                     text: state.tr('trackNow'),
                     icon: PhosphorIconsRegular.magnifyingGlass,
-                    onPressed: () => _performSearch(state, isCarpet: !state.isCarWashDivisionActive),
+                    onPressed: () => _performSearch(state),
                   ),
                   const SizedBox(height: 12),
                   TextButton(
@@ -271,18 +332,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 ),
                 child: Row(
                   children: [
+                    SizedBox(width: 120, child: _codeField(state, dense: true)),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _searchController,
                         textCapitalization: TextCapitalization.characters,
                         decoration: InputDecoration(
-                          hintText: isCarpetBooking ? state.tr('carpetTagOrPhoneHint') : state.tr('plateOrPhoneHint'),
+                          hintText: state.tr('trackPlateOptionalHint'),
                           hintStyle: const TextStyle(fontSize: 12),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         ),
-                        onSubmitted: (_) => _performSearch(state, isCarpet: isCarpetBooking),
+                        onSubmitted: (_) => _performSearch(state),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -293,7 +356,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      onPressed: () => _performSearch(state, isCarpet: isCarpetBooking),
+                      onPressed: () => _performSearch(state),
                       child: Text(state.tr('trackNow'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     ),
                   ],

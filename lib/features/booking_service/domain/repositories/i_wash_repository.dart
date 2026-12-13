@@ -104,7 +104,11 @@ abstract class IBookingRepository {
   Future<List<WashBooking>?> getPublicQueueSnapshot();
 
   /// Customer (not signed in): find one booking by plate or phone (status only).
-  Future<WashBooking?> findCustomerBooking(String plateOrPhone);
+  /// Customer tracking: the car in progress with this 4-digit [code] (sent by SMS at
+  /// Start Wash); when [plate] is given it must match too. Null when none.
+  Future<WashBooking?> findCustomerBooking({required String code, String plate = ''});
+  /// Saves the car's tracking code (set at Start Wash).
+  Future<void> saveTrackCode(String bookingId, String code);
 }
 
 /// Domain port for wash service catalog and dynamic pricing configuration.

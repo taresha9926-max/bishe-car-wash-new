@@ -25,6 +25,8 @@ class WashBooking {
   /// Washers present when Start Wash was pressed: they share this car's commission.
   final List<String>? crewWasherIds;
   final DateTime? washStartedAt;
+  /// 4-digit code sent to the customer at Start Wash: needed to track this car.
+  final String? trackCode;
   /// Missed car approved on a later day: its commission goes into the reporting
   /// desk's payout on this day (yyyy-mm-dd). Null for normal bookings.
   final String? lateCommissionDay;
@@ -77,6 +79,7 @@ class WashBooking {
     this.assignedWasherIds,
     this.crewWasherIds,
     this.washStartedAt,
+    this.trackCode,
     this.lateCommissionDay,
     this.lateNote,
     required this.payment,
@@ -173,6 +176,7 @@ class WashBooking {
     List<String>? assignedWasherIds,
     List<String>? crewWasherIds,
     DateTime? washStartedAt,
+    String? trackCode,
     String? lateCommissionDay,
     String? lateNote,
     PaymentInfo? payment,
@@ -219,6 +223,7 @@ class WashBooking {
       assignedWasherIds: assignedWasherIds ?? this.assignedWasherIds,
       crewWasherIds: crewWasherIds ?? this.crewWasherIds,
       washStartedAt: washStartedAt ?? this.washStartedAt,
+      trackCode: trackCode ?? this.trackCode,
       lateCommissionDay: lateCommissionDay ?? this.lateCommissionDay,
       lateNote: lateNote ?? this.lateNote,
       payment: payment ?? this.payment,

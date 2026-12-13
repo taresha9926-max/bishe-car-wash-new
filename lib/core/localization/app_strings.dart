@@ -5328,6 +5328,61 @@ class AppStrings {
       AppLanguage.om: 'Dhiqannaan adeemsarra jiru hin argamne. Odeeffannoo keessan mirkaneeffadhaa.',
       AppLanguage.am: 'ለዚህ መኪና ምንም በመከናወን ላይ ያለ እጥበት አልተገኘም። እባክዎ መረጃዎን ያረጋግጡ።',
     },
+    'trackingClosedCompleted': {
+      AppLanguage.en: 'this wash is completed, so live tracking is closed. Thank you for choosing BISHE!',
+      AppLanguage.om: 'dhiqannaan kun xumurameera, kanaaf hordoffiin kallattii cufameera. BISHE filattanii galatoomaa!',
+      AppLanguage.am: 'ይህ እጥበት ተጠናቋል፤ ስለዚህ የቀጥታ ክትትሉ ተዘግቷል። BISHEን ስለመረጡ እናመሰግናለን!',
+    },
+    'bookedArrivedStep': {
+      AppLanguage.en: 'Booked & Arrived',
+      AppLanguage.om: 'Galmeeffamee fi Gaheera',
+      AppLanguage.am: 'ተመዝግቦ ደርሷል',
+    },
+    'completedReadyStep': {
+      AppLanguage.en: 'Completed & Ready to Pick Up',
+      AppLanguage.om: 'Xumurame, Fudhachuuf Qophaa\'e',
+      AppLanguage.am: 'ተጠናቋል፣ ለመውሰድ ዝግጁ',
+    },
+    'trackCodeLabel': {
+      AppLanguage.en: 'Track code',
+      AppLanguage.om: 'Koodii hordoffii',
+      AppLanguage.am: 'የክትትል ኮድ',
+    },
+    'trackCodeResend': {
+      AppLanguage.en: 'Resend',
+      AppLanguage.om: 'Irra deebi\'ii ergi',
+      AppLanguage.am: 'እንደገና ላክ',
+    },
+    'trackCodeSmsReady': {
+      AppLanguage.en: 'tracking code SMS opened to send (also copied)',
+      AppLanguage.om: 'SMS koodii hordoffii erguuf banameera (akkasumas garagalfameera)',
+      AppLanguage.am: 'የክትትል ኮድ መልዕክት ለመላክ ተከፍቷል (ተቀድቷልም)',
+    },
+    'trackCodeRequired': {
+      AppLanguage.en: 'Enter the 4-digit code from your SMS.',
+      AppLanguage.om: 'Koodii lakkoofsa 4 SMS keessan irraa galchaa.',
+      AppLanguage.am: 'ከመልዕክትዎ የደረሰውን ባለ 4 አሃዝ ኮድ ያስገቡ።',
+    },
+    'trackCodeNotFound': {
+      AppLanguage.en: 'No car in progress with this code (and plate). Check the code in your SMS.',
+      AppLanguage.om: 'Konkolaataan koodii (fi gabatee) kanaan dhiqamaa jiru hin jiru. Koodii SMS keessanii ilaalaa.',
+      AppLanguage.am: 'በዚህ ኮድ (እና ሰሌዳ) እየታጠበ ያለ መኪና የለም። በመልዕክትዎ ያለውን ኮድ ያረጋግጡ።',
+    },
+    'trackCodePrompt': {
+      AppLanguage.en: 'Enter the 4-digit code we sent by SMS when your wash started. Plate number is optional.',
+      AppLanguage.om: 'Koodii lakkoofsa 4 yeroo dhiqaan jalqabe SMS-n isinii ergine galchaa. Lakkoofsi gabatee dirqama miti.',
+      AppLanguage.am: 'እጥበቱ ሲጀመር በመልዕክት የላክንልዎትን ባለ 4 አሃዝ ኮድ ያስገቡ። የሰሌዳ ቁጥር አማራጭ ነው።',
+    },
+    'trackCodeHint': {
+      AppLanguage.en: '4-digit code',
+      AppLanguage.om: 'Koodii lakkoofsa 4',
+      AppLanguage.am: 'ባለ 4 አሃዝ ኮድ',
+    },
+    'trackPlateOptionalHint': {
+      AppLanguage.en: 'Plate number (optional)',
+      AppLanguage.om: 'Lakkoofsa gabatee (dirqama miti)',
+      AppLanguage.am: 'የሰሌዳ ቁጥር (አማራጭ)',
+    },
     'trackAnother': {
       AppLanguage.en: 'Track another vehicle',
       AppLanguage.om: 'Konkolaataa biraa hordofi',

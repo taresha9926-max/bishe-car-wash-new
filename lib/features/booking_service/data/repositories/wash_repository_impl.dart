@@ -608,7 +608,13 @@ class WashRepositoryImpl implements IWashRepository {
   Future<List<WashBooking>?> getPublicQueueSnapshot() async => null;
 
   @override
-  Future<WashBooking?> findCustomerBooking(String plateOrPhone) async => null;
+  Future<WashBooking?> findCustomerBooking({required String code, String plate = ''}) async => null;
+
+  @override
+  Future<void> saveTrackCode(String bookingId, String code) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i != -1) _bookings[i] = _bookings[i].copyWith(trackCode: code);
+  }
 
   @override
   String? get lastClosingSyncError => null;
