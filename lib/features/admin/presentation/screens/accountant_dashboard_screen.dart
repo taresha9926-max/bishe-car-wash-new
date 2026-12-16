@@ -38,6 +38,11 @@ import '../widgets/records_section_tiles.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
+import 'package:bishe_car_wash/features/admin/presentation/widgets/washer_shares_month_card.dart';
+import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
+import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
+import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
 
 class AccountantDashboardScreen extends StatefulWidget {
   const AccountantDashboardScreen({super.key});
@@ -78,7 +83,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       case 'week':
         return DateTimeRange(start: today.subtract(Duration(days: today.weekday - 1)), end: today);
       case 'month':
-        return DateTimeRange(start: DateTime(today.year, today.month, 1), end: today);
+        return DateTimeRange(start: DateFormatter.monthStartOf(today), end: today);
       case 'custom':
         return _homeCustomRange ?? DateTimeRange(start: today, end: today);
       case 'all':
@@ -107,7 +112,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
         final r = _homeCustomRange;
         return r == null
             ? state.tr('filterCustomRange')
-            : '${r.start.day}/${r.start.month}/${r.start.year} – ${r.end.day}/${r.end.month}/${r.end.year}';
+            : DateFormatter.formatRange(r.start, r.end);
       case 'today':
       default:
         return state.tr('filterToday');
@@ -163,8 +168,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
           isSelected: _homeRange == 'custom',
           onTap: () async {
             final now = DateTime.now();
-            final picked = await showDateRangePicker(
-              context: context,
+            final picked = await AppDatePicker.pickDateRange(
+              context,
               firstDate: DateTime(2022),
               lastDate: now,
               initialDateRange: _homeCustomRange ??
@@ -204,6 +209,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
         },
         child: Column(
         children: [
+          // Cash kept by a desk after closing (red when overdue).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: HeldCashCard(state: state),
+          ),
           if (state.hasNewCashierClosingAlert && state.latestClosingAlert != null)
             Container(
               margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
@@ -547,7 +557,16 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                     const SizedBox(height: 12),
                   ],
                   switch (id) {
-                    'payrollAll' => StaffPayrollCard(state: state),
+                    'payrollAll' => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MonthlyExpensesCard(state: state),
+                          const SizedBox(height: 14),
+                          WasherSharesMonthCard(state: state, initiallyExpanded: true),
+                          const SizedBox(height: 14),
+                          StaffPayrollCard(state: state),
+                        ],
+                      ),
                     'petty' => PettyCashListCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
                     'showerRetail' => ShowerRetailHistoryCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
                     _ => DeletedRecordsCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
@@ -664,7 +683,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                       ? state.tr('filterAllTime')
                       : (range == 'Today' ? state.tr('filterToday') : state.tr('filterCustomRange'));
                   if (range == 'Custom Range' && _auditCustomRange != null) {
-                    label = '${_auditCustomRange!.start.day}/${_auditCustomRange!.start.month} - ${_auditCustomRange!.end.day}/${_auditCustomRange!.end.month}';
+                    label = DateFormatter.formatRange(_auditCustomRange!.start, _auditCustomRange!.end);
                   }
                   return _buildPnlFilterChip(
                     label: label,
@@ -675,8 +694,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                     onTap: () async {
                       if (range == 'Custom Range') {
                         final now = DateTime.now();
-                        final picked = await showDateRangePicker(
-                          context: context,
+                        final picked = await AppDatePicker.pickDateRange(
+                          context,
                           firstDate: DateTime(2022),
                           lastDate: now.add(const Duration(days: 365)),
                           initialDateRange: _auditCustomRange ??
@@ -950,7 +969,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                                         ),
                                         Text(
                                           [
-                                            '${b.createdAt.day}/${b.createdAt.month} • ${b.customerName}',
+                                            '${DateFormatter.formatShortDate(b.createdAt)} • ${b.customerName}',
                                             if (b.isHandedOverToManager) state.tr('handoffCustodyArrow'),
                                             if (b.postponedByRole != null && b.postponedByRole!.isNotEmpty)
                                               '${state.tr("postponedByLabel")}: ${b.postponedByRole}',
@@ -1045,7 +1064,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${c.closingDate.day}/${c.closingDate.month}/${c.closingDate.year} · $who',
+                      '${DateFormatter.formatDate(c.closingDate)} · $who',
                       style: const TextStyle(fontSize: 13, color: kDeskMuted),
                     ),
                   ],
@@ -1266,11 +1285,17 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
           '(${state.tr(_deskOfRole(state.depositRoleOf(d) as String?) == 'manager' ? 'byDeskManager' : 'byDeskCashier')})',
           style: const TextStyle(fontSize: 12.5),
         ),
-        trailing: d.receiptScreenshot != null && d.receiptScreenshot!.isNotEmpty
+        trailing: d.hasPhoto
             ? TextButton.icon(
                 icon: const Icon(PhosphorIconsRegular.image, size: 14),
                 label: Text(state.tr('acctViewSlip'), style: TextStyle(fontSize: 12.5)),
-                onPressed: () => _viewImageDialog(context, 'Bank Deposit Slip: ${d.referenceSlipNumber}', d.receiptScreenshot!),
+                // The photo is read from the server only now (lists don't load it).
+                onPressed: () async {
+                  final photo = await state.bankDepositPhoto(d) as String?;
+                  if (photo != null && photo.isNotEmpty && context.mounted) {
+                    _viewImageDialog(context, 'Bank Deposit Slip: ${d.referenceSlipNumber}', photo);
+                  }
+                },
               )
             : Text(state.tr('acctNoPhoto'), style: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8))),
       ),
@@ -1315,7 +1340,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
     final method = b.payment.method;
     final hasScreenshot = b.payment.receiptScreenshot != null && b.payment.receiptScreenshot!.isNotEmpty;
     final date = b.payment.paidAt ?? b.createdAt;
-    final dateStr = '${date.day}/${date.month} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    final dateStr = DateFormatter.formatShortDateTime(date);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -1394,7 +1419,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${state.tr('acctDigitalReceiptsDialog')} (${date.day}/${date.month}/${date.year})', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+        title: Text('${state.tr('acctDigitalReceiptsDialog')} (${DateFormatter.formatDate(date)})', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
         content: SizedBox(
           width: math.min(450.0, MediaQuery.sizeOf(ctx).width - 32),
           child: bookings.isEmpty
@@ -1442,6 +1467,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Washer shares of the month (new pay rules), then the monthly payroll.
+          WasherSharesMonthCard(state: state),
+          const SizedBox(height: 14),
           // Monthly payroll for every staff member: the Accountant records each payment.
           StaffPayrollCard(state: state),
           // Action Bar: Print & Export
@@ -1580,7 +1608,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                  '${r.weekStartDate.day}/${r.weekStartDate.month} – ${r.weekEndDate.day}/${r.weekEndDate.month} • ${state.tr('acctPool')}: ${CurrencyFormatter.format(r.totalWeeklyPool)}',
+                                  '${DateFormatter.formatRange(r.weekStartDate, r.weekEndDate)} • ${state.tr('acctPool')}: ${CurrencyFormatter.format(r.totalWeeklyPool)}',
                                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                                 ),
                                 ),
@@ -1649,6 +1677,12 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Money in Brighten's and the Manager's accounts, and the month's VAT.
+          AccountsVatCard(state: state),
+          const SizedBox(height: 14),
+          // The month's expenses (entered by the Admin) and the washers' 25% part.
+          MonthlyExpensesCard(state: state),
+          const SizedBox(height: 14),
           GlanceGrid(
             columns: isMobile ? 1 : 3,
             children: [
@@ -1789,7 +1823,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                         ),
                         title: Text(t.itemName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                         subtitle: Text(
-                          '${t.quantity} ${t.unit} ${state.tr('acctConsumedWord')} • ${t.supplier} (${t.date.day}/${t.date.month})\n${t.notes}',
+                          '${t.quantity} ${t.unit} ${state.tr('acctConsumedWord')} • ${t.supplier} (${DateFormatter.formatShortDate(t.date)})\n${t.notes}',
                           style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                         ),
                         trailing: Text(
@@ -2015,13 +2049,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
               ),
               _buildPnlFilterChip(
                 label: _pnlDateRange == 'Custom Range' && _pnlCustomRange != null
-                    ? '${_pnlCustomRange!.start.day}/${_pnlCustomRange!.start.month} - ${_pnlCustomRange!.end.day}/${_pnlCustomRange!.end.month}'
+                    ? DateFormatter.formatRange(_pnlCustomRange!.start, _pnlCustomRange!.end)
                     : state.tr('filterCustomRange'),
                 icon: PhosphorIconsRegular.calendar,
                 isSelected: _pnlDateRange == 'Custom Range',
                 onTap: () async {
-                  final picked = await showDateRangePicker(
-                    context: context,
+                  final picked = await AppDatePicker.pickDateRange(
+                    context,
                     firstDate: DateTime(2022),
                     lastDate: now.add(const Duration(days: 365)),
                     initialDateRange: _pnlCustomRange ??

@@ -40,6 +40,10 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
   late PaymentMethod _selectedMethod;
   final _refCodeController = TextEditingController();
   final _tipController = TextEditingController();
+  /// Amount the customer actually paid; above the negotiated price it is a tip.
+  final _receivedController = TextEditingController();
+  /// Washers ticked for the tip (shared equally).
+  final Set<String> _tipWasherIds = {};
   final _splitCashController = TextEditingController();
   final _splitDigitalController = TextEditingController();
 
@@ -63,6 +67,8 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     if (_tipAmount > 0) {
       _tipController.text = _tipAmount.toStringAsFixed(0);
     }
+    _receivedController.text = (widget.booking.totalPrice + _tipAmount).toStringAsFixed(0);
+    _tipWasherIds.addAll(widget.booking.tipWasherIds ?? const []);
 
     // Default split values if split payment is toggled
     final half = (widget.booking.totalPrice / 2).roundToDouble();
@@ -70,9 +76,35 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     _splitDigitalController.text = (widget.booking.totalPrice - half).toStringAsFixed(0);
   }
 
+  /// The customer pays (part) digitally: only then can they pay more than the price
+  /// (the tip). Cash payments have no amount-received box and no tip.
+  bool get _receivesDigital {
+    if (_isSplitPayment) return (double.tryParse(_splitDigitalController.text.trim()) ?? 0) > 0;
+    return _selectedMethod != PaymentMethod.cash;
+  }
+
+  Widget _summaryRow(String label, double value, {Key? key, Color color = Colors.white}) {
+    return Padding(
+      key: key,
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
+          ),
+          Text(
+            CurrencyFormatter.format(value),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _refCodeController.dispose();
+    _receivedController.dispose();
     _tipController.dispose();
     _splitCashController.dispose();
     _splitDigitalController.dispose();
@@ -133,6 +165,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     final state = AppStateProvider.of(context);
     final liveBooking = state.bookings.where((b) => b.id == widget.booking.id).firstOrNull ?? widget.booking;
     final isAlreadyPaid = liveBooking.payment.isPaid;
+    final needsWasher = !isAlreadyPaid && (state.needsWasherBeforePayment(liveBooking) as bool);
     // The price agreed at booking is final here: standard price, or the price the desk negotiated.
     final amountDue = liveBooking.totalPrice;
     final standardPrice = state.standardPriceFor(liveBooking);
@@ -305,82 +338,176 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               ),
               const SizedBox(height: 12),
 
-              // Optional Washer Tip Box
+              // Amount received (digital payments only): above the price it is a tip for the
+              // washers ticked here (shared equally), paid to them in cash at closing.
+              if (_receivesDigital) ...[
               Container(
+                key: const ValueKey('payment_received_box'),
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade50.withOpacity(0.6),
+                  color: const Color(0xFF1E293B),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.shade300),
+                  border: Border.all(color: const Color(0xFFFCD34D)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(PhosphorIconsRegular.handHeart, size: 16, color: Colors.amber.shade900),
+                        Expanded(
+                          child: Text(
+                            state.tr('priceToPayLabel'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFFCD34D)),
+                          ),
+                        ),
+                        Text(
+                          CurrencyFormatter.format(amountDue),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      state.tr('amountReceivedLabel'),
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white70),
+                    ),
+                    const SizedBox(height: 4),
+                    TextField(
+                      key: const ValueKey('payment_amount_received'),
+                      controller: _receivedController,
+                      keyboardType: TextInputType.number,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF0F172A),
+                        prefixText: 'ETB  ',
+                        prefixStyle: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: AppColors.cardBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: Color(0xFFFCD34D)),
+                        ),
+                      ),
+                      onChanged: (val) {
+                        final received = double.tryParse(val.trim()) ?? amountDue;
+                        setState(() {
+                          _tipAmount = received > amountDue ? (received - amountDue).roundToDouble() : 0.0;
+                          _tipController.text = _tipAmount > 0 ? _tipAmount.toStringAsFixed(0) : '';
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(PhosphorIconsRegular.handHeart, size: 16, color: Color(0xFFFCD34D)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             state.tr('washersTip'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFFCD34D)),
                           ),
                         ),
-                        if (_tipAmount > 0) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '+ETB ${_tipAmount.toStringAsFixed(0)}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.amber.shade900),
+                        Text(
+                          CurrencyFormatter.format(_tipAmount),
+                          key: const ValueKey('payment_tip_amount'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                    if (_tipAmount > 0) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        state.tr('tipWashersPrompt'),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white70),
+                      ),
+                      for (final w in (state.availableWashers as List)
+                          .where((w) => liveBooking.assignedWasherIdList.contains(w.id)))
+                        CheckboxListTile(
+                          key: ValueKey('tip_washer_${w.id}'),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          activeColor: const Color(0xFFFCD34D),
+                          checkColor: Colors.black,
+                          side: const BorderSide(color: Colors.white70),
+                          value: _tipWasherIds.contains(w.id),
+                          title: Text(
+                            w.name as String,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
+                          ),
+                          onChanged: (v) => setState(() {
+                            if (v == true) {
+                              _tipWasherIds.add(w.id as String);
+                            } else {
+                              _tipWasherIds.remove(w.id);
+                            }
+                          }),
+                        ),
+                    ],
+                    // Summary: everything the customer paid and what each assigned washer gets.
+                    const Divider(height: 18, color: AppColors.cardBorder),
+                    _summaryRow(state.tr('priceToPayLabel'), amountDue),
+                    _summaryRow(state.tr('paymentCustomerPaid'), amountDue + _tipAmount, key: const ValueKey('payment_customer_paid')),
+                    _summaryRow(state.tr('washersTip'), _tipAmount, color: const Color(0xFFFCD34D)),
+                    const SizedBox(height: 8),
+                    Text(
+                      state.tr('paymentWashersShareTitle'),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                    const SizedBox(height: 4),
+                    Builder(builder: (_) {
+                      final assigned = (state.availableWashers as List)
+                          .where((w) => liveBooking.assignedWasherIdList.contains(w.id))
+                          .toList();
+                      if (assigned.isEmpty) {
+                        return Text(state.tr('paymentNeedsWasher'),
+                            style: const TextStyle(fontSize: 11, color: Colors.redAccent));
+                      }
+                      final share = amountDue / assigned.length;
+                      final tipEach = _tipWasherIds.isEmpty ? 0.0 : _tipAmount / _tipWasherIds.length;
+                      return Column(
+                        children: [
+                          for (final w in assigned)
+                            Padding(
+                              key: ValueKey('payment_share_${w.id}'),
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      w.name as String,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${CurrencyFormatter.format(share)} + ${CurrencyFormatter.format(_tipWasherIds.contains(w.id) ? tipEach : 0.0)} = '
+                                    '${CurrencyFormatter.format(share + (_tipWasherIds.contains(w.id) ? tipEach : 0.0))}',
+                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF34D399)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              state.tr('paymentShareLegend'),
+                              style: const TextStyle(fontSize: 10.5, color: Colors.white60),
+                            ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        for (final tipVal in [50, 100, 200])
-                          ChoiceChip(
-                            label: Text('+$tipVal'),
-                            selected: _tipAmount == tipVal.toDouble(),
-                            onSelected: (selected) {
-                              setState(() {
-                                _tipAmount = selected ? tipVal.toDouble() : 0.0;
-                                _tipController.text = _tipAmount > 0 ? _tipAmount.toStringAsFixed(0) : '';
-                              });
-                            },
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        SizedBox(
-                          width: 110,
-                          height: 38,
-                          child: TextField(
-                            controller: _tipController,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              hintText: state.tr('customTip'),
-                              hintStyle: const TextStyle(fontSize: 11),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                              isDense: true,
-                            ),
-                            onChanged: (val) {
-                              setState(() {
-                                _tipAmount = double.tryParse(val) ?? 0.0;
-                              });
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
+                      );
+                    }),
                   ],
                 ),
               ),
+              ],
               const SizedBox(height: 14),
 
               const SizedBox(height: 14),
@@ -858,14 +985,42 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   backgroundColor: const Color(0xFF064E3B),
                   onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
                 )
-              else
+              else ...[
+                // New pay rules: no payment before at least one washer is assigned
+                // (the commission and tip go only to the assigned washers).
+                if (needsWasher) ...[
+                  Container(
+                    key: const ValueKey('payment_needs_washer'),
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.redAccent.withOpacity(0.6)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(PhosphorIconsRegular.warning, color: Colors.redAccent, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.tr('paymentNeedsWasher'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.redAccent),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 CustomButton(
                   text: state.tr('confirmAndPay'),
                   icon: PhosphorIconsRegular.checkCircle,
                   backgroundColor: AppColors.cashGreen,
                   isLoading: _isProcessing,
-                  onPressed: (_isProcessing || isAlreadyPaid) ? null : () => _handlePaymentConfirm(context, amountDue),
+                  onPressed: (_isProcessing || isAlreadyPaid || needsWasher) ? null : () => _handlePaymentConfirm(context, amountDue),
                 ),
+              ],
             ],
           ),
         ),
@@ -1067,9 +1222,27 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         ? 'verified'
         : (isDigitalOrSplitDigital ? 'pending_sms' : 'unverified');
 
+    // Cash payment: no amount-received box, so no tip.
+    if (!_receivesDigital && _tipAmount > 0) {
+      _tipAmount = 0.0;
+    }
+    // New pay rules: a tip goes to the washers ticked for it (at least one).
+    final tipTo = _tipWasherIds
+        .where((id) => (state.bookings as List).any((b) => b.id == widget.booking.id && (b.assignedWasherIdList as List).contains(id)))
+        .toList();
+    if (_tipAmount > 0 && tipTo.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.tr('tipNeedsWasher')), backgroundColor: Colors.redAccent),
+      );
+      return;
+    }
+
     setState(() {
       _isProcessing = true;
     });
+    if (_tipAmount > 0) {
+      await state.setTipRecipients(widget.booking.id, tipTo);
+    }
 
     final collectorRole = state.currentRole == UserRole.manager ? 'operationalManager' : 'cashier';
     final collectorName = state.activeStaffFullName ?? (state.currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier');

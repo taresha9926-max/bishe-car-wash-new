@@ -34,7 +34,37 @@ class LanguageSwitcherAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: borderColor),
       ),
-      child: DropdownButtonHideUnderline(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // One click: Ethiopian (ዓ.ም) <-> Gregorian (G.C.) calendar for the whole app.
+          Tooltip(
+            message: state.tr('calendarSwitchTip') as String,
+            child: InkWell(
+              key: const Key('calendar_switch'),
+              borderRadius: BorderRadius.circular(6),
+              onTap: state.toggleCalendar,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: isMobile ? 1 : 4, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // On phones only the short label, so the header still fits.
+                    if (!isMobile) ...[
+                      const Icon(PhosphorIconsRegular.calendarBlank, size: 14, color: Color(0xFFFCD34D)),
+                      const SizedBox(width: 3),
+                    ],
+                    Text(
+                      state.useEthiopianCalendar == true ? 'ዓ.ም' : 'G.C.',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: Color(0xFFFCD34D)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Container(width: 1, height: 18, margin: EdgeInsets.symmetric(horizontal: isMobile ? 2 : 4), color: AppColors.cardBorder),
+          DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: currentLang,
           dropdownColor: const Color(0xFF1E293B),
@@ -59,6 +89,8 @@ class LanguageSwitcherAction extends StatelessWidget {
             }
           },
         ),
+      ),
+        ],
       ),
     );
   }

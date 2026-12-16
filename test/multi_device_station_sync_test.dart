@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_action_event.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
@@ -10,6 +11,11 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/wash_statu
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   group('Multi-Device Real-Time Station Synchronization Engine Tests', () {
     test('Cashier on Terminal 1 creates Day Shift Handover with OTP; Operational Manager on Terminal 2 syncs identical OTP and accepts', () async {
       // Shared cloud/network repository across both terminals
@@ -273,6 +279,8 @@ void main() {
 
       terminal2.switchRole(UserRole.manager);
       terminalAdmin.switchRole(UserRole.admin);
+      // The night closing closes the day: only the Super Admin accepts it.
+      terminalAdmin.setSuperAdminStatus(true);
 
       // Operational Manager closes Night Shift
       final nightClosing = await terminal2.confirmDailyClosing(

@@ -12,6 +12,8 @@ class BankDepositRecord {
   final String? notes;
   /// 'cashier' or 'manager' (who took the cash to the bank). Null on old records.
   final String? depositedByRole;
+  /// A slip photo exists on the server (lists don't load it; it is read when opened).
+  final bool hasPhoto;
 
   const BankDepositRecord({
     required this.id,
@@ -26,7 +28,8 @@ class BankDepositRecord {
     required this.cashierName,
     this.notes,
     this.depositedByRole,
-  });
+    bool? hasPhoto,
+  }) : hasPhoto = hasPhoto ?? (receiptScreenshot != null && receiptScreenshot != '');
 
   String get targetAccount => '$bankName ($accountName)';
   String get bankSlipNumber => referenceSlipNumber;
@@ -63,6 +66,43 @@ class BankDepositRecord {
       cashierName: map['cashierName'] ?? 'Cashier',
       notes: map['notes'],
       depositedByRole: map['depositedByRole']?.toString(),
+    );
+  }
+
+  // ---- bank_deposits table row (times saved in UTC) ----
+  Map<String, dynamic> toDbRow() => {
+        'id': id,
+        'deposited_by_name': cashierName,
+        'deposited_by_role': (depositedByRole == null || depositedByRole!.isEmpty) ? 'cashier' : depositedByRole,
+        'amount_deposited': amount,
+        'bank_name': bankName,
+        'account_number': accountNumber,
+        'account_key': accountKey,
+        'account_name': accountName,
+        'bank_slip_photo_url': (receiptScreenshot == null || receiptScreenshot!.isEmpty) ? null : receiptScreenshot,
+        'has_photo': hasPhoto,
+        'bank_reference_number': referenceSlipNumber,
+        'notes': notes,
+        'created_at': depositedAt.toUtc().toIso8601String(),
+      };
+
+  static BankDepositRecord fromDbRow(Map<String, dynamic> r) {
+    final a = r['amount_deposited'];
+    final photo = r['bank_slip_photo_url']?.toString();
+    return BankDepositRecord(
+      id: r['id']?.toString() ?? '',
+      amount: a is num ? a.toDouble() : (double.tryParse(a?.toString() ?? '') ?? 0.0),
+      accountKey: r['account_key']?.toString() ?? 'account_a',
+      accountName: r['account_name']?.toString() ?? '',
+      accountNumber: r['account_number']?.toString() ?? '',
+      bankName: r['bank_name']?.toString() ?? 'CBE',
+      referenceSlipNumber: r['bank_reference_number']?.toString() ?? '',
+      receiptScreenshot: (photo == null || photo.isEmpty) ? null : photo,
+      depositedAt: DateTime.tryParse(r['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
+      cashierName: r['deposited_by_name']?.toString() ?? 'Cashier',
+      notes: r['notes']?.toString(),
+      depositedByRole: r['deposited_by_role']?.toString(),
+      hasPhoto: r['has_photo'] == true || (photo != null && photo.isNotEmpty),
     );
   }
 }

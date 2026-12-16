@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/core/utils/ethiopian_calendar.dart';
 /// One staff member's monthly pay, recorded by the Accountant (or the Super Admin)
 /// when it is paid. One row per staff member per month (table salary_payments).
 class SalaryPayment {
@@ -31,7 +32,8 @@ class SalaryPayment {
     required this.paidBy,
   });
 
-  static DateTime monthStart(DateTime d) => DateTime(d.year, d.month, 1);
+  /// First day of the pay month (Ethiopian month; Pagume belongs to Nehase).
+  static DateTime monthStart(DateTime d) => EthiopianCalendar.payMonthStart(d);
 
   static String monthKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
@@ -92,6 +94,8 @@ class PayrollLine {
   final double commission;
   final SalaryPayment? payment; // the payment of the picked month (one-month range only)
   final double paidAmount; // net paid in the picked range
+  final double tipsPaidCash; // tips the desks already paid in cash at closing (not in totalDue)
+  final double carShares; // new rules: the washer's share of the cars' prices in the range
 
   const PayrollLine({
     required this.staffId,
@@ -103,6 +107,8 @@ class PayrollLine {
     required this.commission,
     this.payment,
     this.paidAmount = 0.0,
+    this.tipsPaidCash = 0.0,
+    this.carShares = 0.0,
   });
 
   double get totalDue => baseSalary + commission;

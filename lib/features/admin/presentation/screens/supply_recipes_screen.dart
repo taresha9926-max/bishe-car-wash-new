@@ -7,6 +7,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/car_wash_s
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/supply_recipe.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
+import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 
 /// Admin: how much of each storeroom item one service uses (per Automobile).
 /// Packages add up their services; carpet is per m², shower soap per person.
@@ -331,7 +332,7 @@ class _SupplyRecipesScreenState extends State<SupplyRecipesScreen> {
     final baseCost = estimator.costOf(recipe);
     final realLine = real == null
         ? state.tr('supRealUsePending')
-        : '${state.tr('supRealComputedOn')}: ${real.computedAt == null ? '—' : '${real.computedAt!.day}/${real.computedAt!.month}/${real.computedAt!.year}'}'
+        : '${state.tr('supRealComputedOn')}: ${real.computedAt == null ? '—' : DateFormatter.formatCompactDate(real.computedAt!)}'
             ' · ${real.days} ${state.tr('supDaysWord')} · ${real.cars} ${state.tr('supCarsWord')}';
     final costBoxes = isOther
         ? [DeskInfoBox(label: sel.$3, value: CurrencyFormatter.format(baseCost))]

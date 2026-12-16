@@ -17,6 +17,8 @@ import 'desk_money_table.dart';
 import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../../../../core/utils/station_time.dart';
 import '../../domain/models/desk_money_row.dart';
+import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
+import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
 
 /// Shared Station Money & Shift Closing workbench used by both Cashier
 /// (day shift closing, no custody carry) and Operational Manager
@@ -216,10 +218,15 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           // Petty cash paid today by the Cashier and by himself, with who paid each.
           PettyCashListCard(inPeriod: (m) => StationTime.isToday(m)),
           const SizedBox(height: 14),
+          // His own account: money customers paid into it and what he sent on.
+          ManagerAccountCard(state: state),
+          const SizedBox(height: 14),
         ] else ...[
           // Cashier: only her own petty cash today.
           PettyCashListCard(inPeriod: (m) => StationTime.isToday(m), onlyRole: 'cashier'),
           const SizedBox(height: 14),
+          // Cash she kept after closing, until deposited (photo) or brought to a closing.
+          HeldCashCard(state: state, deskRole: 'cashier'),
         ],
 
         // 4. Missed cars: washed and paid but never registered (Admin approves)

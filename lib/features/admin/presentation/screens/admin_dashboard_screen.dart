@@ -40,6 +40,11 @@ import 'pricing_management_screen.dart';
 import 'supply_recipes_screen.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/supply_recipe.dart';
 import 'staff_management_screen.dart';
+import 'package:bishe_car_wash/features/admin/presentation/widgets/washer_shares_month_card.dart';
+import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
+import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
+import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
 
 enum AdminTimeFilter {
   today,
@@ -54,7 +59,7 @@ enum AdminTimeFilter {
         return state.tr('filterAllTime');
       case AdminTimeFilter.customRange:
         if (selectedRange != null) {
-          return '${selectedRange.start.day}/${selectedRange.start.month} - ${selectedRange.end.day}/${selectedRange.end.month}';
+          return DateFormatter.formatRange(selectedRange.start, selectedRange.end);
         }
         return state.tr('filterCustomRange');
     }
@@ -159,14 +164,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final now = DateTime.now();
     switch (_selectedFilter) {
       case AdminTimeFilter.today:
-        return '${state.tr("filterToday")} (${now.day}/${now.month}/${now.year})';
+        return '${state.tr("filterToday")} (${DateFormatter.formatDate(now)})';
       case AdminTimeFilter.all:
         return state.tr('filterAllTime');
       case AdminTimeFilter.customRange:
         final r = _selectedCustomRange;
         return r == null
             ? state.tr('filterToday')
-            : '${r.start.day}/${r.start.month}/${r.start.year} - ${r.end.day}/${r.end.month}/${r.end.year}';
+            : DateFormatter.formatRange(r.start, r.end);
     }
   }
 
@@ -278,6 +283,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       state.latestClosingAlert != null &&
                       state.latestClosingAlert!.isHandoverAccepted)
                     _buildClosingAlertBanner(context, state),
+                  // Cash kept by a desk after closing (red when overdue).
+                  HeldCashCard(state: state),
 
                   SoftSwitcher(
                     childKey: _openSection ?? 'home',
@@ -1024,7 +1031,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         content = _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings);
         break;
       case 'payrollAll':
-        content = StaffPayrollCard(state: state);
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The month's expenses (washers carry 25%), then the washers' shares and payroll.
+            MonthlyExpensesCard(state: state),
+            const SizedBox(height: 14),
+            // New pay rules: washer shares of the month, same range as payroll.
+            WasherSharesMonthCard(state: state, initiallyExpanded: true),
+            const SizedBox(height: 14),
+            StaffPayrollCard(state: state),
+          ],
+        );
         break;
       case 'petty':
         content = PettyCashListCard(inPeriod: _matchesFilter, initiallyExpanded: true);
@@ -1040,6 +1058,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final c in state.closingsWithDigitalWarnings) _buildClosingDigitalWarning(state, c),
+            // Money in Brighten's and the Manager's accounts, and the month's VAT.
+            AccountsVatCard(state: state),
+            const SizedBox(height: 14),
             DigitalPaymentsConfirmCard(forAdmin: true, isMobile: isMobile),
           ],
         );
@@ -1556,7 +1577,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         // (in section mode it lives in "Team & payroll")
         if (!sectionMode) _buildExpandableAccordionCard(
           title: state.tr('teamCommissionDistribution'),
-          subtitle: 'Washer dividends calculation & attendance roster',
+          subtitle: state.tr('washerTeamCardSub'),
           icon: PhosphorIconsRegular.usersThree,
           color: AppColors.oromiaGold,
           badgeText: CurrencyFormatter.format(commissionPool),
@@ -1959,8 +1980,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             onTap: () async {
               if (filter == AdminTimeFilter.customRange) {
                 final now = DateTime.now();
-                final picked = await showDateRangePicker(
-                  context: context,
+                final picked = await AppDatePicker.pickDateRange(
+                  context,
                   firstDate: DateTime(2022),
                   lastDate: now.add(const Duration(days: 365)),
                   initialDateRange: _selectedCustomRange ??

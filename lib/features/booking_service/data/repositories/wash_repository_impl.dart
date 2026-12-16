@@ -1,6 +1,11 @@
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/monthly_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/tip_payout_sheet.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/held_cash.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'dart:convert';
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
@@ -661,6 +666,10 @@ class WashRepositoryImpl implements IWashRepository {
       assignedWasherName: booking.assignedWasherName,
       assignedWasherIds: booking.assignedWasherIds,
       crewWasherIds: booking.crewWasherIds,
+      tipWasherIds: booking.tipWasherIds,
+      tipPaidWasherIds: booking.tipPaidWasherIds,
+      ownerDesk: booking.ownerDesk,
+      isHandedOverToManager: booking.isHandedOverToManager,
       washStartedAt: booking.washStartedAt,
       lateCommissionDay: booking.lateCommissionDay,
       lateNote: booking.lateNote,
@@ -1080,6 +1089,83 @@ class WashRepositoryImpl implements IWashRepository {
       final day = DateTime(d.shiftDate.year, d.shiftDate.month, d.shiftDate.day);
       return !day.isBefore(start) && day.isBefore(end);
     }).toList();
+  }
+
+  @override
+  Future<List<WashBooking>> getPaidBookingsInRange(DateTime from, DateTime toInclusive) async =>
+      _bookings.where((b) {
+        final t = b.payment.paidAt ?? b.completedAt ?? b.createdAt;
+        return b.payment.isPaid && !t.isBefore(from) && !t.isAfter(toInclusive);
+      }).toList();
+
+  final List<AccountTransfer> _accountTransfers = [];
+
+  @override
+  Future<List<AccountTransfer>> getAccountTransfersInRange(DateTime from, DateTime toExclusive) async =>
+      _accountTransfers.where((t) => !t.at.isBefore(from) && t.at.isBefore(toExclusive)).toList();
+
+  @override
+  Future<void> insertAccountTransfer(AccountTransfer transfer) async {
+    _accountTransfers.removeWhere((t) => t.id == transfer.id);
+    _accountTransfers.add(transfer);
+  }
+
+  final List<MonthlyExpense> _monthlyExpenses = [];
+  final List<TipPayoutSheet> _tipSheets = [];
+  final List<HeldCash> _heldCash = [];
+  final List<BankDepositRecord> _deposits = [];
+
+  @override
+  Future<List<BankDepositRecord>> getBankDeposits(DateTime since) async =>
+      _deposits.where((d) => !d.depositedAt.isBefore(since)).toList();
+
+  @override
+  Future<String?> getBankDepositPhoto(String id) async => _deposits.where((d) => d.id == id).firstOrNull?.receiptScreenshot;
+
+  @override
+  Future<void> insertBankDeposit(BankDepositRecord deposit) async {
+    _deposits.removeWhere((d) => d.id == deposit.id);
+    _deposits.add(deposit);
+  }
+
+  @override
+  Future<List<HeldCash>> getHeldCash(DateTime since) async =>
+      _heldCash.where((h) => !h.settled || !(h.settledAt ?? h.heldSince).isBefore(since)).toList();
+
+  @override
+  Future<String?> getHeldCashProof(String id) async => _heldCash.where((h) => h.id == id).firstOrNull?.proofImage;
+
+  @override
+  Future<void> upsertHeldCash(HeldCash held) async {
+    _heldCash.removeWhere((h) => h.id == held.id);
+    _heldCash.add(held);
+  }
+
+  @override
+  Future<List<TipPayoutSheet>> getTipPayoutSheets(DateTime from) async =>
+      _tipSheets.where((t) => !t.paidAt.isBefore(from)).toList();
+
+  @override
+  Future<String?> getTipPayoutSheetImage(String id) async =>
+      _tipSheets.where((t) => t.id == id).firstOrNull?.sheetImage;
+
+  @override
+  Future<void> insertTipPayoutSheet(TipPayoutSheet sheet) async {
+    _tipSheets.removeWhere((t) => t.id == sheet.id);
+    _tipSheets.add(sheet);
+  }
+
+  @override
+  Future<List<MonthlyExpense>> getMonthlyExpenses(DateTime fromMonth, DateTime toMonth) async {
+    final a = MonthlyExpense.monthStart(fromMonth);
+    final b = MonthlyExpense.monthStart(toMonth);
+    return _monthlyExpenses.where((e) => !e.month.isBefore(a) && !e.month.isAfter(b)).toList();
+  }
+
+  @override
+  Future<void> upsertMonthlyExpense(MonthlyExpense expense) async {
+    _monthlyExpenses.removeWhere((e) => e.month == expense.month && e.category == expense.category);
+    _monthlyExpenses.add(expense);
   }
 
   /// Local copy of the server list (cache for offline use).

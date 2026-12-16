@@ -190,7 +190,9 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Container(
+                          // Shrinks (instead of overflowing) when the header is tight.
+                          Flexible(
+                            child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: roleAccent.withValues(alpha: 0.2),
@@ -199,6 +201,9 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                             ),
                             child: Text(
                               'BISHOFTU',
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              softWrap: false,
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w900,
@@ -206,6 +211,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                                 letterSpacing: 0.6,
                               ),
                             ),
+                          ),
                           ),
                         ],
                       ),

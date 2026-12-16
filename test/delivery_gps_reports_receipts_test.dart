@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/core/utils/receipt_image_helper.dart';
@@ -22,11 +23,17 @@ import 'package:bishe_car_wash/features/cashier/presentation/screens/phone_booki
 import 'package:bishe_car_wash/features/customer/presentation/screens/customer_home_screen.dart';
 import 'package:bishe_car_wash/features/customer/presentation/screens/new_booking_screen.dart';
 import 'package:bishe_car_wash/features/manager/presentation/screens/operational_manager_dashboard_screen.dart';
+import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 
 const _samplePngDataUrl =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   late AppStateNotifier state;
 
   setUp(() async {
@@ -309,6 +316,8 @@ void main() {
         closedByRole: 'manager',
       );
       expect(nightClosing.handoverOtp, isNotNull);
+      // The night closing closes the day: only the Super Admin accepts it.
+      state.setSuperAdminStatus(true);
 
       await tester.pumpWidget(
         AppStateProvider(
@@ -414,7 +423,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('1/11/2026 - 5/11/2026'), findsAtLeastNWidgets(1));
+      // Dates follow the app's calendar (Ethiopian by default).
+      expect(find.textContaining(DateFormatter.formatRange(customStart, customEnd)), findsAtLeastNWidgets(1));
 
       // Cashier embedded mode (325px width inside CashierDashboard Money tab) hides P&L & Net Profit cleanly without overflow
       await tester.pumpWidget(

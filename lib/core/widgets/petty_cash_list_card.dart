@@ -5,6 +5,9 @@ import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 import 'package:bishe_car_wash/core/utils/receipt_image_helper.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/tip_payout_line.dart';
+import 'package:bishe_car_wash/core/widgets/tip_sheet_helpers.dart';
+import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 
 /// Petty cash expenses of a period, with who paid them (Cashier or Manager).
@@ -27,6 +30,15 @@ class PettyCashListCard extends StatefulWidget {
 
 class _PettyCashListCardState extends State<PettyCashListCard> {
   late bool _open = widget.initiallyExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    // Signed tips sheets (no photos): which tips are already paid.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppStateProvider.read(context).loadTipSheets();
+    });
+  }
   String _filter = 'all'; // 'all', 'cashier', 'manager'
 
   bool _isManager(String role) {
@@ -52,6 +64,11 @@ class _PettyCashListCardState extends State<PettyCashListCard> {
       return _filter == 'manager' ? _isManager(roleOf(e)) : !_isManager(roleOf(e));
     }).toList();
     final shownTotal = shown.fold<double>(0, (s, e) => s + e.amount);
+    // Digital tips paid to washers in cash (not station expenses; owed back by the
+    // owner of the account that received them).
+    final tipDesk = only ?? (_filter == 'all' ? null : _filter);
+    final tips = (state.tipPayoutLines(inPeriod: widget.inPeriod, desk: tipDesk) as List).cast<TipPayoutLine>();
+    final tipsToPay = tips.where((t) => !t.paid).fold<double>(0, (s, t) => s + t.amount);
 
     return Container(
       key: const Key('petty_cash_list_card'),
@@ -91,6 +108,17 @@ class _PettyCashListCardState extends State<PettyCashListCard> {
                                   '${state.tr('moneyGrandTotal')}: ${CurrencyFormatter.format(cashierTotal + managerTotal)}',
                           style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
                         ),
+                        if (tips.isNotEmpty)
+                          Text(
+                            '${state.tr('tipPayoutsTitle')}: ${CurrencyFormatter.format(tips.fold<double>(0, (s, t) => s + t.amount))}'
+                            '${tipsToPay > 0 ? ' • ${state.tr('tipToPay')}: ${CurrencyFormatter.format(tipsToPay)}' : ''}',
+                            key: const Key('petty_tips_summary'),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: tipsToPay > 0 ? const Color(0xFFFCD34D) : AppColors.textSecondary,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -131,6 +159,10 @@ class _PettyCashListCardState extends State<PettyCashListCard> {
                     )
                   else
                     _table(context, state, shown, shownTotal, roleOf),
+                  if (tips.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    _tipsTable(context, state, tips),
+                  ],
                 ],
               ),
             ),
@@ -212,6 +244,149 @@ class _PettyCashListCardState extends State<PettyCashListCard> {
           ),
         );
       },
+    );
+  }
+
+  /// Washers' tips from digital payments: paid in cash by the desk that took the payment.
+  Widget _tipsTable(BuildContext context, dynamic state, List<TipPayoutLine> tips) {
+    final role = state.currentRole as UserRole;
+    final myDesk = role == UserRole.manager ? 'manager' : (role == UserRole.cashier ? 'cashier' : null);
+    String receivedIn(String k) => state.tr(switch (k) {
+          'manager' => 'tipFromManagerAccount',
+          'brighten' => 'tipFromBrightenAccount',
+          'owner' => 'tipFromOwnerAccount',
+          _ => 'tipFromStationAccount',
+        }) as String;
+    Widget cell(String t, {bool end = false, Color color = AppColors.textPrimary, FontWeight w = FontWeight.w600}) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          child: Text(t, textAlign: end ? TextAlign.right : TextAlign.left, style: TextStyle(fontSize: 11.5, color: color, fontWeight: w)),
+        );
+    final headers = [
+      state.tr('moneyColTime') as String,
+      state.tr('moneyColAmount') as String,
+      state.tr('poolColWasher') as String,
+      state.tr('poolColPlate') as String,
+      state.tr('tipOwedBy') as String,
+      state.tr('pettyColBy') as String,
+      state.tr('tipStatus') as String,
+    ];
+    // Owed back to the drawers, per account that received the tips.
+    final owed = <String, double>{};
+    for (final t in tips) {
+      owed[t.receivedIn] = (owed[t.receivedIn] ?? 0) + t.amount;
+    }
+    return Column(
+      key: const Key('petty_tips_section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(PhosphorIconsRegular.handHeart, size: 16, color: Color(0xFFFCD34D)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                state.tr('tipPayoutsTitle') as String,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(state.tr('tipPayoutsSub') as String, style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+        // The desk pays its unpaid tips with a signed paper sheet (printed here).
+        if (myDesk != null && tips.any((t) => t.desk == myDesk && !t.paid)) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('tips_print_sheet'),
+                onPressed: () => TipSheetHelpers.printTipsPayroll(state, myDesk),
+                icon: const Icon(PhosphorIconsRegular.printer, size: 15, color: Colors.white),
+                label: Text(state.tr('tipSheetPrint') as String, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.cardBorder)),
+              ),
+              FilledButton.icon(
+                key: const Key('tips_mark_paid'),
+                onPressed: () => TipSheetHelpers.showMarkTipsPaidDialog(context, state, myDesk),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFCD34D), foregroundColor: Colors.black),
+                icon: const Icon(PhosphorIconsRegular.camera, size: 15),
+                label: Text(state.tr('tipSheetMarkPaidButton') as String,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 6),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const minWidth = 700.0;
+            final width = constraints.maxWidth > minWidth ? constraints.maxWidth : minWidth;
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: width,
+                child: Table(
+                  columnWidths: const {
+                    0: IntrinsicColumnWidth(),
+                    1: IntrinsicColumnWidth(),
+                    2: FlexColumnWidth(1.4),
+                    3: FlexColumnWidth(1),
+                    4: FlexColumnWidth(1.6),
+                    5: FlexColumnWidth(1),
+                    6: IntrinsicColumnWidth(),
+                  },
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  children: [
+                    TableRow(
+                      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.cardBorder))),
+                      children: [
+                        for (var i = 0; i < headers.length; i++)
+                          cell(headers[i], end: i == 1, color: AppColors.textSecondary, w: FontWeight.w800),
+                      ],
+                    ),
+                    for (final t in tips)
+                      TableRow(
+                        children: [
+                          cell(DateFormatter.formatDateTime(t.at), color: AppColors.textSecondary),
+                          cell(CurrencyFormatter.format(t.amount), end: true, w: FontWeight.w800, color: const Color(0xFFFCD34D)),
+                          cell(t.washerName),
+                          cell(t.plate, color: AppColors.textSecondary),
+                          cell(receivedIn(t.receivedIn), color: AppColors.textSecondary),
+                          cell(state.tr(t.desk == 'manager' ? 'byDeskManager' : 'byDeskCashier') as String),
+                          t.paid
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    cell(state.tr('tipPaidDone') as String, color: AppColors.statusCompleted, w: FontWeight.w800),
+                                    if (t.sheetId != null)
+                                      IconButton(
+                                        key: Key('tip_sheet_view_${t.bookingId}_${t.washerId}'),
+                                        tooltip: state.tr('tipSheetPhoto') as String,
+                                        visualDensity: VisualDensity.compact,
+                                        icon: const Icon(PhosphorIconsRegular.image, size: 16, color: AppColors.statusCompleted),
+                                        onPressed: () => TipSheetHelpers.showSheetPhoto(context, state, t.sheetId!),
+                                      ),
+                                  ],
+                                )
+                              : cell(state.tr('tipToPay') as String, color: Colors.orangeAccent, w: FontWeight.w800),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        for (final e in owed.entries)
+          Text(
+            '${state.tr('tipOwedBack')} • ${receivedIn(e.key)}: ${CurrencyFormatter.format(e.value)}',
+            key: Key('tip_owed_${e.key}'),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+          ),
+      ],
     );
   }
 

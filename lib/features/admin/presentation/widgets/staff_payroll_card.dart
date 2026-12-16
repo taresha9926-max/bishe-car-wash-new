@@ -3,6 +3,9 @@ import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
+import 'package:bishe_car_wash/core/utils/date_formatter.dart';
+import 'package:bishe_car_wash/core/utils/ethiopian_calendar.dart';
 
 /// Payroll for every staff member: salary for all, plus the commission the desks
 /// recorded for washers, for any date range (default: this month). Payments are
@@ -34,14 +37,13 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
   }
 
   void _pickMonth(int delta) {
-    final now = DateTime.now();
-    widget.state.loadPayrollMonth(DateTime(now.year, now.month + delta, 1));
+    widget.state.loadPayrollMonthOffset(delta);
   }
 
   Future<void> _pickRange() async {
     final now = DateTime.now();
-    final picked = await showDateRangePicker(
-      context: context,
+    final picked = await AppDatePicker.pickDateRange(
+      context,
       firstDate: DateTime(2024, 1, 1),
       lastDate: DateTime(now.year + 1, 12, 31),
       initialDateRange: DateTimeRange(
@@ -52,7 +54,7 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
     if (picked != null) widget.state.loadPayrollRange(picked.start, picked.end);
   }
 
-  static String _d(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  static String _d(DateTime d) => DateFormatter.formatCompactDate(d);
 
   Widget _cell(String text, double width,
       {bool bold = false, Color color = AppColors.textPrimary, TextAlign align = TextAlign.left}) {
@@ -74,9 +76,8 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
     final to = state.payrollTo as DateTime;
     final singleMonth = state.payrollIsSingleMonth as bool;
     final now = DateTime.now();
-    final isThisMonth = singleMonth && from.year == now.year && from.month == now.month;
-    final last = DateTime(now.year, now.month - 1, 1);
-    final isLastMonth = singleMonth && from.year == last.year && from.month == last.month;
+    final isThisMonth = singleMonth && from == EthiopianCalendar.payMonthStart(now);
+    final isLastMonth = singleMonth && from == EthiopianCalendar.shiftPayMonth(now, -1);
     final lines = (state.payrollLines as List).cast<PayrollLine>();
     final canPay = state.canPaySalaries as bool;
     final loading = state.payrollLoading as bool;
@@ -85,6 +86,7 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
     final totalCommission = lines.fold<double>(0.0, (s, l) => s + l.commission);
     final totalDue = lines.fold<double>(0.0, (s, l) => s + l.totalDue);
     final totalPaid = lines.fold<double>(0.0, (s, l) => s + l.paidAmount);
+    final totalTipsCash = lines.fold<double>(0.0, (s, l) => s + l.tipsPaidCash);
 
     return Container(
       key: const ValueKey('staff_payroll_card'),
@@ -168,8 +170,10 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
                   _cell(state.tr('payrollColStaff'), _wName, bold: true, color: AppColors.textMuted),
                   _cell(state.tr('payrollColAbsent'), _wAbsent, bold: true, color: AppColors.textMuted, align: TextAlign.right),
                   _cell(state.tr('payrollColSalary'), _wMoney, bold: true, color: AppColors.textMuted, align: TextAlign.right),
+                  _cell(state.tr('payrollColCarShares'), _wMoney, bold: true, color: AppColors.textMuted, align: TextAlign.right),
                   _cell(state.tr('payrollColCommission'), _wMoney, bold: true, color: AppColors.textMuted, align: TextAlign.right),
                   _cell(state.tr('payrollColDue'), _wMoney, bold: true, color: AppColors.textMuted, align: TextAlign.right),
+                  _cell(state.tr('payrollColTipsCash'), _wMoney, bold: true, color: AppColors.textMuted, align: TextAlign.right),
                   const SizedBox(width: 12),
                   _cell(state.tr('payrollColStatus'), _wStatus, bold: true, color: AppColors.textMuted),
                 ]),
@@ -195,9 +199,13 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
                         _cell('${l.absentDays}', _wAbsent,
                             color: l.absentDays > 0 ? Colors.redAccent : AppColors.textSecondary, align: TextAlign.right),
                         _cell(CurrencyFormatter.format(l.baseSalary), _wMoney, align: TextAlign.right),
+                        _cell(l.isWasher ? CurrencyFormatter.format(l.carShares) : '—', _wMoney,
+                            color: AppColors.textSecondary, align: TextAlign.right),
                         _cell(l.isWasher ? CurrencyFormatter.format(l.commission) : '—', _wMoney,
                             color: AppColors.oromiaGold, align: TextAlign.right),
                         _cell(CurrencyFormatter.format(l.totalDue), _wMoney, bold: true, align: TextAlign.right),
+                        _cell(l.isWasher ? CurrencyFormatter.format(l.tipsPaidCash) : '—', _wMoney,
+                            color: AppColors.textSecondary, align: TextAlign.right),
                         const SizedBox(width: 12),
                         SizedBox(width: _wStatus, child: _statusCell(context, l, canPay && singleMonth, singleMonth)),
                       ]),
@@ -207,9 +215,12 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
                   _cell(state.tr('payrollTotals'), _wName, bold: true),
                   _cell('', _wAbsent),
                   _cell(CurrencyFormatter.format(totalSalary), _wMoney, bold: true, align: TextAlign.right),
+                  _cell(CurrencyFormatter.format(lines.fold<double>(0.0, (s, l) => s + l.carShares)), _wMoney,
+                      bold: true, color: AppColors.textSecondary, align: TextAlign.right),
                   _cell(CurrencyFormatter.format(totalCommission), _wMoney,
                       bold: true, color: AppColors.oromiaGold, align: TextAlign.right),
                   _cell(CurrencyFormatter.format(totalDue), _wMoney, bold: true, align: TextAlign.right),
+                  _cell(CurrencyFormatter.format(totalTipsCash), _wMoney, bold: true, color: AppColors.textSecondary, align: TextAlign.right),
                   const SizedBox(width: 12),
                   _cell('${state.tr('payrollTotalPaid')}: ${CurrencyFormatter.format(totalPaid)}', _wStatus,
                       bold: true, color: AppColors.statusCompleted),
@@ -261,7 +272,7 @@ class _StaffPayrollCardState extends State<StaffPayrollCard> {
       children: [
         Expanded(
           child: Text(
-            '${CurrencyFormatter.format(p.netPaid)} • $method • ${p.paidAt.day}/${p.paidAt.month}',
+            '${CurrencyFormatter.format(p.netPaid)} • $method • ${DateFormatter.formatShortDate(p.paidAt)}',
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.statusCompleted),
           ),

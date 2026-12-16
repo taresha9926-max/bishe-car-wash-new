@@ -43,6 +43,14 @@ class DailyFinancialClosing {
   /// "Corrected after closing": one line per record the Super Admin deleted from this
   /// shift after it was closed (what, how much, why). The closing totals stay as saved.
   final List<String> adminCorrections;
+  /// Cash count at closing: what the drawer should hold, what was counted, the float
+  /// the Cashier keeps (1000 ETB), and the reason for any difference.
+  final double? expectedCash;
+  final double? countedCash;
+  final double floatKept;
+  final String? varianceReason;
+
+  double? get cashVariance => (countedCash == null || expectedCash == null) ? null : countedCash! - expectedCash!;
 
   const DailyFinancialClosing({
     required this.id,
@@ -85,6 +93,10 @@ class DailyFinancialClosing {
     this.totalTipsAmount = 0.0,
     this.digitalCheckWarning,
     this.adminCorrections = const [],
+    this.expectedCash,
+    this.countedCash,
+    this.floatKept = 0.0,
+    this.varianceReason,
   });
 
   DailyFinancialClosing copyWith({
@@ -108,6 +120,10 @@ class DailyFinancialClosing {
     double? totalTipsAmount,
     String? digitalCheckWarning,
     List<String>? adminCorrections,
+    double? expectedCash,
+    double? countedCash,
+    double? floatKept,
+    String? varianceReason,
   }) {
     return DailyFinancialClosing(
       id: id,
@@ -150,6 +166,10 @@ class DailyFinancialClosing {
       totalTipsAmount: totalTipsAmount ?? this.totalTipsAmount,
       digitalCheckWarning: digitalCheckWarning ?? this.digitalCheckWarning,
       adminCorrections: adminCorrections ?? this.adminCorrections,
+      expectedCash: expectedCash ?? this.expectedCash,
+      countedCash: countedCash ?? this.countedCash,
+      floatKept: floatKept ?? this.floatKept,
+      varianceReason: varianceReason ?? this.varianceReason,
     );
   }
 
@@ -190,6 +210,10 @@ class DailyFinancialClosing {
       'retailCogs': retailCogs,
       'digitalCheckWarning': digitalCheckWarning,
       'adminCorrections': adminCorrections,
+      'expectedCash': expectedCash,
+      'countedCash': countedCash,
+      'floatKept': floatKept,
+      'varianceReason': varianceReason,
     };
   }
 
@@ -250,6 +274,10 @@ class DailyFinancialClosing {
       adminCorrections: (map['adminCorrections'] is List)
           ? (map['adminCorrections'] as List).map((e) => e.toString()).toList()
           : const [],
+      expectedCash: map['expectedCash'] == null ? null : _safeDouble(map['expectedCash']),
+      countedCash: map['countedCash'] == null ? null : _safeDouble(map['countedCash']),
+      floatKept: _safeDouble(map['floatKept']),
+      varianceReason: map['varianceReason']?.toString(),
     );
   }
 }

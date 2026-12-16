@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_repository_impl.dart';
@@ -10,6 +11,11 @@ import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart
 /// Petty cash, retail sales and shower entries are saved one row per entry
 /// (tables petty_cash_expenses / retail_sales / shower_records).
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   test('table rows keep every field and the station time', () {
     final at = DateTime(2026, 12, 10, 9, 30);
     final petty = PettyCashExpense(

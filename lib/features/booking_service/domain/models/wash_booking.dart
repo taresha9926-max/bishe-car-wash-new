@@ -24,6 +24,13 @@ class WashBooking {
   final List<String>? assignedWasherIds;
   /// Washers present when Start Wash was pressed: they share this car's commission.
   final List<String>? crewWasherIds;
+  /// Washers ticked for the tip at payment (shared equally). Null: the assigned washers.
+  final List<String>? tipWasherIds;
+  /// Washers whose part of a digital tip the desk has paid in cash (tapped Paid).
+  final List<String>? tipPaidWasherIds;
+  /// Desk that owns this car and collects its payment: 'cashier' or 'manager' (the desk
+  /// that registered it, or the one it was transferred to). Null: any desk (online bookings).
+  final String? ownerDesk;
   final DateTime? washStartedAt;
   /// 4-digit code sent to the customer at Start Wash: needed to track this car.
   final String? trackCode;
@@ -78,6 +85,9 @@ class WashBooking {
     this.assignedWasherName,
     this.assignedWasherIds,
     this.crewWasherIds,
+    this.tipWasherIds,
+    this.tipPaidWasherIds,
+    this.ownerDesk,
     this.washStartedAt,
     this.trackCode,
     this.lateCommissionDay,
@@ -111,6 +121,10 @@ class WashBooking {
   });
 
   /// Assigned washer ids (one or more; empty when none).
+  /// Who shares the tip: the washers ticked at payment, else the assigned washers.
+  List<String> get tipRecipientIds =>
+      (tipWasherIds != null && tipWasherIds!.isNotEmpty) ? tipWasherIds! : assignedWasherIdList;
+
   List<String> get assignedWasherIdList {
     if (assignedWasherIds != null && assignedWasherIds!.isNotEmpty) return assignedWasherIds!;
     if (assignedWasherId != null && assignedWasherId!.isNotEmpty) return [assignedWasherId!];
@@ -175,6 +189,9 @@ class WashBooking {
     String? assignedWasherName,
     List<String>? assignedWasherIds,
     List<String>? crewWasherIds,
+    List<String>? tipWasherIds,
+    List<String>? tipPaidWasherIds,
+    String? ownerDesk,
     DateTime? washStartedAt,
     String? trackCode,
     String? lateCommissionDay,
@@ -222,6 +239,9 @@ class WashBooking {
       assignedWasherName: assignedWasherName ?? this.assignedWasherName,
       assignedWasherIds: assignedWasherIds ?? this.assignedWasherIds,
       crewWasherIds: crewWasherIds ?? this.crewWasherIds,
+      tipWasherIds: tipWasherIds ?? this.tipWasherIds,
+      tipPaidWasherIds: tipPaidWasherIds ?? this.tipPaidWasherIds,
+      ownerDesk: ownerDesk ?? this.ownerDesk,
       washStartedAt: washStartedAt ?? this.washStartedAt,
       trackCode: trackCode ?? this.trackCode,
       lateCommissionDay: lateCommissionDay ?? this.lateCommissionDay,

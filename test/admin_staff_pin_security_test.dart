@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:bishe_car_wash/core/constants/app_constants.dart';
@@ -10,6 +11,11 @@ import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_r
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   group('Admin Staff PIN Security & Multi-PIN Prevention Tests', () {
     late WashRepositoryImpl localRepo;
     late AppStateNotifier state;

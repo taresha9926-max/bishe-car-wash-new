@@ -83,7 +83,7 @@ void main() {
     expect(line.totalDue, 2500);
   });
 
-  test('washer commission comes from the desks payouts; only Accountant / Super Admin pay', () async {
+  test('washer commission comes from the desks car shares; only Accountant / Super Admin pay', () async {
     final state = await newState();
     final washer = state.availableWashers.first;
     final today = DateTime.now();
@@ -99,8 +99,10 @@ void main() {
     ));
     await state.loadPayrollMonth(today, force: true);
     final line = state.payrollLines.firstWhere((l) => l.staffId == washer.id);
-    expect(line.commission, 300);
-    expect(line.totalDue, washer.baseSalaryMonthlyETB + 300);
+    // New pay rules: the desks record car shares; commission = share × the washer's own rate.
+    expect(line.carShares, 300);
+    expect(line.commission, closeTo(300 * state.washerOwnRate(washer.id), 0.01));
+    expect(line.totalDue, closeTo(washer.baseSalaryMonthlyETB + 300 * state.washerOwnRate(washer.id), 0.01));
 
     // Cashier and a secondary admin cannot record pay.
     expect(await state.recordSalaryPayment(staffId: washer.id, deductions: 0, method: 'cash'), 'payrollPayNotAllowed');

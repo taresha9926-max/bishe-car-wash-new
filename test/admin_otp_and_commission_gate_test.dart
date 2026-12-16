@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
@@ -50,6 +51,11 @@ class _MissingOtpClosingRepository extends WashRepositoryImpl {
 }
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   group('Requirement 1: Commission recorded automatically at each payment (no disburse step)', () {
     late AppStateNotifier state;
     setUp(() async {
@@ -333,6 +339,8 @@ void main() {
         handoverTo: 'Admin / Owner',
       );
       expect(closing.handoverOtp, isNotNull);
+      // The night closing closes the day: only the Super Admin accepts it.
+      state.setSuperAdminStatus(true);
 
       await tester.pumpWidget(
         AppStateProvider(

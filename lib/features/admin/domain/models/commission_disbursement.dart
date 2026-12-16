@@ -9,7 +9,9 @@ class CommissionDisbursement {
   final DateTime shiftDate; // station day
   final String desk; // 'cashier' or 'manager' (whose collections this pays commission on)
   final double poolAmount; // desk pool (commission + tips) that was disbursed
-  final Map<String, double> washerShares; // washerId -> amount from this desk
+  final Map<String, double> washerShares; // washerId -> amount from this desk (commission)
+  /// New pay rules: washerId -> tips the desk paid in cash at closing (not in [washerShares]).
+  final Map<String, double> washerTips;
   final String disbursedBy;
   final String disbursedByRole;
   final DateTime disbursedAt;
@@ -20,6 +22,7 @@ class CommissionDisbursement {
     required this.desk,
     required this.poolAmount,
     required this.washerShares,
+    this.washerTips = const {},
     required this.disbursedBy,
     required this.disbursedByRole,
     required this.disbursedAt,
@@ -37,6 +40,7 @@ class CommissionDisbursement {
         'desk': desk,
         'pool_amount': poolAmount,
         'washer_shares': washerShares,
+        if (washerTips.isNotEmpty) 'washer_tips': washerTips,
         'disbursed_by': disbursedBy,
         'disbursed_by_role': disbursedByRole,
         'disbursed_at': disbursedAt.toUtc().toIso8601String(),
@@ -54,12 +58,18 @@ class CommissionDisbursement {
     if (rawShares is Map) {
       rawShares.forEach((k, v) => shares[k.toString()] = _d(v));
     }
+    final rawTips = json['washer_tips'];
+    final tips = <String, double>{};
+    if (rawTips is Map) {
+      rawTips.forEach((k, v) => tips[k.toString()] = _d(v));
+    }
     return CommissionDisbursement(
       id: id,
       shiftDate: DateTime.tryParse(json['shift_date']?.toString() ?? '') ?? DateTime.now(),
       desk: desk,
       poolAmount: _d(json['pool_amount']),
       washerShares: shares,
+      washerTips: tips,
       disbursedBy: json['disbursed_by']?.toString() ?? '',
       disbursedByRole: json['disbursed_by_role']?.toString() ?? '',
       disbursedAt: (DateTime.tryParse(json['disbursed_at']?.toString() ?? '') ?? DateTime.now()).toLocal(),

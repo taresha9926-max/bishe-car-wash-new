@@ -11,6 +11,7 @@ import '../../../booking_service/domain/models/wash_package.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
 import 'staff_intake_helpers.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 
 String _two(int v) => v.toString().padLeft(2, '0');
 String _when(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}';
@@ -187,8 +188,8 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
   /// Any past date and time (desks and Admin alike); never in the future.
   Future<void> _pickDateTime() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await AppDatePicker.pickDate(
+      context,
       initialDate: DateTime(_washedAt.year, _washedAt.month, _washedAt.day),
       firstDate: DateTime(now.year - 2),
       lastDate: now,

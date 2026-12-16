@@ -378,8 +378,10 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
                                     color: AppColors.liquidCyanNeon,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
+                                  Flexible(
+                                    child: Text(
                                     state.tr('tapToContinue'),
+                                    textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 13,
@@ -392,6 +394,7 @@ class _EntranceSplashScreenState extends State<EntranceSplashScreen>
                                         ),
                                       ],
                                     ),
+                                  ),
                                   ),
                                 ],
                               ),

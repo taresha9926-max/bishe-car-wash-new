@@ -12,6 +12,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/wash_booki
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_package.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
+import 'package:bishe_car_wash/features/cashier/presentation/widgets/staff_intake_helpers.dart';
 
 class EditBookingDialog extends StatefulWidget {
   final WashBooking booking;
@@ -47,6 +48,9 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
   late String _carpetType;
   bool _isSaving = false;
 
+  /// Washers assigned to the car (editable until payment is collected).
+  final Set<String> _washerIds = {};
+
   /// Washing started or paid: only the Admin may change the price.
   bool _priceLocked = false;
 
@@ -78,6 +82,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     );
     _carType = b.carType;
     _package = b.package;
+    _washerIds.addAll(b.assignedWasherIdList);
     _carpetType = b.carpetType ?? 'type_a';
   }
 
@@ -473,6 +478,21 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                   hint: 'Optional notes, service adjustments...',
                   prefixIcon: PhosphorIconsRegular.notepad,
                 ),
+                // Assigned washers: can be changed until the payment is collected.
+                if (!widget.booking.payment.isPaid) ...[
+                  const SizedBox(height: 12),
+                  StaffWasherPickerCard(
+                    key: const ValueKey('edit_booking_washers'),
+                    state: state,
+                    washers: state.availableWashers,
+                    selectedWasherIds: _washerIds,
+                    onChanged: (list) => setState(() {
+                      _washerIds
+                        ..clear()
+                        ..addAll(list.map((w) => w.id));
+                    }),
+                  ),
+                ],
                 const SizedBox(height: 24),
 
                 // Customer Left / Cancellation Danger Card
@@ -850,6 +870,12 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         notes: _notesController.text.trim().isNotEmpty ? _notesController.text.trim() : null,
         adminReason: adminReason,
       );
+      // Washers changed (before payment): save the new assignment.
+      final before = widget.booking.assignedWasherIdList.toSet();
+      if (!widget.booking.payment.isPaid && _washerIds.isNotEmpty &&
+          (before.length != _washerIds.length || !before.containsAll(_washerIds))) {
+        await state.updateAssignedWashers(widget.booking.id, _washerIds.toList());
+      }
 
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();

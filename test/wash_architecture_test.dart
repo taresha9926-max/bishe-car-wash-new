@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/staff_authenticator.dart';
@@ -17,6 +18,11 @@ import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_r
 import 'package:bishe_car_wash/core/utils/url_launcher_helper.dart';
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   group('WashDispatcher (Deep Dispatch Module)', () {
     const dummyPackage = WashPackage(
       id: 'pkg-1',

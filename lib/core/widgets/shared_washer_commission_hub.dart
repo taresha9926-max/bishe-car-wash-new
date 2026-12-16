@@ -4,6 +4,9 @@ import '../constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
 import 'package:bishe_car_wash/features/cashier/presentation/screens/weekly_commission_report_dialog.dart';
+import 'washer_pool_table.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
+import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 
 enum WasherHubRole { cashier, accountant, admin }
 
@@ -44,23 +47,14 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
 
   DateTimeRange get _resolvedPayoutRange {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     if (_payoutRangeQuickChoice == 0) {
-      final start = DateTime(now.year, now.month, 1);
-      final end = DateTime(now.year, now.month, now.day);
-      return DateTimeRange(start: start, end: end);
+      return DateTimeRange(start: DateFormatter.monthStartOf(now), end: today);
     } else if (_payoutRangeQuickChoice == 1) {
-      final lastMonthYear = now.month == 1 ? now.year - 1 : now.year;
-      final lastMonth = now.month == 1 ? 12 : now.month - 1;
-      final start = DateTime(lastMonthYear, lastMonth, 1);
-      final lastDay = DateTime(lastMonthYear, lastMonth + 1, 0).day;
-      final end = DateTime(lastMonthYear, lastMonth, lastDay);
-      return DateTimeRange(start: start, end: end);
+      final start = DateFormatter.previousMonthStartOf(now);
+      return DateTimeRange(start: start, end: DateFormatter.monthEndOf(start));
     } else {
-      return _customPayoutRange ??
-          DateTimeRange(
-            start: DateTime(now.year, now.month, 1),
-            end: DateTime(now.year, now.month, now.day),
-          );
+      return _customPayoutRange ?? DateTimeRange(start: DateFormatter.monthStartOf(now), end: today);
     }
   }
 
@@ -348,7 +342,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           avatar: const Icon(PhosphorIconsRegular.calendar, size: 13, color: AppColors.primary),
                           label: Text(
                             _payoutRangeQuickChoice == 2
-                                ? '${periodRange.start.day}/${periodRange.start.month} - ${periodRange.end.day}/${periodRange.end.month}'
+                                ? DateFormatter.formatRange(periodRange.start, periodRange.end)
                                 : state.tr('filterCustomRange'),
                             style: TextStyle(
                               fontSize: 10.5,
@@ -360,8 +354,8 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           onPressed: () async {
-                            final picked = await showDateRangePicker(
-                              context: context,
+                            final picked = await AppDatePicker.pickDateRange(
+                              context,
                               firstDate: DateTime(2024, 1),
                               lastDate: DateTime.now().add(const Duration(days: 30)),
                               initialDateRange: periodRange,
@@ -547,6 +541,17 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
     Map<String, dynamic> dividends,
     double pool,
   ) {
+    // New pay rules: the daily washer pool is a table of cars, shares and tips.
+    if (state.payRulesV2Active == true) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WasherPoolTable(state: state, deskOnly: widget.role == WasherHubRole.cashier),
+          const SizedBox(height: 14),
+          _buildCarCrewLog(state),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -585,23 +590,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                 .replaceAll('{rate}', ((state.teamCommissionRate as double) * 100).toStringAsFixed(0)),
             style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
-          if (widget.role != WasherHubRole.cashier && (state.onDutySharesNeedFix as bool)) ...[
-            const SizedBox(height: 6),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.redAccent),
-              ),
-              child: Text(
-                (state.tr('commissionSharesWarning') as String)
-                    .replaceAll('{total}', (state.onDutySharesTotalPercent as double).toStringAsFixed(0)),
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.redAccent),
-              ),
-            ),
-          ],
+          // New pay rules: each washer has their own rate (20% / 25%); no 100% total to check.
           const SizedBox(height: 6),
           ...dividends.values.map((div) {
             return Container(
@@ -656,9 +645,11 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    div.isPresent
-                        ? '${div.percentageShare.toStringAsFixed(1)}% • ${CurrencyFormatter.format(div.earnedETB)}'
-                        : 'Absent (0 ETB)',
+                    state.payRulesV2Active == true
+                        ? '${CurrencyFormatter.format(div.shareETB)} • ${state.tr('washerTipsToday')} ${CurrencyFormatter.format(div.tipETB)}'
+                        : (div.isPresent
+                            ? '${div.percentageShare.toStringAsFixed(1)}% • ${CurrencyFormatter.format(div.earnedETB)}'
+                            : 'Absent (0 ETB)'),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -674,14 +665,18 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
 
         // 8 Washers Attendance Toggle List
         Text(
-          widget.role == WasherHubRole.cashier
-              ? '${state.tr("washersTodayReadOnly")} (${washers.length})'
-              : '${state.tr("attendanceDesk")} (${washers.length} Washers)',
+          state.payRulesV2Active == true
+              ? '${state.tr("washerSharesTodayTitle")} (${washers.length})'
+              : (widget.role == WasherHubRole.cashier
+                  ? '${state.tr("washersTodayReadOnly")} (${washers.length})'
+                  : '${state.tr("attendanceDesk")} (${washers.length} Washers)'),
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
         ),
         const SizedBox(height: 6),
         ...washers.map((w) {
-          final isPresent = state.isWasherPresentToday(w.id);
+          // New pay rules: no attendance; each washer shows today's car share and tips.
+          final v2 = state.payRulesV2Active == true;
+          final isPresent = v2 ? true : state.isWasherPresentToday(w.id);
 
           return Container(
             margin: const EdgeInsets.only(bottom: 6),
@@ -729,7 +724,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              isPresent ? state.tr('onDutyBadge') : state.tr('absentBadge'),
+                              v2
+                                  ? '${(w.commissionRate * 100).toStringAsFixed(0)}%'
+                                  : (isPresent ? state.tr('onDutyBadge') : state.tr('absentBadge')),
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
@@ -746,6 +743,15 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           final directTip = state.getTodayDirectTipsForWasher(w.id) as double;
                           final displayEarned = isPresent || directTip > 0 ? CurrencyFormatter.format(earnedVal) : '0 ETB';
                           final tipTag = directTip > 0 ? ' (${state.tr("directAssignedTip")}: ${CurrencyFormatter.format(directTip)})' : '';
+                          if (v2) {
+                            final div = dividends[w.id];
+                            return Text(
+                              '${state.tr('washerShareToday')}: ${CurrencyFormatter.format((div?.shareETB as double?) ?? 0.0)} • '
+                              '${state.tr('washerTipsToday')}: ${CurrencyFormatter.format((div?.tipETB as double?) ?? 0.0)}',
+                              key: ValueKey('hub_share_${w.id}'),
+                              style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
+                            );
+                          }
                           return Text(
                             'Base: ${(w.commissionRate * 100).toStringAsFixed(1)}% • Earned: $displayEarned$tipTag • ${w.phone}',
                             style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
@@ -756,7 +762,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                   ),
                 ),
                 // Desks mark attendance in the booking screen; here it is read-only.
-                if (widget.role != WasherHubRole.cashier)
+                if (widget.role != WasherHubRole.cashier && !v2)
                   Switch.adaptive(
                     value: isPresent,
                     activeColor: AppColors.statusCompleted,
@@ -869,6 +875,18 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
     List<String> dayLabels,
     bool isMobile,
   ) {
+    // New pay rules: today's washer pool for the whole station (both desks); the
+    // month's shares are in "Washer shares of the month" beside the payroll.
+    if (state.payRulesV2Active == true) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WasherPoolTable(state: state, deskOnly: false),
+          const SizedBox(height: 14),
+          _buildCarCrewLog(state),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1023,7 +1041,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                   7,
                   (i) => DataColumn(
                     label: Text(
-                      '${dayLabels[i]}\n${weekDays[i].day}/${weekDays[i].month}',
+                      '${dayLabels[i]}\n${DateFormatter.formatDayMonth(weekDays[i])}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 10.5),
                     ),
@@ -1195,7 +1213,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
   ) {
     final washerPayouts = state.getWasherCommissionsForDateRange(periodRange.start, periodRange.end) as Map<String, double>;
     final periodLabel =
-        '${periodRange.start.day}/${periodRange.start.month}/${periodRange.start.year} - ${periodRange.end.day}/${periodRange.end.month}/${periodRange.end.year}';
+        DateFormatter.formatRange(periodRange.start, periodRange.end);
 
     showDialog(
       context: context,

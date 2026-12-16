@@ -23,6 +23,7 @@ import '../../domain/models/retail_item.dart';
 import '../../domain/models/stock_transaction.dart';
 import '../widgets/supply_estimate_panels.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/bishe_ai_executive_sheet.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 
 class StorekeeperDashboardScreen extends StatefulWidget {
   const StorekeeperDashboardScreen({super.key});
@@ -52,7 +53,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
   String _homeRangeLabel(dynamic state) {
     final r = _homeCustomRange;
     if (_homeRange == 'custom' && r != null) {
-      return '${r.start.day}/${r.start.month}/${r.start.year} – ${r.end.day}/${r.end.month}/${r.end.year}';
+      return DateFormatter.formatRange(r.start, r.end);
     }
     return state.tr('filterToday');
   }
@@ -75,8 +76,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           isSelected: _homeRange == 'custom',
           onTap: () async {
             final now = DateTime.now();
-            final picked = await showDateRangePicker(
-              context: context,
+            final picked = await AppDatePicker.pickDateRange(
+              context,
               firstDate: DateTime(2022),
               lastDate: now,
               initialDateRange: _homeCustomRange ??

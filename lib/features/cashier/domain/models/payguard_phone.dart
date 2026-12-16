@@ -62,12 +62,16 @@ class PayGuardPhone {
     );
   }
 
-  /// The accounts customers may pay to (Manager, Brighten, Owner), with the number to show for
-  /// [telebirr] (Telebirr phone) or CBE (account). Phones with no number set are skipped.
-  /// Stored order is kept.
+  /// The owner's personal account: only the Manager sends money to it, never customers.
+  static const String ownerId = 'owner';
+
+  /// The accounts customers may pay to (Manager, Brighten; not the owner's personal
+  /// account), with the number to show for [telebirr] (Telebirr phone) or CBE (account).
+  /// Phones with no number set are skipped. Stored order is kept.
   static List<PayGuardTarget> customerTargets(Iterable<PayGuardPhone> phones, {required bool telebirr}) {
     final out = <PayGuardTarget>[];
     for (final p in phones) {
+      if (p.id == ownerId) continue;
       final number = telebirr ? p.telebirrPhone : p.cbeAccount;
       if (number == null || number.isEmpty) continue;
       out.add(PayGuardTarget(id: p.id, label: p.displayName, number: number));

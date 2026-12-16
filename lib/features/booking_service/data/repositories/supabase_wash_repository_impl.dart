@@ -9,6 +9,11 @@ import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.d
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/monthly_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/tip_payout_sheet.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/held_cash.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/staff_credential.dart';
@@ -75,6 +80,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       'totalTipsAmount': closing.totalTipsAmount,
       if (closing.digitalCheckWarning != null) 'digitalCheckWarning': closing.digitalCheckWarning,
       if (closing.adminCorrections.isNotEmpty) 'adminCorrections': closing.adminCorrections,
+      if (closing.expectedCash != null) 'expectedCash': closing.expectedCash,
+      if (closing.countedCash != null) 'countedCash': closing.countedCash,
+      if (closing.floatKept > 0) 'floatKept': closing.floatKept,
+      if (closing.varianceReason != null && closing.varianceReason!.isNotEmpty) 'varianceReason': closing.varianceReason,
     };
     final tag = '$_handoverMetaPrefix${jsonEncode(meta)}]';
     return (cleanNote == null || cleanNote.isEmpty) ? tag : '$cleanNote\n$tag';
@@ -151,6 +160,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           adminCorrections: meta['adminCorrections'] is List
               ? (meta['adminCorrections'] as List).map((e) => e.toString()).toList()
               : base.adminCorrections,
+          expectedCash: meta['expectedCash'] == null ? null : _safeDouble(meta['expectedCash']),
+          countedCash: meta['countedCash'] == null ? null : _safeDouble(meta['countedCash']),
+          floatKept: _safeDouble(meta['floatKept']),
+          varianceReason: meta['varianceReason']?.toString(),
         );
       }
     } catch (e) {
@@ -208,6 +221,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     DateTime? confirmedAt,
     List<String>? washerIds,
     List<String>? crewIds,
+    List<String>? tipIds,
+    double tipAmount = 0.0,
+    List<String>? tipPaidIds,
+    String? ownerDesk,
     DateTime? washStartedAt,
     String? lateDay,
     String? lateNote,
@@ -218,7 +235,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     List<String>? orderChanges,
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
-    final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || washStartedAt != null || lateDay != null || lateNote != null;
+    final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || (tipIds != null && tipIds.isNotEmpty) || tipAmount > 0 || (tipPaidIds != null && tipPaidIds.isNotEmpty) || (ownerDesk != null && ownerDesk.isNotEmpty) || washStartedAt != null || lateDay != null || lateNote != null;
     if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty) && confirmStatus == null && standardPrice == null && priceSetBy == null && (orderChanges == null || orderChanges.isEmpty) && (addOnServices == null || addOnServices.isEmpty)) {
       return clean;
     }
@@ -250,6 +267,14 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (washerIds != null && washerIds.length > 1) 'washerIds': washerIds,
       // Washers present at Start Wash: they share this car's commission.
       if (crewIds != null) 'crewIds': crewIds,
+      // Washers ticked for the tip at payment.
+      if (tipIds != null && tipIds.isNotEmpty) 'tipIds': tipIds,
+      // Tip (amount received above the price): kept so it shows after reloading.
+      if (tipAmount > 0) 'tip': tipAmount,
+      // Washers whose tip the desk has paid in cash.
+      if (tipPaidIds != null && tipPaidIds.isNotEmpty) 'tipPaid': tipPaidIds,
+      // Desk that collects this car's payment (registered it, or got it by transfer).
+      if (ownerDesk != null && ownerDesk.isNotEmpty) 'owner': ownerDesk,
       if (washStartedAt != null) 'washStartedAt': washStartedAt.toIso8601String(),
       // Missed car approved later: commission goes into that day's payout.
       if (lateDay != null) 'lateDay': lateDay,
@@ -297,6 +322,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       confirmedAt: b.payment.confirmedAt,
       washerIds: b.assignedWasherIds,
       crewIds: b.crewWasherIds,
+      tipIds: b.tipWasherIds,
+      tipAmount: b.payment.tipAmount,
+      tipPaidIds: b.tipPaidWasherIds,
+      ownerDesk: b.ownerDesk,
       washStartedAt: b.washStartedAt,
       lateDay: b.lateCommissionDay,
       lateNote: b.lateNote,
@@ -1347,6 +1376,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       assignedWasherName: json['washer_1_name'] ?? json['washer_2_name'],
       assignedWasherIds: _idList(bookingMeta['washerIds']),
       crewWasherIds: _idList(bookingMeta['crewIds']),
+      tipWasherIds: _idList(bookingMeta['tipIds']),
+      tipPaidWasherIds: _idList(bookingMeta['tipPaid']),
+      ownerDesk: bookingMeta['owner']?.toString(),
       washStartedAt: bookingMeta['washStartedAt'] != null
           ? DateTime.tryParse(bookingMeta['washStartedAt'].toString())?.toLocal()
           : null,
@@ -1371,6 +1403,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         collectedByRole: bookingMeta['collectedByRole']?.toString(),
         collectedByName: bookingMeta['collectedByName']?.toString(),
         paidToPhone: bookingMeta['paidToPhone']?.toString(),
+        tipAmount: double.tryParse(bookingMeta['tip']?.toString() ?? '0') ?? 0.0,
         splitDigitalMethod: PaymentMethod.values.where((m) => m.name == bookingMeta['splitMethod']?.toString()).firstOrNull,
         confirmStatus: bookingMeta['confStatus']?.toString(),
         confirmedBy: bookingMeta['confBy']?.toString(),
@@ -2631,6 +2664,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       assignedWasherName: booking.assignedWasherName,
       assignedWasherIds: booking.assignedWasherIds,
       crewWasherIds: booking.crewWasherIds,
+      tipWasherIds: booking.tipWasherIds,
+      tipPaidWasherIds: booking.tipPaidWasherIds,
+      ownerDesk: booking.ownerDesk,
+      isHandedOverToManager: booking.isHandedOverToManager,
       washStartedAt: booking.washStartedAt,
       lateCommissionDay: booking.lateCommissionDay,
       lateNote: booking.lateNote,
@@ -3026,8 +3063,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<List<SalaryPayment>> getSalaryPayments(DateTime fromMonth, DateTime toMonth) async {
     if (!_isStaff) return _fallbackLocalRepo.getSalaryPayments(fromMonth, toMonth);
-    final a = '${SalaryPayment.monthKey(fromMonth)}-01';
-    final b = '${SalaryPayment.monthKey(toMonth)}-01';
+    // Pay months start on the 1st of an Ethiopian month (any Gregorian day).
+    final a = MonthlyExpense.monthKey(SalaryPayment.monthStart(fromMonth));
+    final b = MonthlyExpense.monthKey(SalaryPayment.monthStart(toMonth));
     final res = await _get('salary_payments?pay_month=gte.$a&pay_month=lte.$b&select=*&order=pay_month.desc&limit=1000');
     if (res is List) {
       final list = res.map(SalaryPayment.fromDbRow).whereType<SalaryPayment>().toList();
@@ -3069,11 +3107,167 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     if (!_isStaff) return _fallbackLocalRepo.getCommissionDisbursementsInRange(from, toExclusive);
     final a = CommissionDisbursement.dateKey(from);
     final b = CommissionDisbursement.dateKey(toExclusive);
-    final res = await _get('commission_disbursements?shift_date=gte.$a&shift_date=lt.$b&select=shift_date,desk,washer_shares,id&limit=800');
+    final res = await _get('commission_disbursements?shift_date=gte.$a&shift_date=lt.$b&select=shift_date,desk,washer_shares,washer_tips,id&limit=800');
     if (res is List) {
       return res.map(CommissionDisbursement.fromJson).whereType<CommissionDisbursement>().toList();
     }
     return _fallbackLocalRepo.getCommissionDisbursementsInRange(from, toExclusive);
+  }
+
+  @override
+  Future<List<WashBooking>> getPaidBookingsInRange(DateTime from, DateTime toInclusive) async {
+    if (!_isStaff) return _fallbackLocalRepo.getPaidBookingsInRange(from, toInclusive);
+    // A car can be paid a few days after it was booked: look back 3 days, then keep the
+    // ones paid in the period. Pages of 500, at most 6 (3000 bookings).
+    final a = Uri.encodeComponent(from.subtract(const Duration(days: 3)).toUtc().toIso8601String());
+    final b = Uri.encodeComponent(toInclusive.toUtc().toIso8601String());
+    final packages = await getPackages();
+    final out = <WashBooking>[];
+    for (var page = 0; page < 6; page++) {
+      final res = await _get('wash_bookings?select=*&is_paid=eq.true&created_at=gte.$a&created_at=lte.$b'
+          '&order=created_at.asc&limit=500&offset=${page * 500}');
+      if (res is! List) break;
+      for (final row in res.whereType<Map>()) {
+        try {
+          out.add(_mapBookingFromJson(Map<String, dynamic>.from(row), packages));
+        } catch (_) {}
+      }
+      if (res.length < 500) break;
+    }
+    return out.where((bk) {
+      final t = bk.payment.paidAt ?? bk.completedAt ?? bk.createdAt;
+      return !t.isBefore(from) && !t.isAfter(toInclusive);
+    }).toList();
+  }
+
+  @override
+  Future<List<AccountTransfer>> getAccountTransfersInRange(DateTime from, DateTime toExclusive) async {
+    if (!_isStaff) return _fallbackLocalRepo.getAccountTransfersInRange(from, toExclusive);
+    final a = Uri.encodeComponent(from.toUtc().toIso8601String());
+    final b = Uri.encodeComponent(toExclusive.toUtc().toIso8601String());
+    final res = await _get('account_transfers?select=*&transfer_at=gte.$a&transfer_at=lt.$b&order=transfer_at.desc&limit=300');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => AccountTransfer.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return _fallbackLocalRepo.getAccountTransfersInRange(from, toExclusive);
+  }
+
+  @override
+  Future<void> insertAccountTransfer(AccountTransfer transfer) async {
+    await _fallbackLocalRepo.insertAccountTransfer(transfer);
+    if (!_isStaff) return;
+    await _post('account_transfers', transfer.toDbRow());
+  }
+
+  @override
+  Future<List<MonthlyExpense>> getMonthlyExpenses(DateTime fromMonth, DateTime toMonth) async {
+    if (!_isStaff) return _fallbackLocalRepo.getMonthlyExpenses(fromMonth, toMonth);
+    final a = MonthlyExpense.monthKey(fromMonth);
+    final b = MonthlyExpense.monthKey(toMonth);
+    final res = await _get('monthly_expenses?select=*&month=gte.$a&month=lte.$b&limit=200');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => MonthlyExpense.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return _fallbackLocalRepo.getMonthlyExpenses(fromMonth, toMonth);
+  }
+
+  @override
+  Future<List<TipPayoutSheet>> getTipPayoutSheets(DateTime from) async {
+    if (!_isStaff) return _fallbackLocalRepo.getTipPayoutSheets(from);
+    final a = Uri.encodeComponent(from.toUtc().toIso8601String());
+    // No photo in the list (egress): it is loaded only when someone opens it.
+    final res = await _get('tip_payout_sheets?select=id,shift_date,desk,washer_tips,booking_ids,total,paid_by,paid_at'
+        '&paid_at=gte.$a&order=paid_at.desc&limit=200');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => TipPayoutSheet.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return _fallbackLocalRepo.getTipPayoutSheets(from);
+  }
+
+  @override
+  Future<String?> getTipPayoutSheetImage(String id) async {
+    final local = await _fallbackLocalRepo.getTipPayoutSheetImage(id);
+    if (local != null || !_isStaff) return local;
+    final res = await _get('tip_payout_sheets?select=sheet_image&id=eq.${Uri.encodeComponent(id)}&limit=1');
+    if (res is List && res.isNotEmpty) return res.first['sheet_image']?.toString();
+    return null;
+  }
+
+  @override
+  Future<List<HeldCash>> getHeldCash(DateTime since) async {
+    if (!_isStaff) return _fallbackLocalRepo.getHeldCash(since);
+    const cols = 'id,closing_id,held_by,held_by_role,amount,held_since,reason,status,settled_how,settled_to,settled_ref,settled_at,settled_by';
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    // Open ones (any age) and the ones settled in the period; never the photos.
+    final res = await _get('held_cash?select=$cols&or=(status.eq.open,settled_at.gte.$a)&order=held_since.desc&limit=200');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => HeldCash.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      for (final h in list) {
+        await _fallbackLocalRepo.upsertHeldCash(h);
+      }
+      return list;
+    }
+    return _fallbackLocalRepo.getHeldCash(since);
+  }
+
+  @override
+  Future<String?> getHeldCashProof(String id) async {
+    final local = await _fallbackLocalRepo.getHeldCashProof(id);
+    if (local != null || !_isStaff) return local;
+    final res = await _get('held_cash?select=proof_image&id=eq.${Uri.encodeComponent(id)}&limit=1');
+    if (res is List && res.isNotEmpty) return res.first['proof_image']?.toString();
+    return null;
+  }
+
+  @override
+  Future<List<BankDepositRecord>> getBankDeposits(DateTime since) async {
+    if (!_isStaff) return _fallbackLocalRepo.getBankDeposits(since);
+    const cols = 'id,deposited_by_name,deposited_by_role,amount_deposited,bank_name,account_number,'
+        'account_key,account_name,has_photo,bank_reference_number,notes,created_at';
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    final res = await _get('bank_deposits?select=$cols&created_at=gte.$a&order=created_at.desc&limit=300');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => BankDepositRecord.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return _fallbackLocalRepo.getBankDeposits(since);
+  }
+
+  @override
+  Future<String?> getBankDepositPhoto(String id) async {
+    final local = await _fallbackLocalRepo.getBankDepositPhoto(id);
+    if ((local != null && local.isNotEmpty) || !_isStaff) return local;
+    final res = await _get('bank_deposits?select=bank_slip_photo_url&id=eq.${Uri.encodeComponent(id)}&limit=1');
+    if (res is List && res.isNotEmpty) return res.first['bank_slip_photo_url']?.toString();
+    return null;
+  }
+
+  @override
+  Future<void> insertBankDeposit(BankDepositRecord deposit) async {
+    await _fallbackLocalRepo.insertBankDeposit(deposit);
+    if (!_isStaff) return;
+    await _post('bank_deposits?on_conflict=id', deposit.toDbRow(), prefer: 'resolution=merge-duplicates,return=minimal');
+  }
+
+  @override
+  Future<void> upsertHeldCash(HeldCash held) async {
+    await _fallbackLocalRepo.upsertHeldCash(held);
+    if (!_isStaff) return;
+    await _post('held_cash?on_conflict=id', held.toDbRow(), prefer: 'resolution=merge-duplicates,return=minimal');
+  }
+
+  @override
+  Future<void> insertTipPayoutSheet(TipPayoutSheet sheet) async {
+    await _fallbackLocalRepo.insertTipPayoutSheet(sheet);
+    if (!_isStaff) return;
+    await _post('tip_payout_sheets', sheet.toDbRow());
+  }
+
+  @override
+  Future<void> upsertMonthlyExpense(MonthlyExpense expense) async {
+    await _fallbackLocalRepo.upsertMonthlyExpense(expense);
+    if (!_isStaff) return;
+    await _post('monthly_expenses?on_conflict=month,category', expense.toDbRow(),
+        prefer: 'resolution=merge-duplicates,return=minimal');
   }
 
   @override

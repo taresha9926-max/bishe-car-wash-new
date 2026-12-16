@@ -24,6 +24,11 @@ import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_tran
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/monthly_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/tip_payout_sheet.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/held_cash.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/bank_deposit_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/payguard_phone.dart';
@@ -232,6 +237,28 @@ abstract class IInventoryRepository {
   Future<Map<String, int>> getStaffAbsentDays(DateTime from, DateTime toExclusive);
   /// Desk commission payout records in [from, toExclusive).
   Future<List<CommissionDisbursement>> getCommissionDisbursementsInRange(DateTime from, DateTime toExclusive);
+  /// Paid bookings of a period, for the month cards (several pages when needed).
+  Future<List<WashBooking>> getPaidBookingsInRange(DateTime from, DateTime toInclusive);
+  /// Money the Manager sent on from his account in [from, toExclusive).
+  Future<List<AccountTransfer>> getAccountTransfersInRange(DateTime from, DateTime toExclusive);
+  Future<void> insertAccountTransfer(AccountTransfer transfer);
+  /// The Admin's monthly expenses for the months fromMonth..toMonth (first days).
+  Future<List<MonthlyExpense>> getMonthlyExpenses(DateTime fromMonth, DateTime toMonth);
+  Future<void> upsertMonthlyExpense(MonthlyExpense expense);
+  /// Signed tips payroll sheets since [from] (without the photos).
+  Future<List<TipPayoutSheet>> getTipPayoutSheets(DateTime from);
+  /// The photo of one sheet (loaded only when opened).
+  Future<String?> getTipPayoutSheetImage(String id);
+  Future<void> insertTipPayoutSheet(TipPayoutSheet sheet);
+  /// Cash kept by a desk after closing: all open ones, and settled ones since [since]
+  /// (without the deposit photos).
+  Future<List<HeldCash>> getHeldCash(DateTime since);
+  Future<String?> getHeldCashProof(String id);
+  Future<void> upsertHeldCash(HeldCash held);
+  /// Bank deposits since [since] (without slip photos), the photo of one, and saving one.
+  Future<List<BankDepositRecord>> getBankDeposits(DateTime since);
+  Future<String?> getBankDepositPhoto(String id);
+  Future<void> insertBankDeposit(BankDepositRecord deposit);
   /// Super Admin delete of a booking with its commission entries; true when really deleted.
   Future<bool> deleteBookingCompletely(String bookingId);
   /// A bank SMS matched to a deleted booking goes back to "unmatched".

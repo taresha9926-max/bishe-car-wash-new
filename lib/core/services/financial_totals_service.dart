@@ -73,7 +73,12 @@ class FinancialTotals {
     required this.bankDeposits,
     required this.cashHandedOver,
     required this.drawerRemaining,
+    this.tipsPaidOut = 0.0,
   });
+
+  /// Tips the desk pays the washers in cash at closing (new pay rules), already taken
+  /// out of [drawerRemaining].
+  final double tipsPaidOut;
 
   /// Pool plus tips: what the washers receive in total.
   double get commissionPoolWithTips => commissionPool + tips;
@@ -96,10 +101,39 @@ class FinancialTotals {
 /// - Commission pool = commission rate (default 15%) × net service revenue. Tips are
 ///   added on top and go to the washer who served the car.
 /// - Drawer remaining = cash − petty cash − bank deposits − cash handed over (never below 0).
+///
+/// New pay rules, for money paid from [payRulesV2From]:
+/// - Each car / carpet's price is shared equally by the washers assigned to it: each
+///   washer's "share". Monthly commission (payroll) = (the washer's shares in the month −
+///   the washer's part of the washers' 25% of the month's expenses) × the washer's own
+///   rate (20% / 25%). VAT is one of those expenses (15% of money paid into Brighten's
+///   accounts), so the share is always the full price.
+/// - A tip (paid above the negotiated price) is shared equally by the washers ticked for
+///   it at payment and paid to them in cash from the drawer at closing.
 class FinancialTotalsService {
   FinancialTotalsService._();
 
   static const double vatRate = 0.15;
+
+  /// First station day of the new pay rules.
+  static final DateTime defaultPayRulesV2From = DateTime(2026, 12, 15);
+  static DateTime payRulesV2From = defaultPayRulesV2From;
+
+  static bool usesPayRulesV2(WashBooking b) => !revenueMoment(b).isBefore(payRulesV2From);
+
+  /// New rules: each assigned washer's share of one car / carpet (full price ÷ washers).
+  static Map<String, double> shareByWasherV2(WashBooking b) {
+    final assigned = b.assignedWasherIdList;
+    if (assigned.isEmpty) return const {};
+    final each = bookingAmount(b) / assigned.length;
+    return {for (final id in assigned) id: each};
+  }
+
+  /// New rules, before expenses: share × the washer's own rate (an estimate; the
+  /// monthly payroll takes the washers' part of the expenses off the shares first).
+  static Map<String, double> commissionByWasherV2(WashBooking b, double Function(String washerId) rateOf) {
+    return {for (final e in shareByWasherV2(b).entries) e.key: e.value * rateOf(e.key)};
+  }
 
   static double bookingAmount(WashBooking b) => b.payment.amount > 0 ? b.payment.amount : b.totalPrice;
 
@@ -146,6 +180,7 @@ class FinancialTotalsService {
     double cashHandedOver = 0,
     String? Function(PettyCashExpense e)? pettyRole,
     String? Function(BankDepositRecord d)? depositRole,
+    double Function(WashBooking b)? commissionOf,
   }) {
     final paid = bookings
         .where((b) =>
@@ -211,7 +246,12 @@ class FinancialTotalsService {
     final deposited = deposits
         .where((d) => inPeriod(d.depositedAt) && inScope(scope, depositRole?.call(d)))
         .fold<double>(0, (s, d) => s + d.amount);
-    final drawer = cash - petty - deposited - cashHandedOver;
+    // New rules: tips are paid to the washers in cash from the drawer at closing.
+    final tipsPaidOut = paid.where(usesPayRulesV2).fold<double>(0, (s, b) => s + b.payment.tipAmount);
+    final drawer = cash - petty - deposited - cashHandedOver - tipsPaidOut;
+    final commissionPool = commissionOf != null
+        ? paid.fold<double>(0, (s, b) => s + commissionOf(b))
+        : netService * commissionRate;
 
     return FinancialTotals(
       carsWashed: cars.length,
@@ -234,11 +274,12 @@ class FinancialTotalsService {
       netServiceRevenue: netService,
       netRevenue: netService + shower + retailRev,
       commissionRate: commissionRate,
-      commissionPool: netService * commissionRate,
+      commissionPool: commissionPool,
       pettyCash: petty,
       bankDeposits: deposited,
       cashHandedOver: cashHandedOver,
       drawerRemaining: drawer < 0 ? 0 : drawer,
+      tipsPaidOut: tipsPaidOut,
     );
   }
 

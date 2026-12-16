@@ -65,9 +65,9 @@ class AppStrings {
       AppLanguage.am: 'በሥራ ላይ ያሉ አጣቢዎች ድርሻ {total}% ነው እንጂ 100% አይደለም። አስተዳዳሪው እስኪያስተካክል ድርሻዎቹ በተመጣጣኝ ይስተካከላሉ።',
     },
     'commissionPoolLabel': {
-      AppLanguage.en: 'Pool: {rate}% of net revenue (after VAT)',
-      AppLanguage.om: 'Kuusaa: {rate}% galii qulqulluu (VAT booda)',
-      AppLanguage.am: 'ገንዳ፦ ከተጣራ ገቢ {rate}% (ከቫት በኋላ)',
+      AppLanguage.en: 'Each car: price ÷ assigned washers × each washer\'s own rate (paid to Brighten: after 15% VAT)',
+      AppLanguage.om: 'Konkolaataa tokkoon: gatii ÷ dhiqxoota ramadaman × sadarkaa dhiqaa tokkoo tokkoo (Brighten-tti kan kaffalame: VAT 15% booda)',
+      AppLanguage.am: 'በእያንዳንዱ መኪና፡ ዋጋ ÷ የተመደቡ አጣቢዎች × የእያንዳንዱ አጣቢ የራሱ መጠን (ወደ ብራይተን የተከፈለ፡ ከ15% ቫት በኋላ)',
     },
     'closedShiftEditLocked': {
       AppLanguage.en: 'This paid car belongs to a closed shift. Only the admin can change it, with a reason.',
@@ -1228,9 +1228,9 @@ class AppStrings {
       AppLanguage.am: 'ጠቅላላ ገቢ',
     },
     'kpiWasherCommission': {
-      AppLanguage.en: 'Washer Commission Pool',
-      AppLanguage.om: 'Kuusaa Komishiinii Dhiqtootaa',
-      AppLanguage.am: 'የአጣቢዎች ኮሚሽን ገንዳ',
+      AppLanguage.en: 'Washers\' gross pay',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa',
+      AppLanguage.am: 'የአጣቢዎች ጠቅላላ ክፍያ',
     },
     'kpiCarsWashed': {
       AppLanguage.en: 'Cars Washed',
@@ -1278,9 +1278,9 @@ class AppStrings {
       AppLanguage.am: 'የሂሳብ ባለሙያ ኦዲት ማዕከል ክፈት',
     },
     'teamCommissionDistribution': {
-      AppLanguage.en: '15% Team Commission Seniority Distribution',
-      AppLanguage.om: 'Qoqqoodama Komishiinii Garee 15% Sadarkaan',
-      AppLanguage.am: 'የ15% የቡድን አጣቢዎች ኮሚሽን በደረጃ ክፍፍል',
+      AppLanguage.en: 'Washers\' gross pay & team',
+      AppLanguage.om: 'Kaffaltii waliigalaa fi garee miciirtootaa',
+      AppLanguage.am: 'የአጣቢዎች ጠቅላላ ክፍያ እና ቡድን',
     },
     'disburseCommission': {
       AppLanguage.en: 'Disburse Commission Pool',
@@ -1665,8 +1665,8 @@ class AppStrings {
     'colStarted': {AppLanguage.en: 'Started', AppLanguage.om: 'Jalqabe', AppLanguage.am: 'የተጀመረ'},
     'colCar': {AppLanguage.en: 'Car / Carpet', AppLanguage.om: 'Konkolaataa / Kaarpeetii', AppLanguage.am: 'መኪና / ምንጣፍ'},
     'colPrice': {AppLanguage.en: 'Price', AppLanguage.om: 'Gatii', AppLanguage.am: 'ዋጋ'},
-    'colCommission': {AppLanguage.en: 'Commission', AppLanguage.om: 'Komishinii', AppLanguage.am: 'ኮሚሽን'},
-    'colSharedBy': {AppLanguage.en: 'Shared by (on duty)', AppLanguage.om: 'Kan qoodan (hojirra)', AppLanguage.am: 'የተካፈሉት (በስራ ላይ)'},
+    'colCommission': {AppLanguage.en: 'Gross pay', AppLanguage.om: 'Kaffaltii waliigalaa', AppLanguage.am: 'ጠቅላላ ክፍያ'},
+    'colSharedBy': {AppLanguage.en: 'Washers (assigned)', AppLanguage.om: 'Miciirtoota (ramadaman)', AppLanguage.am: 'አጣቢዎች (የተመደቡ)'},
     'colAssigned': {AppLanguage.en: 'Assigned (tips)', AppLanguage.om: 'Kan ramadaman (tippii)', AppLanguage.am: 'የተመደቡ (ቲፕ)'},
     'notPaidYet': {AppLanguage.en: 'Not paid yet', AppLanguage.om: 'Ammallee hin kaffalamne', AppLanguage.am: 'ገና አልተከፈለም'},
     'missedCarTitle': {
@@ -2263,9 +2263,9 @@ class AppStrings {
       AppLanguage.am: 'ጠቅላላ ገቢ',
     },
     'acctWasherAccrued': {
-      AppLanguage.en: 'Washer commission (accrued)',
-      AppLanguage.om: 'Komishinii dhiqattootaa (kuufame)',
-      AppLanguage.am: 'የአጣቢዎች ኮሚሽን (የተጠራቀመ)',
+      AppLanguage.en: 'Washers\' gross pay (before expenses)',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa (baasii dura)',
+      AppLanguage.am: 'የአጣቢዎች ጠቅላላ ክፍያ (ከወጪ በፊት)',
     },
     'acctPhysicalCash': {
       AppLanguage.en: 'Physical cash',
@@ -2438,9 +2438,9 @@ class AppStrings {
       AppLanguage.am: 'II. ቀጥተኛ የሽያጭ ወጪ (COGS)',
     },
     'pnlWasherComm': {
-      AppLanguage.en: 'Washer Team 15% Net Commission',
-      AppLanguage.om: 'Komishinii qulqulluu garee dhiqattootaa 15%',
-      AppLanguage.am: 'የአጣቢዎች ቡድን 15% ኮሚሽን',
+      AppLanguage.en: 'Washers\' gross pay',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa',
+      AppLanguage.am: 'የአጣቢዎች ጠቅላላ ክፍያ',
     },
     'pnlSoap': {
       AppLanguage.en: 'Storekeeper Soap Consumed (ዕቃ በዕቃ Exchange)',
@@ -3940,6 +3940,821 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'ownerCashierCar': {
+      AppLanguage.en: 'Cashier\'s car',
+      AppLanguage.om: 'Konkolaataa Kaashiraa',
+      AppLanguage.am: 'የገንዘብ ተቀባይዋ መኪና',
+    },
+    'ownerManagerCar': {
+      AppLanguage.en: 'Manager\'s car',
+      AppLanguage.om: 'Konkolaataa Manaajeraa',
+      AppLanguage.am: 'የማኔጀሩ መኪና',
+    },
+    'payByCashierOnly': {
+      AppLanguage.en: 'Booked by the Cashier: she collects the payment',
+      AppLanguage.om: 'Kaashiraan galmaa\'e: kaffaltii ishee sassaabdi',
+      AppLanguage.am: 'በገንዘብ ተቀባይዋ የተመዘገበ፤ ክፍያውን እሷ ትቀበላለች',
+    },
+    'payByManagerOnly': {
+      AppLanguage.en: 'Booked by the Manager: he collects the payment',
+      AppLanguage.om: 'Manaajeraan galmaa\'e: kaffaltii inni sassaaba',
+      AppLanguage.am: 'በማኔጀሩ የተመዘገበ፤ ክፍያውን እሱ ይቀበላል',
+    },
+    'transferToManager': {
+      AppLanguage.en: 'Give to Manager',
+      AppLanguage.om: 'Manaajeraaf kenni',
+      AppLanguage.am: 'ለማኔጀሩ ስጥ',
+    },
+    'transferToCashier': {
+      AppLanguage.en: 'Give to Cashier',
+      AppLanguage.om: 'Kaashiraaf kenni',
+      AppLanguage.am: 'ለገንዘብ ተቀባይዋ ስጥ',
+    },
+    'transferAllToManager': {
+      AppLanguage.en: 'Leaving? Give all my unpaid cars to the Manager',
+      AppLanguage.om: 'Deemtaa? Konkolaattota koo hin kaffalamne hunda Manaajeraaf kenni',
+      AppLanguage.am: 'ልትሄጂ ነው? ያልተከፈሉ መኪኖቼን በሙሉ ለማኔጀሩ ስጥ',
+    },
+    'transferAllToCashier': {
+      AppLanguage.en: 'Leaving? Give all my unpaid cars to the Cashier',
+      AppLanguage.om: 'Deemtaa? Konkolaattota koo hin kaffalamne hunda Kaashiraaf kenni',
+      AppLanguage.am: 'ልትሄድ ነው? ያልተከፈሉ መኪኖቼን በሙሉ ለገንዘብ ተቀባይዋ ስጥ',
+    },
+    'transferAllToManagerConfirm': {
+      AppLanguage.en: 'Give all your unpaid cars to the Manager? He will collect their payments.',
+      AppLanguage.om: 'Konkolaattota kee hin kaffalamne hunda Manaajeraaf kennitaa? Kaffaltii isaanii inni sassaaba.',
+      AppLanguage.am: 'ያልተከፈሉ መኪኖችሽን በሙሉ ለማኔጀሩ ትሰጫለሽ? ክፍያቸውን እሱ ይቀበላል።',
+    },
+    'transferAllToCashierConfirm': {
+      AppLanguage.en: 'Give all your unpaid cars to the Cashier? She will collect their payments.',
+      AppLanguage.om: 'Konkolaattota kee hin kaffalamne hunda Kaashiraaf kennitaa? Kaffaltii isaanii ishee sassaabdi.',
+      AppLanguage.am: 'ያልተከፈሉ መኪኖችህን በሙሉ ለገንዘብ ተቀባይዋ ትሰጣለህ? ክፍያቸውን እሷ ትቀበላለች።',
+    },
+    'carTransferredToManager': {
+      AppLanguage.en: 'given to the Manager',
+      AppLanguage.om: 'Manaajeraaf kennameera',
+      AppLanguage.am: 'ለማኔጀሩ ተሰጥቷል',
+    },
+    'carTransferredToCashier': {
+      AppLanguage.en: 'given to the Cashier',
+      AppLanguage.om: 'Kaashiraaf kennameera',
+      AppLanguage.am: 'ለገንዘብ ተቀባይዋ ተሰጥቷል',
+    },
+    'closingTipsThisShift': {
+      AppLanguage.en: 'Tips of this shift',
+      AppLanguage.om: 'Tiippii hojii kanaa',
+      AppLanguage.am: 'የዚህ ፈረቃ ቲፕ',
+    },
+    'closingTipsEarlierUnpaid': {
+      AppLanguage.en: 'Earlier tips not yet signed for',
+      AppLanguage.om: 'Tiippii duraa ammallee hin mallatteeffamne',
+      AppLanguage.am: 'ገና ያልተፈረመበት የቀደመ ቲፕ',
+    },
+    'keepWithMeOption': {
+      AppLanguage.en: 'Keep with me (settle later)',
+      AppLanguage.om: 'Na bira tursi (booda xumuri)',
+      AppLanguage.am: 'ከእኔ ጋር ይቆይ (በኋላ አስረክባለሁ)',
+    },
+    'keepWithMeSub': {
+      AppLanguage.en: 'Take the cash above the float home; deposit it later with a photo, or bring it to your next closing. Overdue at the end of your next day\'s shift.',
+      AppLanguage.om: 'Callaa maallaqa jalqabaa ol jiru mana geessi; booda suuraa wajjin galchi, ykn cufiinsa kee itti aanutti fidi. Dhuma hojii guyyaa itti aanuutti yeroon isaa darba.',
+      AppLanguage.am: 'ከመነሻ ገንዘቡ በላይ ያለውን ይዘው ይሂዱ፤ በኋላ በፎቶ ያስገቡ ወይም በቀጣዩ መዝጊያ ያምጡ። በቀጣዩ ቀን ፈረቃ መጨረሻ ጊዜው ያልፋል።',
+    },
+    'heldCashTitle': {
+      AppLanguage.en: 'Cash held after closing',
+      AppLanguage.om: 'Callaa cufiinsa booda qabame',
+      AppLanguage.am: 'ከመዝጊያ በኋላ የተያዘ ገንዘብ',
+    },
+    'heldCashDeskSub': {
+      AppLanguage.en: 'You kept this cash. Deposit it (with a photo) or tick it in your next closing.',
+      AppLanguage.om: 'Callaa kana qabatteetta. Galchi (suuraa wajjin) ykn cufiinsa kee itti aanu irratti mallattoo godhi.',
+      AppLanguage.am: 'ይህን ገንዘብ ይዘዋል። ያስገቡት (በፎቶ) ወይም በቀጣዩ መዝጊያ ላይ ምልክት ያድርጉ።',
+    },
+    'heldCashAdminSub': {
+      AppLanguage.en: 'Kept by a desk after closing, not yet deposited or handed over. Red = overdue.',
+      AppLanguage.om: 'Cufiinsa booda deeskiin qabame, ammallee hin galfamne ykn hin dabarfamne. Diimaa = yeroon darbe.',
+      AppLanguage.am: 'ከመዝጊያ በኋላ በዴስክ የተያዘ፣ ገና ያልገባ ወይም ያልተሰጠ። ቀይ = ጊዜው ያለፈ።',
+    },
+    'heldCashOverdue': {
+      AppLanguage.en: 'OVERDUE',
+      AppLanguage.om: 'YEROON DARBE',
+      AppLanguage.am: 'ጊዜው አልፏል',
+    },
+    'heldCashSettleDeposit': {
+      AppLanguage.en: 'Deposited',
+      AppLanguage.om: 'Galfameera',
+      AppLanguage.am: 'ገብቷል',
+    },
+    'heldCashOrNextClosing': {
+      AppLanguage.en: 'Or tick "Add held cash" in your next closing and hand it over there.',
+      AppLanguage.om: 'Ykn cufiinsa kee itti aanu irratti "Callaa qabame dabali" mallattoo godhii achitti dabarsi.',
+      AppLanguage.am: 'ወይም በቀጣዩ መዝጊያ "የተያዘ ገንዘብ ጨምር" ላይ ምልክት አድርገው እዚያ ያስረክቡ።',
+    },
+    'heldCashSettledTitle': {
+      AppLanguage.en: 'Held cash settled',
+      AppLanguage.om: 'Callaa qabame xumurame',
+      AppLanguage.am: 'የተያዘ ገንዘብ ተጠናቋል',
+    },
+    'heldCashDeposited': {
+      AppLanguage.en: 'deposited to',
+      AppLanguage.om: 'itti galfame',
+      AppLanguage.am: 'የገባው ወደ',
+    },
+    'heldCashBroughtToClosing': {
+      AppLanguage.en: 'brought to the next closing',
+      AppLanguage.om: 'cufiinsa itti aanutti fidame',
+      AppLanguage.am: 'ወደ ቀጣዩ መዝጊያ መጥቷል',
+    },
+    'heldCashDepositTo': {
+      AppLanguage.en: 'Deposited to which account?',
+      AppLanguage.om: 'Herrega kamitti galfame?',
+      AppLanguage.am: 'ወደ የትኛው ሂሳብ ገባ?',
+    },
+    'heldCashProofRequired': {
+      AppLanguage.en: 'Upload the photo of the deposit slip / transfer (required)',
+      AppLanguage.om: 'Suuraa waraqaa galchii / dabarsaa fe\'i (dirqama)',
+      AppLanguage.am: 'የማስገቢያ ደረሰኝ / የዝውውር ፎቶ ይጫኑ (ግዴታ)',
+    },
+    'heldCashSettled': {
+      AppLanguage.en: 'Held cash recorded as deposited.',
+      AppLanguage.om: 'Callaan qabame akka galfameetti galmaa\'eera.',
+      AppLanguage.am: 'የተያዘው ገንዘብ እንደገባ ተመዝግቧል።',
+    },
+    'heldCashSettleFailed': {
+      AppLanguage.en: 'Could not record the deposit.',
+      AppLanguage.om: 'Galchii galmeessuu hin dandeenye.',
+      AppLanguage.am: 'ማስገቢያውን መመዝገብ አልተቻለም።',
+    },
+    'heldCashRecorded': {
+      AppLanguage.en: 'Shift closed. The cash you kept is listed as held until you settle it.',
+      AppLanguage.om: 'Hojiin cufameera. Callaan qabatte hamma xumurtutti akka qabametti tarreeffama.',
+      AppLanguage.am: 'ፈረቃው ተዘግቷል። የያዙት ገንዘብ እስኪያስረክቡ ድረስ እንደተያዘ ይመዘገባል።',
+    },
+    'closingIncludeHeld': {
+      AppLanguage.en: 'Add the cash I kept after an earlier closing',
+      AppLanguage.om: 'Callaa cufiinsa duraa booda qabadhe dabali',
+      AppLanguage.am: 'ከቀድሞ መዝጊያ በኋላ የያዝኩትን ገንዘብ ጨምር',
+    },
+    'closingSalesTitle': {
+      AppLanguage.en: 'Sales of this shift',
+      AppLanguage.om: 'Gurgurtaa sa\'aatii hojii kanaa',
+      AppLanguage.am: 'የዚህ ፈረቃ ሽያጭ',
+    },
+    'closingSalesCars': {
+      AppLanguage.en: 'Cars',
+      AppLanguage.om: 'Konkolaattota',
+      AppLanguage.am: 'መኪኖች',
+    },
+    'closingSalesCarpets': {
+      AppLanguage.en: 'Carpets',
+      AppLanguage.om: 'Kaarpeetii',
+      AppLanguage.am: 'ምንጣፎች',
+    },
+    'closingSalesShowers': {
+      AppLanguage.en: 'Showers',
+      AppLanguage.om: 'Shaawarii',
+      AppLanguage.am: 'ሻወር',
+    },
+    'closingSalesShop': {
+      AppLanguage.en: 'Shop items',
+      AppLanguage.om: 'Meeshaalee suuqii',
+      AppLanguage.am: 'የሱቅ እቃዎች',
+    },
+    'closingSalesTotal': {
+      AppLanguage.en: 'Total sales',
+      AppLanguage.om: 'Waliigala gurgurtaa',
+      AppLanguage.am: 'ጠቅላላ ሽያጭ',
+    },
+    'closingTipsReceived': {
+      AppLanguage.en: 'Tips received (for the washers)',
+      AppLanguage.om: 'Tiippii galfame (miciirtootaaf)',
+      AppLanguage.am: 'የተቀበለ ቲፕ (ለአጣቢዎች)',
+    },
+    'closingMoneyWhereTitle': {
+      AppLanguage.en: 'Where the money went',
+      AppLanguage.om: 'Maallaqni eessa akka gale',
+      AppLanguage.am: 'ገንዘቡ የገባበት',
+    },
+    'closingMoneyCash': {
+      AppLanguage.en: 'Cash (in the drawer)',
+      AppLanguage.om: 'Callaa (kaaffaa keessa)',
+      AppLanguage.am: 'ጥሬ ገንዘብ (በካዝና)',
+    },
+    'closingMoneyNoAccount': {
+      AppLanguage.en: 'Digital, no account ticked',
+      AppLanguage.om: 'Dijitaalaa, herregni hin filatamne',
+      AppLanguage.am: 'ዲጂታል፣ ሂሳብ ያልተመረጠ',
+    },
+    'closingMoneyTotal': {
+      AppLanguage.en: 'Total received',
+      AppLanguage.om: 'Waliigala galfame',
+      AppLanguage.am: 'ጠቅላላ የተቀበለ',
+    },
+    'closingCashCheckTitle': {
+      AppLanguage.en: 'Cash drawer check',
+      AppLanguage.om: 'Mirkaneessa kaaffaa callaa',
+      AppLanguage.am: 'የካዝና ቆጠራ',
+    },
+    'closingOpeningFloat': {
+      AppLanguage.en: 'Opening float (kept in the drawer)',
+      AppLanguage.om: 'Maallaqa jalqabaa (kaaffaa keessatti hafu)',
+      AppLanguage.am: 'መነሻ ገንዘብ (በካዝና የሚቆይ)',
+    },
+    'closingExpectedCash': {
+      AppLanguage.en: 'Expected cash in the drawer',
+      AppLanguage.om: 'Callaa kaaffaa keessatti eegamu',
+      AppLanguage.am: 'በካዝና መኖር ያለበት ገንዘብ',
+    },
+    'closingCountedCash': {
+      AppLanguage.en: 'Cash counted now (required)',
+      AppLanguage.om: 'Callaa amma lakkaawame (dirqama)',
+      AppLanguage.am: 'አሁን የተቆጠረ ገንዘብ (ግዴታ)',
+    },
+    'closingCashMatches': {
+      AppLanguage.en: 'Counted cash matches',
+      AppLanguage.om: 'Callaan lakkaawame ni wal sima',
+      AppLanguage.am: 'የተቆጠረው ገንዘብ ይስማማል',
+    },
+    'closingCashOver': {
+      AppLanguage.en: 'Over',
+      AppLanguage.om: 'Dabalataa',
+      AppLanguage.am: 'ትርፍ',
+    },
+    'closingCashShort': {
+      AppLanguage.en: 'Short',
+      AppLanguage.om: 'Hir\'ina',
+      AppLanguage.am: 'ጉድለት',
+    },
+    'closingVarianceReason': {
+      AppLanguage.en: 'Reason for the difference (required)',
+      AppLanguage.om: 'Sababa garaagarummaa (dirqama)',
+      AppLanguage.am: 'የልዩነቱ ምክንያት (ግዴታ)',
+    },
+    'closingFloatKept': {
+      AppLanguage.en: 'Float kept in the drawer',
+      AppLanguage.om: 'Maallaqa kaaffaa keessatti hafe',
+      AppLanguage.am: 'በካዝና የቀረ መነሻ ገንዘብ',
+    },
+    'closingToHandOver': {
+      AppLanguage.en: 'To hand over / deposit',
+      AppLanguage.om: 'Kan dabarfamu / galfamu',
+      AppLanguage.am: 'የሚያስረክቡት / የሚያስገቡት',
+    },
+    'closingWashersTitle': {
+      AppLanguage.en: 'Washers and tips',
+      AppLanguage.om: 'Miciirtoota fi tiippii',
+      AppLanguage.am: 'አጣቢዎች እና ቲፕ',
+    },
+    'closingSendAccountReminder': {
+      AppLanguage.en: 'Record what you send to the owner or Brighten in the Money tab (Manager\'s account).',
+      AppLanguage.om: 'Kan abbaa qabeenyaatti ykn Brightenitti ergitu kutaa Maallaqaa keessatti galmeessi (herrega Manaajeraa).',
+      AppLanguage.am: 'ለባለቤቱ ወይም ለብራይተን የሚልኩትን በገንዘብ ገጽ (የማኔጀሩ ሂሳብ) ይመዝግቡ።',
+    },
+    'closingCountedRequired': {
+      AppLanguage.en: 'Count the cash in the drawer and enter it.',
+      AppLanguage.om: 'Callaa kaaffaa keessa jiru lakkaawii galchi.',
+      AppLanguage.am: 'በካዝና ያለውን ገንዘብ ቆጥረው ያስገቡ።',
+    },
+    'closingVarianceReasonRequired': {
+      AppLanguage.en: 'The counted cash differs from the expected cash: write the reason.',
+      AppLanguage.om: 'Callaan lakkaawame kan eegamu irraa adda: sababa barreessi.',
+      AppLanguage.am: 'የተቆጠረው ገንዘብ ከሚጠበቀው ይለያል፤ ምክንያቱን ይጻፉ።',
+    },
+    'calendarSwitchTip': {
+      AppLanguage.en: 'Switch calendar: Ethiopian (E.C.) / Gregorian (G.C.)',
+      AppLanguage.om: 'Kaaleendara jijjiiri: Itoophiyaa (A.L.I) / Gorgooriyaa (A.L.F)',
+      AppLanguage.am: 'የቀን መቁጠሪያ ቀይር: ኢትዮጵያ (ዓ.ም) / ግሪጎሪያን (እ.ኤ.አ)',
+    },
+    'tipSheetPrintTitle': {
+      AppLanguage.en: 'Washers\' tips payroll',
+      AppLanguage.om: 'Kaffaltii tiippii miciirtootaa',
+      AppLanguage.am: 'የአጣቢዎች የቲፕ ክፍያ ዝርዝር',
+    },
+    'tipSheetSignature': {
+      AppLanguage.en: 'Washer\'s signature',
+      AppLanguage.om: 'Mallattoo miciiraa',
+      AppLanguage.am: 'የአጣቢ ፊርማ',
+    },
+    'tipSheetPrint': {
+      AppLanguage.en: 'Print tips payroll',
+      AppLanguage.om: 'Kaffaltii tiippii maxxansi',
+      AppLanguage.am: 'የቲፕ ክፍያ ዝርዝር አትም',
+    },
+    'tipSheetMarkPaidButton': {
+      AppLanguage.en: 'Mark tips paid (upload signed sheet)',
+      AppLanguage.om: 'Tiippiin kaffalameera (waraqaa mallatteeffame fe\'i)',
+      AppLanguage.am: 'ቲፕ ተከፍሏል (የተፈረመውን ወረቀት ይጫኑ)',
+    },
+    'tipSheetMarkPaidTitle': {
+      AppLanguage.en: 'Tips paid to the washers',
+      AppLanguage.om: 'Tiippii miciirtootaaf kaffalame',
+      AppLanguage.am: 'ለአጣቢዎች የተከፈለ ቲፕ',
+    },
+    'tipSheetMarkPaidSub': {
+      AppLanguage.en: 'Pay each washer in cash, have them sign the paper payroll, then upload a photo of the signed sheet. Without the photo the tips stay "To pay".',
+      AppLanguage.om: 'Miciiraa tokkoon tokkoon callaan kaffali, waraqaa kaffaltii irratti akka mallatteessan godhi, achii suuraa waraqaa mallatteeffame fe\'i. Suuraa malee tiippiin "Kan kaffalamu" ta\'ee hafa.',
+      AppLanguage.am: 'ለእያንዳንዱ አጣቢ በጥሬ ይክፈሉ፣ በወረቀቱ ላይ ያስፈርሙ፣ ከዚያ የተፈረመውን ወረቀት ፎቶ ይጫኑ። ያለ ፎቶ ቲፑ "የሚከፈል" ሆኖ ይቆያል።',
+    },
+    'tipSheetUploadRequired': {
+      AppLanguage.en: 'Upload the photo of the signed sheet (required)',
+      AppLanguage.om: 'Suuraa waraqaa mallatteeffamee fe\'i (dirqama)',
+      AppLanguage.am: 'የተፈረመውን ወረቀት ፎቶ ይጫኑ (ግዴታ)',
+    },
+    'tipSheetConfirm': {
+      AppLanguage.en: 'Confirm paid',
+      AppLanguage.om: 'Kaffaluu mirkaneessi',
+      AppLanguage.am: 'መከፈሉን አረጋግጥ',
+    },
+    'tipSheetSaved': {
+      AppLanguage.en: 'Tips marked paid with the signed sheet.',
+      AppLanguage.om: 'Tiippiin waraqaa mallatteeffameen kaffalameera jedhameera.',
+      AppLanguage.am: 'ቲፕ ከተፈረመው ወረቀት ጋር እንደተከፈለ ተመዝግቧል።',
+    },
+    'tipSheetNothing': {
+      AppLanguage.en: 'No unpaid tips to mark.',
+      AppLanguage.om: 'Tiippiin hin kaffalamne hin jiru.',
+      AppLanguage.am: 'ያልተከፈለ ቲፕ የለም።',
+    },
+    'tipSheetPhoto': {
+      AppLanguage.en: 'Signed tips sheet',
+      AppLanguage.om: 'Waraqaa tiippii mallatteeffame',
+      AppLanguage.am: 'የተፈረመ የቲፕ ወረቀት',
+    },
+    'closingTipsSheetSub': {
+      AppLanguage.en: 'Print the tips payroll, pay each washer in cash and have them sign. Then upload the signed sheet in Petty cash & emergency (Mark tips paid). Until then the tips stay "To pay".',
+      AppLanguage.om: 'Kaffaltii tiippii maxxansi, miciiraa tokkoon tokkoon callaan kaffali, akka mallatteessan godhi. Achii Maallaqa xixiqqaa fi ariifachiisaa keessatti waraqaa mallatteeffame fe\'i. Hamma sanaatti tiippiin "Kan kaffalamu" ta\'ee hafa.',
+      AppLanguage.am: 'የቲፕ ክፍያ ዝርዝሩን ያትሙ፣ ለእያንዳንዱ አጣቢ በጥሬ ይክፈሉ እና ያስፈርሙ። ከዚያ በፔቲ ካሽ እና ድንገተኛ ውስጥ የተፈረመውን ወረቀት ይጫኑ። እስከዚያ ቲፑ "የሚከፈል" ሆኖ ይቆያል።',
+    },
+    'tipPaidAtClosing': {
+      AppLanguage.en: 'Paid at closing ✓',
+      AppLanguage.om: 'Cufiinsa irratti kaffalame ✓',
+      AppLanguage.am: 'በመዝጊያ ተከፍሏል ✓',
+    },
+    'expensesTitle': {
+      AppLanguage.en: 'Monthly expenses',
+      AppLanguage.om: 'Baasii ji\'aa',
+      AppLanguage.am: 'ወርሃዊ ወጪዎች',
+    },
+    'expensesSub': {
+      AppLanguage.en: 'Entered by the Admin; VAT is worked out from Brighten\'s accounts. The washers carry 25% of the total, shared equally, taken off their car shares before their rate.',
+      AppLanguage.om: 'Bulchaan galcha; VAT herrega Brighten irraa herregama. Miciirtoonni waliigala irraa 25% qixxee qooddatu, qooda konkolaataa isaanii irraa dhibbentaa dura hir\'ifama.',
+      AppLanguage.am: 'በአስተዳዳሪው ይገባል፤ ቫት ከብራይተን ሂሳብ ይሰላል። አጣቢዎች ከድምሩ 25% በእኩል ይጋራሉ፣ ከመኪና ድርሻቸው መቶኛ ከመተግበሩ በፊት ይቀነሳል።',
+    },
+    'expense_rent': {
+      AppLanguage.en: 'House rent',
+      AppLanguage.om: 'Kiraa manaa',
+      AppLanguage.am: 'የቤት ኪራይ',
+    },
+    'expense_chemicals': {
+      AppLanguage.en: 'Chemicals',
+      AppLanguage.om: 'Keemikaalota',
+      AppLanguage.am: 'ኬሚካሎች',
+    },
+    'expense_gov_tax': {
+      AppLanguage.en: 'Government tax',
+      AppLanguage.om: 'Gibira mootummaa',
+      AppLanguage.am: 'የመንግሥት ግብር',
+    },
+    'expense_misc': {
+      AppLanguage.en: 'Miscellaneous',
+      AppLanguage.om: 'Baasii adda addaa',
+      AppLanguage.am: 'ልዩ ልዩ',
+    },
+    'expenseVatAuto': {
+      AppLanguage.en: 'VAT (15%, from Brighten\'s accounts)',
+      AppLanguage.om: 'VAT (15%, herrega Brighten irraa)',
+      AppLanguage.am: 'ቫት (15%፣ ከብራይተን ሂሳብ)',
+    },
+    'expensesTotal': {
+      AppLanguage.en: 'Total expenses',
+      AppLanguage.om: 'Waliigala baasii',
+      AppLanguage.am: 'ጠቅላላ ወጪ',
+    },
+    'expensesWashersPart': {
+      AppLanguage.en: 'Washers\' part (25%)',
+      AppLanguage.om: 'Qooda miciirtootaa (25%)',
+      AppLanguage.am: 'የአጣቢዎች ድርሻ (25%)',
+    },
+    'expensesPerWasher': {
+      AppLanguage.en: 'Per washer',
+      AppLanguage.om: 'Miciiraa tokkoof',
+      AppLanguage.am: 'ለአንድ አጣቢ',
+    },
+    'expensesSave': {
+      AppLanguage.en: 'Save expenses',
+      AppLanguage.om: 'Baasii olkaa\'i',
+      AppLanguage.am: 'ወጪዎችን አስቀምጥ',
+    },
+    'expensesSaved': {
+      AppLanguage.en: 'Expenses saved. Washers\' pay updated.',
+      AppLanguage.om: 'Baasiin olkaa\'ameera. Kaffaltiin miciirtootaa haaromfameera.',
+      AppLanguage.am: 'ወጪዎች ተቀምጠዋል። የአጣቢዎች ክፍያ ተዘምኗል።',
+    },
+    'expensesSentForApproval': {
+      AppLanguage.en: 'Sent to the Super Admin for approval.',
+      AppLanguage.om: 'Raggaasisuuf Bulchaa Olaanaatti ergameera.',
+      AppLanguage.am: 'ለማጽደቅ ወደ ዋና አስተዳዳሪ ተልኳል።',
+    },
+    'expensesSaveFailed': {
+      AppLanguage.en: 'Could not save the expenses',
+      AppLanguage.om: 'Baasii olkaa\'uu hin dandeenye',
+      AppLanguage.am: 'ወጪዎችን ማስቀመጥ አልተቻለም',
+    },
+    'expensesPickOneMonth': {
+      AppLanguage.en: 'Pick a single month to enter its expenses.',
+      AppLanguage.om: 'Baasii galchuuf ji\'a tokko filadhu.',
+      AppLanguage.am: 'ወጪዎችን ለማስገባት አንድ ወር ይምረጡ።',
+    },
+    'apprMonthlyExpense': {
+      AppLanguage.en: 'Monthly expense',
+      AppLanguage.om: 'Baasii ji\'aa',
+      AppLanguage.am: 'ወርሃዊ ወጪ',
+    },
+    'acctManagerAccountTitle': {
+      AppLanguage.en: 'Manager\'s account (CBE / Telebirr)',
+      AppLanguage.om: 'Herrega Manaajeraa (CBE / Telebirr)',
+      AppLanguage.am: 'የማኔጀሩ ሂሳብ (CBE / ቴሌብር)',
+    },
+    'acctManagerAccountSub': {
+      AppLanguage.en: 'Money customers paid into the Manager\'s account this month, and what he sent on: to the owner\'s personal account (no VAT) or to Brighten\'s account (15% VAT).',
+      AppLanguage.om: 'Maallaqa maamiltoonni ji\'a kana herrega Manaajeraatti kaffalan, fi kan inni dabarse: herrega dhuunfaa abbaa qabeenyaatti (VAT malee) ykn herrega Brightenitti (VAT 15%).',
+      AppLanguage.am: 'ደንበኞች በዚህ ወር ወደ ማኔጀሩ ሂሳብ የከፈሉት ገንዘብ እና እሱ ያስተላለፈው: ወደ ባለቤቱ የግል ሂሳብ (ያለ ቫት) ወይም ወደ ብራይተን ሂሳብ (15% ቫት)።',
+    },
+    'acctReceivedFromCustomers': {
+      AppLanguage.en: 'Received from customers',
+      AppLanguage.om: 'Maamiltoota irraa kan galfame',
+      AppLanguage.am: 'ከደንበኞች የተቀበለው',
+    },
+    'acctTipsInAccount': {
+      AppLanguage.en: 'Washers\' tips in it (already paid in cash)',
+      AppLanguage.om: 'Tiippii miciirtootaa keessa jiru (callaan kaffalameera)',
+      AppLanguage.am: 'በውስጡ ያለ የአጣቢዎች ቲፕ (በጥሬ ተከፍሏል)',
+    },
+    'acctSentToOwner': {
+      AppLanguage.en: 'Sent to the owner\'s account',
+      AppLanguage.om: 'Herrega abbaa qabeenyaatti kan ergame',
+      AppLanguage.am: 'ወደ ባለቤቱ ሂሳብ የተላከ',
+    },
+    'acctSentToBrighten': {
+      AppLanguage.en: 'Sent to Brighten\'s account',
+      AppLanguage.om: 'Herrega Brightenitti kan ergame',
+      AppLanguage.am: 'ወደ ብራይተን ሂሳብ የተላከ',
+    },
+    'acctNotYetSent': {
+      AppLanguage.en: 'Not yet sent',
+      AppLanguage.om: 'Ammallee hin ergamne',
+      AppLanguage.am: 'ገና ያልተላከ',
+    },
+    'acctRecordTransfer': {
+      AppLanguage.en: 'Record money I sent',
+      AppLanguage.om: 'Maallaqa erge galmeessi',
+      AppLanguage.am: 'የላክሁትን ገንዘብ መዝግብ',
+    },
+    'acctToOwner': {
+      AppLanguage.en: 'To the owner',
+      AppLanguage.om: 'Abbaa qabeenyaatti',
+      AppLanguage.am: 'ወደ ባለቤቱ',
+    },
+    'acctToBrighten': {
+      AppLanguage.en: 'To Brighten',
+      AppLanguage.om: 'Brightenitti',
+      AppLanguage.am: 'ወደ ብራይተን',
+    },
+    'acctTransferRef': {
+      AppLanguage.en: 'Reference (optional)',
+      AppLanguage.om: 'Lakkoofsa wabii (dirqama miti)',
+      AppLanguage.am: 'ማጣቀሻ (አማራጭ)',
+    },
+    'acctTransferSave': {
+      AppLanguage.en: 'Save',
+      AppLanguage.om: 'Olkaa\'i',
+      AppLanguage.am: 'አስቀምጥ',
+    },
+    'acctTransferSaved': {
+      AppLanguage.en: 'Transfer saved.',
+      AppLanguage.om: 'Dabarsi olkaa\'ameera.',
+      AppLanguage.am: 'ዝውውሩ ተቀምጧል።',
+    },
+    'acctTransferFailed': {
+      AppLanguage.en: 'Could not save the transfer',
+      AppLanguage.om: 'Dabarsi olkaa\'uu hin dandeenye',
+      AppLanguage.am: 'ዝውውሩን ማስቀመጥ አልተቻለም',
+    },
+    'acctTransferNeedAmount': {
+      AppLanguage.en: 'Enter an amount for the owner or for Brighten.',
+      AppLanguage.om: 'Abbaa qabeenyaaf ykn Brighteniif hanga galchi.',
+      AppLanguage.am: 'ለባለቤቱ ወይም ለብራይተን መጠን ያስገቡ።',
+    },
+    'acctTransfersThisMonth': {
+      AppLanguage.en: 'Transfers in this period',
+      AppLanguage.om: 'Dabarsoota yeroo kanaa',
+      AppLanguage.am: 'በዚህ ጊዜ የተደረጉ ዝውውሮች',
+    },
+    'acctTransfersNone': {
+      AppLanguage.en: 'No transfers recorded yet.',
+      AppLanguage.om: 'Dabarsi galmaa\'e hin jiru.',
+      AppLanguage.am: 'እስካሁን የተመዘገበ ዝውውር የለም።',
+    },
+    'acctAccountsVatTitle': {
+      AppLanguage.en: 'Accounts & VAT',
+      AppLanguage.om: 'Herregoota fi VAT',
+      AppLanguage.am: 'ሂሳቦች እና ቫት',
+    },
+    'acctBrightenSection': {
+      AppLanguage.en: 'Brighten\'s account (CBE / Telebirr)',
+      AppLanguage.om: 'Herrega Brighten (CBE / Telebirr)',
+      AppLanguage.am: 'የብራይተን ሂሳብ (CBE / ቴሌብር)',
+    },
+    'acctBrightenFromCustomers': {
+      AppLanguage.en: 'Paid by customers (cars, carpets, showers, shop)',
+      AppLanguage.om: 'Maamiltootaan kan kaffalame (konkolaataa, kaarpeetii, shaawarii, suuqii)',
+      AppLanguage.am: 'በደንበኞች የተከፈለ (መኪና፣ ምንጣፍ፣ ሻወር፣ ሱቅ)',
+    },
+    'acctVatBase': {
+      AppLanguage.en: 'Station money into Brighten',
+      AppLanguage.om: 'Maallaqa buufataa Brightenitti gale',
+      AppLanguage.am: 'ወደ ብራይተን የገባ የጣቢያ ገንዘብ',
+    },
+    'acctVat15': {
+      AppLanguage.en: 'VAT (15%)',
+      AppLanguage.om: 'VAT (15%)',
+      AppLanguage.am: 'ቫት (15%)',
+    },
+    'acctTipsNotVat': {
+      AppLanguage.en: 'Washers\' tips paid into Brighten (no VAT)',
+      AppLanguage.om: 'Tiippii miciirtootaa Brightenitti kaffalame (VAT hin qabu)',
+      AppLanguage.am: 'ወደ ብራይተን የተከፈለ የአጣቢዎች ቲፕ (ቫት የለውም)',
+    },
+    'washerTeamCardSub': {
+      AppLanguage.en: 'Today\'s washer pool: cars, shares and tips',
+      AppLanguage.om: 'Kuusaa miciirtootaa har\'aa: konkolaattota, qooda fi tiippii',
+      AppLanguage.am: 'የዛሬ የአጣቢዎች ድርሻ: መኪኖች፣ ድርሻ እና ቲፕ',
+    },
+    'washerSharesMonthTitle': {
+      AppLanguage.en: 'Washer shares of the month',
+      AppLanguage.om: 'Qooda miciirtootaa ji\'aa',
+      AppLanguage.am: 'የወሩ የአጣቢዎች ድርሻ',
+    },
+    'washerSharesMonthSub': {
+      AppLanguage.en: 'Car shares (each car\'s price ÷ its washers). At month end: base = shares − part of the expenses (25% of the month\'s expenses ÷ washers); washer\'s pay = base × rate. Tap a washer for their cars.',
+      AppLanguage.om: 'Qooda konkolaataa (gatii konkolaataa ÷ miciirtoota isaa). Dhuma ji\'aa: bu\'uura = qooda − qooda baasii (baasii ji\'aa 25% ÷ miciirtoota); kaffaltii miciiraa = bu\'uura × dhibbentaa. Konkolaattota isaa ilaaluuf miciiraa tuqi.',
+      AppLanguage.am: 'የመኪና ድርሻ (የመኪናው ዋጋ ÷ አጣቢዎቹ)። በወሩ መጨረሻ: መሠረት = ድርሻ − የወጪ ድርሻ (የወሩ ወጪ 25% ÷ አጣቢዎች)፤ የአጣቢ ክፍያ = መሠረት × መቶኛ። መኪኖቹን ለማየት አጣቢውን ይንኩ።',
+    },
+    'washerPayCol': {
+      AppLanguage.en: 'Washer\'s pay',
+      AppLanguage.om: 'Kaffaltii miciiraa',
+      AppLanguage.am: 'የአጣቢ ክፍያ',
+    },
+    'washerExpensePartCol': {
+      AppLanguage.en: 'Part of expenses',
+      AppLanguage.om: 'Qooda baasii',
+      AppLanguage.am: 'የወጪ ድርሻ',
+    },
+    'washerBaseCol': {
+      AppLanguage.en: 'Base',
+      AppLanguage.om: 'Bu\'uura',
+      AppLanguage.am: 'መሠረት',
+    },
+    'washerRateCol': {
+      AppLanguage.en: 'Rate',
+      AppLanguage.om: 'Dhibbentaa',
+      AppLanguage.am: 'መቶኛ',
+    },
+    'closingNoticeDay': {
+      AppLanguage.en: 'Day shift closed',
+      AppLanguage.om: 'Hojiin guyyaa cufame',
+      AppLanguage.am: 'የቀን ፈረቃ ተዘግቷል',
+    },
+    'closingNoticeNight': {
+      AppLanguage.en: 'Night shift closed',
+      AppLanguage.om: 'Hojiin halkanii cufame',
+      AppLanguage.am: 'የሌሊት ፈረቃ ተዘግቷል',
+    },
+    'payrollPickRange': {
+      AppLanguage.en: 'Pick dates',
+      AppLanguage.om: 'Guyyaa filadhu',
+      AppLanguage.am: 'ቀን ይምረጡ',
+    },
+    'tipPayoutsTitle': {
+      AppLanguage.en: 'Washers\' tips from digital payments',
+      AppLanguage.om: 'Tiippii miciirtootaa kaffaltii dijitaalaa irraa',
+      AppLanguage.am: 'ከዲጂታል ክፍያ የአጣቢዎች ቲፕ',
+    },
+    'tipPayoutsSub': {
+      AppLanguage.en: 'Paid to each washer in cash by the desk that took the payment. Not a station expense: the owner of the account that received the tip owes it back to the drawer.',
+      AppLanguage.om: 'Deeskii kaffaltii fudhateen miciiraa tokkoon tokkoon maallaqa callaan kaffalama. Baasii buufataa miti: abbaan herrega tiippii fudhate kaaffaa deebisa.',
+      AppLanguage.am: 'ክፍያውን በተቀበለው ዴስክ ለእያንዳንዱ አጣቢ በጥሬ ገንዘብ ይከፈላል። የጣቢያ ወጪ አይደለም፤ ቲፑን የተቀበለው ሂሳብ ባለቤት ለካዝናው ይመልሳል።',
+    },
+    'tipToPay': {
+      AppLanguage.en: 'To pay',
+      AppLanguage.om: 'Kan kaffalamu',
+      AppLanguage.am: 'የሚከፈል',
+    },
+    'tipMarkPaid': {
+      AppLanguage.en: 'Paid',
+      AppLanguage.om: 'Kaffalameera',
+      AppLanguage.am: 'ተከፍሏል',
+    },
+    'tipPaidDone': {
+      AppLanguage.en: 'Paid ✓',
+      AppLanguage.om: 'Kaffalame ✓',
+      AppLanguage.am: 'ተከፍሏል ✓',
+    },
+    'tipStatus': {
+      AppLanguage.en: 'Status',
+      AppLanguage.om: 'Haala',
+      AppLanguage.am: 'ሁኔታ',
+    },
+    'tipOwedBy': {
+      AppLanguage.en: 'Received in (owes it back)',
+      AppLanguage.om: 'Kan itti galfame (deebisa)',
+      AppLanguage.am: 'የገባበት (የሚመልሰው)',
+    },
+    'tipOwedBack': {
+      AppLanguage.en: 'Owed back to the drawers',
+      AppLanguage.om: 'Kaaffaatti kan deebi\'u',
+      AppLanguage.am: 'ለካዝናው የሚመለስ',
+    },
+    'tipFromManagerAccount': {
+      AppLanguage.en: 'Manager\'s account',
+      AppLanguage.om: 'Herrega Manaajeraa',
+      AppLanguage.am: 'የማኔጀሩ ሂሳብ',
+    },
+    'tipFromBrightenAccount': {
+      AppLanguage.en: 'Brighten\'s account',
+      AppLanguage.om: 'Herrega Brighten',
+      AppLanguage.am: 'የብራይተን ሂሳብ',
+    },
+    'tipFromOwnerAccount': {
+      AppLanguage.en: 'Owner\'s account',
+      AppLanguage.om: 'Herrega abbaa qabeenyaa',
+      AppLanguage.am: 'የባለቤቱ ሂሳብ',
+    },
+    'tipFromStationAccount': {
+      AppLanguage.en: 'Station account',
+      AppLanguage.om: 'Herrega buufataa',
+      AppLanguage.am: 'የጣቢያ ሂሳብ',
+    },
+    'paymentCustomerPaid': {
+      AppLanguage.en: 'Customer paid',
+      AppLanguage.om: 'Maamilli kaffale',
+      AppLanguage.am: 'ደንበኛው የከፈለው',
+    },
+    'paymentWashersShareTitle': {
+      AppLanguage.en: 'Washers\' share of this car',
+      AppLanguage.om: 'Qooda miciirtootaa konkolaataa kanaa',
+      AppLanguage.am: 'የዚህ መኪና የአጣቢዎች ድርሻ',
+    },
+    'paymentShareLegend': {
+      AppLanguage.en: 'Share of the price + tip = total (gross pay is worked out from the share).',
+      AppLanguage.om: 'Qooda gatii + tiippii = waliigala (kaffaltiin waliigalaa qooda irraa herregama).',
+      AppLanguage.am: 'የዋጋ ድርሻ + ቲፕ = ድምር (ጠቅላላ ክፍያው ከድርሻው ይሰላል)።',
+    },
+    'washerPoolTableTitle': {
+      AppLanguage.en: 'Daily washer pool',
+      AppLanguage.om: 'Kuusaa miciirtootaa guyyaa',
+      AppLanguage.am: 'የዕለቱ የአጣቢዎች ድርሻ',
+    },
+    'washerPoolTableSub': {
+      AppLanguage.en: 'Each paid car: price paid, each washer\'s share (before expenses and rate), tip and total.',
+      AppLanguage.om: 'Konkolaataa kaffalame tokkoon tokkoon: gatii kaffalame, qooda miciiraa (baasii fi dhibbentaa dura), tiippii fi waliigala.',
+      AppLanguage.am: 'ለእያንዳንዱ የተከፈለ መኪና: የተከፈለ ዋጋ፣ የእያንዳንዱ አጣቢ ድርሻ (ከወጪና ከመቶኛ በፊት)፣ ቲፕ እና ድምር።',
+    },
+    'washerPoolEmpty': {
+      AppLanguage.en: 'No paid cars yet today.',
+      AppLanguage.om: 'Har\'a konkolaataan kaffalame hin jiru.',
+      AppLanguage.am: 'ዛሬ እስካሁን የተከፈለ መኪና የለም።',
+    },
+    'poolColTime': {
+      AppLanguage.en: 'Date',
+      AppLanguage.om: 'Guyyaa',
+      AppLanguage.am: 'ቀን',
+    },
+    'poolColWasher': {
+      AppLanguage.en: 'Washer',
+      AppLanguage.om: 'Miciiraa',
+      AppLanguage.am: 'አጣቢ',
+    },
+    'poolColPlate': {
+      AppLanguage.en: 'Plate',
+      AppLanguage.om: 'Lakk. gabatee',
+      AppLanguage.am: 'ታርጋ',
+    },
+    'poolColPrice': {
+      AppLanguage.en: 'Price paid',
+      AppLanguage.om: 'Gatii kaffalame',
+      AppLanguage.am: 'የተከፈለ ዋጋ',
+    },
+    'poolColShare': {
+      AppLanguage.en: 'Share (pre-commission)',
+      AppLanguage.om: 'Qooda (komishinii dura)',
+      AppLanguage.am: 'ድርሻ (ከኮሚሽን በፊት)',
+    },
+    'poolColTip': {
+      AppLanguage.en: 'Tip',
+      AppLanguage.om: 'Tiippii',
+      AppLanguage.am: 'ቲፕ',
+    },
+    'poolColTotal': {
+      AppLanguage.en: 'Total',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ድምር',
+    },
+    'poolColCars': {
+      AppLanguage.en: 'Cars',
+      AppLanguage.om: 'Konkolaattota',
+      AppLanguage.am: 'መኪኖች',
+    },
+    'poolTotalsRow': {
+      AppLanguage.en: 'Total',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ድምር',
+    },
+    'priceToPayLabel': {
+      AppLanguage.en: 'Price to pay (read only)',
+      AppLanguage.om: 'Gatii kaffalamu (jijjiiramuu hin danda\'u)',
+      AppLanguage.am: 'የሚከፈለው ዋጋ (አይቀየርም)',
+    },
+    'washerShareToday': {
+      AppLanguage.en: 'Car share today',
+      AppLanguage.om: 'Qooda konkolaataa har\'aa',
+      AppLanguage.am: 'የዛሬ የመኪና ድርሻ',
+    },
+    'washerTipsToday': {
+      AppLanguage.en: 'Tips',
+      AppLanguage.om: 'Tiippii',
+      AppLanguage.am: 'ጉርሻ',
+    },
+    'washerSharesTodayTitle': {
+      AppLanguage.en: 'Washers today: car shares and tips',
+      AppLanguage.om: 'Dhiqxoota har\'aa: qooda konkolaataa fi tiippii',
+      AppLanguage.am: 'የዛሬ አጣቢዎች፡ የመኪና ድርሻ እና ጉርሻ',
+    },
+    'washerPickerHintV2': {
+      AppLanguage.en: 'Tick the washers for this car: they share its price equally. You can change them until payment; the tip\'s washers are ticked at payment.',
+      AppLanguage.om: 'Dhiqxoota konkolaataa kanaa mallatteessi: gatii isaa walqixa qooddatu. Hanga kaffaltiitti jijjiiruu dandeessa; dhiqxoonni tiippii yeroo kaffaltii mallatteeffamu.',
+      AppLanguage.am: 'የዚህን መኪና አጣቢዎች ምልክት ያድርጉ፡ ዋጋውን እኩል ይከፋፈላሉ። እስከ ክፍያ ድረስ መቀየር ይችላሉ፤ የጉርሻው አጣቢዎች በክፍያ ጊዜ ይመረጣሉ።',
+    },
+    'amountReceivedLabel': {
+      AppLanguage.en: 'Amount received from the customer (ETB)',
+      AppLanguage.om: 'Maallaqa maamila irraa fudhatame (ETB)',
+      AppLanguage.am: 'ከደንበኛው የተቀበለው መጠን (ብር)',
+    },
+    'tipWashersPrompt': {
+      AppLanguage.en: 'Tick the washers who get the tip (shared equally):',
+      AppLanguage.om: 'Dhiqxoota tiippii argatan mallatteessi (walqixa qoodama):',
+      AppLanguage.am: 'ጉርሻውን የሚያገኙትን አጣቢዎች ምልክት ያድርጉ (እኩል ይከፋፈላል):',
+    },
+    'tipNeedsWasher': {
+      AppLanguage.en: 'Tick at least one washer for the tip.',
+      AppLanguage.om: 'Tiippiidhaaf yoo xiqqaate dhiqaa tokko mallatteessi.',
+      AppLanguage.am: 'ለጉርሻው ቢያንስ አንድ አጣቢ ምልክት ያድርጉ።',
+    },
+    'payrollColCarShares': {
+      AppLanguage.en: 'Car shares',
+      AppLanguage.om: 'Qooda konkolaataa',
+      AppLanguage.am: 'የመኪና ድርሻ',
+    },
+    'washerCommissionRate': {
+      AppLanguage.en: 'Commission rate',
+      AppLanguage.om: 'Sadarkaa komishinii',
+      AppLanguage.am: 'የኮሚሽን መጠን',
+    },
+    'payrollColTipsCash': {
+      AppLanguage.en: 'Tips paid (cash)',
+      AppLanguage.om: 'Tiippii kaffalame (maallaqa)',
+      AppLanguage.am: 'የተከፈለ ጉርሻ (ጥሬ)',
+    },
+    'closingLessTipsPaid': {
+      AppLanguage.en: 'Less tips paid to washers (cash):',
+      AppLanguage.om: 'Tiippii dhiqxootaaf kaffalame hir\'isi (maallaqa):',
+      AppLanguage.am: 'ለአጣቢዎች የተከፈለ ጉርሻ ቀንስ (ጥሬ):',
+    },
+    'closingTipsToPayTitle': {
+      AppLanguage.en: 'Tips to pay the washers now (cash from the drawer)',
+      AppLanguage.om: 'Tiippii dhiqxootaaf amma kaffalamu (maallaqa saanduqa irraa)',
+      AppLanguage.am: 'አሁን ለአጣቢዎች የሚከፈል ጉርሻ (ከመሳቢያው ጥሬ ገንዘብ)',
+    },
+    'closingTipsToPaySub': {
+      AppLanguage.en: 'Paid above the negotiated price, shared equally by each car\'s assigned washers.',
+      AppLanguage.om: 'Gatii waliigalamee ol kan kaffalame, dhiqxoota konkolaataa sanaaf ramadamaniif walqixa qoodama.',
+      AppLanguage.am: 'ከተስማማው ዋጋ በላይ የተከፈለ፣ ለመኪናው ለተመደቡ አጣቢዎች እኩል ይከፋፈላል።',
+    },
+    'closingDayWasherPay': {
+      AppLanguage.en: 'Day washers\' gross pay (before monthly expenses, paid monthly):',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa guyyaa (baasii ji\'aa dura, ji\'aan kaffalama):',
+      AppLanguage.am: 'የቀን አጣቢዎች ጠቅላላ ክፍያ (ከወር ወጪ በፊት፣ በወር ይከፈላል):',
+    },
+    'closingNightWasherPay': {
+      AppLanguage.en: 'Night washers\' gross pay (before monthly expenses, paid monthly):',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa halkanii (baasii ji\'aa dura, ji\'aan kaffalama):',
+      AppLanguage.am: 'የሌሊት አጣቢዎች ጠቅላላ ክፍያ (ከወር ወጪ በፊት፣ በወር ይከፈላል):',
+    },
+    'paymentNeedsWasher': {
+      AppLanguage.en: 'Assign at least one washer to this car before taking payment (the commission and tip go to the assigned washers).',
+      AppLanguage.om: 'Kaffaltii fudhachuu dura konkolaataa kanaaf yoo xiqqaate dhiqaa tokko ramadi (komishiniin fi tiippiin dhiqxoota ramadamaniif ta\'a).',
+      AppLanguage.am: 'ክፍያ ከመቀበልዎ በፊት ለዚህ መኪና ቢያንስ አንድ አጣቢ ይመድቡ (ኮሚሽኑና ጉርሻው ለተመደቡት አጣቢዎች ነው)።',
+    },
     'payrollLastMonth': {
       AppLanguage.en: 'Last month',
       AppLanguage.om: 'Ji\'a darbe',
@@ -4480,9 +5295,9 @@ class AppStrings {
       AppLanguage.am: 'የሰራተኞች ደመወዝ',
     },
     'staffPayrollSub': {
-      AppLanguage.en: 'Base wages & commission rates',
-      AppLanguage.om: 'Miindaa fi komishiinii',
-      AppLanguage.am: 'ወርሃዊ ደመወዝና የኮሚሽን ምጣኔ',
+      AppLanguage.en: 'Base wages & washers\' rates',
+      AppLanguage.om: 'Miindaa fi dhibbentaa miciirtootaa',
+      AppLanguage.am: 'ደመወዝና የአጣቢዎች መቶኛ',
     },
     'recentCommissions': {
       AppLanguage.en: 'Recent Washer Commission Splits',
@@ -5486,9 +6301,9 @@ class AppStrings {
       AppLanguage.am: 'ዕለታዊ ጠቅላላ ገቢ',
     },
     'washerCommissionDeducted': {
-      AppLanguage.en: 'Washer Commission Deducted (15%)',
-      AppLanguage.om: 'Komishiinii Dhiqaa Hir\'ifame (15%)',
-      AppLanguage.am: 'የተቆረጠ የአጣቢዎች ኮሚሽን (15%)',
+      AppLanguage.en: 'Washers\' gross pay deducted',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa hir\'ifame',
+      AppLanguage.am: 'የተቀነሰ የአጣቢዎች ጠቅላላ ክፍያ',
     },
     'cashAtGate': {
       AppLanguage.en: 'Cash Handover at Gate',
@@ -6695,9 +7510,9 @@ class AppStrings {
       AppLanguage.am: 'ሰራተኞች እና ደመወዝ',
     },
     'dailyWasherCommissionPool': {
-      AppLanguage.en: 'Daily Washer Commission Pool',
-      AppLanguage.om: 'Kuusaa Komishiinii Dhiqxootaa Guyyaa',
-      AppLanguage.am: 'ዕለታዊ የአጣቢዎች ኮሚሽን ገቢ',
+      AppLanguage.en: 'Washers\' gross pay today',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa har\'aa',
+      AppLanguage.am: 'የዛሬ የአጣቢዎች ጠቅላላ ክፍያ',
     },
     'reportWeeklyCommission': {
       AppLanguage.en: 'Report Weekly Commission',
@@ -8169,9 +8984,9 @@ class AppStrings {
       AppLanguage.am: 'በስራ ላይ',
     },
     'commissionShort': {
-      AppLanguage.en: 'Commission',
-      AppLanguage.om: 'Komishiinii',
-      AppLanguage.am: 'ኮሚሽን',
+      AppLanguage.en: 'Washers\' gross pay',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa',
+      AppLanguage.am: 'የአጣቢዎች ጠቅላላ ክፍያ',
     },
     'dutyWorkers': {
       AppLanguage.en: 'Duty',
@@ -8399,9 +9214,9 @@ class AppStrings {
       AppLanguage.am: 'II. የአገልግሎት ወጪ (COGS)',
     },
     'washerCommissionSub': {
-      AppLanguage.en: 'Washer Team Commission Pool',
-      AppLanguage.om: 'Koomishinii Garee Dhiqxootaa',
-      AppLanguage.am: 'የአጣቢ ቡድን ኮሚሽን',
+      AppLanguage.en: 'Washers\' gross pay',
+      AppLanguage.om: 'Kaffaltii waliigalaa miciirtootaa',
+      AppLanguage.am: 'የአጣቢዎች ጠቅላላ ክፍያ',
     },
     'consumablesSub': {
       AppLanguage.en: 'Consumables Used & Soap Restocks',
@@ -9289,9 +10104,9 @@ class AppStrings {
       AppLanguage.am: 'አጣቢዎችን ይመድቡ (አንድ ወይም ከዚያ በላይ ይምረጡ፤ ቲፕ በእኩል ይከፈላል)',
     },
     'noWasherAssignedOption': {
-      AppLanguage.en: 'Assign Later / No Washer Selected',
-      AppLanguage.om: 'Booda Ramadi / Hin Filatamne',
-      AppLanguage.am: 'በኋላ ይመደብ / አጣቢ አልተመረጠም',
+      AppLanguage.en: 'No washer yet: assign at least one before payment',
+      AppLanguage.om: 'Ammaaf dhiqaan hin jiru: kaffaltii dura yoo xiqqaate tokko ramadi',
+      AppLanguage.am: 'እስካሁን አጣቢ የለም፡ ከክፍያ በፊት ቢያንስ አንድ ይመድቡ',
     },
     'vatDeduction15Label': {
       AppLanguage.en: 'Less: 15% VAT (Wash & Delivery)',

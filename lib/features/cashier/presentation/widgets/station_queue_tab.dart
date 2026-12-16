@@ -195,6 +195,48 @@ class _StationQueueTabState extends State<StationQueueTab> {
       children: [
         _buildStationCapacityBar(state),
         const SizedBox(height: 12),
+        // Leaving: give all my unpaid cars to the other desk at once.
+        Builder(builder: (_) {
+          final mine = state.myDesk as String?;
+          if (mine == null) return const SizedBox.shrink();
+          final count = (state.unpaidCarsOfDesk(mine) as List).length;
+          if (count == 0) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              key: const ValueKey('transfer_all_my_cars'),
+              style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF8B5CF6))),
+              onPressed: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    backgroundColor: const Color(0xFF1E293B),
+                    content: Text(
+                      '${state.tr(mine == 'cashier' ? 'transferAllToManagerConfirm' : 'transferAllToCashierConfirm')} ($count)',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(state.tr('cancel') as String)),
+                      FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('✓')),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
+                final n = await state.transferMyUnpaidCarsToOtherDesk() as int;
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text('$n • ${state.tr(mine == 'cashier' ? 'carTransferredToManager' : 'carTransferredToCashier')}'),
+                  ));
+                }
+              },
+              icon: const Icon(PhosphorIconsRegular.arrowsLeftRight, size: 16, color: Color(0xFF8B5CF6)),
+              label: Text(
+                '${state.tr(mine == 'cashier' ? 'transferAllToManager' : 'transferAllToCashier')} ($count)',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+              ),
+            ),
+          );
+        }),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -622,6 +664,13 @@ class _StationQueueTabState extends State<StationQueueTab> {
                               '+${CurrencyFormatter.formatShort(b.payment.tipAmount)} ${state.tr("tipBadgePrefix")}',
                               Colors.amber.shade900,
                             ),
+                          // Which desk collects this car (Cashier's / Manager's).
+                          if (state.ownerDeskOf(b) != null)
+                            _buildMiniPill(
+                              state.tr(state.ownerDeskOf(b) == 'manager' ? 'ownerManagerCar' : 'ownerCashierCar') as String,
+                              state.ownerDeskOf(b) == 'manager' ? const Color(0xFF8B5CF6) : const Color(0xFF0EA5E9),
+                              icon: PhosphorIconsRegular.user,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -685,6 +734,25 @@ class _StationQueueTabState extends State<StationQueueTab> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              // My unpaid car: hand it to the other desk (it then collects and is credited).
+              if (!b.payment.isPaid && state.myDesk != null && state.ownerDeskOf(b) == state.myDesk)
+                OutlinedButton.icon(
+                  key: ValueKey('transfer_car_${b.id}'),
+                  onPressed: () async {
+                    final to = state.myDesk == 'cashier' ? 'manager' : 'cashier';
+                    await state.transferBookingToDesk(b.id, to);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('${b.licensePlate}: ${state.tr(to == 'manager' ? 'carTransferredToManager' : 'carTransferredToCashier')}'),
+                      ));
+                    }
+                  },
+                  icon: const Icon(PhosphorIconsRegular.arrowsLeftRight, size: 14, color: Color(0xFF8B5CF6)),
+                  label: Text(
+                    state.tr(state.myDesk == 'cashier' ? 'transferToManager' : 'transferToCashier') as String,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  ),
+                ),
               if (!b.payment.isPaid)
                 OutlinedButton.icon(
                   onPressed: () => BayAssignmentModal.show(context, b),
@@ -911,6 +979,22 @@ class _StationQueueTabState extends State<StationQueueTab> {
     // Look up live booking from state to guarantee zero-lag freshness and block double payment
     final liveB = (state.bookings as List<WashBooking>).where((x) => x.id == b.id).firstOrNull ?? b;
     if (_isPayReady(liveB)) {
+      // A car booked by the other desk is paid there, unless it is transferred.
+      if (state.canCollectPayment(liveB) != true) {
+        return Container(
+          key: ValueKey('pay_blocked_${liveB.id}'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.orangeAccent.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.orangeAccent.withValues(alpha: 0.5)),
+          ),
+          child: Text(
+            state.tr(state.ownerDeskOf(liveB) == 'manager' ? 'payByManagerOnly' : 'payByCashierOnly') as String,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.orangeAccent),
+          ),
+        );
+      }
       return _actionButton(
         color: AppColors.cashGreen,
         icon: PhosphorIconsRegular.money,

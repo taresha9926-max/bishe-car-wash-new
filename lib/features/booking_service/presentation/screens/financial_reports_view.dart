@@ -15,6 +15,8 @@ import '../../../admin/domain/models/bank_deposit_record.dart';
 import '../../../admin/domain/models/daily_financial_closing.dart';
 import '../../domain/models/payment_info.dart';
 import '../state/app_state_provider.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
+import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 
 enum FinancialReportFilter {
   today,
@@ -66,7 +68,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     _customRange = widget.initialCustomRange;
   }
 
-  String _formatDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
+  String _formatDate(DateTime d) => DateFormatter.formatCompactDate(d);
 
   String _consolidatedTitle(dynamic state, DateTime rangeStart, DateTime rangeEnd) {
     switch (_periodFilter) {
@@ -382,7 +384,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
           return ChoiceChip(
               label: Text(
                 filter == FinancialReportFilter.customRange && _customRange != null
-                    ? '${_customRange!.start.day}/${_customRange!.start.month}/${_customRange!.start.year} - ${_customRange!.end.day}/${_customRange!.end.month}/${_customRange!.end.year}'
+                    ? DateFormatter.formatRange(_customRange!.start, _customRange!.end)
                     : filter.localizedLabel(state),
                 style: TextStyle(
                   fontSize: 12,
@@ -401,8 +403,8 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
               onSelected: (_) async {
                 if (filter == FinancialReportFilter.customRange) {
                   final now = DateTime.now();
-                  final picked = await showDateRangePicker(
-                    context: context,
+                  final picked = await AppDatePicker.pickDateRange(
+                    context,
                     firstDate: DateTime(now.year - 1),
                     lastDate: DateTime(now.year + 1),
                     initialDateRange: _customRange ?? DateTimeRange(
@@ -674,7 +676,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
               ? Column(
                   children: closings.map((c) {
                     final dateStr =
-                        '${c.closingDate.year}-${c.closingDate.month.toString().padLeft(2, '0')}-${c.closingDate.day.toString().padLeft(2, '0')}';
+                        DateFormatter.formatCompactDate(c.closingDate);
                     return Container(
                       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       padding: const EdgeInsets.all(12),
@@ -754,7 +756,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                 ],
                 rows: closings.map((c) {
                   final dateStr =
-                      '${c.closingDate.year}-${c.closingDate.month.toString().padLeft(2, '0')}-${c.closingDate.day.toString().padLeft(2, '0')}';
+                      DateFormatter.formatCompactDate(c.closingDate);
                   return DataRow(cells: [
                     DataCell(Text(dateStr, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.primary))),
                     DataCell(Text('${c.shiftType.toUpperCase()} • ${c.cashierName}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600))),
@@ -878,6 +880,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
   }
 
   void _showClosingDetailModal(BuildContext context, DailyFinancialClosing c) {
+    final state = AppStateProvider.read(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -887,7 +890,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
             const Icon(PhosphorIconsRegular.listChecks, color: AppColors.primary, size: 22),
             const SizedBox(width: 8),
             Text(
-              'Shift Closing: ${c.closingDate.year}-${c.closingDate.month}-${c.closingDate.day}',
+              'Shift Closing: ${DateFormatter.formatDate(c.closingDate)}',
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
             ),
           ],
@@ -905,7 +908,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                 _buildModalStatRow('Daily Gross Revenue:', CurrencyFormatter.format(c.grossRevenue), isBold: true, color: AppColors.primary),
                 _buildModalStatRow('  • Cash Revenue:', CurrencyFormatter.format(c.cashRevenue)),
                 _buildModalStatRow('  • Digital Channels:', CurrencyFormatter.format(c.digitalRevenue)),
-                _buildModalStatRow('Washer Commission (15%):', '- ${CurrencyFormatter.format(c.commissionPool)}', color: AppColors.oromiaGold),
+                _buildModalStatRow('${state.tr('pnlWasherComm')}:', '- ${CurrencyFormatter.format(c.commissionPool)}', color: AppColors.oromiaGold),
                 if (!widget.isCashierMode)
                   _buildModalStatRow('Net Station Profit:', CurrencyFormatter.format(c.netStationProfit), isBold: true, color: AppColors.statusCompleted),
                 _buildModalStatRow('Deposited to Bank:', CurrencyFormatter.format(c.cashDeposited), color: Colors.indigo),
@@ -1006,7 +1009,11 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(11),
-                  child: ReceiptImageHelper.buildImage(d.receiptScreenshot, fallback: fallbackInfo),
+                  // The slip photo is read from the server only when this opens.
+                  child: FutureBuilder<String?>(
+                    future: AppStateProvider.read(context).bankDepositPhoto(d),
+                    builder: (_, snap) => ReceiptImageHelper.buildImage(snap.data, fallback: fallbackInfo),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

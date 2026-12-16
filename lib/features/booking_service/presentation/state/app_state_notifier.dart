@@ -19,6 +19,12 @@ import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.d
 import 'package:bishe_car_wash/features/admin/domain/models/daily_financial_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/washer_pool_row.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/tip_payout_line.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/monthly_expense.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/tip_payout_sheet.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/held_cash.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/pending_approval_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/monthly_overhead_expense.dart';
@@ -44,6 +50,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/repositories/i_wa
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/core/utils/date_formatter.dart';
+import 'package:bishe_car_wash/core/utils/ethiopian_calendar.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/digital_payment_entry.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/desk_money_row.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/retail_sale_record.dart';
@@ -352,6 +359,17 @@ class AppStateNotifier extends ChangeNotifier {
         setCashierSmsPhone(a['phone'].toString());
       case 'bookingPhone':
         await setCustomerPhoneBookingNumber(a['phone'].toString());
+      case 'monthlyExpense':
+        await _repository.upsertMonthlyExpense(MonthlyExpense(
+          month: MonthlyExpense.monthStart(DateTime.tryParse(a['month']?.toString() ?? '') ?? DateTime.now()),
+          category: a['category'].toString(),
+          amount: _num(a['amount']),
+          note: a['note']?.toString(),
+          updatedBy: activeStaffFullName ?? 'Admin',
+          updatedAt: DateTime.now(),
+        ));
+        _washerMonthKey = null;
+        await loadMonthMoney();
       default:
         debugPrint('Unknown approved change: $action');
     }
@@ -558,6 +576,9 @@ class AppStateNotifier extends ChangeNotifier {
         line('apprCashierSmsPhone', before: _cashierSmsPhone, after: a['phone']?.toString().trim());
       case 'bookingPhone':
         line('apprBookingPhone', before: _customerPhoneBookingNumber, after: a['phone']?.toString().trim());
+      case 'monthlyExpense':
+        line('apprMonthlyExpense',
+            after: '${a['month']} • ${tr('expense_${a['category']}')}: ${money(_num(a['amount']))}');
       default:
         line('apprWhat', after: action);
     }
@@ -607,7 +628,19 @@ class AppStateNotifier extends ChangeNotifier {
     final translated = tr(message);
     return translated.isEmpty || translated == message ? message : translated;
   }
-  void setLanguage(String lang) { _currentLang = lang; notifyListeners(); }
+  void setLanguage(String lang) {
+    _currentLang = lang;
+    DateFormatter.lang = lang;
+    notifyListeners();
+  }
+
+  /// The whole app shows and picks dates in the Ethiopian calendar by default; one click
+  /// switches to the Gregorian calendar (and back). Stored dates never change.
+  bool get useEthiopianCalendar => DateFormatter.useEthiopian;
+  void toggleCalendar() {
+    DateFormatter.useEthiopian = !DateFormatter.useEthiopian;
+    notifyListeners();
+  }
 
   void switchRole(UserRole role) {
     _currentRole = role;
@@ -2091,6 +2124,7 @@ class AppStateNotifier extends ChangeNotifier {
       cashHandedOver: cashHandedOver,
       pettyRole: _pettyRole,
       depositRole: _depositRole,
+      commissionOf: bookingCommissionETB,
     );
   }
 
@@ -2749,14 +2783,520 @@ class AppStateNotifier extends ChangeNotifier {
   /// 15% VAT for cars, x full price for carpets (VAT exempt). Adds up to the totals'
   /// commission pool.
   double bookingCommissionETB(WashBooking b) {
+    if (FinancialTotalsService.usesPayRulesV2(b)) {
+      return FinancialTotalsService.commissionByWasherV2(b, washerOwnRate).values.fold<double>(0.0, (s, v) => s + v);
+    }
     final amount = FinancialTotalsService.bookingAmount(b);
     final net = b.isCarpet ? amount : amount * (1 - FinancialTotalsService.vatRate);
     return net * _teamCommissionRate;
   }
 
+  /// A washer's own commission rate (20% / 25%), set by the Admin in the staff list.
+  double washerOwnRate(String washerId) {
+    final w = _staff.where((s) => s.id == washerId).firstOrNull;
+    return (w != null && w.commissionRate > 0) ? w.commissionRate : 0.0;
+  }
+
+  /// Daily washer pool (new pay rules): one line per washer per paid car today, with the
+  /// price, the washer's share, tip and total. Desks: their own collections only.
+  List<WasherPoolRow> washerPoolRowsToday({bool deskOnly = true}) =>
+      washerPoolRowsFor(deskOnly ? _paidBookingsTodayForShift(currentCommissionDesk) : _paidBookingsToday);
+
+  /// Pool lines (one per washer per paid car, new pay rules) for any set of bookings.
+  List<WasherPoolRow> washerPoolRowsFor(Iterable<WashBooking> list) {
+    final names = {for (final w in _staff) w.id: w.name};
+    final rows = <WasherPoolRow>[];
+    final seen = <String>{};
+    for (final b in list) {
+      if (!seen.add(b.id)) continue;
+      if (!b.payment.isPaid || b.status == WashStatus.cancelled || !FinancialTotalsService.usesPayRulesV2(b)) continue;
+      final shares = FinancialTotalsService.shareByWasherV2(b);
+      final tipTo = b.payment.tipAmount > 0 ? b.tipRecipientIds : const <String>[];
+      final tipEach = tipTo.isEmpty ? 0.0 : b.payment.tipAmount / tipTo.length;
+      for (final id in {...shares.keys, ...tipTo}) {
+        rows.add(WasherPoolRow(
+          at: FinancialTotalsService.revenueMoment(b),
+          washerId: id,
+          washerName: names[id] ?? id,
+          plate: b.licensePlate,
+          pricePaid: FinancialTotalsService.bookingAmount(b),
+          share: shares[id] ?? 0.0,
+          tip: tipTo.contains(id) ? tipEach : 0.0,
+        ));
+      }
+    }
+    rows.sort((a, b) => a.at.compareTo(b.at));
+    return rows;
+  }
+
+  // --- Monthly washer shares (Admin / Accountant): the cars of the payroll range,
+  // loaded only when the card is opened (one query, at most 500 bookings). ---
+  List<WasherPoolRow> _washerMonthRows = const [];
+  String? _washerMonthKey;
+  bool _washerMonthLoading = false;
+  List<WasherPoolRow> get washerMonthRows => _washerMonthRows;
+  bool get washerMonthLoading => _washerMonthLoading;
+
+  Future<void> loadWasherMonthRows({bool force = false}) => loadMonthMoney(force: force);
+
+  // --- The month's money (Admin / Accountant / Manager): paid cars of the period and
+  // the Manager's transfers, loaded only when a month card is opened. ---
+  List<WashBooking> _monthBookings = const [];
+  List<AccountTransfer> _monthTransfers = const [];
+  List<AccountTransfer> get monthTransfers => _monthTransfers;
+  DateTime get monthFrom => _payrollFrom;
+  DateTime get monthTo => _payrollTo;
+
+  Future<void> loadMonthMoney({bool force = false}) async {
+    final from = _payrollFrom;
+    final to = _payrollTo;
+    final key = '${from.toIso8601String()}|${to.toIso8601String()}';
+    if (!force && _washerMonthKey == key) return;
+    _washerMonthLoading = true;
+    notifyListeners();
+    try {
+      final end = DateTime(to.year, to.month, to.day, 23, 59, 59);
+      final fetched = await _repository.getPaidBookingsInRange(from, end);
+      final seen = <String>{};
+      _monthBookings = [..._bookings, ...fetched].where((b) {
+        if (!b.payment.isPaid || !seen.add(b.id)) return false;
+        final at = FinancialTotalsService.revenueMoment(b);
+        return !at.isBefore(from) && !at.isAfter(end);
+      }).toList();
+      _washerMonthRows = washerPoolRowsFor(_monthBookings);
+      try {
+        _monthTransfers = await _repository.getAccountTransfersInRange(from, end.add(const Duration(seconds: 1)));
+      } catch (e) {
+        debugPrint('Account transfers load failed: $e');
+        _monthTransfers = const [];
+      }
+      try {
+        _monthExpenses = await _repository.getMonthlyExpenses(from, to);
+      } catch (e) {
+        debugPrint('Monthly expenses load failed: $e');
+        _monthExpenses = const [];
+      }
+      _washerMonthKey = key;
+    } catch (e) {
+      debugPrint('Month money load failed: $e');
+    } finally {
+      _washerMonthLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // --- The Admin's monthly expenses (rent, chemicals, government tax, misc) + VAT. ---
+  List<MonthlyExpense> _monthExpenses = const [];
+  List<MonthlyExpense> get monthExpenses => _monthExpenses;
+
+  /// The entered amount of one expense in the picked period (all its months).
+  double monthExpenseAmount(String category) =>
+      _monthExpenses.where((e) => e.category == category).fold<double>(0, (s, e) => s + e.amount);
+
+  /// Entered expenses + the period's VAT (worked out from Brighten's accounts).
+  double get monthExpensesTotal =>
+      MonthlyExpense.categories.fold<double>(0, (s, c) => s + monthExpenseAmount(c)) + monthAccountSummary.vat;
+
+  /// The washers' 25% of the period's expenses, and how many washers share it.
+  double get washersExpensePart => monthExpensesTotal * MonthlyExpense.washersPart;
+  int get expenseSharingWasherCount => availableWashers.length;
+
+  /// The Admin enters (or changes) one of the month's expenses. Only for a single
+  /// picked month; a Secondary Admin's change waits for the Super Admin.
+  Future<bool> saveMonthlyExpense(String category, double amount, {String? note}) async {
+    if (_currentRole != UserRole.admin || !payrollIsSingleMonth) return false;
+    if (!MonthlyExpense.categories.contains(category) || amount < 0) return false;
+    final month = MonthlyExpense.monthStart(_payrollFrom);
+    if (_deferToSuperAdmin('monthlyExpense', '${tr('apprMonthlyExpense')}: ${tr('expense_$category')}',
+        {'category': category, 'amount': amount, 'note': note, 'month': MonthlyExpense.monthKey(month)})) {
+      return true;
+    }
+    final e = MonthlyExpense(
+      month: month,
+      category: category,
+      amount: amount,
+      note: note,
+      updatedBy: activeStaffFullName ?? 'Admin',
+      updatedAt: DateTime.now(),
+    );
+    await _repository.upsertMonthlyExpense(e);
+    _monthExpenses = [
+      ..._monthExpenses.where((x) => !(x.month == month && x.category == category)),
+      e,
+    ];
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Admin',
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: 'Monthly expense saved • $category',
+      stepTrail: ['Month: ${MonthlyExpense.monthKey(month)}', 'Amount: ${amount.toStringAsFixed(0)} ETB',
+        if (note != null && note.isNotEmpty) 'Note: $note'],
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// Which account a digital payment went to: 'manager', 'brighten', 'owner' or ''.
+  static String _accountKey(String? paidTo) {
+    final t = (paidTo ?? '').toLowerCase();
+    return (t == 'manager' || t == 'brighten' || t == 'owner') ? t : '';
+  }
+
+  /// The period's money in the Manager's and Brighten's accounts, and the VAT
+  /// (15% of all station money that reached Brighten's accounts; tips not included).
+  AccountMoneySummary get monthAccountSummary {
+    final from = _payrollFrom;
+    final end = DateTime(_payrollTo.year, _payrollTo.month, _payrollTo.day, 23, 59, 59);
+    bool inRange(DateTime t) => !t.isBefore(from) && !t.isAfter(end);
+    var mgr = 0.0, mgrTips = 0.0, br = 0.0, brTips = 0.0;
+    for (final b in _monthBookings) {
+      if (b.status == WashStatus.cancelled) continue;
+      final digital = FinancialTotalsService.digitalPart(b);
+      if (digital <= 0) continue;
+      final tip = b.payment.tipAmount;
+      final price = digital - tip;
+      switch (_accountKey(b.payment.paidToPhone)) {
+        case 'manager':
+          mgr += price;
+          mgrTips += tip;
+        case 'brighten':
+          br += price;
+          brTips += tip;
+      }
+    }
+    for (final r in _retailSales) {
+      if (!r.isDigital || !inRange(r.recordedAt)) continue;
+      final k = _accountKey(r.paidToPhone);
+      if (k == 'manager') mgr += r.totalAmount;
+      if (k == 'brighten') br += r.totalAmount;
+    }
+    for (final sh in _showerRecords) {
+      if (!sh.isDigital || !inRange(sh.recordedAt)) continue;
+      final k = _accountKey(sh.paidToPhone);
+      if (k == 'manager') mgr += sh.totalAmount;
+      if (k == 'brighten') br += sh.totalAmount;
+    }
+    // Cash a desk kept and later deposited: into Brighten (VAT) or the Manager's account.
+    for (final h in _heldCash) {
+      if (!h.settled || h.settledHow != 'deposit' || h.settledAt == null || !inRange(h.settledAt!)) continue;
+      if (h.settledTo == 'brighten') br += h.amount;
+      if (h.settledTo == 'manager') mgr += h.amount;
+    }
+    final toOwner = _monthTransfers.where((t) => t.toAccount == AccountTransfer.toOwner).fold<double>(0, (s, t) => s + t.amount);
+    final toBrighten = _monthTransfers.where((t) => t.toAccount == AccountTransfer.toBrighten).fold<double>(0, (s, t) => s + t.amount);
+    return AccountMoneySummary(
+      managerReceived: mgr,
+      managerTips: mgrTips,
+      sentToOwner: toOwner,
+      sentToBrighten: toBrighten,
+      brightenFromCustomers: br,
+      brightenTips: brTips,
+    );
+  }
+
+  /// The Manager records money he sent on from his account (to the owner and/or Brighten).
+  Future<void> recordAccountTransfers({
+    required double toOwner,
+    required double toBrighten,
+    required String method,
+    String? reference,
+  }) async {
+    final by = activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Admin');
+    final role = currentRole == UserRole.manager ? 'manager' : currentRole.name;
+    final now = DateTime.now();
+    final list = <AccountTransfer>[
+      if (toOwner > 0)
+        AccountTransfer(
+          id: 'TRF-${now.microsecondsSinceEpoch}-O', at: now, toAccount: AccountTransfer.toOwner, amount: toOwner,
+          method: method, reference: reference, recordedBy: by, recordedByRole: role,
+        ),
+      if (toBrighten > 0)
+        AccountTransfer(
+          id: 'TRF-${now.microsecondsSinceEpoch}-B', at: now, toAccount: AccountTransfer.toBrighten, amount: toBrighten,
+          method: method, reference: reference, recordedBy: by, recordedByRole: role,
+        ),
+    ];
+    if (list.isEmpty) return;
+    for (final t in list) {
+      await _repository.insertAccountTransfer(t);
+    }
+    final end = DateTime(_payrollTo.year, _payrollTo.month, _payrollTo.day, 23, 59, 59);
+    _monthTransfers = [
+      ...list.where((t) => !t.at.isBefore(_payrollFrom) && !t.at.isAfter(end)),
+      ..._monthTransfers,
+    ];
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: "Manager's account money sent on",
+      stepTrail: [
+        if (toOwner > 0) 'To the owner: ${toOwner.toStringAsFixed(0)} ETB',
+        if (toBrighten > 0) 'To Brighten: ${toBrighten.toStringAsFixed(0)} ETB',
+        'Method: $method',
+        if (reference != null && reference.isNotEmpty) 'Reference: $reference',
+      ],
+    );
+    notifyListeners();
+  }
+
+  /// Digital tips to pay in cash (new pay rules), one line per ticked washer, newest
+  /// first. [desk] 'cashier' / 'manager' limits it to the desk that took the payment.
+  List<TipPayoutLine> tipPayoutLines({required bool Function(DateTime) inPeriod, String? desk}) {
+    final names = {for (final w in _staff) w.id: w.name};
+    final lines = <TipPayoutLine>[];
+    for (final b in _bookings) {
+      final tip = b.payment.tipAmount;
+      if (!b.payment.isPaid || tip <= 0 || b.status == WashStatus.cancelled) continue;
+      if (!FinancialTotalsService.usesPayRulesV2(b)) continue;
+      final at = FinancialTotalsService.revenueMoment(b);
+      if (!inPeriod(at)) continue;
+      final payingDesk = _deskForRole(b.payment.collectedByRole) == managerDesk ? 'manager' : 'cashier';
+      if (desk != null && desk != payingDesk) continue;
+      final ids = b.tipRecipientIds;
+      if (ids.isEmpty) continue;
+      final to = (b.payment.paidToPhone ?? '').toLowerCase();
+      final receivedIn = (to == 'manager' || to == 'brighten' || to == 'owner') ? to : 'station';
+      // Paid only once the desk uploaded the signed tips payroll sheet for it.
+      final sheet = _tipSheets.where((t) => t.bookingIds.contains(b.id)).firstOrNull;
+      for (final id in ids) {
+        lines.add(TipPayoutLine(
+          bookingId: b.id,
+          plate: b.licensePlate,
+          at: at,
+          washerId: id,
+          washerName: names[id] ?? id,
+          amount: tip / ids.length,
+          desk: payingDesk,
+          receivedIn: receivedIn,
+          paid: b.tipPaidWasherIds?.contains(id) ?? false,
+          sheetId: sheet?.id,
+        ));
+      }
+    }
+    lines.sort((a, b) => b.at.compareTo(a.at));
+    return lines;
+  }
+
+  // --- Signed tips payroll sheets (photo loaded only when opened). ---
+  List<TipPayoutSheet> _tipSheets = [];
+  List<TipPayoutSheet> get tipSheets => List.unmodifiable(_tipSheets);
+  bool _tipSheetsLoaded = false;
+
+  Future<void> loadTipSheets({bool force = false}) async {
+    if (_tipSheetsLoaded && !force) return;
+    try {
+      _tipSheets = await _repository.getTipPayoutSheets(DateTime.now().subtract(const Duration(days: 35)));
+      _tipSheetsLoaded = true;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Tip sheets load failed: $e');
+    }
+  }
+
+  Future<String?> tipSheetImage(String id) => _repository.getTipPayoutSheetImage(id);
+
+  /// Unpaid digital tips of one desk (last 35 days), per washer: the tips payroll to pay.
+  /// [onlyToday]: true = this station day only, false = earlier days only, null = all.
+  Map<String, double> unpaidTipsByWasher(String desk, {bool? onlyToday}) {
+    final out = <String, double>{};
+    final since = DateTime.now().subtract(const Duration(days: 35));
+    bool keep(DateTime t) {
+      if (!t.isAfter(since)) return false;
+      if (onlyToday == null) return true;
+      return StationTime.isToday(t) == onlyToday;
+    }
+    for (final l in tipPayoutLines(inPeriod: keep, desk: desk)) {
+      if (l.paid) continue;
+      out[l.washerId] = (out[l.washerId] ?? 0) + l.amount;
+    }
+    return out;
+  }
+
+  /// The desk paid all its unpaid tips in cash and uploads the photo of the sheet the
+  /// washers signed. Returns the saved sheet, or null when there was nothing to pay.
+  Future<TipPayoutSheet?> markTipsPaidWithSheet({required String desk, required String sheetImage}) async {
+    if (sheetImage.isEmpty) return null;
+    final since = DateTime.now().subtract(const Duration(days: 35));
+    final unpaid = tipPayoutLines(inPeriod: (t) => t.isAfter(since), desk: desk).where((l) => !l.paid).toList();
+    if (unpaid.isEmpty) return null;
+    final tips = <String, double>{};
+    for (final l in unpaid) {
+      tips[l.washerId] = (tips[l.washerId] ?? 0) + l.amount;
+    }
+    final now = DateTime.now();
+    final by = activeStaffFullName ?? (desk == 'manager' ? 'Operational Manager' : 'Cashier');
+    final sheet = TipPayoutSheet(
+      id: 'TIPS-$desk-${now.microsecondsSinceEpoch}',
+      shiftDate: now,
+      desk: desk,
+      washerTips: tips,
+      bookingIds: unpaid.map((l) => l.bookingId).toSet().toList(),
+      total: tips.values.fold<double>(0, (a, b) => a + b),
+      sheetImage: sheetImage,
+      paidBy: by,
+      paidAt: now,
+    );
+    await _repository.insertTipPayoutSheet(sheet);
+    _tipSheets = [TipPayoutSheet(
+      id: sheet.id, shiftDate: sheet.shiftDate, desk: sheet.desk, washerTips: sheet.washerTips,
+      bookingIds: sheet.bookingIds, total: sheet.total, paidBy: sheet.paidBy, paidAt: sheet.paidAt,
+    ), ..._tipSheets];
+    // Mark each car's tip as paid for its washers.
+    final byBooking = <String, Set<String>>{};
+    for (final l in unpaid) {
+      byBooking.putIfAbsent(l.bookingId, () => <String>{}).add(l.washerId);
+    }
+    for (final e in byBooking.entries) {
+      final i = _bookings.indexWhere((b) => b.id == e.key);
+      if (i == -1) continue;
+      _bookings[i] = _bookings[i].copyWith(tipPaidWasherIds: {...?_bookings[i].tipPaidWasherIds, ...e.value}.toList());
+      try {
+        await _repository.saveBookingTeam(_bookings[i]);
+      } catch (err) {
+        debugPrint('Tip paid save error: $err');
+      }
+    }
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: 'Tips paid to washers (signed sheet) • ${sheet.total.toStringAsFixed(0)} ETB',
+      stepTrail: [for (final t in tips.entries) '${washerNamesFor([t.key])}: ${t.value.toStringAsFixed(0)} ETB'],
+      relatedEntityId: sheet.id,
+    );
+    notifyListeners();
+    return sheet;
+  }
+
+  /// The desk has paid a washer their part of a digital tip in cash.
+  Future<void> markTipPaid(String bookingId, String washerId) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) return;
+    final done = {...?_bookings[i].tipPaidWasherIds, washerId}.toList();
+    _bookings[i] = _bookings[i].copyWith(tipPaidWasherIds: done);
+    notifyListeners();
+    logStaffAction(
+      staffName: activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier'),
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: 'Tip paid in cash • ${_bookings[i].licensePlate}',
+      stepTrail: ['Washer: ${washerNamesFor([washerId])}', 'Booking ID: $bookingId'],
+      relatedEntityId: bookingId,
+    );
+    try {
+      await _repository.saveBookingTeam(_bookings[i]);
+    } catch (e) {
+      debugPrint('Tip paid save error: $e');
+    }
+  }
+
+  // --- Which desk owns a car (collects its payment): the one that registered it, or
+  // the one it was transferred to. Both desks see every car. ---
+  String? get _myDesk => _currentRole == UserRole.manager
+      ? managerDesk
+      : (_currentRole == UserRole.cashier ? cashierDesk : null);
+  String? get myDesk => _myDesk;
+
+  /// 'cashier', 'manager', or null (any desk, e.g. an online booking).
+  String? ownerDeskOf(WashBooking b) => b.isHandedOverToManager ? managerDesk : b.ownerDesk;
+
+  /// The signed-in desk may collect this car's payment (Admin always may).
+  bool canCollectPayment(WashBooking b) {
+    final mine = _myDesk;
+    if (mine == null) return true;
+    final owner = ownerDeskOf(b);
+    return owner == null || owner == mine;
+  }
+
+  /// Unpaid, not cancelled cars this desk owns (to transfer when leaving).
+  List<WashBooking> unpaidCarsOfDesk(String desk) => _bookings
+      .where((b) => !b.payment.isPaid && b.status != WashStatus.cancelled && ownerDeskOf(b) == desk)
+      .toList();
+
+  /// Moves an unpaid car to the other desk: it then collects (and is credited with) it.
+  Future<void> transferBookingToDesk(String bookingId, String toDesk) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1 || _bookings[i].payment.isPaid) return;
+    if (toDesk != cashierDesk && toDesk != managerDesk) return;
+    final b = _bookings[i];
+    _bookings[i] = b.copyWith(
+      ownerDesk: toDesk,
+      // Back to the Cashier: no longer "handed over to the Manager".
+      isHandedOverToManager: toDesk == managerDesk ? b.isHandedOverToManager : false,
+    );
+    notifyListeners();
+    logStaffAction(
+      staffName: activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier'),
+      role: currentRole,
+      category: StaffActionCategory.shiftHandover,
+      title: 'Car transferred to the ${toDesk == managerDesk ? 'Manager' : 'Cashier'} • ${b.licensePlate}',
+      stepTrail: ['From: ${ownerDeskOf(b) ?? 'any desk'}', 'To: $toDesk', 'Booking ID: $bookingId'],
+      relatedEntityId: bookingId,
+    );
+    try {
+      await _repository.saveBookingTeam(_bookings[i]);
+    } catch (e) {
+      debugPrint('Car transfer save error: $e');
+    }
+  }
+
+  /// Leaving: every unpaid car of my desk goes to the other desk. Returns how many.
+  Future<int> transferMyUnpaidCarsToOtherDesk() async {
+    final mine = _myDesk;
+    if (mine == null) return 0;
+    final other = mine == cashierDesk ? managerDesk : cashierDesk;
+    final cars = unpaidCarsOfDesk(mine);
+    for (final b in cars) {
+      await transferBookingToDesk(b.id, other);
+    }
+    return cars.length;
+  }
+
+  /// Changes the washers assigned to a car (before payment); they share its price.
+  Future<void> updateAssignedWashers(String bookingId, List<String> washerIds) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1 || _bookings[i].payment.isPaid || washerIds.isEmpty) return;
+    final chosen = availableWashers.where((w) => washerIds.contains(w.id)).toList();
+    if (chosen.isEmpty) return;
+    _bookings[i] = _bookings[i].copyWith(
+      assignedWasherId: chosen.first.id,
+      assignedWasherName: chosen.map((w) => w.name).join(', '),
+      assignedWasherIds: chosen.map((w) => w.id).toList(),
+    );
+    notifyListeners();
+    try {
+      await _repository.saveBookingTeam(_bookings[i]);
+    } catch (e) {
+      debugPrint('Washers save error: $e');
+    }
+  }
+
+  /// Washers ticked for a car's tip at payment (shared equally). Saved with the booking.
+  Future<void> setTipRecipients(String bookingId, List<String> washerIds) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) return;
+    _bookings[i] = _bookings[i].copyWith(tipWasherIds: List.of(washerIds));
+    notifyListeners();
+    try {
+      await _repository.saveBookingTeam(_bookings[i]);
+    } catch (e) {
+      debugPrint('Tip washers save error: $e');
+    }
+  }
+
+  /// True from the first day of the new pay rules (car shares, no washer attendance).
+  bool get payRulesV2Active => !DateTime.now().isBefore(FinancialTotalsService.payRulesV2From);
+
+  /// New pay rules: a car can only be paid once at least one washer is assigned to it.
+  bool needsWasherBeforePayment(WashBooking b) =>
+      b.assignedWasherIdList.isEmpty && !DateTime.now().isBefore(FinancialTotalsService.payRulesV2From);
+
   /// Washers who share one car's commission: the crew recorded at Start Wash (or at
   /// payment when no Start Wash was pressed), else the washers present now.
   List<String> washCrewOf(WashBooking b) {
+    // New pay rules: only the washers the desk ticked for this car.
+    if (FinancialTotalsService.usesPayRulesV2(b)) return b.assignedWasherIdList;
     final crew = b.crewWasherIds;
     if (crew != null && crew.isNotEmpty) return crew;
     return presentWashersToday.map((w) => w.id).toList();
@@ -2772,10 +3312,30 @@ class AppStateNotifier extends ChangeNotifier {
     double rateOf(StaffMember w) => w.commissionRate > 0 ? w.commissionRate : 1.0 / (washers.isEmpty ? 1 : washers.length);
     final commission = <String, double>{};
     final tips = <String, double>{};
+    final shares = <String, double>{};
     double totalCommission = 0.0;
 
     for (final b in bookings) {
       if (!b.payment.isPaid || b.status == WashStatus.cancelled) continue;
+      if (FinancialTotalsService.usesPayRulesV2(b)) {
+        // New rules: the price is shared by the assigned washers (commission estimate =
+        // share × own rate); the tip goes to the washers ticked for it, shared equally.
+        for (final e in FinancialTotalsService.shareByWasherV2(b).entries) {
+          if (!byId.containsKey(e.key)) continue;
+          shares[e.key] = (shares[e.key] ?? 0.0) + e.value;
+          final c = e.value * washerOwnRate(e.key);
+          commission[e.key] = (commission[e.key] ?? 0.0) + c;
+          totalCommission += c;
+        }
+        final tipV2 = b.payment.tipAmount;
+        final tipTo = b.tipRecipientIds;
+        if (tipV2 > 0 && tipTo.isNotEmpty) {
+          for (final id in tipTo.where(byId.containsKey)) {
+            tips[id] = (tips[id] ?? 0.0) + tipV2 / tipTo.length;
+          }
+        }
+        continue;
+      }
       var share = bookingCommissionETB(b);
       totalCommission += share;
       final tip = b.payment.tipAmount;
@@ -2810,6 +3370,8 @@ class AppStateNotifier extends ChangeNotifier {
         isPresent: isWasherPresentToday(w.id) || c > 0 || t > 0,
         percentageShare: totalCommission > 0 ? (c / totalCommission) * 100.0 : 0.0,
         earnedETB: c + t,
+        tipETB: t,
+        shareETB: shares[w.id] ?? 0.0,
         customTierName: '${basePct.toStringAsFixed(1)}% Base',
       );
     }
@@ -3098,13 +3660,22 @@ class AppStateNotifier extends ChangeNotifier {
     final dividends = washerDividendsForShift(desk);
     final previous = _disbursementFor(desk);
     final shares = <String, double>{};
+    final tipShares = <String, double>{};
+    // New pay rules: commission is recorded for the monthly payroll; tips are paid in cash now.
+    final newRules = !StationTime.now().isBefore(FinancialTotalsService.payRulesV2From);
 
     for (final w in availableWashers) {
       final div = dividends[w.id];
       // Present in the shift(s) this desk's money was collected in, not only the current one.
       final isPres = div?.isPresent ?? isWasherPresentToday(w.id);
       final shiftEarned = (isPres && div != null) ? div.earnedETB : 0.0;
-      shares[w.id] = shiftEarned;
+      if (newRules) {
+        // New rules: the washer's share of the cars (the payroll turns it into commission).
+        shares[w.id] = div?.shareETB ?? 0.0;
+        if ((div?.tipETB ?? 0.0) > 0) tipShares[w.id] = div!.tipETB;
+      } else {
+        shares[w.id] = shiftEarned;
+      }
       // Only the part of this desk's payout not recorded before; the other desk's amounts are kept.
       final delta = shiftEarned - (previous?.washerShares[w.id] ?? 0.0);
       final existing = getWasherAttendanceForDate(w.id, now);
@@ -3124,6 +3695,7 @@ class AppStateNotifier extends ChangeNotifier {
       desk: desk,
       poolAmount: shiftCommissionPoolETB(desk),
       washerShares: shares,
+      washerTips: tipShares,
       disbursedBy: disbursedBy ?? _activeStaffFullName ?? (desk == managerDesk ? 'Operational Manager' : 'Cashier'),
       disbursedByRole: desk == managerDesk ? 'manager' : 'cashier',
       disbursedAt: now,
@@ -3480,6 +4052,78 @@ class AppStateNotifier extends ChangeNotifier {
     return null;
   }
 
+  // --- Cash a desk kept after closing ("Keep with me") until it is settled. ---
+  List<HeldCash> _heldCash = [];
+  List<HeldCash> get heldCash => List.unmodifiable(_heldCash);
+  List<HeldCash> get openHeldCash => _heldCash.where((h) => !h.settled).toList();
+  List<HeldCash> openHeldCashFor(String deskRole) =>
+      _heldCash.where((h) => !h.settled && h.heldByRole == deskRole).toList();
+
+  Future<void> loadHeldCash() async {
+    try {
+      _heldCash = await _repository.getHeldCash(DateTime.now().subtract(const Duration(days: 35)));
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Held cash load failed: $e');
+    }
+  }
+
+  Future<String?> heldCashProof(String id) => _repository.getHeldCashProof(id);
+
+  /// Overdue at the end of the desk's next day's shift: its next closing after the
+  /// holding day was made without settling it, or two station days have started since.
+  bool isHeldCashOverdue(HeldCash h, {DateTime? now}) {
+    if (h.settled) return false;
+    final t = now ?? DateTime.now();
+    final heldDay = StationTime.dayOf(h.heldSince);
+    final nextClosed = _dailyFinancialClosings.any((c) {
+      final r = c.closedByRole.toLowerCase();
+      final sameDesk = (r == 'manager' || r == 'operationalmanager') == (h.heldByRole == 'manager');
+      return sameDesk && c.closedAt.isAfter(h.heldSince) && StationTime.dayOf(c.closedAt).isAfter(heldDay);
+    });
+    return nextClosed || !StationTime.dayOf(t).isBefore(heldDay.add(const Duration(days: 2)));
+  }
+
+  /// The desk deposited the cash it kept into the owner's, the Manager's or Brighten's
+  /// account, with the photo of the slip / transfer (required).
+  Future<bool> settleHeldCashByDeposit(String id, {required String toAccount, required String reference, required String proofImage}) async {
+    if (proofImage.isEmpty || !const ['owner', 'manager', 'brighten'].contains(toAccount)) return false;
+    final h = _heldCash.where((x) => x.id == id && !x.settled).firstOrNull;
+    if (h == null) return false;
+    final by = activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier');
+    final done = h.settle(how: 'deposit', to: toAccount, ref: reference.trim(), proof: proofImage, by: by);
+    await _repository.upsertHeldCash(done);
+    _heldCash = [for (final x in _heldCash) x.id == id ? done : x];
+    // The list keeps no photo (it is read when opened).
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.shiftHandover,
+      title: 'Held cash deposited • ${h.amount.toStringAsFixed(0)} ETB → $toAccount',
+      stepTrail: ['Held since: ${h.heldSince.toIso8601String()}', 'Account: $toAccount', 'Reference: $reference'],
+      relatedEntityId: id,
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// The Cashier's daily float: she starts each day with it and keeps it in her drawer
+  /// for emergencies; everything above it is handed over (or deposited) at closing.
+  static const double defaultCashierFloatETB = 1000.0;
+  double get cashierFloatETB => defaultCashierFloatETB;
+
+  /// The day is closed when the night closing was handed to the Super Admin and accepted.
+  /// True when cash is still held by a desk (the day is closed, but money is pending).
+  bool get hasOpenHeldCash => _heldCash.any((h) => !h.settled);
+
+  bool get isTodayFullyClosed {
+    final now = DateTime.now();
+    return _dailyFinancialClosings.any((c) =>
+        c.shiftType == 'night' &&
+        c.isHandoverAccepted &&
+        now.difference(c.closedAt).inHours < 30);
+  }
+
   double get managerCarriedCashETB {
     final now = DateTime.now();
     for (final c in _dailyFinancialClosings) {
@@ -3700,6 +4344,10 @@ class AppStateNotifier extends ChangeNotifier {
 
     if (index != -1) {
       final record = _dailyFinancialClosings[index];
+      // The night closing closes the day: only the Super Admin accepts it.
+      if (record.shiftType == 'night' && _currentRole == UserRole.admin && !_isSuperAdmin) {
+        return false;
+      }
       if (!_verifyHandoverOtp(record.handoverOtp, enteredOtp)) {
         return false;
       }
@@ -3820,6 +4468,37 @@ class AppStateNotifier extends ChangeNotifier {
 
     _bankDeposits.insert(0, deposit);
     notifyListeners();
+    // Saved on the server (before, deposits lived only in this device's memory).
+    try {
+      await _repository.insertBankDeposit(deposit);
+    } catch (e) {
+      debugPrint('Bank deposit save error: $e');
+    }
+  }
+
+  /// Bank deposits of the last 35 days from the server (no photos), merged with any
+  /// made on this device that are not there yet.
+  Future<bool> _loadBankDeposits() async {
+    try {
+      final loaded = await _repository.getBankDeposits(DateTime.now().subtract(const Duration(days: 35)));
+      final known = loaded.map((d) => d.id).toSet();
+      final localOnly = _bankDeposits.where((d) => !known.contains(d.id)).toList();
+      _bankDeposits
+        ..clear()
+        ..addAll([...localOnly, ...loaded])
+        ..sort((a, b) => b.depositedAt.compareTo(a.depositedAt));
+      return true;
+    } catch (e) {
+      debugPrint('Failed to load bank deposits: $e');
+      return false;
+    }
+  }
+
+  /// The slip photo of a deposit (read only when opened).
+  Future<String?> bankDepositPhoto(BankDepositRecord d) async {
+    if (d.receiptScreenshot != null && d.receiptScreenshot!.isNotEmpty) return d.receiptScreenshot;
+    if (!d.hasPhoto) return null;
+    return _repository.getBankDepositPhoto(d.id);
   }
 
   // --- Manual confirmation of digital payments (PayGuard on hold) ---
@@ -4142,6 +4821,9 @@ class AppStateNotifier extends ChangeNotifier {
     String? bankAccountKey,
     String? bankReferenceSlip,
     String? digitalCheckReason,
+    double? countedCash,
+    String? varianceReason,
+    bool includeHeldCash = false,
   }) async {
     final now = DateTime.now();
     final paidToday = _bookings.where((b) => _isBookingPaidOnDate(b, now)).toList();
@@ -4212,13 +4894,24 @@ class AppStateNotifier extends ChangeNotifier {
     });
 
     final carried = shiftType == 'night' ? managerCarriedCashETB : 0.0;
-    final totalCashToHandover = remainingCash;
+    // Cash count: the Cashier starts each day with a float (1000 ETB) and keeps it in her
+    // drawer; she hands over (or deposits) everything above it. The Manager hands over all.
+    final floatKeep = isManager ? 0.0 : cashierFloatETB;
+    // Cash the desk kept after an earlier closing and brings back now.
+    final deskRole = isManager ? 'manager' : 'cashier';
+    final heldBack = includeHeldCash ? openHeldCashFor(deskRole) : const <HeldCash>[];
+    final heldBackTotal = heldBack.fold<double>(0, (a, h) => a + h.amount);
+    final expectedCash = remainingCash + floatKeep + heldBackTotal;
+    final counted = countedCash ?? expectedCash;
+    final keptFloat = counted < floatKeep ? counted : floatKeep;
+    final handoverAmount = counted - keptFloat;
+    final totalCashToHandover = handoverAmount;
 
     // Determine OTP and Handover Target based on method
     String? otp;
     bool isAccepted = false;
     String targetRecipient = handoverTo;
-    double finalRemainingCash = remainingCash;
+    double finalRemainingCash = handoverAmount;
     double finalDeposited = deposited;
 
     if (shiftType == 'night') {
@@ -4231,17 +4924,22 @@ class AppStateNotifier extends ChangeNotifier {
         targetRecipient = 'Bank Deposit ($accName)';
         isAccepted = true;
         otp = null;
-        if (remainingCash > 0) {
+        if (handoverAmount > 0) {
           await recordBankDeposit(
-            amount: remainingCash,
+            amount: handoverAmount,
             accountKey: bankAccountKey ?? 'account_a',
             referenceSlipNumber: bankReferenceSlip ?? 'DEP-${now.millisecondsSinceEpoch}',
             cashierName: cashierName,
             notes: notes ?? 'Automatic deposit during Cashier daily closing fallback',
           );
-          finalDeposited += remainingCash;
+          finalDeposited += handoverAmount;
           finalRemainingCash = 0.0;
         }
+      } else if (handoverMethod == 'keep_with_me') {
+        // She keeps the cash above her float and settles it later (deposit or next closing).
+        targetRecipient = 'Kept by Cashier';
+        otp = null;
+        isAccepted = true;
       } else if (handoverMethod == 'admin_otp') {
         targetRecipient = 'Admin / Owner';
         otp = (1000 + (now.millisecondsSinceEpoch % 9000)).toString();
@@ -4321,6 +5019,10 @@ class AppStateNotifier extends ChangeNotifier {
       washerDividends: divSummary,
       notes: combinedClosingNotes.isNotEmpty ? combinedClosingNotes : null,
       isConfirmed: true,
+      expectedCash: expectedCash,
+      countedCash: counted,
+      floatKept: keptFloat,
+      varianceReason: (varianceReason == null || varianceReason.trim().isEmpty) ? null : varianceReason.trim(),
       shiftType: shiftType,
       closedByRole: closedByRole,
       handoverTo: targetRecipient,
@@ -4366,6 +5068,33 @@ class AppStateNotifier extends ChangeNotifier {
     }
 
     notifyListeners();
+    // Cash kept by the desk: open until deposited (with a photo) or brought to a closing.
+    if (shiftType != 'night' && handoverMethod == 'keep_with_me' && handoverAmount > 0) {
+      final held = HeldCash(
+        id: 'HELD-${now.microsecondsSinceEpoch}',
+        closingId: closing.id,
+        heldBy: cashierName,
+        heldByRole: deskRole,
+        amount: handoverAmount,
+        heldSince: now,
+        reason: (notes == null || notes.trim().isEmpty) ? null : notes.trim(),
+      );
+      _heldCash = [held, ..._heldCash];
+      try {
+        await _repository.upsertHeldCash(held);
+      } catch (e) {
+        debugPrint('Held cash save error: $e');
+      }
+    }
+    for (final h in heldBack) {
+      final done = h.settle(how: 'next_closing', ref: closing.id, by: cashierName, at: now);
+      _heldCash = [for (final x in _heldCash) x.id == h.id ? done : x];
+      try {
+        await _repository.upsertHeldCash(done);
+      } catch (e) {
+        debugPrint('Held cash settle error: $e');
+      }
+    }
     return closing;
   }
 
@@ -5223,6 +5952,8 @@ class AppStateNotifier extends ChangeNotifier {
         } catch (_) {}
 
         if (await _loadPettyCashExpenses()) stateChanged = true;
+        if (await _loadBankDeposits()) stateChanged = true;
+        await loadHeldCash();
         if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
           await _loadDeletedRecords();
           await _loadPendingApprovals();
@@ -5452,8 +6183,11 @@ class AppStateNotifier extends ChangeNotifier {
       } catch (_) {}
 
       await _loadPettyCashExpenses();
+      await _loadBankDeposits();
       await _loadDeletedRecords();
       await _loadPendingApprovals();
+      // Cash kept by a desk after closing (open ones; no photos).
+      if (_currentRole != UserRole.customer) await loadHeldCash();
 
       try {
         final loadedActions = await _repository.getStaffActions();
@@ -5655,6 +6389,8 @@ class AppStateNotifier extends ChangeNotifier {
 
     final newBooking = WashBooking(
       id: bookingId,
+      // A desk's phone booking belongs to that desk (it collects the payment).
+      ownerDesk: _myDesk,
       customerName: customerName,
       customerPhone: customerPhone,
       serviceType: serviceType,
@@ -5731,6 +6467,8 @@ class AppStateNotifier extends ChangeNotifier {
 
     final newBooking = WashBooking(
       id: bookingId,
+      // The desk that registers a car collects its payment (unless it transfers it).
+      ownerDesk: _myDesk,
       customerName: finalName,
       customerPhone: customerPhone,
       serviceType: serviceType ?? (assignedBay == BayType.mobileVan ? ServiceType.atHomeMobile : ServiceType.walkInStation),
@@ -6189,6 +6927,11 @@ class AppStateNotifier extends ChangeNotifier {
       debugPrint('🚨 [Double-Payment Guard]: Booking $bookingId is already paid. Aborting duplicate collection.');
       return;
     }
+    // A car booked by the other desk is paid only there (unless transferred).
+    if (existingIdx != -1 && collectedByRole == null && !canCollectPayment(_bookings[existingIdx])) {
+      debugPrint('Payment blocked: ${_bookings[existingIdx].licensePlate} belongs to the ${ownerDeskOf(_bookings[existingIdx])} desk.');
+      return;
+    }
 
     final effectiveRole = collectedByRole ?? (currentRole == UserRole.manager ? 'operationalManager' : 'cashier');
     final effectiveStaffName = collectedByName ?? (activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier'));
@@ -6417,7 +7160,8 @@ class AppStateNotifier extends ChangeNotifier {
   // Accountant (or Super Admin) records each payment in salary_payments.
   // Any date range can be viewed; a payment is recorded when one calendar month is picked.
   DateTime _payrollFrom = SalaryPayment.monthStart(DateTime.now());
-  DateTime _payrollTo = DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
+  // Pay months are Ethiopian months (1st to 30th; Pagume is part of Nehase).
+  DateTime _payrollTo = EthiopianCalendar.payMonthEnd(DateTime.now());
   DateTime get payrollFrom => _payrollFrom;
   DateTime get payrollTo => _payrollTo;
   /// Month of the range start (the month a payment is recorded for).
@@ -6425,31 +7169,32 @@ class AppStateNotifier extends ChangeNotifier {
   final List<SalaryPayment> _salaryPayments = [];
   Map<String, int> _payrollAbsentDays = {};
   Map<String, double> _payrollCommission = {};
+  Map<String, double> _payrollTips = {};
+  Map<String, double> _payrollShares = {}; // new rules: washers' car shares
   bool _payrollLoading = false;
   bool get payrollLoading => _payrollLoading;
   String? _payrollLoadedKey;
 
   static DateTime _dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// True when the range is exactly one calendar month (payments can be recorded).
-  bool get payrollIsSingleMonth =>
-      _payrollFrom.day == 1 &&
-      _payrollTo.year == _payrollFrom.year &&
-      _payrollTo.month == _payrollFrom.month &&
-      _payrollTo.day == DateTime(_payrollFrom.year, _payrollFrom.month + 1, 0).day;
+  /// True when the range is exactly one pay month (Ethiopian month; payments can be recorded).
+  bool get payrollIsSingleMonth => EthiopianCalendar.isSinglePayMonth(_payrollFrom, _payrollTo);
 
-  /// Calendar months the range touches (monthly salary is counted once per month).
-  int get payrollMonthsInRange =>
-      (_payrollTo.year * 12 + _payrollTo.month) - (_payrollFrom.year * 12 + _payrollFrom.month) + 1;
+  /// Pay months the range touches (monthly salary is counted once per month).
+  int get payrollMonthsInRange => EthiopianCalendar.payMonthsBetween(_payrollFrom, _payrollTo);
 
   bool get canPaySalaries =>
       _currentRole == UserRole.accountant || (_currentRole == UserRole.admin && _isSuperAdmin);
 
-  /// Loads one calendar month.
+  /// Loads one pay month (the Ethiopian month containing [month]).
   Future<void> loadPayrollMonth(DateTime month, {bool force = false}) {
     final start = SalaryPayment.monthStart(month);
-    return loadPayrollRange(start, DateTime(start.year, start.month + 1, 0), force: force);
+    return loadPayrollRange(start, EthiopianCalendar.payMonthEnd(start), force: force);
   }
+
+  /// Loads the pay month [delta] months from the current one (0 = this month, -1 = last).
+  Future<void> loadPayrollMonthOffset(int delta, {bool force = false}) =>
+      loadPayrollMonth(EthiopianCalendar.shiftPayMonth(DateTime.now(), delta), force: force);
 
   /// Loads the payroll for [from]..[to] (both days included).
   Future<void> loadPayrollRange(DateTime from, DateTime to, {bool force = false}) async {
@@ -6474,14 +7219,21 @@ class AppStateNotifier extends ChangeNotifier {
       final payouts = await _repository.getCommissionDisbursementsInRange(a, endExclusive);
       if (_payrollFrom != a || _payrollTo != b) return; // another range was picked meanwhile
       final commission = <String, double>{};
+      final tipsPaid = <String, double>{};
+      final carShares = <String, double>{};
       for (final d in payouts) {
-        d.washerShares.forEach((id, amount) => commission[id] = (commission[id] ?? 0.0) + amount);
+        // Before the new pay rules a desk payout held commission; from then on, car shares.
+        final target = d.shiftDate.isBefore(FinancialTotalsService.payRulesV2From) ? commission : carShares;
+        d.washerShares.forEach((id, amount) => target[id] = (target[id] ?? 0.0) + amount);
+        d.washerTips.forEach((id, amount) => tipsPaid[id] = (tipsPaid[id] ?? 0.0) + amount);
       }
       _salaryPayments
         ..clear()
         ..addAll(payments);
       _payrollAbsentDays = absent;
       _payrollCommission = commission;
+      _payrollTips = tipsPaid;
+      _payrollShares = carShares;
       _payrollLoadedKey = key;
     } catch (e) {
       debugPrint('Payroll load failed: $e');
@@ -6489,6 +7241,26 @@ class AppStateNotifier extends ChangeNotifier {
       _payrollLoading = false;
       notifyListeners();
     }
+    // Washers' pay needs the month's expenses and VAT (loaded once per range).
+    await loadMonthMoney();
+  }
+
+  /// A washer's commission for the picked range: the old-rules commission plus, under the
+  /// new rules, (car shares − the washer's part of the expenses) × the washer's own rate.
+  /// The expenses part is added with the Admin's monthly expenses (next step).
+  double washerPayrollCommission(String washerId) {
+    final old = _payrollCommission[washerId] ?? 0.0;
+    final share = _payrollShares[washerId] ?? 0.0;
+    final net = share - washerExpenseShare(washerId);
+    return old + (net > 0 ? net : 0.0) * washerOwnRate(washerId);
+  }
+
+  /// The washer's part of the washers' 25% of the month's expenses (0 until the Admin
+  /// enters the monthly expenses).
+  double washerExpenseShare(String washerId) {
+    final n = expenseSharingWasherCount;
+    if (n <= 0 || !availableWashers.any((w) => w.id == washerId)) return 0.0;
+    return washersExpensePart / n;
   }
 
   /// One line per staff member for the picked range (plus anyone already paid in
@@ -6510,9 +7282,11 @@ class AppStateNotifier extends ChangeNotifier {
               isWasher: s.isWasher,
               absentDays: _payrollAbsentDays[s.id] ?? 0,
               baseSalary: s.baseSalaryMonthlyETB * months,
-              commission: s.isWasher ? (_payrollCommission[s.id] ?? 0.0) : 0.0,
+              commission: s.isWasher ? washerPayrollCommission(s.id) : 0.0,
               payment: single ? byStaff[s.id] : null,
               paidAmount: paidBy[s.id] ?? 0.0,
+              tipsPaidCash: s.isWasher ? (_payrollTips[s.id] ?? 0.0) : 0.0,
+              carShares: s.isWasher ? (_payrollShares[s.id] ?? 0.0) : 0.0,
             ))
         .toList();
     final known = _staff.map((s) => s.id).toSet();

@@ -155,7 +155,7 @@ class WasherTickList extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: present ? Colors.white : AppColors.textSecondary,
+                      color: (present || !editAttendance) ? Colors.white : AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -190,12 +190,8 @@ class WasherTickList extends StatelessWidget {
                   )
                 else ...[
                   Text(
-                    state.tr(present ? 'onDutyBadge' : 'absentBadge'),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: present ? AppColors.statusReady : AppColors.statusCancelled,
-                    ),
+                    '${(w.commissionRate * 100).toStringAsFixed(0)}%',
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.textSecondary),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -209,8 +205,8 @@ class WasherTickList extends StatelessWidget {
 }
 
 /// Shared Washer picker used during Walk-In & Phone booking intake (Cashier and Manager):
-/// tick one or more washers responsible for the booking (its tip is shared equally among
-/// them), and in the same list mark who is absent today, or mark all present.
+/// one tick box per active washer; the ticked washers share the car's price equally.
+/// No attendance here; the tip's washers are ticked at payment.
 class StaffWasherPickerCard extends StatelessWidget {
   final dynamic state;
   final List<StaffMember> washers;
@@ -247,25 +243,11 @@ class StaffWasherPickerCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                 ),
               ),
-              TextButton.icon(
-                key: const ValueKey('washer-mark-all-present'),
-                onPressed: () => state.markAllWashersPresent(),
-                icon: const Icon(PhosphorIconsRegular.checks, size: 14, color: AppColors.statusCompleted),
-                label: Text(
-                  state.tr('markAllPresent'),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.statusCompleted),
-                ),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            state.tr('washerPickerAttendanceHint'),
+            state.tr('washerPickerHintV2'),
             style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary, height: 1.3),
           ),
           const SizedBox(height: 8),
@@ -282,7 +264,6 @@ class StaffWasherPickerCard extends StatelessWidget {
             washers: washers,
             selectedIds: selectedWasherIds,
             onChanged: (ids) => onChanged(washers.where((w) => ids.contains(w.id)).toList()),
-            editAttendance: true,
           ),
         ],
       ),

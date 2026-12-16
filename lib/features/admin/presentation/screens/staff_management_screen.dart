@@ -79,62 +79,6 @@ class StaffManagementScreen extends StatelessWidget {
                   ],
                 ),
               ),
-            // Team Commission Pooling Banner
-            _buildTeamCommissionCard(context, state),
-            const SizedBox(height: 14),
-
-            // Washers Commission 100% Allocation Status Banner
-            Builder(builder: (context) {
-              final washers = staffList.where((s) => s.isWasher).toList();
-              final totalWasherCommission = washers.fold<double>(0.0, (sum, w) => sum + (w.commissionRate * 100));
-              final is100Percent = (totalWasherCommission - 100.0).abs() < 0.05;
-
-              return Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: is100Percent ? Colors.green.withOpacity(0.08) : Colors.amber.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: is100Percent ? Colors.green.withOpacity(0.4) : Colors.amber.shade700,
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      is100Percent ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.info,
-                      color: is100Percent ? Colors.green : Colors.amber.shade800,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Total Commission Allocation: ${totalWasherCommission.toStringAsFixed(1)}% / 100.0%',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
-                              color: is100Percent ? Colors.green.shade900 : Colors.brown,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            is100Percent
-                                ? 'Full 100% of the team commission pool is distributed across ${washers.length} active washers.'
-                                : 'Assigned commission shares should sum to 100.0%. Edit individual washer percentages below.',
-                            style: TextStyle(fontSize: 11, color: is100Percent ? Colors.green.shade800 : Colors.brown),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            const SizedBox(height: 14),
-
             Text(
               state.tr('allStaffMembers'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
@@ -257,25 +201,12 @@ class StaffManagementScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Commission Share', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
+                    Text(state.tr('washerCommissionRate'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
                     const SizedBox(height: 2),
                     Text(
                       '${(member.commissionRate * 100).toStringAsFixed(1)}%',
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.secondary),
                       overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text("Today's Dividend", style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-                    const SizedBox(height: 2),
-                    Text(
-                      CurrencyFormatter.format(state.washerDividendsToday[member.id]?.earnedETB ?? 0.0),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.statusCompleted),
                     ),
                   ],
                 ),
@@ -289,164 +220,6 @@ class StaffManagementScreen extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTeamCommissionCard(BuildContext context, dynamic state) {
-    final poolETB = state.teamCommissionPoolTodayETB;
-    final ratePercent = (state.teamCommissionRate * 100).toStringAsFixed(0);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.35),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.statusCompleted.withOpacity(0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(PhosphorIconsRegular.usersThree, color: AppColors.statusCompleted, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    '${state.tr("teamCommissionPool")} ($ratePercent%)',
-                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: AppColors.textPrimary),
-                  ),
-                ],
-              ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.primary),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 14, color: AppColors.primary),
-                label: Text(state.tr('updateRate'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                onPressed: () => _showEditCommissionRateDialog(context, state),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            state.tr('dividendBySeniority'),
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text("Today's Revenue", style: TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                      CurrencyFormatter.format(state.totalRevenueTodayETB),
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.textPrimary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Total Pooled ($ratePercent%)', style: const TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                      CurrencyFormatter.format(poolETB),
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.statusCompleted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Team Size', style: TextStyle(fontSize: 10.5, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${state.availableWashers.length} Washers',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.primary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showEditCommissionRateDialog(BuildContext context, dynamic state) {
-    final controller = TextEditingController(text: (state.teamCommissionRate * 100).toStringAsFixed(0));
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(state.tr('teamRateLabel')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Commission Percentage (%)',
-                hintText: 'e.g. 15',
-                suffixText: '%',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(state.tr('cancel'))),
-          ElevatedButton(
-            onPressed: () {
-              final parsed = double.tryParse(controller.text.trim());
-              if (parsed != null && parsed >= 0 && parsed <= 100) {
-                state.setTeamCommissionRate(parsed / 100.0);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: AppColors.statusCompleted,
-                    content: Text('Team Commission Rate set to ${parsed.toStringAsFixed(0)}%'),
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(state.tr('updateRate')),
           ),
         ],
       ),
@@ -478,7 +251,7 @@ class StaffManagementScreen extends StatelessWidget {
             CustomTextField(
               controller: commissionCtrl,
               label: member.role == StaffRole.washer
-                  ? 'Washer Commission Share (%)'
+                  ? '${state.tr('washerCommissionRate')} (%)'
                   : '${state.tr("commissionRate")} (%)',
               hint: 'e.g. 15',
               keyboardType: TextInputType.number,
@@ -643,7 +416,7 @@ class StaffManagementScreen extends StatelessWidget {
                 CustomTextField(
                   controller: commissionCtrl,
                   label: selectedRole == StaffRole.washer
-                      ? 'Assigned Commission Share (%)'
+                      ? '${state.tr('washerCommissionRate')} (%)'
                       : '${state.tr("commissionRate")} (%)',
                   hint: '15',
                   keyboardType: TextInputType.number,

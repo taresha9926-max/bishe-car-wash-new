@@ -19,6 +19,7 @@ import '../../domain/models/wash_status.dart';
 import '../state/app_state_provider.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../cashier/presentation/screens/edit_booking_dialog.dart';
+import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 
 enum HistoryDateFilter {
   today,
@@ -235,7 +236,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
             if (filter == HistoryDateFilter.customRange && _customDateRange != null) {
               final s = _customDateRange!.start;
               final e = _customDateRange!.end;
-              chipLabel = '${s.day}/${s.month} - ${e.day}/${e.month}';
+              chipLabel = DateFormatter.formatRange(s, e);
             }
 
             return ChoiceChip(
@@ -260,8 +261,8 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
               ),
               onSelected: (_) async {
                 if (filter == HistoryDateFilter.customRange) {
-                  final picked = await showDateRangePicker(
-                    context: context,
+                  final picked = await AppDatePicker.pickDateRange(
+                    context,
                     firstDate: DateTime(2022),
                     lastDate: DateTime.now().add(const Duration(days: 365)),
                     initialDateRange: _customDateRange ??

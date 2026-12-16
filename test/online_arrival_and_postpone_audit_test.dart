@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/features/admin/presentation/screens/accountant_dashboard_screen.dart';
@@ -27,6 +28,11 @@ class _SeededAuditRepository extends WashRepositoryImpl {
 }
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   group('Online Booker Lifecycle, Shift Handover, Auto-Expiry & Postponement Audit', () {
     testWidgets('Customer LiveTrackingScreen shows Booking Approved, then Approved & Arrived progression', (tester) async {
       tester.view.physicalSize = const Size(375, 812);
@@ -132,6 +138,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(state.bookings.firstWhere((b) => b.id == onlineCar.id).status, WashStatus.washing);
 
+      // The queue has a "give my cars to the other desk" bar above the filters now:
+      // scroll the filter chip into view before tapping it.
+      await tester.ensureVisible(find.text('${state.tr("cashierFilterInProgress")} (1)'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('${state.tr("cashierFilterInProgress")} (1)'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text(state.tr('moveToDryingAction')));

@@ -13,6 +13,11 @@ import 'package:bishe_car_wash/features/cashier/domain/models/shower_record.dart
 
 /// Prompt 3: one set of money numbers. Fixed inputs, exact expected outputs.
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   const pkg = WashPackage(
     id: 'p1',
     name: 'Body',

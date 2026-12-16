@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
@@ -36,6 +37,11 @@ DailyFinancialClosing _sampleClosing(String id) {
 }
 
 void main() {
+  // These tests cover the pay rules used before 15 Dec 2026 (shared pool, VAT on
+  // every car wash). The new rules are tested in pay_rules_v2_test.dart.
+  setUp(() => FinancialTotalsService.payRulesV2From = DateTime(2100));
+  tearDown(() => FinancialTotalsService.payRulesV2From = FinancialTotalsService.defaultPayRulesV2From);
+
   group('DailyFinancialClosing Supabase RLS-safe sync', () {
     test('New closing uses plain POST insert without on_conflict=id and clears sync error', () async {
       final calls = <String>[];
