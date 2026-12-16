@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
+import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/admin/presentation/screens/pricing_management_screen.dart';
@@ -202,7 +204,7 @@ void main() {
       expect(state.fixedAssets.length, initialAssetsCount);
     });
 
-    testWidgets('Monthly Overheads Tab: Renders 5th tab, displays daily accrual (÷ 30), and updates rent', (tester) async {
+    testWidgets('Monthly expenses tab: shows the real monthly expenses and updates rent', (tester) async {
       tester.view.physicalSize = const Size(1200, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -210,23 +212,21 @@ void main() {
       await tester.pumpWidget(createTestWidget(initialTab: 4));
       await tester.pumpAndSettle();
 
-      // Verify Overheads title and default items
-      expect(find.textContaining('Overhead Items'), findsOneWidget);
-      expect(find.text('Station Land / House Rent'), findsOneWidget);
-      expect(find.text('Municipal Water Supply (Bishoftu Water)'), findsOneWidget);
-      expect(find.text('Electricity Utility (EEU)'), findsOneWidget);
-      expect(find.textContaining('Daily P&L Accrual (Monthly ÷ 30)'), findsWidgets);
+      // The old estimated overheads are gone: the tab is the monthly expenses card.
+      expect(find.byType(MonthlyExpensesCard), findsOneWidget);
+      expect(find.text('Station Land / House Rent'), findsNothing);
 
-      // Verify Daily Accrual math (e.g. 45000 / 30 = 1500)
-      expect(state.totalDailyOverheadAccrual, equals(state.totalMonthlyOverheads / 30.0));
+      // Nothing entered yet: no overheads.
+      expect(state.totalMonthlyOverheads, equals(0.0));
 
-      // Update rent from 45,000 to 50,000
+      // Rent entered for the month (by the Admin) feeds the P&L.
+      state.switchRole(UserRole.admin);
       await state.updateOverheadExpense('overhead_rent', 50000.0);
       await tester.pumpAndSettle();
 
       final rentItem = state.monthlyOverheads.firstWhere((o) => o.id == 'overhead_rent');
-      expect(rentItem.monthlyAmountEtb, equals(50000.0));
-      expect(rentItem.dailyAccrualEtb, equals(50000.0 / 30.0));
+      expect(rentItem.monthlyAmountEtb, equals(50000.0 / state.payrollMonthsInRange));
+      expect(state.totalDailyOverheadAccrual, equals(state.totalMonthlyOverheads / 30.0));
     });
   });
 }

@@ -2403,14 +2403,14 @@ class AppStrings {
       AppLanguage.am: '1. የመኪና እጥበት አገልግሎት (ቫት ያለበት)',
     },
     'pnlLessVat': {
-      AppLanguage.en: '   ↳ Less: 15% VAT Output (Gov Tax Liability)',
-      AppLanguage.om: '   ↳ Hir\'isi: VAT 15% (gibira mootummaa)',
-      AppLanguage.am: '   ↳ ተቀናሽ፦ 15% ቫት (የመንግሥት ግብር)',
+      AppLanguage.en: 'Less VAT (15% of money into Brighten)',
+      AppLanguage.om: 'VAT hir\'isi (Brightenitti gale irraa 15%)',
+      AppLanguage.am: 'ቫት ቀንስ (ወደ ብራይተን ከገባ 15%)',
     },
     'pnlNetCarWash': {
-      AppLanguage.en: '   ↳ Net Car Wash Revenue',
-      AppLanguage.om: '   ↳ Galii dhiqannaa konkolaataa qulqulluu',
-      AppLanguage.am: '   ↳ የተጣራ የመኪና እጥበት ገቢ',
+      AppLanguage.en: 'Car wash after VAT',
+      AppLanguage.om: 'Dhiqa konkolaataa VAT booda',
+      AppLanguage.am: 'የመኪና እጥበት ከቫት በኋላ',
     },
     'pnlCarpet': {
       AppLanguage.en: '2. Carpet Washing Services (VAT Exempt 0%)',
@@ -3939,6 +3939,56 @@ class AppStrings {
       AppLanguage.en: 'Salary payment recorded.',
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
+    },
+    'pnlMonthlyExpensesShare': {
+      AppLanguage.en: 'Monthly expenses (rent, chemicals, tax, misc)',
+      AppLanguage.om: 'Baasii ji\'aa (kiraa, keemikaala, gibira, kan biroo)',
+      AppLanguage.am: 'ወርሃዊ ወጪዎች (ኪራይ፣ ኬሚካል፣ ግብር፣ ልዩ ልዩ)',
+    },
+    'kpiWashersSub': {
+      AppLanguage.en: 'Car shares × own rate, before monthly expenses',
+      AppLanguage.om: 'Qooda konkolaataa × dhibbentaa, baasii ji\'aa dura',
+      AppLanguage.am: 'የመኪና ድርሻ × መቶኛ፣ ከወር ወጪ በፊት',
+    },
+    'kpiCarsSub': {
+      AppLanguage.en: 'Cars paid in this period',
+      AppLanguage.om: 'Konkolaattota yeroo kana kaffalaman',
+      AppLanguage.am: 'በዚህ ጊዜ የተከፈሉ መኪኖች',
+    },
+    'kpiCarpetsSub': {
+      AppLanguage.en: 'Carpets paid in this period',
+      AppLanguage.om: 'Kaarpeetii yeroo kana kaffalaman',
+      AppLanguage.am: 'በዚህ ጊዜ የተከፈሉ ምንጣፎች',
+    },
+    'kpiShowersSub': {
+      AppLanguage.en: 'Shower users in this period',
+      AppLanguage.om: 'Fayyadamtoota shaawarii yeroo kanaa',
+      AppLanguage.am: 'በዚህ ጊዜ ሻወር የወሰዱ',
+    },
+    'kpiShopSub': {
+      AppLanguage.en: 'Shop items sold in this period',
+      AppLanguage.om: 'Meeshaalee suuqii yeroo kana gurguraman',
+      AppLanguage.am: 'በዚህ ጊዜ የተሸጡ የሱቅ እቃዎች',
+    },
+    'accountantHubSub': {
+      AppLanguage.en: 'Audits, payroll, expenses and statements',
+      AppLanguage.om: 'Odiitii, kaffaltii hojjettootaa, baasii fi gabaasa',
+      AppLanguage.am: 'ኦዲት፣ ደመወዝ፣ ወጪዎች እና መግለጫዎች',
+    },
+    'sentinelCardTitle': {
+      AppLanguage.en: 'Bank SMS & receipts check',
+      AppLanguage.om: 'Mirkaneessa SMS baankii fi nagahee',
+      AppLanguage.am: 'የባንክ SMS እና ደረሰኝ ማጣሪያ',
+    },
+    'sentinelCardSub': {
+      AppLanguage.en: 'CBE, Awash & Telebirr SMS matched to payments',
+      AppLanguage.om: 'SMS CBE, Awash fi Telebirr kaffaltii waliin walsimsiifame',
+      AppLanguage.am: 'CBE፣ አዋሽ እና ቴሌብር SMS ከክፍያዎች ጋር ይመሳከራል',
+    },
+    'customersAdsCardSub': {
+      AppLanguage.en: 'Customer reviews, TikTok reels and the cashier SMS number',
+      AppLanguage.om: 'Yaada maamiltootaa, viidiyoo TikTok fi lakkoofsa SMS kaashiraa',
+      AppLanguage.am: 'የደንበኞች አስተያየት፣ የቲክቶክ ቪዲዮዎች እና የገንዘብ ተቀባይ SMS ቁጥር',
     },
     'ownerCashierCar': {
       AppLanguage.en: 'Cashier\'s car',
@@ -10109,14 +10159,14 @@ class AppStrings {
       AppLanguage.am: 'እስካሁን አጣቢ የለም፡ ከክፍያ በፊት ቢያንስ አንድ ይመድቡ',
     },
     'vatDeduction15Label': {
-      AppLanguage.en: 'Less: 15% VAT (Wash & Delivery)',
-      AppLanguage.om: 'Hir\'isa: VAT 15% (Dhiqaa fi Geessuu)',
-      AppLanguage.am: 'ተቀናሽ: 15% ተ.እ.ታ (እጥበት እና ማድረስ)',
+      AppLanguage.en: 'VAT (15% of money into Brighten)',
+      AppLanguage.om: 'VAT (maallaqa Brightenitti gale irraa 15%)',
+      AppLanguage.am: 'ቫት (ወደ ብራይተን ከገባ ገንዘብ 15%)',
     },
     'netTaxableWashRevenue': {
-      AppLanguage.en: 'Net Revenue (Excl. 15% VAT)',
-      AppLanguage.om: 'Galii Qulqulluu (VAT 15% Booda)',
-      AppLanguage.am: 'የተጣራ ገቢ (15% ተ.እ.ታ ከተቀነሰ በኋላ)',
+      AppLanguage.en: 'Revenue after VAT',
+      AppLanguage.om: 'Galii VAT booda',
+      AppLanguage.am: 'ከቫት በኋላ ገቢ',
     },
     'directAssignedTip': {
       AppLanguage.en: 'Direct Tip',

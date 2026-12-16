@@ -816,7 +816,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                     DeskInfoBox(
                       label: state.tr('vatRateNotice'),
                       value: CurrencyFormatter.format(state.todayVehicleRevenueETB),
-                      note: '15% VAT: ${CurrencyFormatter.format(state.vatDeductedTodayETB)}',
+                      note: '${state.tr('vatDeduction15Label')}: ${CurrencyFormatter.format(state.vatDeductedTodayETB)}',
                     ),
                     DeskInfoBox(
                       label: state.tr('vatExempt'),
@@ -1955,7 +1955,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
     // One source of numbers: FinancialTotalsService.
     final FinancialTotals totals = state.totalsFor(inPeriod: isInRange) as FinancialTotals;
 
-    // 15% VAT on Car Wash services; Carpet, Shower and Retail are VAT exempt
+    // VAT: 15% of the station money paid into Brighten's accounts (new rules).
     final vehicleWashRevenue = totals.carWashRevenue;
     final vehicleVat = totals.vat;
     final vehicleNet = vehicleWashRevenue - vehicleVat;
@@ -2148,11 +2148,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                             headers: ['Financial Line Item', 'Classification', 'Amount (ETB)', 'Notes'],
                             rows: [
                               ['Gross Vehicle Revenue', 'Revenue', CurrencyFormatter.format(vehicleWashRevenue), 'Direct customer wash'],
-                              ['Carpet Cleaning Revenue', 'Revenue', CurrencyFormatter.format(carpetWashRevenue), 'Zero VAT exempt'],
-                              ['Shower Service Revenue', 'Revenue', CurrencyFormatter.format(showerRevenue), 'Zero VAT exempt'],
+                              ['Carpet Cleaning Revenue', 'Revenue', CurrencyFormatter.format(carpetWashRevenue), 'Sales'],
+                              ['Shower Service Revenue', 'Revenue', CurrencyFormatter.format(showerRevenue), 'Sales'],
                               ['Retail Merchandise Sales', 'Revenue', CurrencyFormatter.format(retailRevenue), 'Direct product sales'],
                               ['Total Gross Station Revenue', 'Gross Revenue', CurrencyFormatter.format(grossRevenue), 'All revenue streams'],
-                              ['15% VAT Statutory Deductions', 'Tax Deduction', CurrencyFormatter.format(vehicleVat), 'Statutory Tax & VAT'],
+                              [state.tr('vatDeduction15Label') as String, 'Tax Deduction', CurrencyFormatter.format(vehicleVat), 'Brighten CBE / Telebirr'],
                               ['Total Net Business Revenue', 'Net Revenue', CurrencyFormatter.format(totalNetRevenue), 'Gross − VAT'],
                               ['Washer Team Commission Pool', 'Direct COGS', CurrencyFormatter.format(commissionPaid), 'Labor cost'],
                               ['Supplies & Chemical Usage', 'Direct COGS', CurrencyFormatter.format(suppliesCost), 'Consumables'],
@@ -2176,7 +2176,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                               ['Bank / Digital Accounts', 'Current Assets', CurrencyFormatter.format(totalDigitalInflows), 'CBE, Awash & Telebirr'],
                               ['Chemical & Consumable Inventory', 'Current Assets', CurrencyFormatter.format(state.totalInventoryValueETB ?? 0.0), 'Stockroom inventory'],
                               ['Fixed Wash Machinery & Equipment', 'Non-Current Assets', CurrencyFormatter.format(state.totalFixedAssetsValueETB ?? 0.0), 'Capital equipment net'],
-                              ['15% VAT Payable Liability', 'Current Liabilities', CurrencyFormatter.format(vehicleVat), 'Tax owed'],
+                              [state.tr('vatDeduction15Label') as String, 'Current Liabilities', CurrencyFormatter.format(vehicleVat), 'Tax owed'],
                               ['Unpaid Washer Commission Pool', 'Current Liabilities', CurrencyFormatter.format(commissionPaid), 'Labor owed'],
                               ['Net Station Equity & Retained Earnings', 'Equity', CurrencyFormatter.format(netOperatingProfit), 'Accumulated profit'],
                             ],
@@ -2221,11 +2221,11 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                             headers: ['Line Item', 'Category', 'Amount (ETB)', 'Notes'],
                             rows: [
                               ['Gross Vehicle Revenue', 'Revenue', vehicleWashRevenue, 'Direct customer wash'],
-                              ['Carpet Cleaning Revenue', 'Revenue', carpetWashRevenue, 'Zero VAT exempt'],
-                              ['Shower Service Revenue', 'Revenue', showerRevenue, 'Zero VAT exempt'],
+                              ['Carpet Cleaning Revenue', 'Revenue', carpetWashRevenue, 'Sales'],
+                              ['Shower Service Revenue', 'Revenue', showerRevenue, 'Sales'],
                               ['Retail Merchandise Sales', 'Revenue', retailRevenue, 'Direct product sales'],
                               ['Total Gross Revenue', 'Gross Revenue', grossRevenue, 'All services'],
-                              ['15% VAT Statutory', 'Tax', vehicleVat, 'Statutory Tax & VAT'],
+                              [state.tr('vatDeduction15Label') as String, 'Tax', vehicleVat, 'Brighten CBE / Telebirr'],
                               ['Total Net Business Revenue', 'Net Revenue', totalNetRevenue, 'Gross − VAT'],
                               ['Washer Commission Pool', 'COGS', commissionPaid, 'Direct labor'],
                               ['Supplies & Soap Usage', 'COGS', suppliesCost, 'Chemical swaps'],
@@ -2248,7 +2248,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                               ['Bank & Digital Accounts', 'Current Assets', totalDigitalInflows, 'CBE, Awash & Telebirr'],
                               ['Chemical & Consumable Inventory', 'Current Assets', state.totalInventoryValueETB ?? 0.0, 'Stockroom'],
                               ['Fixed Wash Machinery', 'Non-Current Assets', state.totalFixedAssetsValueETB ?? 0.0, 'Capital assets'],
-                              ['15% VAT Payable Liability', 'Current Liabilities', vehicleVat, 'Tax liability'],
+                              [state.tr('vatDeduction15Label') as String, 'Current Liabilities', vehicleVat, 'Tax liability'],
                               ['Unpaid Washer Commission Pool', 'Current Liabilities', commissionPaid, 'Labor liability'],
                               ['Net Station Equity & Retained Earnings', 'Equity', netOperatingProfit, 'Retained earnings'],
                             ],

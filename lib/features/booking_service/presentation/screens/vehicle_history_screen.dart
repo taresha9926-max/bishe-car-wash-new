@@ -898,7 +898,8 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                   serviceName: isCarpet ? 'Carpet Detailing' : b.localizedServiceDisplayName(state.currentLanguage),
                   carType: b.carType.localizedName(state.currentLanguage),
                   servicePrice: b.payment.amount > 0 ? b.payment.amount : b.totalPrice,
-                  vatAmount: isCarpet ? 0.0 : (b.totalPrice * 0.15),
+                  // New rules: no VAT per car (VAT is monthly, on money into Brighten).
+                  vatAmount: (isCarpet || FinancialTotalsService.usesPayRulesV2(b)) ? 0.0 : (b.totalPrice * 0.15),
                   tipAmount: b.payment.tipAmount,
                   totalAmount: (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount,
                   paymentMethod: b.payment.method.name.toUpperCase(),

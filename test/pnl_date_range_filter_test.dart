@@ -98,8 +98,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1-day accrual for rent
-      expect(find.textContaining('Daily Accrual'), findsWidgets);
+      // 1-day share of the monthly expenses
+      expect(find.textContaining('• 1 ${state.tr('pnlDaysWord')}'), findsWidgets);
 
       // Render 30-day card
       await tester.pumpWidget(
@@ -124,7 +124,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('30-day Accrual'), findsOneWidget);
+      expect(find.textContaining('• 30 ${state.tr('pnlDaysWord')}'), findsOneWidget);
       expect(find.text(state.tr('salaryReserveRow')), findsOneWidget);
     });
   });

@@ -123,6 +123,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     super.initState();
     _cashierPhoneController = TextEditingController();
     _customerPhoneController = TextEditingController();
+    // The month's expenses, VAT transfers and held cash for the P&L and cards.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final st = AppStateProvider.read(context);
+      st.loadMonthMoney();
+      st.loadHeldCash();
+    });
   }
 
   @override
@@ -221,7 +228,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final retailCogs = totals.retailCost;
     final serviceRevenue = totals.serviceRevenue;
     final tipsRevenue = totals.tips;
-    final totalRevenue = totals.grossRevenue;
+    // Sales only: tips belong to the washers (they are not station revenue).
+    final totalRevenue = totals.grossRevenue - totals.tips;
     final totalCashRevenue = totals.cash;
     final totalDigitalRevenue = totals.digital;
     final totalPettyCash = totals.pettyCash;
@@ -232,7 +240,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
     final vehicleWashRev = totals.carWashRevenue;
     final carpetWashRev = totals.carpetRevenue;
-    // 15% VAT applies exclusively to Car Wash; Carpet, Shower & Retail are VAT exempt
+    // VAT: 15% of the station money paid into Brighten's accounts (new rules).
     final vatDeducted = totals.vat;
     final netServiceRevenue = totals.netServiceRevenue;
     final commissionPool = totals.commissionPoolWithTips;
@@ -1257,7 +1265,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _buildKpiCard(
         title: state.tr('kpiTotalRevenue'),
         value: CurrencyFormatter.format(totalRevenue),
-        subtitle: 'Car: ${CurrencyFormatter.format(vehicleWashRev)} • Carpet: ${CurrencyFormatter.format(carpetWashRev)} • Retail: ${CurrencyFormatter.format(retailRevenue)}',
+        subtitle: '${state.tr('glanceCarWash')}: ${CurrencyFormatter.format(vehicleWashRev)} • ${state.tr('glanceCarpet')}: ${CurrencyFormatter.format(carpetWashRev)} • ${state.tr('glanceShop')}: ${CurrencyFormatter.format(retailRevenue)}',
         icon: PhosphorIconsRegular.wallet,
         color: const Color(0xFFF59E0B),
         isMobile: isMobile,
@@ -1265,39 +1273,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _buildKpiCard(
         title: state.tr('kpiWasherCommission'),
         value: CurrencyFormatter.format(commissionPool),
-        subtitle: '15% on Net Car + Carpet',
+        subtitle: state.tr('kpiWashersSub'),
         icon: PhosphorIconsRegular.usersThree,
         color: const Color(0xFF10B981),
         isMobile: isMobile,
       ),
       _buildKpiCard(
         title: state.tr('kpiCarsWashed'),
-        value: '$completedCars Cars',
-        subtitle: '15% VAT Inclusive',
+        value: '$completedCars',
+        subtitle: state.tr('kpiCarsSub'),
         icon: PhosphorIconsRegular.car,
         color: const Color(0xFF06B6D4),
         isMobile: isMobile,
       ),
       _buildKpiCard(
         title: state.tr('kpiCarpetsWashed'),
-        value: '$carpetsWashedCount Carpets',
-        subtitle: '0% VAT Exempt',
+        value: '$carpetsWashedCount',
+        subtitle: state.tr('kpiCarpetsSub'),
         icon: PhosphorIconsRegular.stack,
         color: const Color(0xFF8B5CF6),
         isMobile: isMobile,
       ),
       _buildKpiCard(
         title: state.tr('kpiShowersTaken'),
-        value: '$showerUserCount Users',
-        subtitle: '0% VAT Exempt',
+        value: '$showerUserCount',
+        subtitle: state.tr('kpiShowersSub'),
         icon: PhosphorIconsRegular.shower,
         color: const Color(0xFF38BDF8),
         isMobile: isMobile,
       ),
       _buildKpiCard(
         title: state.tr('kpiRetailSold'),
-        value: '$retailItemsCount Items',
-        subtitle: '0% VAT Exempt',
+        value: '$retailItemsCount',
+        subtitle: state.tr('kpiShopSub'),
         icon: PhosphorIconsRegular.shoppingBag,
         color: const Color(0xFFF97316),
         isMobile: isMobile,
@@ -1521,7 +1529,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             _AdminActionItem(
               title: state.tr('openAccountantHub'),
-              subtitle: '4-Service Live Audit & VAT Segregation',
+              subtitle: state.tr('accountantHubSub'),
               icon: PhosphorIconsRegular.bank,
               imageUrl: AutoCareAssets.cbeLogoUrl,
               color: AppColors.primary,
@@ -1540,7 +1548,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         // Collapsible Accordion 1: Profit & Loss Statement & VAT Breakdown
         _buildExpandableAccordionCard(
           title: state.tr('pnlStatementTitle'),
-          subtitle: 'Period: ${_selectedRangeSubtitle(state)} • VAT: 15% Car, 0% Exempt Carpet/Shower/Retail',
+          subtitle: '${_selectedRangeSubtitle(state)} • ${state.tr('vatDeduction15Label')}',
           icon: PhosphorIconsRegular.chartBar,
           color: AppColors.primary,
           badgeText: _isPnlExpanded ? state.tr('collapseSection') : state.tr('expandSection'),
@@ -1562,8 +1570,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
         // Collapsible Accordion 2: Live Sentinel Bank SMS & Receipts Reconciler
         _buildExpandableAccordionCard(
-          title: 'Sentinel Bank SMS & Receipts Reconciler',
-          subtitle: 'CBE, Awash & Telebirr automated SMS reconciliation',
+          title: state.tr('sentinelCardTitle'),
+          subtitle: state.tr('sentinelCardSub'),
           icon: PhosphorIconsRegular.deviceMobileSpeaker,
           color: AppColors.liquidCyanNeon,
           badgeText: '${digitalBookings.length} Digital Txns',
@@ -1616,7 +1624,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         // (in section mode it lives in "Customers & media")
         if (!sectionMode) _buildExpandableAccordionCard(
           title: state.tr('adminTabCustomersAds'),
-          subtitle: 'Customer reviews approval, TikTok reels, and cashier SMS config',
+          subtitle: state.tr('customersAdsCardSub'),
           icon: PhosphorIconsRegular.megaphone,
           color: AppColors.secondary,
           badgeText: '${(state.pendingCustomerFeedback as List).length} Reviews',
@@ -1723,6 +1731,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           initiallyExpanded: true,
           respectInitiallyExpanded: true,
         ),
+        const SizedBox(height: 14),
+        // Daily attendance of the other staff (the Admin keeps it; washers are paid by car shares).
+        StaffAttendanceCard(state: state),
         ],
       ],
     );

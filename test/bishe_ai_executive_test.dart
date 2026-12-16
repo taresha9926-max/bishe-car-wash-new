@@ -506,7 +506,7 @@ void main() {
 
     test('Admin Governance: Updates master overhead price and recalculates daily accrual', () async {
       final response = await BisheAiExecutiveService.askExecutive(
-        userQuestion: 'Update price for water to 15000',
+        userQuestion: 'Update price for rent to 15000',
         state: state,
         currentLang: AppLanguage.en,
         callerRole: UserRole.admin,

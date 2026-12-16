@@ -181,6 +181,7 @@ class FinancialTotalsService {
     String? Function(PettyCashExpense e)? pettyRole,
     String? Function(BankDepositRecord d)? depositRole,
     double Function(WashBooking b)? commissionOf,
+    double extraBrightenVatBase = 0,
   }) {
     final paid = bookings
         .where((b) =>
@@ -238,8 +239,31 @@ class FinancialTotalsService {
       countByMethod[r.paymentMethod] = countByMethod[r.paymentMethod]! + 1;
     }
 
-    final vat = carWash * vatRate;
-    final netService = carWash - vat + carpet;
+    // VAT. Old rules (before the pay-rules date): 15% of each car wash. New rules: 15% of
+    // the station money paid into Brighten's accounts (cars, carpets, showers, shop; tips
+    // excluded) plus [extraBrightenVatBase] (the Manager's transfers and deposits of kept
+    // cash into Brighten, added by the app state).
+    final oldCarVat = cars.where((b) => !usesPayRulesV2(b)).fold<double>(0, (s, b) => s + bookingAmount(b)) * vatRate;
+    var brightenBase = extraBrightenVatBase;
+    for (final b in paid.where(usesPayRulesV2)) {
+      if ((b.payment.paidToPhone ?? '').toLowerCase() == 'brighten') {
+        final part = digitalPart(b) - b.payment.tipAmount;
+        if (part > 0) brightenBase += part;
+      }
+    }
+    for (final r in showerRows) {
+      if (!r.recordedAt.isBefore(payRulesV2From) && r.isDigital && (r.paidToPhone ?? '').toLowerCase() == 'brighten') {
+        brightenBase += r.totalAmount;
+      }
+    }
+    for (final r in retailRows) {
+      if (!r.recordedAt.isBefore(payRulesV2From) && r.isDigital && (r.paidToPhone ?? '').toLowerCase() == 'brighten') {
+        brightenBase += r.totalAmount;
+      }
+    }
+    final brightenVat = brightenBase * vatRate;
+    final vat = oldCarVat + brightenVat;
+    final netService = carWash - oldCarVat + carpet;
     final petty = pettyCash
         .where((e) => inPeriod(e.loggedAt) && inScope(scope, pettyRole?.call(e)))
         .fold<double>(0, (s, e) => s + e.amount);
@@ -272,7 +296,7 @@ class FinancialTotalsService {
       countByMethod: countByMethod,
       vat: vat,
       netServiceRevenue: netService,
-      netRevenue: netService + shower + retailRev,
+      netRevenue: netService + shower + retailRev - brightenVat,
       commissionRate: commissionRate,
       commissionPool: commissionPool,
       pettyCash: petty,

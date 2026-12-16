@@ -35,13 +35,14 @@ class FinancialPnlStatementCard extends StatelessWidget {
     final netAfterVat = totalRevenue - vatDeducted;
     final cogs = commissionPool + totalSupplies;
     final grossProfit = netAfterVat - cogs;
-    final netOperatingProfit = grossProfit - totalPettyCash;
+    // The Admin's real monthly expenses (rent, chemicals, government tax, misc) for the
+    // days of this period; VAT is the line above (from Brighten's accounts).
+    final periodExpenses = (state.totalDailyOverheadAccrual as double) * rangeDays;
+    final netOperatingProfit = grossProfit - totalPettyCash - periodExpenses;
     final monthlySalaryObligation = state.monthlyTotalBaseSalary as double;
     final periodSalaryObligation = rangeDays == 30
         ? monthlySalaryObligation
         : (monthlySalaryObligation / 30.0) * rangeDays;
-    final dailyFacilityRent = state.dailyFacilityRentAccrualETB as double;
-    final periodFacilityRent = dailyFacilityRent * rangeDays;
     final netRetainedProfit = netOperatingProfit - periodSalaryObligation;
 
     return Container(
@@ -164,9 +165,9 @@ class FinancialPnlStatementCard extends StatelessWidget {
           const Divider(height: 12),
           _buildRow(state.tr('grossOperatingProfitRow'), CurrencyFormatter.format(grossProfit), grossProfit >= 0 ? Colors.green.shade700 : Colors.red, isBold: true),
           const SizedBox(height: 8),
-          _buildRow(state.tr('opexRow'), '- ${CurrencyFormatter.format(totalPettyCash)}', Colors.deepOrange.shade900, isHeader: true),
+          _buildRow(state.tr('opexRow'), '- ${CurrencyFormatter.format(totalPettyCash + periodExpenses)}', Colors.deepOrange.shade900, isHeader: true),
           _buildSubRow('• ${state.tr("pettyCashOpexSub")}', '- ${CurrencyFormatter.format(totalPettyCash)}'),
-          _buildSubRow('• ${state.tr("facilityRent")} (${rangeDays == 1 ? "Daily Accrual" : "$rangeDays-day Accrual"})', '- ${CurrencyFormatter.format(periodFacilityRent)}'),
+          _buildSubRow('• ${state.tr("pnlMonthlyExpensesShare")} • $rangeDays ${state.tr("pnlDaysWord")}', '- ${CurrencyFormatter.format(periodExpenses)}'),
           const Divider(thickness: 1.5, height: 16),
           _buildRow(state.tr('netOperatingProfitRow'), CurrencyFormatter.format(netOperatingProfit), netOperatingProfit >= 0 ? Colors.teal.shade800 : Colors.red, isBold: true, isLarge: true),
           const Divider(height: 16),

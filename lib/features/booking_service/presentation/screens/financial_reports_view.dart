@@ -155,12 +155,15 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final retailCogs = totals.retailCost;
     final directBankCredits = (_periodFilter == FinancialReportFilter.today) ? (state.todayDirectBankCreditsETB as double) : 0.0;
 
-    final grossRevenue = totals.grossRevenue;
+    // Sales only: tips belong to the washers (listed on their own line).
+    final grossRevenue = totals.grossRevenue - totals.tips;
     final cashRevenue = totals.cash;
     final digitalRevenue = totals.digital;
     final vatDeducted = totals.vat;
     final commissionDeducted = totals.commissionPoolWithTips;
     final netStationProfit = (grossRevenue - vatDeducted) - commissionDeducted - retailCogs;
+    final vatLabel = state.tr('vatDeduction15Label') as String;
+    final washersLabel = state.tr('kpiWasherCommission') as String;
 
     final periodPettyCash = totals.pettyCash;
     final periodSupplies = state.stockTransactions
@@ -213,11 +216,11 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       ['Retail Sales Subtotal', '$retailCount items', CurrencyFormatter.format(retailRevenue)],
                       ['Customer Tips (100% Washers)', '${periodBookings.where((b) => b.payment.tipAmount > 0).length} tips', CurrencyFormatter.format(totalTips)],
                       ['Direct Bank Mobile Credits', 'Sentinel phone', CurrencyFormatter.format(directBankCredits)],
-                      ['Gross Revenue (Combined)', 'Total station intake', CurrencyFormatter.format(grossRevenue)],
+                      ['Gross Revenue (sales, tips excluded)', 'Total station sales', CurrencyFormatter.format(grossRevenue)],
                       ['Cash in Drawer', 'Physical cash', CurrencyFormatter.format(cashRevenue)],
                       ['Digital Money (Telebirr/CBE)', 'E-money settlement', CurrencyFormatter.format(digitalRevenue)],
-                      ['15% VAT Liability', 'Car & Carpet wash', CurrencyFormatter.format(vatDeducted)],
-                      ['Team Commission Pool', '${(state.teamCommissionRate * 100).toInt()}% of net wash', CurrencyFormatter.format(commissionDeducted)],
+                      [vatLabel, 'Brighten CBE / Telebirr', CurrencyFormatter.format(vatDeducted)],
+                      [washersLabel, 'Before monthly expenses', CurrencyFormatter.format(commissionDeducted)],
                       ['Operating Expenses (Petty Cash)', 'Approved vouchers', CurrencyFormatter.format(periodPettyCash)],
                       ['Bank Cash Deposited', 'Confirmed bank slips', CurrencyFormatter.format(totalCashDeposited)],
                       ['NET STATION PROFIT', 'Retained station earnings', CurrencyFormatter.format(netStationProfit)],
@@ -243,8 +246,8 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       ['Gross Revenue', 'Total intake', grossRevenue],
                       ['Cash in Drawer', 'Physical cash', cashRevenue],
                       ['Digital Money', 'Telebirr/CBE', digitalRevenue],
-                      ['15% VAT Liability', 'Tax due', vatDeducted],
-                      ['Team Commission Pool', 'Washers share', commissionDeducted],
+                      [vatLabel, 'Brighten CBE / Telebirr', vatDeducted],
+                      [washersLabel, 'Before monthly expenses', commissionDeducted],
                       ['Operating Expenses', 'Petty cash', periodPettyCash],
                       ['Bank Cash Deposited', 'Slips', totalCashDeposited],
                       ['NET STATION PROFIT', 'Retained profit', netStationProfit],
@@ -592,7 +595,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
   }) {
     final rows = [
       (label: state.tr('totalRevenue'), detail: '$carCount Cars • $carpetCount Carpets', amount: CurrencyFormatter.format(grossRevenue), color: AppColors.primary),
-      (label: state.tr('vatDeduction15Label'), detail: '15% Wash & Delivery VAT', amount: '- ${CurrencyFormatter.format(vatDeducted)}', color: Colors.deepPurple),
+      (label: state.tr('vatDeduction15Label'), detail: 'Brighten CBE / Telebirr', amount: '- ${CurrencyFormatter.format(vatDeducted)}', color: Colors.deepPurple),
       (label: state.tr('cashCollected'), detail: state.tr('cashCollected'), amount: CurrencyFormatter.format(cashRevenue), color: AppColors.cashGreen),
       (label: state.tr('digitalPay'), detail: 'Telebirr / CBE / Bank', amount: CurrencyFormatter.format(digitalRevenue), color: AppColors.telebirrBlue),
       (label: state.tr('washerCommissionDeducted'), detail: state.tr('disburseCommission'), amount: '- ${CurrencyFormatter.format(commissionDeducted)}', color: AppColors.oromiaGold),

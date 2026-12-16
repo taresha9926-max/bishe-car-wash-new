@@ -17,6 +17,7 @@ import '../screens/bay_assignment_modal.dart';
 import '../screens/edit_booking_dialog.dart';
 import '../screens/payment_process_dialog.dart';
 import '../screens/walk_in_registration_screen.dart';
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 
 enum QueueStageFilter { all, onlineBookers, waiting, inProgress, payReady }
 
@@ -805,7 +806,8 @@ class _StationQueueTabState extends State<StationQueueTab> {
                       serviceName: b.isCarpet ? 'Carpet Detailing' : b.localizedServiceDisplayName(langCode),
                       carType: b.carType.localizedName(langCode),
                       servicePrice: b.payment.amount > 0 ? b.payment.amount : b.totalPrice,
-                      vatAmount: b.isCarpet ? 0.0 : (b.totalPrice * 0.15),
+                      // New rules: no VAT per car (VAT is monthly, on money into Brighten).
+                      vatAmount: (b.isCarpet || FinancialTotalsService.usesPayRulesV2(b)) ? 0.0 : (b.totalPrice * 0.15),
                       tipAmount: b.payment.tipAmount,
                       totalAmount: (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount,
                       paymentMethod: b.payment.method.name.toUpperCase(),

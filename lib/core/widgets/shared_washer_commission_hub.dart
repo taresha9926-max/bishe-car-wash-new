@@ -206,7 +206,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${state.presentWashersCount} of ${state.totalWashersCount} ${state.tr("onDutyWashers")} • 15% Pool',
+                              state.payRulesV2Active == true
+                                  ? state.tr('washerTeamCardSub') as String
+                                  : '${state.presentWashersCount} of ${state.totalWashersCount} ${state.tr("onDutyWashers")} • 15% Pool',
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppColors.textSecondary,
@@ -293,6 +295,8 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                         ],
                       ),
                     ),
+                    // Pay is monthly under the new rules: no weekly report.
+                    if (state.payRulesV2Active != true)
                     OutlinedButton.icon(
                       onPressed: () => WeeklyCommissionReportDialog.show(context),
                       icon: const Icon(PhosphorIconsRegular.clipboardText, size: 14),

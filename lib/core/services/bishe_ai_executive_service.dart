@@ -1523,10 +1523,16 @@ To commit the register close and disburse washer commissions, a 6-digit OTP has 
     required AppLanguage lang,
   }) async {
     final query = targetId.toLowerCase();
-    final overhead = state.monthlyOverheads.cast<MonthlyOverheadExpense?>().firstWhere(
+    MonthlyOverheadExpense? findOverhead() => state.monthlyOverheads.cast<MonthlyOverheadExpense?>().firstWhere(
       (o) => o?.id.toLowerCase() == query || (o?.name.toLowerCase().contains(query) ?? false),
       orElse: () => null,
     );
+    var overhead = findOverhead();
+    // Rent not entered yet this month: save it as the month's rent expense.
+    if (overhead == null && query == 'overhead_rent') {
+      await state.updateOverheadExpense('overhead_rent', newPrice);
+      overhead = findOverhead();
+    }
 
     if (overhead != null) {
       await state.updateOverheadExpense(overhead.id, newPrice);

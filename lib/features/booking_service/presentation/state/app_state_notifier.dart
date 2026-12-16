@@ -828,77 +828,24 @@ class AppStateNotifier extends ChangeNotifier {
     }
   }
 
-  // Monthly Fixed Overheads & Utilities (Accrued Daily as Monthly ÷ 30)
-  List<MonthlyOverheadExpense> _monthlyOverheads = [
-    const MonthlyOverheadExpense(
-      id: 'overhead_rent',
-      name: 'Station Land / House Rent',
-      nameAmharic: 'የጣቢያው መሬት / የቦታ ኪራይ',
-      nameOromo: 'Kiraa Lafaa / Bakka Buufataa',
-      monthlyAmountEtb: 45000.0,
-      category: 'Rent',
-      isDefault: true,
-    ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_water',
-      name: 'Municipal Water Supply (Bishoftu Water)',
-      nameAmharic: 'የከተማ ውሃ አገልግሎት ፍጆታ',
-      nameOromo: 'Tajaajila Bishaanii Magaalaa',
-      monthlyAmountEtb: 12000.0,
-      category: 'Utilities',
-      isDefault: true,
-    ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_electricity',
-      name: 'Electricity Utility (EEU)',
-      nameAmharic: 'የኤሌክትሪክ ኃይል ፍጆታ (ኢኢዩ)',
-      nameOromo: 'Humna Elektiriikii (EEU)',
-      monthlyAmountEtb: 9000.0,
-      category: 'Utilities',
-      isDefault: true,
-    ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_internet',
-      name: 'Wi-Fi & Digital Connectivity',
-      nameAmharic: 'ኢንተርኔትና ዲጂታል ግንኙነት',
-      nameOromo: 'Interneetii fi Wi-Fi',
-      monthlyAmountEtb: 3000.0,
-      category: 'Utilities',
-      isDefault: true,
-    ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_sanitation',
-      name: 'Municipal Sanitation & Environmental Tax',
-      nameAmharic: 'የከተማ ጽዳትና አካባቢ ጥበቃ ግብር',
-      nameOromo: 'Gibira Qulqullina Magaalaa',
-      monthlyAmountEtb: 4500.0,
-      category: 'Taxes',
-      isDefault: true,
-    ),
-    const MonthlyOverheadExpense(
-      id: 'overhead_generator_fuel',
-      name: 'Generator Fuel & Maintenance Buffer',
-      nameAmharic: 'የጄኔሬተር ነዳጅ እና ጥገና',
-      nameOromo: 'Bobaa Jenereetaraa fi Suphaa',
-      monthlyAmountEtb: 6000.0,
-      category: 'Operational',
-      isDefault: true,
-    ),
-    // Salaries are not an overhead estimate: they come from the staff & payroll list
-    // (monthlyTotalBaseSalary).
-    const MonthlyOverheadExpense(
-      id: 'overhead_misc',
-      name: 'Miscellaneous Emergency Contingency',
-      nameAmharic: 'ድንገተኛና ልዩ ልዩ ወጪዎች',
-      nameOromo: 'Baasiiwwan Biroo fi Ariifachiisaa',
-      monthlyAmountEtb: 3000.0,
-      category: 'Operational',
-      isDefault: true,
-    ),
-  ];
-  List<MonthlyOverheadExpense> get monthlyOverheads => List.unmodifiable(_monthlyOverheads);
+  // Monthly overheads now come from the Admin's real monthly expenses (see monthlyOverheads).
+  /// The month's real expenses as entered by the Admin (rent, chemicals, government tax,
+  /// misc) for the loaded pay month; VAT is separate (from Brighten's accounts). They
+  /// replace the old fixed estimates. Empty until the Admin enters them.
+  List<MonthlyOverheadExpense> get monthlyOverheads => [
+        for (final c in MonthlyExpense.categories)
+          if (monthExpenseAmount(c) > 0)
+            MonthlyOverheadExpense(
+              id: c == MonthlyExpense.rent ? 'overhead_rent' : 'expense_$c',
+              name: tr('expense_$c'),
+              nameAmharic: tr('expense_$c'),
+              nameOromo: tr('expense_$c'),
+              monthlyAmountEtb: monthExpenseAmount(c) / payrollMonthsInRange,
+              category: c == MonthlyExpense.rent ? 'Rent' : (c == MonthlyExpense.govTax ? 'Taxes' : 'Operational'),
+            ),
+      ];
 
-  double get totalMonthlyOverheads => _monthlyOverheads.fold<double>(0.0, (sum, o) => sum + o.monthlyAmountEtb);
+  double get totalMonthlyOverheads => monthlyOverheads.fold<double>(0.0, (sum, o) => sum + o.monthlyAmountEtb);
   double get totalDailyOverheadAccrual => totalMonthlyOverheads / 30.0;
 
   double get dailyMachineryDepreciation {
@@ -908,22 +855,12 @@ class AppStateNotifier extends ChangeNotifier {
     return totalVal > 0 ? totalVal / (3.0 * 365.0) : 0.0;
   }
 
+  /// Changes one of the month's expenses (kept for older callers such as the AI
+  /// assistant): 'overhead_rent' / 'expense_<category>' -> the Admin's monthly expense.
   Future<void> updateOverheadExpense(String id, double newMonthlyAmount) async {
-    final idx = _monthlyOverheads.indexWhere((o) => o.id == id);
-    if (idx != -1) {
-      _monthlyOverheads[idx] = _monthlyOverheads[idx].copyWith(monthlyAmountEtb: newMonthlyAmount);
-      notifyListeners();
-    }
-  }
-
-  Future<void> addCustomOverheadExpense(MonthlyOverheadExpense expense) async {
-    _monthlyOverheads.add(expense);
-    notifyListeners();
-  }
-
-  Future<void> deleteOverheadExpense(String id) async {
-    _monthlyOverheads.removeWhere((o) => o.id == id && !o.isDefault);
-    notifyListeners();
+    final category = id == 'overhead_rent' ? MonthlyExpense.rent : id.replaceFirst('expense_', '');
+    if (!MonthlyExpense.categories.contains(category)) return;
+    await saveMonthlyExpense(category, newMonthlyAmount);
   }
 
   // BISHE AI Executive Engine. Gemini runs on the Supabase server function
@@ -2125,7 +2062,23 @@ class AppStateNotifier extends ChangeNotifier {
       pettyRole: _pettyRole,
       depositRole: _depositRole,
       commissionOf: bookingCommissionETB,
+      // Station-wide only: the Manager's transfers and kept cash deposited into Brighten
+      // also count for VAT.
+      extraBrightenVatBase: scope == MoneyScope.station ? _brightenExtraVatBase(inPeriod) : 0,
     );
+  }
+
+  double _brightenExtraVatBase(bool Function(DateTime) inPeriod) {
+    var base = 0.0;
+    for (final t in _monthTransfers) {
+      if (t.toAccount == AccountTransfer.toBrighten && inPeriod(t.at)) base += t.amount;
+    }
+    for (final h in _heldCash) {
+      if (h.settled && h.settledHow == 'deposit' && h.settledTo == 'brighten' && h.settledAt != null && inPeriod(h.settledAt!)) {
+        base += h.amount;
+      }
+    }
+    return base;
   }
 
   /// Money for one station day (default: today).
@@ -2305,36 +2258,11 @@ class AppStateNotifier extends ChangeNotifier {
   double get netBusinessRevenueTodayETB => netServiceRevenueTodayETB + todayShowerRevenueETB + todayRetailRevenueETB;
 
   /// Daily prorated facility & house rent accrual (Monthly Rent ÷ 30 days).
-  double get dailyFacilityRentAccrualETB {
-    final rent = _monthlyOverheads.firstWhere(
-      (o) => o.id == 'overhead_rent' || o.category.toLowerCase() == 'rent',
-      orElse: () => const MonthlyOverheadExpense(
-        id: 'overhead_rent',
-        name: 'Station Land / House Rent',
-        nameAmharic: 'የጣቢያው መሬት / የቦታ ኪራይ',
-        nameOromo: 'Kiraa Lafaa / Bakka Buufataa',
-        monthlyAmountEtb: 45000.0,
-        category: 'Rent',
-      ),
-    );
-    return rent.monthlyAmountEtb / 30.0;
-  }
+  /// The month's house rent (entered by the Admin) per day; 0 until entered.
+  double get dailyFacilityRentAccrualETB => monthlyFacilityRentETB / 30.0;
 
-  /// Monthly facility rent total.
-  double get monthlyFacilityRentETB {
-    final rent = _monthlyOverheads.firstWhere(
-      (o) => o.id == 'overhead_rent' || o.category.toLowerCase() == 'rent',
-      orElse: () => const MonthlyOverheadExpense(
-        id: 'overhead_rent',
-        name: 'Station Land / House Rent',
-        nameAmharic: 'የጣቢያው መሬት / የቦታ ኪራይ',
-        nameOromo: 'Kiraa Lafaa / Bakka Buufataa',
-        monthlyAmountEtb: 45000.0,
-        category: 'Rent',
-      ),
-    );
-    return rent.monthlyAmountEtb;
-  }
+  /// The month's house rent entered by the Admin (0 until entered).
+  double get monthlyFacilityRentETB => monthExpenseAmount(MonthlyExpense.rent) / payrollMonthsInRange;
 
   bool _isCashierBooking(WashBooking b) {
     final role = (b.payment.collectedByRole ?? '').toLowerCase();

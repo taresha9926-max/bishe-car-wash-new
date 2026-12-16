@@ -348,7 +348,6 @@ class StaffManagementScreen extends StatelessWidget {
     final commissionCtrl = TextEditingController(text: '15');
     final titleCtrl = TextEditingController();
     StaffRole selectedRole = StaffRole.washer;
-    int selectedSeniority = 2;
 
     showDialog(
       context: context,
@@ -455,7 +454,6 @@ class StaffManagementScreen extends StatelessWidget {
                   role: selectedRole,
                   baseSalary: salary,
                   commissionRate: comm,
-                  skillSeniorityLevel: selectedSeniority,
                   customTitle: selectedRole == StaffRole.custom ? customTitle : null,
                 );
 
