@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/core/widgets/retail_stock_overview_card.dart';
+import 'package:bishe_car_wash/core/widgets/stock_purchases_card.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -568,7 +570,17 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                         ],
                       ),
                     'petty' => PettyCashListCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
-                    'showerRetail' => ShowerRetailHistoryCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
+                    'showerRetail' => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RetailStockOverviewCard(state: state, initiallyExpanded: true),
+                          // Purchases and write-offs (read only for the Accountant).
+                          StockPurchasesCard(state: state),
+                          StockWriteOffsCard(state: state),
+                          StorekeeperClosingsCard(state: state),
+                          ShowerRetailHistoryCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
+                        ],
+                      ),
                     _ => DeletedRecordsCard(inPeriod: (DateTime d) => _inHomeRange(d), initiallyExpanded: true),
                   },
                 ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/features/cashier/presentation/widgets/retail_desk_card_widgets.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/auto_care_assets.dart';
@@ -412,6 +413,9 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                   key: const ValueKey('closing_tips_to_pay'),
                 );
               }),
+
+              // 5b. Retail items the desk took from the Storekeeper: confirm the list with his code.
+              const RetailCardConfirmSection(),
 
               // 6. Manager only: money in his own account not yet sent on.
               if (widget.isManagerClosing) ...[
@@ -954,6 +958,14 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
 
   Future<void> _handleClosingConfirm() async {
     final state = AppStateProvider.read(context);
+
+    // Retail items taken from the Storekeeper must be confirmed (with his code) first.
+    if (state.retailCardNeedsConfirm == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(state.tr('rdConfirmFirst')), backgroundColor: Colors.redAccent),
+      );
+      return;
+    }
 
     final staffName = _cashierNameController.text.trim().isNotEmpty
         ? _cashierNameController.text.trim()

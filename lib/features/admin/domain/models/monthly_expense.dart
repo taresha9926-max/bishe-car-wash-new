@@ -5,7 +5,10 @@ class MonthlyExpense {
   static const String chemicals = 'chemicals';
   static const String govTax = 'gov_tax';
   static const String misc = 'misc';
+  static const String vat = 'vat'; // the VAT the Admin may change (the app shows its own figure first)
+  static const String customPrefix = 'custom_'; // the Admin's own lines (label in note)
   static const List<String> categories = [rent, chemicals, govTax, misc];
+  static bool isCustom(String category) => category.startsWith(customPrefix);
 
   /// The washers carry this part of the month's expenses (VAT included), shared equally.
   static const double washersPart = 0.25;

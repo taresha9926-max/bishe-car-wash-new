@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'helpers/retail_desk_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
@@ -164,6 +165,7 @@ void main() {
 
     test('recordRetailSale and recordShowerEntry log telemetry events with anomaly checks', () async {
       final item = state.retailItems.first;
+      await stockDesk(state, item.id, 2);
       await state.recordRetailSale(
         item: item,
         quantity: 2,
@@ -233,6 +235,7 @@ void main() {
       final initialStock = 10;
 
       final item = state.retailItems.firstWhere((i) => i.id == baseItem.id);
+      await stockDesk(state, item.id, 2, restock: false);
       await state.recordRetailSale(
         item: item,
         quantity: 2,
@@ -252,8 +255,10 @@ void main() {
       expect(updatedSale.quantity, equals(1));
       expect(updatedSale.paymentMethod, equals(PaymentMethod.cbeBirr));
 
+      // The returned item is back on the desk card (the store handed out 2 earlier).
+      expect(state.retailOnDesk('cashier', item.id), equals(1));
       final updatedItem = state.retailItems.firstWhere((i) => i.id == item.id);
-      expect(updatedItem.currentStock, equals(initialStock - 1));
+      expect(updatedItem.currentStock, equals(initialStock - 2));
 
       final corrEvent = state.recentStaffActions.first;
       expect(corrEvent.category, equals(StaffActionCategory.adminCorrection));

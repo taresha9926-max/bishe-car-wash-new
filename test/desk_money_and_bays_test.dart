@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'helpers/retail_desk_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/admin_glance_widgets.dart';
@@ -192,6 +193,7 @@ void main() {
   test('desk lists: each desk sees only its own retail sales today', () async {
     final state = await newState();
     final item = state.retailItems.firstWhere((i) => i.id == 'RTL-002');
+    await stockDesk(state, item.id, 1);
     await state.recordRetailSale(item: item, quantity: 1, paymentMethod: PaymentMethod.cash, cashierName: 'Chaltu');
     expect(state.myDeskRetailSalesToday.length, 1);
     expect(state.myDeskTodayTotals.retailItems, 1);

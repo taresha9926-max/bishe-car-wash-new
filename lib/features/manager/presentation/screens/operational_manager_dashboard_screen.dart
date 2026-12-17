@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:bishe_car_wash/core/widgets/retail_stock_overview_card.dart';
+import 'package:bishe_car_wash/features/cashier/presentation/widgets/retail_desk_card_widgets.dart';
 import '../../../../core/widgets/motion.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -140,8 +142,11 @@ class _OperationalManagerDashboardScreenState
                                   ),
                                 ] else if (deskDivision == StationDeskDivision.shower)
                                   const StationShowerCard(isManager: true)
-                                else
+                                else ...[
+                                  const RetailDeskCard(),
+                                  RetailStockOverviewCard(state: state),
                                   const StationRetailPosCard(isManager: true),
+                                ],
                               ] else if (_selectedTabIndex == 1)
                                 StationMoneyTab(
                                   isManager: true,

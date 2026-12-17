@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:bishe_car_wash/core/widgets/retail_stock_overview_card.dart';
+import 'package:bishe_car_wash/core/widgets/stock_purchases_card.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -1033,7 +1035,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         content = _buildPricingAndTeamTab(context, state, isMobile, group: 'team');
         break;
       case 'catalog':
-        content = _buildPricingAndTeamTab(context, state, isMobile, group: 'catalog');
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Purchases the Storekeeper signs for, and her write-off requests (Super Admin decides).
+            StockPurchasesCard(state: state),
+            StockWriteOffsCard(state: state),
+            StorekeeperClosingsCard(state: state),
+            _buildPricingAndTeamTab(context, state, isMobile, group: 'catalog'),
+          ],
+        );
         break;
       case 'customers':
         content = _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings);
@@ -1056,7 +1067,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         content = PettyCashListCard(inPeriod: _matchesFilter, initiallyExpanded: true);
         break;
       case 'showerRetail':
-        content = ShowerRetailHistoryCard(inPeriod: _matchesFilter, initiallyExpanded: true);
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RetailStockOverviewCard(state: state, initiallyExpanded: true),
+            ShowerRetailHistoryCard(inPeriod: _matchesFilter, initiallyExpanded: true),
+          ],
+        );
         break;
       case 'deleted':
         content = DeletedRecordsCard(inPeriod: _matchesFilter, initiallyExpanded: true);

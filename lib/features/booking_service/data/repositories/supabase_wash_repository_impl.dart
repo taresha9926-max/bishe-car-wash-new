@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:bishe_car_wash/core/utils/local_storage_helper.dart';
@@ -3208,6 +3212,153 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       return list;
     }
     return _fallbackLocalRepo.getHeldCash(since);
+  }
+
+  @override
+  Future<List<RetailDeskLine>> getRetailDeskLines(DateTime since) async {
+    if (!_isStaff) return _fallbackLocalRepo.getRetailDeskLines(since);
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    // Open lines (any age) and the ones confirmed in the period.
+    final res = await _get('retail_desk_cards?select=*&or=(status.neq.confirmed,confirmed_at.gte.$a)&order=issued_at.desc&limit=300');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => RetailDeskLine.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      for (final l in list) {
+        await _fallbackLocalRepo.upsertRetailDeskLine(l);
+      }
+      return list;
+    }
+    return _fallbackLocalRepo.getRetailDeskLines(since);
+  }
+
+  @override
+  Future<void> upsertRetailDeskLine(RetailDeskLine line) async {
+    await _fallbackLocalRepo.upsertRetailDeskLine(line);
+    if (!_isStaff) return;
+    await _post('retail_desk_cards?on_conflict=id', line.toDbRow(), prefer: 'resolution=merge-duplicates,return=minimal');
+  }
+
+  @override
+  Future<void> updateRetailDeskLine(RetailDeskLine line) async {
+    await _fallbackLocalRepo.updateRetailDeskLine(line);
+    if (!_isStaff) return;
+    // A plain update: the desks may change their lines but not insert new ones.
+    final row = Map<String, dynamic>.from(line.toDbRow())..remove('id');
+    await _patch('retail_desk_cards?id=eq.${Uri.encodeComponent(line.id)}', row);
+  }
+
+  static const _purchaseCols =
+      'id,created_at,created_by,supplier,note,lines,has_invoice,status,received_at,received_by,receive_note';
+
+  @override
+  Future<List<StockPurchase>> getStockPurchases(DateTime since) async {
+    if (!_isStaff) return _fallbackLocalRepo.getStockPurchases(since);
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    final res = await _get('stock_purchases?select=$_purchaseCols&or=(status.eq.pending,created_at.gte.$a)&order=created_at.desc&limit=100');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => StockPurchase.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      for (final p in list) {
+        await _fallbackLocalRepo.updateStockPurchase(p);
+      }
+      return list;
+    }
+    return _fallbackLocalRepo.getStockPurchases(since);
+  }
+
+  @override
+  Future<void> insertStockPurchase(StockPurchase purchase, {String? invoicePhoto}) async {
+    await _fallbackLocalRepo.insertStockPurchase(purchase, invoicePhoto: invoicePhoto);
+    if (!_isStaff) return;
+    await _post('stock_purchases', {...purchase.toDbRow(), if (invoicePhoto != null) 'invoice_photo': invoicePhoto},
+        prefer: 'return=minimal');
+  }
+
+  @override
+  Future<void> updateStockPurchase(StockPurchase purchase) async {
+    await _fallbackLocalRepo.updateStockPurchase(purchase);
+    if (!_isStaff) return;
+    final row = Map<String, dynamic>.from(purchase.toDbRow())..remove('id');
+    await _patch('stock_purchases?id=eq.${Uri.encodeComponent(purchase.id)}', row);
+  }
+
+  @override
+  Future<String?> getStockPurchaseInvoice(String id) async {
+    final local = await _fallbackLocalRepo.getStockPurchaseInvoice(id);
+    if (local != null || !_isStaff) return local;
+    final res = await _get('stock_purchases?select=invoice_photo&id=eq.${Uri.encodeComponent(id)}&limit=1');
+    if (res is List && res.isNotEmpty) return res.first['invoice_photo']?.toString();
+    return null;
+  }
+
+  @override
+  Future<List<StockWriteOff>> getStockWriteOffs(DateTime since) async {
+    if (!_isStaff) return _fallbackLocalRepo.getStockWriteOffs(since);
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    final res = await _get('stock_write_offs?select=*&or=(status.eq.pending,requested_at.gte.$a)&order=requested_at.desc&limit=100');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => StockWriteOff.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      for (final w in list) {
+        await _fallbackLocalRepo.insertStockWriteOff(w);
+      }
+      return list;
+    }
+    return _fallbackLocalRepo.getStockWriteOffs(since);
+  }
+
+  @override
+  Future<void> insertStockWriteOff(StockWriteOff w) async {
+    await _fallbackLocalRepo.insertStockWriteOff(w);
+    if (!_isStaff) return;
+    await _post('stock_write_offs', w.toDbRow(), prefer: 'return=minimal');
+  }
+
+  @override
+  Future<void> updateStockWriteOff(StockWriteOff w) async {
+    await _fallbackLocalRepo.updateStockWriteOff(w);
+    if (!_isStaff) return;
+    final row = Map<String, dynamic>.from(w.toDbRow())..remove('id');
+    await _patch('stock_write_offs?id=eq.${Uri.encodeComponent(w.id)}', row);
+  }
+
+  static const _skClosingCols = 'id,day,closed_at,closed_by,head_washer,summary,issues,has_sheet,note';
+
+  @override
+  Future<List<StorekeeperClosing>> getStorekeeperClosings(DateTime since) async {
+    if (!_isStaff) return _fallbackLocalRepo.getStorekeeperClosings(since);
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    final res = await _get('storekeeper_closings?select=$_skClosingCols&closed_at=gte.$a&order=closed_at.desc&limit=60');
+    if (res is List) {
+      final list = res.whereType<Map>().map((e) => StorekeeperClosing.fromDbRow(Map<String, dynamic>.from(e))).toList();
+      for (final c in list) {
+        await _fallbackLocalRepo.insertStorekeeperClosing(c);
+      }
+      return list;
+    }
+    return _fallbackLocalRepo.getStorekeeperClosings(since);
+  }
+
+  @override
+  Future<void> insertStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto}) async {
+    await _fallbackLocalRepo.insertStorekeeperClosing(c, sheetPhoto: sheetPhoto);
+    if (!_isStaff) return;
+    await _post('storekeeper_closings', {...c.toDbRow(), if (sheetPhoto != null) 'sheet_photo': sheetPhoto},
+        prefer: 'return=minimal');
+  }
+
+  @override
+  Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto) async {
+    await _fallbackLocalRepo.attachStorekeeperClosingSheet(c, sheetPhoto);
+    if (!_isStaff) return;
+    await _patch('storekeeper_closings?id=eq.${Uri.encodeComponent(c.id)}',
+        {'has_sheet': true, 'sheet_photo': sheetPhoto, 'issues': c.issues});
+  }
+
+  @override
+  Future<String?> getStorekeeperClosingSheet(String id) async {
+    final local = await _fallbackLocalRepo.getStorekeeperClosingSheet(id);
+    if (local != null || !_isStaff) return local;
+    final res = await _get('storekeeper_closings?select=sheet_photo&id=eq.${Uri.encodeComponent(id)}&limit=1');
+    if (res is List && res.isNotEmpty) return res.first['sheet_photo']?.toString();
+    return null;
   }
 
   @override

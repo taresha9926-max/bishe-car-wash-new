@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'helpers/retail_desk_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/core/constants/app_theme.dart';
@@ -245,6 +246,7 @@ void main() {
       final a = await paidCar(state, 'AA-MGR', method: PaymentMethod.telebirr, paidTo: 'manager');
       final b = await paidCar(state, 'AA-BRT', method: PaymentMethod.cbeBirr, paidTo: 'brighten');
       final c = await paidCar(state, 'AA-OWN', method: PaymentMethod.telebirr, paidTo: 'owner', role: 'operationalManager');
+      await stockDesk(state, state.retailItems.first.id, 1);
       final sale = await state.recordRetailSale(
         item: state.retailItems.first,
         quantity: 1,

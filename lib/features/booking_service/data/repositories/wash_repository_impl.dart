@@ -1,4 +1,8 @@
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
@@ -1113,6 +1117,85 @@ class WashRepositoryImpl implements IWashRepository {
   final List<MonthlyExpense> _monthlyExpenses = [];
   final List<TipPayoutSheet> _tipSheets = [];
   final List<HeldCash> _heldCash = [];
+  final List<RetailDeskLine> _retailDeskLines = [];
+
+  @override
+  Future<List<RetailDeskLine>> getRetailDeskLines(DateTime since) async =>
+      _retailDeskLines.where((l) => !l.isConfirmed || !(l.confirmedAt ?? l.issuedAt).isBefore(since)).toList();
+
+  @override
+  Future<void> upsertRetailDeskLine(RetailDeskLine line) async {
+    _retailDeskLines.removeWhere((l) => l.id == line.id);
+    _retailDeskLines.add(line);
+  }
+
+  @override
+  Future<void> updateRetailDeskLine(RetailDeskLine line) => upsertRetailDeskLine(line);
+
+  final List<StockPurchase> _purchases = [];
+  final Map<String, String> _purchaseInvoices = {};
+  final List<StockWriteOff> _writeOffs = [];
+
+  @override
+  Future<List<StockPurchase>> getStockPurchases(DateTime since) async =>
+      _purchases.where((p) => p.isPending || !p.createdAt.isBefore(since)).toList();
+
+  @override
+  Future<void> insertStockPurchase(StockPurchase purchase, {String? invoicePhoto}) async {
+    _purchases.removeWhere((p) => p.id == purchase.id);
+    _purchases.insert(0, purchase);
+    if (invoicePhoto != null) _purchaseInvoices[purchase.id] = invoicePhoto;
+  }
+
+  @override
+  Future<void> updateStockPurchase(StockPurchase purchase) async {
+    final i = _purchases.indexWhere((p) => p.id == purchase.id);
+    if (i == -1) {
+      _purchases.insert(0, purchase);
+    } else {
+      _purchases[i] = purchase;
+    }
+  }
+
+  @override
+  Future<String?> getStockPurchaseInvoice(String id) async => _purchaseInvoices[id];
+
+  @override
+  Future<List<StockWriteOff>> getStockWriteOffs(DateTime since) async =>
+      _writeOffs.where((w) => w.isPending || !(w.decidedAt ?? w.requestedAt).isBefore(since)).toList();
+
+  @override
+  Future<void> insertStockWriteOff(StockWriteOff w) async {
+    _writeOffs.removeWhere((x) => x.id == w.id);
+    _writeOffs.insert(0, w);
+  }
+
+  @override
+  Future<void> updateStockWriteOff(StockWriteOff w) => insertStockWriteOff(w);
+
+  final List<StorekeeperClosing> _skClosings = [];
+  final Map<String, String> _skSheets = {};
+
+  @override
+  Future<List<StorekeeperClosing>> getStorekeeperClosings(DateTime since) async =>
+      _skClosings.where((c) => !c.closedAt.isBefore(since)).toList();
+
+  @override
+  Future<void> insertStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto}) async {
+    _skClosings.removeWhere((x) => x.id == c.id);
+    _skClosings.insert(0, c);
+    if (sheetPhoto != null) _skSheets[c.id] = sheetPhoto;
+  }
+
+  @override
+  Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto) async {
+    _skSheets[c.id] = sheetPhoto;
+    final i = _skClosings.indexWhere((x) => x.id == c.id);
+    if (i != -1) _skClosings[i] = c;
+  }
+
+  @override
+  Future<String?> getStorekeeperClosingSheet(String id) async => _skSheets[id];
   final List<BankDepositRecord> _deposits = [];
 
   @override

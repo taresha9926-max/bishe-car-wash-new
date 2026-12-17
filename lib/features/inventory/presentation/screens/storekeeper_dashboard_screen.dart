@@ -22,6 +22,10 @@ import '../../domain/models/fixed_asset.dart';
 import '../../domain/models/retail_item.dart';
 import '../../domain/models/stock_transaction.dart';
 import '../widgets/supply_estimate_panels.dart';
+import '../widgets/retail_store_panel.dart';
+import '../widgets/stock_purchase_dialogs.dart';
+import '../widgets/storekeeper_closing_panel.dart';
+import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/bishe_ai_executive_sheet.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 
@@ -102,8 +106,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
   // Tab 1 (Rapid Refill) state
   String _selectedReceiver = 'Washer Team Leader';
-  final Map<String, double> _fastItemQuantities = {};
-  String _slowCategoryFilter = 'All';
+  final TextEditingController _exchangeSearchCtrl = TextEditingController();
 
   // Tab 2 (Storeroom Stock) state
   final TextEditingController _consumableSearchCtrl = TextEditingController();
@@ -128,6 +131,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
   @override
   void dispose() {
     _consumableSearchCtrl.dispose();
+    _exchangeSearchCtrl.dispose();
     _assetSearchCtrl.dispose();
     super.dispose();
   }
@@ -248,6 +252,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
         final sections = <Widget>[
           GlanceSectionTile(
+            key: const ValueKey('store_section_closing'),
+            icon: PhosphorIconsRegular.lock,
+            color: const Color(0xFF0D9488),
+            label: state.tr('skcTitle'),
+            fact1: state.storekeeperClosingToday != null ? state.tr('skcClosedToday') : state.tr('skcNotClosed'),
+            fact2: state.tr('skcHint'),
+            onTap: () => _open('closing'),
+          ),
+          GlanceSectionTile(
             key: const ValueKey('store_section_refill'),
             icon: PhosphorIconsRegular.arrowsClockwise,
             color: const Color(0xFF14B8A6),
@@ -367,11 +380,13 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       'refill' => (state.tr('rapidRefillTab') as String, PhosphorIconsRegular.arrowsClockwise, const Color(0xFF14B8A6)),
       'stock' => (state.tr('storeroomStockTab') as String, PhosphorIconsRegular.package, AppColors.liquidCyanNeon),
       'supplies' => (state.tr('supSectionStore') as String, PhosphorIconsRegular.flask, const Color(0xFFFBBF24)),
+      'closing' => (state.tr('skcTitle') as String, PhosphorIconsRegular.lock, const Color(0xFF0D9488)),
       _ => (state.tr('fixedAssetsTab') as String, PhosphorIconsRegular.wrench, const Color(0xFFD8B4FE)),
     };
     final Widget content = switch (id) {
       'refill' => _buildRapidRefillTab(context, state, isMobile),
       'stock' => _buildStoreroomStockTab(context, state, isMobile),
+      'closing' => StorekeeperClosingPanel(state: state, isMobile: isMobile),
       'supplies' => Column(children: [
           Padding(
             padding: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 12, isMobile ? 12 : 24, 0),
@@ -417,8 +432,6 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     }).toList();
 
     final allConsumables = (state.consumables as List<ConsumableItem>).where((c) => !c.isDecommissioned).toList();
-    final fastItems = allConsumables.where((c) => _fastItemIds.contains(c.id)).toList();
-    final slowItems = allConsumables.where((c) => !_fastItemIds.contains(c.id)).toList();
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(isMobile ? 12 : 20),
@@ -545,59 +558,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
           ),
           const SizedBox(height: 16),
 
-          // 3. Fast-Turnover Cards Grid (⚡ CS-009, CS-004, CS-003, CS-010A, CS-006, CS-013)
-          Row(
-            children: [
-              const Icon(PhosphorIconsRegular.lightning, color: Colors.amber, size: 20),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  state.tr('fastTurnoverItems'),
-                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final crossAxisCount = constraints.maxWidth < 600 ? 1 : (constraints.maxWidth < 1000 ? 2 : 3);
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: crossAxisCount,
-                  mainAxisExtent: 196,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                ),
-                itemCount: fastItems.length,
-                itemBuilder: (context, idx) {
-                  final item = fastItems[idx];
-                  return _buildFastExchangeCard(context, state, item);
-                },
-              );
-            },
-          ),
-          const SizedBox(height: 20),
-
-          // 4. Slow-Moving / Detailing Items
-          ExpandableActionCard(
-            icon: Icon(PhosphorIconsRegular.clock, color: Colors.deepPurpleAccent, size: 22),
-            iconBackgroundColor: (Colors.deepPurpleAccent).withValues(alpha: 0.14),
-            borderColor: Colors.deepPurpleAccent.shade200,
-            title: state.tr('slowTurnoverItems'),
-            subtitle: state.tr('skSlowItemsSub'),
-            badge: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: Colors.deepPurple.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-              child: Text('${slowItems.length} ${state.tr('skItems')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.deepPurpleAccent)),
-            ),
-            initiallyExpanded: false,
-            child: _buildSlowItemsSection(context, state, slowItems),
-          ),
+          // 3. All items in one list with a search bar (⚡ fast-turnover, 🕒 slow-moving)
+          _buildAllItemsList(context, state, allConsumables),
           const SizedBox(height: 14),
 
           // 5. Chemical Reconciliation Audit (Live cars washed vs chemicals consumed)
@@ -663,302 +625,137 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     return (c.currentStock / (c.minThreshold * 3)).clamp(0.0, 1.0);
   }
 
-  // --- Fast Item Card (1-Tap Empty-for-Full Exchange) ---
-  Widget _buildFastExchangeCard(BuildContext context, dynamic state, ConsumableItem item) {
-    final qty = _fastItemQuantities[item.id] ?? 1.0;
-    final isOutOfStock = item.currentStock <= 0;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: kDeskCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isOutOfStock
-              ? Colors.red.withValues(alpha: 0.5)
-              : const Color(0xFF0D9488).withValues(alpha: 0.35),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Row 1: Image + Name + Stock badge
-          Row(
-            children: [
-              AutoCareAssets.buildPhotoThumbnail(
-                imageUrl: AutoCareAssets.getConsumableImage(item.name, id: item.id),
-                width: 36,
-                height: 36,
-                borderRadius: 8,
-                fallbackIcon: AutoCareAssets.getInventoryFallbackIcon(item.name, id: item.id),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (item.nameAmharic.isNotEmpty)
-                      Text(
-                        item.nameAmharic,
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: isOutOfStock
-                      ? Colors.red.withValues(alpha: 0.15)
-                      : (item.isLowStock
-                          ? Colors.amber.withValues(alpha: 0.15)
-                          : const Color(0xFF0D9488).withValues(alpha: 0.15)),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isOutOfStock
-                      ? state.tr('outOfStock')
-                      : '${item.currentStock.toStringAsFixed(0)} ${item.unit}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w900,
-                    color: isOutOfStock
-                        ? Colors.redAccent
-                        : (item.isLowStock ? Colors.amber : const Color(0xFF14B8A6)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Row 2: Quantity Stepper
-          Row(
-            children: [
-              Text(
-                '${state.tr('quantityExchanged')}:',
-                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
-              ),
-              const Spacer(),
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        if (qty > 1) {
-                          setState(() => _fastItemQuantities[item.id] = qty - 1);
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: const SizedBox(
-                        width: 38,
-                        height: 36,
-                        child: Icon(PhosphorIconsRegular.minus, size: 18, color: Colors.white),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        '${qty.toInt()}',
-                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () {
-                        setState(() => _fastItemQuantities[item.id] = qty + 1);
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: const SizedBox(
-                        width: 38,
-                        height: 36,
-                        child: Icon(PhosphorIconsRegular.plus, size: 18, color: Colors.white),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  item.unit,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-
-          // Row 3: 1-Tap Big Green Exchange Confirmation Button
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: ElevatedButton.icon(
-              onPressed: isOutOfStock
-                  ? null
-                  : () => _executeFastExchange(context, state, item, qty),
-              icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16),
-              label: Text(
-                state.tr('confirmExchangeBtn'),
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0D9488),
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: Colors.grey.shade800,
-                disabledForegroundColor: Colors.white38,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _executeFastExchange(
-    BuildContext context,
-    dynamic state,
-    ConsumableItem item,
-    double qty,
-  ) async {
-    await state.exchangeConsumableEmptyForNew(
-      itemId: item.id,
-      quantity: qty,
-      washerTeamLeaderName: _selectedReceiver,
-      notes: 'Fast 1-tap empty-for-full swap with $_selectedReceiver',
-    );
-
-    // Reset stepper to 1
-    setState(() => _fastItemQuantities[item.id] = 1.0);
-
-    if (context.mounted) {
-      final transactions = state.stockTransactions as List<StockTransaction>;
-      final latestTx = transactions.isNotEmpty ? transactions.first : null;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${state.tr('exchangeSuccessMsg')} ($qty ${item.unit} ${item.name})'),
-          backgroundColor: const Color(0xFF0D9488),
-          duration: const Duration(seconds: 6),
-          action: latestTx != null
-              ? SnackBarAction(
-                  label: state.tr('undoExchange'),
-                  textColor: Colors.amberAccent,
-                  onPressed: () async {
-                    await state.undoExchangeConsumable(latestTx.id);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(state.tr('undoSuccessMsg')), backgroundColor: Colors.blueGrey),
-                      );
-                    }
-                  },
-                )
-              : null,
-        ),
-      );
-    }
-  }
-
-  // --- Slow-Moving Items Section ---
-  Widget _buildSlowItemsSection(BuildContext context, dynamic state, List<ConsumableItem> slowItems) {
-    final categories = ['All', 'Detailing Compound', 'Interior Care', 'Engine & Bay Care', 'Workshop Supplies', 'Hardware Fasteners'];
-    final filtered = _slowCategoryFilter == 'All'
-        ? slowItems
-        : slowItems.where((c) => c.category.toLowerCase().contains(_slowCategoryFilter.toLowerCase())).toList();
-
+  /// Fast and slow items in one list with a search bar; ⚡ = fast-turnover, 🕒 = slow-moving.
+  Widget _buildAllItemsList(BuildContext context, dynamic state, List<ConsumableItem> all) {
+    final q = _exchangeSearchCtrl.text.trim().toLowerCase();
+    final items = all.where((c) {
+      return q.isEmpty ||
+          c.name.toLowerCase().contains(q) ||
+          c.nameAmharic.toLowerCase().contains(q) ||
+          c.category.toLowerCase().contains(q) ||
+          c.id.toLowerCase().contains(q);
+    }).toList()
+      ..sort((a, b) {
+        final fa = _fastItemIds.contains(a.id) ? 0 : 1;
+        final fb = _fastItemIds.contains(b.id) ? 0 : 1;
+        return fa != fb ? fa.compareTo(fb) : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
     return Column(
+      key: const Key('all_items_list'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Category chips
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: categories.map((cat) {
-              final isSel = _slowCategoryFilter == cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6, bottom: 8),
-                child: FilterChip(
-                  label: Text(cat, style: TextStyle(fontSize: 12, fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, color: isSel ? Colors.white : AppColors.textSecondary)),
-                  selected: isSel,
-                  onSelected: (_) => setState(() => _slowCategoryFilter = cat),
-                  selectedColor: const Color(0xFF0D9488),
-                  backgroundColor: const Color(0xFF1E293B),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  checkmarkColor: Colors.white,
-                ),
-              );
-            }).toList(),
+        TextField(
+          key: const Key('exchange_search'),
+          controller: _exchangeSearchCtrl,
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          decoration: InputDecoration(
+            hintText: state.tr('searchInventoryHint'),
+            hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+            prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 18, color: AppColors.textSecondary),
+            suffixIcon: _exchangeSearchCtrl.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(PhosphorIconsRegular.x, size: 16),
+                    onPressed: () => setState(() => _exchangeSearchCtrl.clear()),
+                  )
+                : null,
+            isDense: true,
+            filled: true,
+            fillColor: const Color(0xFF1E293B),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
           ),
         ),
-        const SizedBox(height: 6),
-        ...filtered.map((item) => Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.6)),
-          ),
-          child: Row(
-            children: [
-              AutoCareAssets.buildPhotoThumbnail(
-                imageUrl: AutoCareAssets.getConsumableImage(item.name, id: item.id),
-                width: 32,
-                height: 32,
-                borderRadius: 6,
-                fallbackIcon: AutoCareAssets.getInventoryFallbackIcon(item.name, id: item.id),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.name, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text(
-                      '${item.currentStock.toStringAsFixed(1)} ${item.unit} ${state.tr('skInStore')} • ${item.category}',
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
-                    ),
-                  ],
+        const SizedBox(height: 8),
+        // What the two icons mean.
+        Wrap(
+          spacing: 14,
+          children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(PhosphorIconsRegular.lightning, color: Colors.amber, size: 14),
+              const SizedBox(width: 4),
+              Text(state.tr('fastTurnoverItems'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
+            ]),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(PhosphorIconsRegular.clock, color: Colors.deepPurpleAccent, size: 14),
+              const SizedBox(width: 4),
+              Text(state.tr('slowTurnoverItems'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
+            ]),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (items.isEmpty) _buildEmptyState(state.tr('skNoItemsMatch'), PhosphorIconsRegular.package),
+        for (final item in items)
+          Container(
+            key: Key('exchange_row_${item.id}'),
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E293B),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: item.currentStock <= 0 ? Colors.red.withValues(alpha: 0.5) : AppColors.cardBorder.withValues(alpha: 0.6)),
+            ),
+            child: Row(
+              children: [
+                AutoCareAssets.buildPhotoThumbnail(
+                  imageUrl: AutoCareAssets.getConsumableImage(item.name, id: item.id),
+                  width: 32,
+                  height: 32,
+                  borderRadius: 6,
+                  fallbackIcon: AutoCareAssets.getInventoryFallbackIcon(item.name, id: item.id),
                 ),
-              ),
-              ElevatedButton.icon(
-                onPressed: item.currentStock <= 0
-                    ? null
-                    : () => _showSlowItemExchangeDialog(context, state, item),
-                icon: const Icon(PhosphorIconsRegular.arrowsLeftRight, size: 14),
-                label: const Text('Exchange', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
-                style: deskFilledStyle(const Color(0xFF0D9488)),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _fastItemIds.contains(item.id)
+                                ? Tooltip(
+                                    message: state.tr('fastTurnoverItems'),
+                                    child: const Icon(PhosphorIconsRegular.lightning, key: Key('fast_icon'), color: Colors.amber, size: 14),
+                                  )
+                                : Tooltip(
+                                    message: state.tr('slowTurnoverItems'),
+                                    child: const Icon(PhosphorIconsRegular.clock, key: Key('slow_icon'), color: Colors.deepPurpleAccent, size: 14),
+                                  ),
+                          ),
+                          Expanded(
+                            child: Text(item.name,
+                                style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700),
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        item.currentStock <= 0
+                            ? state.tr('outOfStock')
+                            : '${item.currentStock.toStringAsFixed(item.currentStock % 1 == 0 ? 0 : 1)} ${item.unit} ${state.tr('skInStore')}',
+                        style: TextStyle(
+                          color: item.currentStock <= 0 ? Colors.redAccent : (item.isLowStock ? Colors.amber : AppColors.textSecondary),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton(
+                  key: Key('exchange_btn_${item.id}'),
+                  onPressed: item.currentStock <= 0 ? null : () => _showSlowItemExchangeDialog(context, state, item),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF0D9488),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(state.tr('skExchangeWord'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
           ),
-        )),
       ],
     );
   }
@@ -1117,9 +914,16 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   ElevatedButton.icon(
-                    onPressed: () => _showReceiveDeliveryForAnyItemDialog(context, state, consumables),
+                    key: const Key('receive_delivery_btn'),
+                    // Deliveries come only from purchases the Admin recorded.
+                    onPressed: () => showIncomingDeliveriesDialog(context, state),
                     icon: const Icon(PhosphorIconsRegular.storefront, size: 15),
-                    label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+                    label: Text(
+                      (state.pendingPurchases as List).isEmpty
+                          ? state.tr('receiveDeliveryBtn')
+                          : '${state.tr('receiveDeliveryBtn')} (${(state.pendingPurchases as List).length})',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900),
+                    ),
                     style: deskFilledStyle(Colors.green.shade700),
                   ),
                   OutlinedButton.icon(
@@ -1128,6 +932,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     style: deskOutlinedStyle(AppColors.primary),
                     onPressed: () => _printConsumablesReport(consumables),
                   ),
+                  if (state.currentRole == UserRole.admin)
                   ElevatedButton.icon(
                     onPressed: () => _showAddConsumableDialog(context, state),
                     style: deskFilledStyle(const Color(0xFF0D9488)),
@@ -1358,7 +1163,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               OutlinedButton.icon(
-                onPressed: () => _showReceiveStockDialog(context, state, item),
+                onPressed: () => showIncomingDeliveriesDialog(context, state),
                 icon: const Icon(PhosphorIconsRegular.shoppingCart, size: 14),
                 label: Text(state.tr('receiveDeliveryBtn'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                 style: OutlinedButton.styleFrom(
@@ -1367,12 +1172,19 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   foregroundColor: Colors.greenAccent,
                 ),
               ),
-              TextButton.icon(
-                onPressed: () => _showDecommissionConsumableDialog(context, state, item),
-                icon: const Icon(PhosphorIconsRegular.archive, size: 14),
-                label: const Text('Decommission', style: TextStyle(fontSize: 12.5)),
-                style: TextButton.styleFrom(foregroundColor: Colors.orange.shade400),
-              ),
+              if (state.writeOffPendingFor(item.id) == true)
+                Text(state.tr('woWaiting'),
+                    key: Key('wo_waiting_${item.id}'),
+                    style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.w700))
+              else
+                TextButton.icon(
+                  key: Key('write_off_${item.id}'),
+                  // The Super Admin decides; a request waits for him.
+                  onPressed: () => showWriteOffRequestDialog(context, state, item),
+                  icon: const Icon(PhosphorIconsRegular.archive, size: 14),
+                  label: Text(state.tr('woWriteOffBtn'), style: const TextStyle(fontSize: 12.5)),
+                  style: TextButton.styleFrom(foregroundColor: Colors.orange.shade400),
+                ),
               if (state.isSuperAdmin)
                 IconButton(
                   icon: const Icon(PhosphorIconsRegular.trashSimple, size: 17, color: Colors.redAccent),
@@ -1874,7 +1686,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                   Text(state.tr('skSelectItemIssue'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
-                    value: selectedItemId,
+                                        isExpanded: true,
+value: selectedItemId,
                     dropdownColor: const Color(0xFF0F172A),
                     style: const TextStyle(color: Colors.white, fontSize: 12),
                     decoration: InputDecoration(
@@ -1883,7 +1696,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
-                    items: items.map((c) => DropdownMenuItem(value: c.id, child: Text('${c.name} (${c.currentStock.toStringAsFixed(1)} ${c.unit})'))).toList(),
+                    items: items.map((c) => DropdownMenuItem(value: c.id, child: Text('${c.name} (${c.currentStock.toStringAsFixed(1)} ${c.unit})', maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
                     onChanged: (val) {
                       if (val != null) setDialogState(() => selectedItemId = val);
                     },
@@ -1998,7 +1811,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                     Text(state.tr('skSelectItemReceived'), style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
-                      value: selectedItemId,
+                                            isExpanded: true,
+value: selectedItemId,
                       dropdownColor: const Color(0xFF0F172A),
                       style: const TextStyle(color: Colors.white, fontSize: 12),
                       decoration: InputDecoration(
@@ -2007,7 +1821,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
-                      items: items.map((c) => DropdownMenuItem(value: c.id, child: Text('${c.name} (${c.unit})'))).toList(),
+                      items: items.map((c) => DropdownMenuItem(value: c.id, child: Text('${c.name} (${c.unit})', maxLines: 1, overflow: TextOverflow.ellipsis))).toList(),
                       onChanged: (val) {
                         if (val != null) {
                           setDialogState(() {
@@ -2662,7 +2476,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
   Widget _buildRetailStockSection(BuildContext context, dynamic state, bool isMobile) {
     final retailItems = state.allRetailItems as List<RetailItem>;
-    final lowRetailItems = retailItems.where((r) => r.isLowStock).toList();
+    // Store stock = shop stock + items the desks gave back at closing.
+    final lowRetailItems = retailItems.where((r) => state.retailStoreLow(r) == true).toList();
     final lowRetailCount = lowRetailItems.length;
 
     return Padding(
@@ -2707,6 +2522,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (state.currentRole == UserRole.admin)
                     ElevatedButton.icon(
                       onPressed: () => _showAddOrEditRetailItemDialog(context, state),
                       icon: const Icon(PhosphorIconsRegular.plus, size: 14),
@@ -2754,7 +2570,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${state.tr("retailLowStockAlertTitle")}: ${lowRetailItems.map((r) => "${r.localizedName(state.currentLang)} (${r.currentStock})").join(", ")}',
+                                '${state.tr("retailLowStockAlertTitle")}: ${lowRetailItems.map((r) => "${r.localizedName(state.currentLang)} (${state.retailStoreStock(r.id)})").join(", ")}',
                                 style: const TextStyle(color: Colors.orangeAccent, fontSize: 12.5, fontWeight: FontWeight.w700),
                               ),
                             ),
@@ -2776,6 +2592,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                 style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                               ),
                               const SizedBox(height: 12),
+                              if (state.currentRole == UserRole.admin)
                               ElevatedButton.icon(
                                 onPressed: () => _showAddOrEditRetailItemDialog(context, state),
                                 icon: const Icon(PhosphorIconsRegular.plus, size: 14),
@@ -2798,7 +2615,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                             color: const Color(0xFF1E293B),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: item.isLowStock ? Colors.orange.withValues(alpha: 0.5) : AppColors.cardBorder,
+                              color: (state.retailStoreLow(item) == true) ? Colors.orange.withValues(alpha: 0.5) : AppColors.cardBorder,
                             ),
                           ),
                           child: Row(
@@ -2839,11 +2656,11 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                                         ),
                                         Text(
-                                          '• ${state.tr("inStockLabel")}: ${item.currentStock}',
+                                          '• ${state.tr("inStockLabel")}: ${state.retailStoreStock(item.id)}',
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
-                                            color: item.isLowStock ? Colors.orangeAccent : AppColors.cashGreen,
+                                            color: (state.retailStoreLow(item) == true) ? Colors.orangeAccent : AppColors.cashGreen,
                                           ),
                                         ),
                                         if (item.unitCostEtb > 0)
@@ -2851,7 +2668,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                             '• ${state.tr("costShortLabel")}: ${CurrencyFormatter.format(item.unitCostEtb)}',
                                             style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.5)),
                                           ),
-                                        if (item.isLowStock)
+                                        if ((state.retailStoreLow(item) == true))
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                             decoration: BoxDecoration(
@@ -2869,6 +2686,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                                 ),
                               ),
                               const SizedBox(width: 6),
+                              if (state.currentRole == UserRole.admin)
                               IconButton(
                                 icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 16, color: Colors.white60),
                                 tooltip: state.tr('editRetailItem'),
@@ -2879,10 +2697,12 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                               ),
                               const SizedBox(width: 4),
                               OutlinedButton.icon(
-                                onPressed: () => _showRestockRetailItemDialog(context, state, item),
-                                icon: const Icon(PhosphorIconsRegular.plusSquare, size: 14, color: Color(0xFFF59E0B)),
+                                key: Key('retail_hand_out_${item.id}'),
+                                // Stock comes in only through purchases; here it goes out to a desk card.
+                                onPressed: () => showRetailHandOutDialog(context, state, item),
+                                icon: const Icon(PhosphorIconsRegular.handTap, size: 14, color: Color(0xFFF59E0B)),
                                 label: Text(
-                                  state.tr('restockRetailItem'),
+                                  state.tr('rdHandOut'),
                                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFFF59E0B)),
                                 ),
                                 style: OutlinedButton.styleFrom(
@@ -2897,6 +2717,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                           ),
                         );
                       }),
+                    const SizedBox(height: 6),
+                    RetailDeskCardsSection(state: state),
                   ],
                 ),
               ),

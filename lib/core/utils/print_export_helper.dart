@@ -50,6 +50,7 @@ class PrintExportHelper {
     required List<String> headers,
     required List<List<dynamic>> rows,
     Map<String, dynamic>? summaryTotals,
+    List<String> signatureLines = const [],
   }) {
     final tableBuffer = StringBuffer();
     tableBuffer.write('''
@@ -92,9 +93,12 @@ class PrintExportHelper {
       tableBuffer.write('</tr>');
     }
 
+    tableBuffer.write('</tbody></table>');
+    // Lines to sign by hand on the printed sheet (e.g. the head washer's stock card).
+    for (final label in signatureLines) {
+      tableBuffer.write('<div style="margin-top:28px;font-size:13px">$label: ______________________________&nbsp;&nbsp;&nbsp;Signature: ____________________</div>');
+    }
     tableBuffer.write('''
-  </tbody>
-</table>
 <div class="footer">
   Authorized by BISHE Auto Care Station Operations System • Bishoftu, Ethiopia
 </div>

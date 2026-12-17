@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'helpers/retail_desk_helper.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
@@ -57,7 +58,8 @@ void main() {
       );
       expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(10));
 
-      // Day Shift Cashier sells 2x Perfume for Cash (2,000 ETB)
+      // Day Shift Cashier takes 2x Perfume from the Storekeeper, signs, and sells them for Cash (2,000 ETB)
+      await stockDesk(state, 'RTL-002', 2, restock: false);
       state.switchRole(UserRole.cashier);
       final cashSale = await state.recordRetailSale(
         item: state.retailItems.firstWhere((i) => i.id == 'RTL-002'),
@@ -91,6 +93,7 @@ void main() {
       await state.acceptCashierHandover(managerName: 'Gedion Manager', enteredOtp: dayClosing.handoverOtp);
       state.switchRole(UserRole.manager);
       final cream = state.retailItems.firstWhere((i) => i.id == 'RTL-001');
+      await stockDesk(state, 'RTL-001', 1, desk: 'manager');
       await state.recordRetailSale(
         item: cream,
         quantity: 1,
@@ -108,6 +111,10 @@ void main() {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
+
+      // Items the desks took from the Storekeeper and signed for (sales come only from the card).
+      await stockDesk(state, 'RTL-002', 2);
+      await stockDesk(state, 'RTL-007', 1, desk: 'manager');
 
       // Cashier Desk test: Retail Item Sales lives in Top 4 Service Cards (removed from Money tab)
       state.switchRole(UserRole.cashier);
@@ -283,7 +290,9 @@ void main() {
       await tester.ensureVisible(find.textContaining(state.tr('retailStockSection')));
       await tester.tap(find.textContaining(state.tr('retailStockSection')));
       await tester.pumpAndSettle();
-      expect(find.text(state.tr('restockRetailItem')), findsNWidgets(7));
+      // Stock comes in through purchases; each shop row hands items out to a desk card.
+      expect(find.text(state.tr('rdHandOut')), findsNWidgets(7));
+      expect(find.text(state.tr('restockRetailItem')), findsNothing);
     });
 
     test('All new retail localization keys have distinct EN / OM / AM translations', () {
@@ -346,10 +355,11 @@ void main() {
       }
     });
 
-    test('Retail sale cancellation restores inventory stock and logs audit trail', () async {
+    test('Retail sale cancellation puts the items back on the desk card and logs audit trail', () async {
       final item = state.retailItems.firstWhere((i) => i.id == 'RTL-002');
       await state.restockRetailItem(itemId: item.id, addedQuantity: 10);
       expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(10));
+      await stockDesk(state, item.id, 3, restock: false);
 
       final sale = await state.recordRetailSale(
         item: state.retailItems.firstWhere((i) => i.id == 'RTL-002'),
@@ -368,8 +378,9 @@ void main() {
         cancelledByRole: UserRole.cashier,
       );
 
-      // Stock must be restored to 10
-      expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(10));
+      // The 3 items are back on the cashier's card (the store stock stays 7)
+      expect(state.retailOnDesk('cashier', 'RTL-002'), equals(3));
+      expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, equals(7));
       expect(state.retailSales.where((s) => s.id == sale.id), isEmpty);
 
       // Staff action event logged
@@ -403,7 +414,7 @@ void main() {
       expect(fetched.isLowStock, isFalse);
     });
 
-    test('Low stock alert triggers when retail sale drops stock to or below minThreshold', () async {
+    test('Alert triggers when a retail sale empties the desk card of an item', () async {
       final item = const RetailItem(
         id: 'ret_low_test',
         name: 'Air Freshener Card',
@@ -415,7 +426,8 @@ void main() {
       );
       await state.addOrUpdateRetailItem(item);
 
-      // Sell 2 units, stock becomes 2 which is <= minThreshold (3)
+      // The cashier takes 2 units (store keeps 2, which is <= minThreshold 3) and sells both
+      await stockDesk(state, 'ret_low_test', 2, restock: false);
       await state.recordRetailSale(
         item: state.allRetailItems.firstWhere((i) => i.id == 'ret_low_test'),
         quantity: 2,
@@ -431,7 +443,8 @@ void main() {
       final alertAction = state.recentStaffActions.firstWhere(
         (a) => a.title.contains('LOW STOCK ALERT') && a.title.contains('Air Freshener Card'),
       );
-      expect(alertAction.stepTrail.any((s) => s.contains('2 units')), isTrue);
+      expect(alertAction.stepTrail.any((s) => s.contains('0 units')), isTrue);
+      expect(state.retailOnDesk('cashier', 'ret_low_test'), equals(0));
     });
   });
 }

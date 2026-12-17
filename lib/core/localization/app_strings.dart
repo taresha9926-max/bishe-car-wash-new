@@ -3940,6 +3940,641 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'skcTitle': {
+      AppLanguage.en: 'Daily closing',
+      AppLanguage.om: 'Cufiinsa guyyaa',
+      AppLanguage.am: 'የዕለት መዝጊያ',
+    },
+    'skcHint': {
+      AppLanguage.en: 'Codes for the desks, head washer\'s stock card, soap, deliveries',
+      AppLanguage.om: 'Koodii deeskii, kaardii kuusaa hogganaa miicaa, saamunaa, meeshaalee galan',
+      AppLanguage.am: 'የዴስክ ኮዶች፣ የዋና አጣቢው የዕቃ ካርድ፣ ሳሙና፣ የገቡ ዕቃዎች',
+    },
+    'skcClosedToday': {
+      AppLanguage.en: 'Closed today',
+      AppLanguage.om: 'Har\'a cufameera',
+      AppLanguage.am: 'ዛሬ ተዘግቷል',
+    },
+    'skcNotClosed': {
+      AppLanguage.en: 'Not closed yet today',
+      AppLanguage.om: 'Har\'a hin cufamne',
+      AppLanguage.am: 'ዛሬ ገና አልተዘጋም',
+    },
+    'skcIssueCashier': {
+      AppLanguage.en: 'The Cashier\'s desk card is not confirmed with your code',
+      AppLanguage.om: 'Kaardiin deeskii Kaashiraa koodii keetiin hin mirkanoofne',
+      AppLanguage.am: 'የገንዘብ ተቀባዩ የዴስክ ካርድ በኮድሽ አልተረጋገጠም',
+    },
+    'skcIssueSheet': {
+      AppLanguage.en: 'No photo of the stock card the head washer signed',
+      AppLanguage.om: 'Suuraan kaardii kuusaa hogganaan miicaa mallatteesse hin jiru',
+      AppLanguage.am: 'ዋና አጣቢው የፈረመበት የዕቃ ካርድ ፎቶ የለም',
+    },
+    'skcIssueDiff': {
+      AppLanguage.en: 'A delivery was signed with a difference',
+      AppLanguage.om: 'Meeshaan galan garaagarummaan mallatteeffame',
+      AppLanguage.am: 'አንድ የገባ ዕቃ በልዩነት ተፈርሟል',
+    },
+    'skcIssueWaiting': {
+      AppLanguage.en: 'A purchase is still waiting for your count and signature',
+      AppLanguage.om: 'Bittaan lakkoofsaa fi mallattoo kee eeggachaa jira',
+      AppLanguage.am: 'አንድ ግዢ ቆጠራሽንና ፊርማሽን እየጠበቀ ነው',
+    },
+    'skcWasherCardTitle': {
+      AppLanguage.en: 'Stock card: items taken by the head washer',
+      AppLanguage.om: 'Kaardii kuusaa: meeshaalee hogganaan miicaa fudhate',
+      AppLanguage.am: 'የዕቃ ካርድ፦ ዋና አጣቢው የወሰዳቸው ዕቃዎች',
+    },
+    'skcUnit': {
+      AppLanguage.en: 'Unit',
+      AppLanguage.om: 'Safartuu',
+      AppLanguage.am: 'መለኪያ',
+    },
+    'skcReceiver': {
+      AppLanguage.en: 'Received by',
+      AppLanguage.om: 'Kan fudhate',
+      AppLanguage.am: 'የተቀበለው',
+    },
+    'skcHeadWasher': {
+      AppLanguage.en: 'Head washer',
+      AppLanguage.om: 'Hogganaa miicaa',
+      AppLanguage.am: 'ዋና አጣቢ',
+    },
+    'skcStorekeeper': {
+      AppLanguage.en: 'Storekeeper',
+      AppLanguage.om: 'Kuusaa',
+      AppLanguage.am: 'ዕቃ ግምጃ ቤት',
+    },
+    'skcAlreadyClosed': {
+      AppLanguage.en: 'Today is already closed.',
+      AppLanguage.om: 'Har\'i dursee cufameera.',
+      AppLanguage.am: 'ዛሬ አስቀድሞ ተዘግቷል።',
+    },
+    'skcClosedOk': {
+      AppLanguage.en: 'Day closed. Everything is confirmed.',
+      AppLanguage.om: 'Guyyaan cufameera. Hundi mirkanaa\'eera.',
+      AppLanguage.am: 'ቀኑ ተዘግቷል። ሁሉም ተረጋግጧል።',
+    },
+    'skcClosedIssues': {
+      AppLanguage.en: 'Day closed. Open items were sent to the Admin.',
+      AppLanguage.om: 'Guyyaan cufameera. Wantoonni hin xumuramne Bulchaatti ergamaniiru.',
+      AppLanguage.am: 'ቀኑ ተዘግቷል። ያልተጠናቀቁት ለአስተዳዳሪው ተልከዋል።',
+    },
+    'skcClosedAt': {
+      AppLanguage.en: 'Closed',
+      AppLanguage.om: 'Cufame',
+      AppLanguage.am: 'የተዘጋው',
+    },
+    'skcCashierCard': {
+      AppLanguage.en: 'Cashier\'s desk card',
+      AppLanguage.om: 'Kaardii deeskii Kaashiraa',
+      AppLanguage.am: 'የገንዘብ ተቀባይ የዴስክ ካርድ',
+    },
+    'skcLinesToConfirm': {
+      AppLanguage.en: 'items to confirm: give the Cashier your code',
+      AppLanguage.om: 'meeshaalee mirkanaa\'uu qaban: koodii kee Kaashiraaf kenni',
+      AppLanguage.am: 'የሚረጋገጡ ዕቃዎች፦ ኮድሽን ለገንዘብ ተቀባዩ ስጪ',
+    },
+    'skcConfirmed': {
+      AppLanguage.en: 'Confirmed today',
+      AppLanguage.om: 'Har\'a mirkanaa\'eera',
+      AppLanguage.am: 'ዛሬ ተረጋግጧል',
+    },
+    'skcManagerCard': {
+      AppLanguage.en: 'Manager\'s desk card (night)',
+      AppLanguage.om: 'Kaardii deeskii Hoji-gaggeessaa (halkan)',
+      AppLanguage.am: 'የሥራ አስኪያጅ የዴስክ ካርድ (ማታ)',
+    },
+    'skcManagerMorning': {
+      AppLanguage.en: 'items open: he confirms them with your code in the morning',
+      AppLanguage.om: 'meeshaalee banaa: ganama koodii keetiin ni mirkaneessa',
+      AppLanguage.am: 'ክፍት ዕቃዎች፦ ጠዋት በኮድሽ ያረጋግጣቸዋል',
+    },
+    'skcWasherTitle': {
+      AppLanguage.en: 'Head washer: items taken today',
+      AppLanguage.om: 'Hogganaa miicaa: meeshaalee har\'a fudhataman',
+      AppLanguage.am: 'ዋና አጣቢ፦ ዛሬ የተወሰዱ ዕቃዎች',
+    },
+    'skcNothingTaken': {
+      AppLanguage.en: 'Nothing taken today.',
+      AppLanguage.om: 'Har\'a homtuu hin fudhatamne.',
+      AppLanguage.am: 'ዛሬ ምንም አልተወሰደም።',
+    },
+    'skcPrintCard': {
+      AppLanguage.en: 'Print stock card to sign',
+      AppLanguage.om: 'Kaardii kuusaa mallatteessuuf maxxansi',
+      AppLanguage.am: 'ለፊርማ የዕቃ ካርድ አትሚ',
+    },
+    'skcUploadSheet': {
+      AppLanguage.en: 'Upload photo of the signed card',
+      AppLanguage.om: 'Suuraa kaardii mallatteeffame olkaa\'i',
+      AppLanguage.am: 'የተፈረመውን ካርድ ፎቶ ጫኚ',
+    },
+    'skcSheetAttached': {
+      AppLanguage.en: 'Signed card photo attached',
+      AppLanguage.om: 'Suuraan kaardii mallatteeffame maxxanfameera',
+      AppLanguage.am: 'የተፈረመው ካርድ ፎቶ ተያይዟል',
+    },
+    'skcSoapTitle': {
+      AppLanguage.en: 'Shower soap',
+      AppLanguage.om: 'Saamunaa dhiqannaa',
+      AppLanguage.am: 'የሻወር ሳሙና',
+    },
+    'skcUsedToday': {
+      AppLanguage.en: 'Used today',
+      AppLanguage.om: 'Har\'a kan fayyadame',
+      AppLanguage.am: 'ዛሬ የተጠቀሙበት',
+    },
+    'skcLeft': {
+      AppLanguage.en: 'Left in store',
+      AppLanguage.om: 'Kuusaa keessatti kan hafe',
+      AppLanguage.am: 'በመጋዘን የቀረ',
+    },
+    'skcDeliveriesTitle': {
+      AppLanguage.en: 'Deliveries signed today',
+      AppLanguage.om: 'Meeshaalee har\'a mallatteeffaman',
+      AppLanguage.am: 'ዛሬ የተፈረሙ የገቡ ዕቃዎች',
+    },
+    'skcNoDeliveries': {
+      AppLanguage.en: 'No delivery signed today.',
+      AppLanguage.om: 'Har\'a meeshaan mallatteeffame hin jiru.',
+      AppLanguage.am: 'ዛሬ የተፈረመ የገባ ዕቃ የለም።',
+    },
+    'skcLowTitle': {
+      AppLanguage.en: 'Low and empty items',
+      AppLanguage.om: 'Meeshaalee xiqqaatanii fi dhumatan',
+      AppLanguage.am: 'ያነሱና ያለቁ ዕቃዎች',
+    },
+    'skcOpenItems': {
+      AppLanguage.en: 'Will be recorded as open and sent to the Admin:',
+      AppLanguage.om: 'Akka banaatti galmeeffamee Bulchaatti ni ergama:',
+      AppLanguage.am: 'እንደ ክፍት ተመዝግቦ ለአስተዳዳሪው ይላካል፦',
+    },
+    'skcCloseBtn': {
+      AppLanguage.en: 'Close my day',
+      AppLanguage.om: 'Guyyaa koo cufi',
+      AppLanguage.am: 'ቀኔን ዝጋ',
+    },
+    'skcListTitle': {
+      AppLanguage.en: 'Storekeeper daily closings',
+      AppLanguage.om: 'Cufiinsa guyyaa kuusaa',
+      AppLanguage.am: 'የዕቃ ግምጃ ቤት የዕለት መዝጊያዎች',
+    },
+    'skcNone': {
+      AppLanguage.en: 'No closing yet.',
+      AppLanguage.om: 'Hanga ammaatti cufiinsi hin jiru.',
+      AppLanguage.am: 'እስካሁን መዝጊያ የለም።',
+    },
+    'skcViewSheet': {
+      AppLanguage.en: 'Signed stock card',
+      AppLanguage.om: 'Kaardii kuusaa mallatteeffame',
+      AppLanguage.am: 'የተፈረመ የዕቃ ካርድ',
+    },
+    'puTitle': {
+      AppLanguage.en: 'Purchases',
+      AppLanguage.om: 'Bittaawwan',
+      AppLanguage.am: 'ግዢዎች',
+    },
+    'puRecordBtn': {
+      AppLanguage.en: 'Record purchase',
+      AppLanguage.om: 'Bittaa galmeessi',
+      AppLanguage.am: 'ግዢ መዝግብ',
+    },
+    'puSupplier': {
+      AppLanguage.en: 'Supplier',
+      AppLanguage.om: 'Dhiyeessaa',
+      AppLanguage.am: 'አቅራቢ',
+    },
+    'puNote': {
+      AppLanguage.en: 'Note',
+      AppLanguage.om: 'Yaadannoo',
+      AppLanguage.am: 'ማስታወሻ',
+    },
+    'puInvoice': {
+      AppLanguage.en: 'Invoice photo',
+      AppLanguage.om: 'Suuraa nagahee',
+      AppLanguage.am: 'የደረሰኝ ፎቶ',
+    },
+    'puInvoiceAttached': {
+      AppLanguage.en: 'Invoice attached',
+      AppLanguage.om: 'Nagaheen maxxanfameera',
+      AppLanguage.am: 'ደረሰኝ ተያይዟል',
+    },
+    'puAddLine': {
+      AppLanguage.en: 'Add item',
+      AppLanguage.om: 'Meeshaa dabali',
+      AppLanguage.am: 'ዕቃ ጨምር',
+    },
+    'puItem': {
+      AppLanguage.en: 'Item',
+      AppLanguage.om: 'Meeshaa',
+      AppLanguage.am: 'ዕቃ',
+    },
+    'puQty': {
+      AppLanguage.en: 'Quantity',
+      AppLanguage.om: 'Baay\'ina',
+      AppLanguage.am: 'ብዛት',
+    },
+    'puUnitCost': {
+      AppLanguage.en: 'Unit cost (ETB)',
+      AppLanguage.om: 'Gatii tokkoo (ETB)',
+      AppLanguage.am: 'የአንዱ ዋጋ (ብር)',
+    },
+    'puSave': {
+      AppLanguage.en: 'Save purchase',
+      AppLanguage.om: 'Bittaa olkaa\'i',
+      AppLanguage.am: 'ግዢውን አስቀምጥ',
+    },
+    'puSaved': {
+      AppLanguage.en: 'Purchase saved. The Storekeeper will count and sign for it.',
+      AppLanguage.om: 'Bittaan olkaa\'ameera. Kuusaan lakkaa\'ee ni mallatteessa.',
+      AppLanguage.am: 'ግዢው ተቀምጧል። ዕቃ ግምጃ ቤቱ ቆጥራ ትፈርማለች።',
+    },
+    'puNoLines': {
+      AppLanguage.en: 'Add at least one item with a quantity.',
+      AppLanguage.om: 'Yoo xiqqaate meeshaa tokko baay\'ina wajjin dabali.',
+      AppLanguage.am: 'ቢያንስ አንድ ዕቃ ከብዛቱ ጋር ጨምር።',
+    },
+    'puPending': {
+      AppLanguage.en: 'Waiting for the Storekeeper',
+      AppLanguage.om: 'Kuusaa eeggachaa jira',
+      AppLanguage.am: 'ዕቃ ግምጃ ቤቱን በመጠበቅ ላይ',
+    },
+    'puReceived': {
+      AppLanguage.en: 'Signed by',
+      AppLanguage.om: 'Kan mallatteesse',
+      AppLanguage.am: 'የፈረመው',
+    },
+    'puDifference': {
+      AppLanguage.en: 'with a difference',
+      AppLanguage.om: 'garaagarummaa qaba',
+      AppLanguage.am: 'ልዩነት ያለው',
+    },
+    'puOrdered': {
+      AppLanguage.en: 'Bought',
+      AppLanguage.om: 'Kan bitame',
+      AppLanguage.am: 'የተገዛ',
+    },
+    'puCounted': {
+      AppLanguage.en: 'Counted',
+      AppLanguage.om: 'Kan lakkaa\'ame',
+      AppLanguage.am: 'የተቆጠረ',
+    },
+    'puNone': {
+      AppLanguage.en: 'No purchases yet.',
+      AppLanguage.om: 'Hanga ammaatti bittaan hin jiru.',
+      AppLanguage.am: 'እስካሁን ግዢ የለም።',
+    },
+    'puIncomingTitle': {
+      AppLanguage.en: 'Incoming deliveries',
+      AppLanguage.om: 'Meeshaalee dhufan',
+      AppLanguage.am: 'የሚገቡ ዕቃዎች',
+    },
+    'puNoIncoming': {
+      AppLanguage.en: 'No delivery waiting. The Admin records each purchase first.',
+      AppLanguage.om: 'Meeshaan eeggatu hin jiru. Bulchaan dura bittaa galmeessa.',
+      AppLanguage.am: 'የሚጠበቅ ዕቃ የለም። አስተዳዳሪው መጀመሪያ ግዢውን ይመዘግባል።',
+    },
+    'puCountSign': {
+      AppLanguage.en: 'Count and sign',
+      AppLanguage.om: 'Lakkaa\'iitii mallatteessi',
+      AppLanguage.am: 'ቆጥረህ ፈርም',
+    },
+    'puSignName': {
+      AppLanguage.en: 'Your name (signature)',
+      AppLanguage.om: 'Maqaa kee (mallattoo)',
+      AppLanguage.am: 'ስምህ (ፊርማ)',
+    },
+    'puSignBtn': {
+      AppLanguage.en: 'Sign: the items are now in my care',
+      AppLanguage.om: 'Mallatteessi: meeshaaleen amma itti gaafatamummaa koo jala jiru',
+      AppLanguage.am: 'ፈርም፦ ዕቃዎቹ አሁን በእኔ ኃላፊነት ስር ናቸው',
+    },
+    'puSigned': {
+      AppLanguage.en: 'Delivery signed. The stock is updated.',
+      AppLanguage.om: 'Meeshaan mallatteeffameera. Kuusaan haaromfameera.',
+      AppLanguage.am: 'ዕቃው ተፈርሟል። ክምችቱ ታድሷል።',
+    },
+    'puSignNeedName': {
+      AppLanguage.en: 'Write your name to sign.',
+      AppLanguage.om: 'Mallatteessuuf maqaa kee barreessi.',
+      AppLanguage.am: 'ለመፈረም ስምህን ጻፍ።',
+    },
+    'puViewInvoice': {
+      AppLanguage.en: 'Invoice',
+      AppLanguage.om: 'Nagahee',
+      AppLanguage.am: 'ደረሰኝ',
+    },
+    'puShop': {
+      AppLanguage.en: 'shop',
+      AppLanguage.om: 'suuqii',
+      AppLanguage.am: 'ሱቅ',
+    },
+    'woWriteOffBtn': {
+      AppLanguage.en: 'Write off',
+      AppLanguage.om: 'Haqi',
+      AppLanguage.am: 'ሰርዝ (ቀንስ)',
+    },
+    'woTitle': {
+      AppLanguage.en: 'Write-off request',
+      AppLanguage.om: 'Gaaffii haquu',
+      AppLanguage.am: 'የመቀነስ ጥያቄ',
+    },
+    'woQty': {
+      AppLanguage.en: 'Quantity to write off',
+      AppLanguage.om: 'Baay\'ina haqamu',
+      AppLanguage.am: 'የሚቀነስ ብዛት',
+    },
+    'woReason': {
+      AppLanguage.en: 'Reason (damaged, expired, lost...)',
+      AppLanguage.om: 'Sababa (miidhame, yeroon darbe, bade...)',
+      AppLanguage.am: 'ምክንያት (የተበላሸ፣ ጊዜው ያለፈ፣ የጠፋ...)',
+    },
+    'woOutOfUse': {
+      AppLanguage.en: 'Also take the item out of use',
+      AppLanguage.om: 'Meeshaa kana fayyadama ala godhi',
+      AppLanguage.am: 'ዕቃውን ከአገልግሎትም አውጣ',
+    },
+    'woOutOfUseShort': {
+      AppLanguage.en: 'out of use',
+      AppLanguage.om: 'fayyadama ala',
+      AppLanguage.am: 'ከአገልግሎት ውጪ',
+    },
+    'woSend': {
+      AppLanguage.en: 'Send to the Super Admin',
+      AppLanguage.om: 'Bulchaa Olaanaatti ergi',
+      AppLanguage.am: 'ለዋና አስተዳዳሪ ላክ',
+    },
+    'woSent': {
+      AppLanguage.en: 'Request sent. The Super Admin decides.',
+      AppLanguage.om: 'Gaaffiin ergameera. Bulchaan Olaanaan ni murteessa.',
+      AppLanguage.am: 'ጥያቄው ተልኳል። ዋና አስተዳዳሪው ይወስናል።',
+    },
+    'woDone': {
+      AppLanguage.en: 'Write-off done.',
+      AppLanguage.om: 'Haqiinsi raawwatameera.',
+      AppLanguage.am: 'መቀነሱ ተከናውኗል።',
+    },
+    'woNeedReason': {
+      AppLanguage.en: 'Write the reason and a quantity (or choose out of use).',
+      AppLanguage.om: 'Sababa fi baay\'ina barreessi (ykn fayyadama ala filadhu).',
+      AppLanguage.am: 'ምክንያቱንና ብዛቱን ጻፍ (ወይም ከአገልግሎት ውጪን ምረጥ)።',
+    },
+    'woWaiting': {
+      AppLanguage.en: 'Write-off waiting for the Super Admin',
+      AppLanguage.om: 'Haqiinsi Bulchaa Olaanaa eeggachaa jira',
+      AppLanguage.am: 'መቀነሱ ዋና አስተዳዳሪውን እየጠበቀ ነው',
+    },
+    'woListTitle': {
+      AppLanguage.en: 'Write-off requests',
+      AppLanguage.om: 'Gaaffiiwwan haqiinsaa',
+      AppLanguage.am: 'የመቀነስ ጥያቄዎች',
+    },
+    'woApprove': {
+      AppLanguage.en: 'Approve',
+      AppLanguage.om: 'Raggaasisi',
+      AppLanguage.am: 'አጽድቅ',
+    },
+    'woReject': {
+      AppLanguage.en: 'Reject',
+      AppLanguage.om: 'Didi',
+      AppLanguage.am: 'ውድቅ አድርግ',
+    },
+    'woApproved': {
+      AppLanguage.en: 'Approved',
+      AppLanguage.om: 'Raggaafame',
+      AppLanguage.am: 'ጸድቋል',
+    },
+    'woRejected': {
+      AppLanguage.en: 'Rejected',
+      AppLanguage.om: 'Didame',
+      AppLanguage.am: 'ውድቅ ተደርጓል',
+    },
+    'woOnlySuper': {
+      AppLanguage.en: 'Only the Super Admin can decide.',
+      AppLanguage.om: 'Bulchaa Olaanaa qofatu murteessuu danda\'a.',
+      AppLanguage.am: 'መወሰን የሚችለው ዋና አስተዳዳሪው ብቻ ነው።',
+    },
+    'woNone': {
+      AppLanguage.en: 'No write-off requests.',
+      AppLanguage.om: 'Gaaffiin haqiinsaa hin jiru.',
+      AppLanguage.am: 'የመቀነስ ጥያቄ የለም።',
+    },
+    'expenseAddBtn': {
+      AppLanguage.en: 'Add',
+      AppLanguage.om: 'Dabaluu',
+      AppLanguage.am: 'ጨምር',
+    },
+    'expenseAddCustom': {
+      AppLanguage.en: 'Add another expense',
+      AppLanguage.om: 'Baasii biraa dabaluu',
+      AppLanguage.am: 'ሌላ ወጪ ጨምር',
+    },
+    'expenseAutoWord': {
+      AppLanguage.en: 'Filled in by the app',
+      AppLanguage.om: 'Appiin guutame',
+      AppLanguage.am: 'በመተግበሪያው የተሞላ',
+    },
+    'expenseCustomAmount': {
+      AppLanguage.en: 'Amount (ETB)',
+      AppLanguage.om: 'Hanga (ETB)',
+      AppLanguage.am: 'መጠን (ብር)',
+    },
+    'expenseCustomLabel': {
+      AppLanguage.en: 'What is it for?',
+      AppLanguage.om: 'Maaliif?',
+      AppLanguage.am: 'ለምንድነው?',
+    },
+    'expenseCustomTitle': {
+      AppLanguage.en: 'Other expense',
+      AppLanguage.om: 'Baasii biraa',
+      AppLanguage.am: 'ሌላ ወጪ',
+    },
+    'expenseHintChemicals': {
+      AppLanguage.en: 'Cost of the empty-for-full exchanges this month (change it to override)',
+      AppLanguage.om: 'Gatii jijjiirraa duwwaa-guutuu ji\'a kanaa (jijjiiruun ni dandaa\'ama)',
+      AppLanguage.am: 'የዚህ ወር ባዶ በሙሉ ልውውጥ ዋጋ (ለመለወጥ ይችላሉ)',
+    },
+    'expenseHintMisc': {
+      AppLanguage.en: 'Petty cash paid this month (change it to override)',
+      AppLanguage.om: 'Maallaqa xixiqqaa ji\'a kana kaffalame (jijjiiruun ni dandaa\'ama)',
+      AppLanguage.am: 'በዚህ ወር ከፔቲ ካሽ የተከፈለ (ለመለወጥ ይችላሉ)',
+    },
+    'expenseHintVat': {
+      AppLanguage.en: '15% of the money paid into Brighten\'s accounts (change it to override)',
+      AppLanguage.om: 'Maallaqa Brightenitti galeen 15% (jijjiiruun ni dandaa\'ama)',
+      AppLanguage.am: 'ወደ ብራይተን ሂሳብ ከገባ ገንዘብ 15% (ለመለወጥ ይችላሉ)',
+    },
+    'rdCashier': {
+      AppLanguage.en: 'Cashier',
+      AppLanguage.om: 'Kaashira',
+      AppLanguage.am: 'ገንዘብ ተቀባይ',
+    },
+    'rdManager': {
+      AppLanguage.en: 'Manager',
+      AppLanguage.om: 'Hoggantuu',
+      AppLanguage.am: 'ማናጀር',
+    },
+    'rdMore': {
+      AppLanguage.en: 'More',
+      AppLanguage.om: 'Kan biroo',
+      AppLanguage.am: 'ተጨማሪ',
+    },
+    'rdHandOut': {
+      AppLanguage.en: 'Hand out',
+      AppLanguage.om: 'Kenni',
+      AppLanguage.am: 'ስጥ',
+    },
+    'rdHandOutTitle': {
+      AppLanguage.en: 'Hand items to a desk',
+      AppLanguage.om: 'Meeshaalee desk tokkoof kenni',
+      AppLanguage.am: 'እቃዎችን ለዴስክ ስጥ',
+    },
+    'rdHandOutDone': {
+      AppLanguage.en: 'Handed to the desk. It must sign before selling.',
+      AppLanguage.om: 'Deskiif kennameera. Utuu hin gurguriin mallattoo isaa kaa\'uu qaba.',
+      AppLanguage.am: 'ለዴስኩ ተሰጥቷል። ከመሸጡ በፊት መፈረም አለበት።',
+    },
+    'rdNotEnough': {
+      AppLanguage.en: 'Not enough in the store',
+      AppLanguage.om: 'Kuusaa keessa gahaa hin ta\'u',
+      AppLanguage.am: 'በመጋዘን በቂ የለም',
+    },
+    'rdInStore': {
+      AppLanguage.en: 'In store',
+      AppLanguage.om: 'Kuusaa keessa',
+      AppLanguage.am: 'በመጋዘን',
+    },
+    'rdQty': {
+      AppLanguage.en: 'Quantity',
+      AppLanguage.om: 'Baay\'ina',
+      AppLanguage.am: 'ብዛት',
+    },
+    'rdItemWord': {
+      AppLanguage.en: 'Item',
+      AppLanguage.om: 'Meeshaa',
+      AppLanguage.am: 'እቃ',
+    },
+    'rdDeskCards': {
+      AppLanguage.en: 'Desk stock card',
+      AppLanguage.om: 'Kaardii kuusaa desk',
+      AppLanguage.am: 'የዴስክ የእቃ ካርድ',
+    },
+    'rdWaitingSign': {
+      AppLanguage.en: 'waiting for signature',
+      AppLanguage.om: 'mallattoo eegaa jira',
+      AppLanguage.am: 'ፊርማ በመጠበቅ ላይ',
+    },
+    'rdTaken': {
+      AppLanguage.en: 'Taken',
+      AppLanguage.om: 'Fudhatame',
+      AppLanguage.am: 'የተወሰደ',
+    },
+    'rdSold': {
+      AppLanguage.en: 'Sold',
+      AppLanguage.om: 'Gurguramee',
+      AppLanguage.am: 'የተሸጠ',
+    },
+    'rdLeft': {
+      AppLanguage.en: 'Left',
+      AppLanguage.om: 'Hafe',
+      AppLanguage.am: 'የቀረ',
+    },
+    'rdClosingCode': {
+      AppLanguage.en: 'Closing code',
+      AppLanguage.om: 'Koodii cufaa',
+      AppLanguage.am: 'የመዝጊያ ኮድ',
+    },
+    'rdNoItemsOnCard': {
+      AppLanguage.en: 'Nothing on this card',
+      AppLanguage.om: 'Kaardii kana irratti homaa hin jiru',
+      AppLanguage.am: 'በዚህ ካርድ ላይ ምንም የለም',
+    },
+    'rdShortages': {
+      AppLanguage.en: 'Shortages at closing',
+      AppLanguage.om: 'Hir\'ina yeroo cufaa',
+      AppLanguage.am: 'በመዝጊያ ጊዜ የተገኘ ጉድለት',
+    },
+    'rdShortWord': {
+      AppLanguage.en: 'short',
+      AppLanguage.om: 'hir\'ate',
+      AppLanguage.am: 'ጉድለት',
+    },
+    'rdMyCard': {
+      AppLanguage.en: 'My stock card',
+      AppLanguage.om: 'Kaardii kuusaa koo',
+      AppLanguage.am: 'የእኔ የእቃ ካርድ',
+    },
+    'rdSign': {
+      AppLanguage.en: 'Sign for these items',
+      AppLanguage.om: 'Meeshaalee kanaaf mallattoo kaa\'i',
+      AppLanguage.am: 'ለእነዚህ እቃዎች ፈርም',
+    },
+    'rdSignHint': {
+      AppLanguage.en: 'Count the items, then sign. You can sell them only after you sign.',
+      AppLanguage.om: 'Meeshaalee lakkaa\'i, booda mallattoo kaa\'i. Erga mallattoo kaa\'attee booda qofa gurguruu dandeessa.',
+      AppLanguage.am: 'እቃዎቹን ቆጥረው ይፈርሙ። ከፈረሙ በኋላ ብቻ መሸጥ ይችላሉ።',
+    },
+    'rdSigned': {
+      AppLanguage.en: 'Signed',
+      AppLanguage.om: 'Mallattoo kaa\'ameera',
+      AppLanguage.am: 'ተፈርሟል',
+    },
+    'rdNotOnCard': {
+      AppLanguage.en: 'Not on your card. Ask the Storekeeper for this item.',
+      AppLanguage.om: 'Kaardii keessan irra hin jiru. Kuusaa-eegaa kana gaafadhaa.',
+      AppLanguage.am: 'በካርድዎ ላይ የለም። እቃ ጠባቂውን ይጠይቁ።',
+    },
+    'rdOnMyCard': {
+      AppLanguage.en: 'On my card',
+      AppLanguage.om: 'Kaardii koo irra',
+      AppLanguage.am: 'በካርዴ ላይ',
+    },
+    'rdConfirmTitle': {
+      AppLanguage.en: 'Confirm your stock card',
+      AppLanguage.om: 'Kaardii kuusaa keessan mirkaneessaa',
+      AppLanguage.am: 'የእቃ ካርድዎን ያረጋግጡ',
+    },
+    'rdConfirmHint': {
+      AppLanguage.en: 'Count what is left. Enter the code the Storekeeper gives you.',
+      AppLanguage.om: 'Kan hafe lakkaa\'aa. Koodii kuusaa-eegaan isiniif kennu galchaa.',
+      AppLanguage.am: 'የቀረውን ይቁጠሩ። እቃ ጠባቂው የሚሰጥዎትን ኮድ ያስገቡ።',
+    },
+    'rdReturned': {
+      AppLanguage.en: 'Giving back',
+      AppLanguage.om: 'Deebisuu',
+      AppLanguage.am: 'የሚመለስ',
+    },
+    'rdOtp': {
+      AppLanguage.en: 'Storekeeper\'s code',
+      AppLanguage.om: 'Koodii kuusaa-eegaa',
+      AppLanguage.am: 'የእቃ ጠባቂ ኮድ',
+    },
+    'rdConfirmBtn': {
+      AppLanguage.en: 'Confirm',
+      AppLanguage.om: 'Mirkaneessi',
+      AppLanguage.am: 'አረጋግጥ',
+    },
+    'rdWrongCode': {
+      AppLanguage.en: 'Wrong code',
+      AppLanguage.om: 'Koodiin dogoggora',
+      AppLanguage.am: 'ኮዱ ትክክል አይደለም',
+    },
+    'rdConfirmed': {
+      AppLanguage.en: 'Stock card confirmed',
+      AppLanguage.om: 'Kaardiin kuusaa mirkanaa\'eera',
+      AppLanguage.am: 'የእቃ ካርድ ተረጋግጧል',
+    },
+    'rdConfirmFirst': {
+      AppLanguage.en: 'Confirm the retail items you took from the Storekeeper (with his code) before closing.',
+      AppLanguage.om: 'Utuu hin cufiin meeshaalee kuusaa-eegaa irraa fudhattan koodii isaatiin mirkaneessaa.',
+      AppLanguage.am: 'ከመዝጋትዎ በፊት ከእቃ ጠባቂው የወሰዷቸውን እቃዎች በኮዱ ያረጋግጡ።',
+    },
+    'rdOverviewTitle': {
+      AppLanguage.en: 'Shop stock',
+      AppLanguage.om: 'Kuusaa suuqii',
+      AppLanguage.am: 'የሱቅ እቃ',
+    },
     'pnlMonthlyExpensesShare': {
       AppLanguage.en: 'Monthly expenses (rent, chemicals, tax, misc)',
       AppLanguage.om: 'Baasii ji\'aa (kiraa, keemikaala, gibira, kan biroo)',

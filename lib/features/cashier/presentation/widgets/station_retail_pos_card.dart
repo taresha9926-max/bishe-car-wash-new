@@ -5,6 +5,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
+import '../../../booking_service/presentation/state/app_state_notifier.dart' show RetailStockException;
 import '../../../inventory/domain/models/retail_item.dart';
 import '../../domain/models/retail_sale_record.dart';
 import 'digital_payment_proof_section.dart';
@@ -437,11 +438,11 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${state.tr("unitPriceLabel")}: ${CurrencyFormatter.format(item.sellingPriceEtb)} • ${state.tr("inStockLabel")}: ${item.currentStock}',
+                            '${state.tr("unitPriceLabel")}: ${CurrencyFormatter.format(item.sellingPriceEtb)} • ${state.tr("rdOnMyCard")}: ${state.retailAvailableForMe(item.id)}',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: item.isLowStock ? Colors.orangeAccent : AppColors.textSecondary,
+                              color: (state.retailAvailableForMe(item.id) as int) <= 0 ? Colors.redAccent : AppColors.textSecondary,
                             ),
                           ),
                         ],
@@ -514,7 +515,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                           constraints: const BoxConstraints(),
                           padding: const EdgeInsets.all(6),
                           icon: const Icon(PhosphorIconsRegular.plusCircle, color: Color(0xFFFCD34D), size: 20),
-                          onPressed: () => setState(() => _quantity++),
+                          onPressed: _quantity < (state.retailAvailableForMe(item.id) as int) ? () => setState(() => _quantity++) : null,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -629,7 +630,7 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                             : '${state.tr("recordRetailSale")} • ${CurrencyFormatter.format(totalAmount)}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                       ),
-                      onPressed: _isRecording ? null : () async {
+                      onPressed: (_isRecording || (state.retailAvailableForMe(item.id) as int) < _quantity) ? null : () async {
                         final proof = DigitalPaymentProofSection.validateAndResolveRef(
                           context: context,
                           state: state,
@@ -658,8 +659,8 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                           paidToPhone: _paidToPhone,
                         );
                         if (context.mounted) {
-                          final remaining = item.currentStock - soldQty;
-                          final isLowStock = remaining <= item.minThreshold;
+                          final remaining = state.retailAvailableForMe(item.id) as int;
+                          final isLowStock = remaining <= 0;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               backgroundColor: isLowStock ? Colors.orange.shade800 : AppColors.statusCompleted,
@@ -678,6 +679,13 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                             _paidToPhone = null;
                           });
                         }
+                        } on RetailStockException {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              backgroundColor: Colors.redAccent,
+                              content: Text(state.tr('rdNotOnCard')),
+                            ));
+                          }
                         } finally {
                           if (mounted) setState(() => _isRecording = false);
                         }

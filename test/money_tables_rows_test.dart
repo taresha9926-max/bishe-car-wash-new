@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/retail_desk_helper.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
@@ -73,6 +74,7 @@ void main() {
     await state.loadData();
     state.switchRole(UserRole.cashier);
 
+    await stockDesk(state, 'RTL-002', 1);
     final sale = await state.recordRetailSale(
       item: state.retailItems.firstWhere((i) => i.id == 'RTL-002'),
       quantity: 1,

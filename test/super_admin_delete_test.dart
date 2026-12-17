@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/retail_desk_helper.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_repository_impl.dart';
@@ -66,6 +67,7 @@ void main() {
     await state.restockRetailItem(itemId: itemId, addedQuantity: 10);
     int stock() => state.retailItems.firstWhere((i) => i.id == itemId).currentStock;
     final before = stock();
+    await stockDesk(state, itemId, 2, restock: false);
     final sale = await state.recordRetailSale(
       item: state.retailItems.firstWhere((i) => i.id == itemId),
       quantity: 2, paymentMethod: PaymentMethod.cash, cashierName: 'Chaltu',
@@ -77,7 +79,9 @@ void main() {
 
     asSuperAdmin(state);
     expect(await state.superAdminDeleteRetailSale(sale.id, reason: 'Wrong item'), isNull);
-    expect(stock(), before);
+    // The 2 items go back on the cashier's card (the store handed them out).
+    expect(state.retailOnDesk('cashier', itemId), 2);
+    expect(stock(), before - 2);
     expect(state.retailSales.any((r) => r.id == sale.id), isFalse);
     expect(await state.superAdminDeleteShower(shower.id, reason: 'Test entry'), isNull);
     expect(state.showerRecords.any((r) => r.id == shower.id), isFalse);

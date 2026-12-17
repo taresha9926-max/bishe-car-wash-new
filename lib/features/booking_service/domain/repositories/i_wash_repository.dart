@@ -1,4 +1,8 @@
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
@@ -253,6 +257,27 @@ abstract class IInventoryRepository {
   /// Cash kept by a desk after closing: all open ones, and settled ones since [since]
   /// (without the deposit photos).
   Future<List<HeldCash>> getHeldCash(DateTime since);
+  /// Retail desk stock cards: every open line, and confirmed ones since [since].
+  Future<List<RetailDeskLine>> getRetailDeskLines(DateTime since);
+  /// Saves a new line (the Storekeeper hands items out).
+  Future<void> upsertRetailDeskLine(RetailDeskLine line);
+  /// Changes an existing line (sign, sell, confirm, return applied).
+  Future<void> updateRetailDeskLine(RetailDeskLine line);
+  /// Purchases: every pending one and the ones recorded since [since] (without invoice photos).
+  Future<List<StockPurchase>> getStockPurchases(DateTime since);
+  Future<void> insertStockPurchase(StockPurchase purchase, {String? invoicePhoto});
+  Future<void> updateStockPurchase(StockPurchase purchase);
+  Future<String?> getStockPurchaseInvoice(String id);
+  /// Write-off requests: every pending one and the ones decided since [since].
+  Future<List<StockWriteOff>> getStockWriteOffs(DateTime since);
+  Future<void> insertStockWriteOff(StockWriteOff w);
+  Future<void> updateStockWriteOff(StockWriteOff w);
+  /// Storekeeper daily closings since [since] (without the signed sheet photos).
+  Future<List<StorekeeperClosing>> getStorekeeperClosings(DateTime since);
+  Future<void> insertStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto});
+  /// Adds the photo of the stock card the head washer signed.
+  Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto);
+  Future<String?> getStorekeeperClosingSheet(String id);
   Future<String?> getHeldCashProof(String id);
   Future<void> upsertHeldCash(HeldCash held);
   /// Bank deposits since [since] (without slip photos), the photo of one, and saving one.
