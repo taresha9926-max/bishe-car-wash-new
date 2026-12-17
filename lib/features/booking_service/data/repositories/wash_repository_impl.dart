@@ -1,5 +1,6 @@
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
@@ -1196,6 +1197,20 @@ class WashRepositoryImpl implements IWashRepository {
 
   @override
   Future<String?> getStorekeeperClosingSheet(String id) async => _skSheets[id];
+
+  // Shop items table: on this device the app's own list is the record (the server table
+  // is used only when signed in to Supabase), so these keep nothing.
+  @override
+  Future<List<RetailItem>?> getRetailItems() async => null;
+
+  @override
+  Future<void> saveRetailItem(RetailItem item, {int sortOrder = 0}) async {}
+
+  @override
+  Future<void> deleteRetailItemRow(String id) async {}
+
+  @override
+  Future<int?> adjustRetailStock(String itemId, int delta, {double? unitCost}) async => null;
   final List<BankDepositRecord> _deposits = [];
 
   @override

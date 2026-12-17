@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/core/utils/date_formatter.dart';
 import 'package:bishe_car_wash/core/utils/image_picker_helper.dart';
+import 'package:bishe_car_wash/core/utils/receipt_image_helper.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/consumable_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
@@ -168,12 +168,9 @@ class StockPurchasesCard extends StatelessWidget {
   Future<void> _showInvoice(BuildContext context, StockPurchase p) async {
     final img = await state.stockPurchaseInvoice(p.id) as String?;
     if (!context.mounted || img == null || img.isEmpty) return;
-    final raw = img.contains(',') ? img.split(',').last : img;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
-        child: InteractiveViewer(child: Image.memory(base64Decode(raw), errorBuilder: (_, __, ___) => const Icon(Icons.broken_image))),
-      ),
+      builder: (ctx) => Dialog(child: InteractiveViewer(child: ReceiptImageHelper.buildImage(img))),
     );
   }
 }
@@ -466,12 +463,9 @@ class StorekeeperClosingsCard extends StatelessWidget {
   Future<void> _showSheet(BuildContext context, String id) async {
     final img = await state.storekeeperClosingSheet(id) as String?;
     if (!context.mounted || img == null || img.isEmpty) return;
-    final raw = img.contains(',') ? img.split(',').last : img;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
-        child: InteractiveViewer(child: Image.memory(base64Decode(raw), errorBuilder: (_, __, ___) => const Icon(Icons.broken_image))),
-      ),
+      builder: (ctx) => Dialog(child: InteractiveViewer(child: ReceiptImageHelper.buildImage(img))),
     );
   }
 }

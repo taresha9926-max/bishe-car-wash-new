@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../constants/app_colors.dart';
 import 'currency_formatter.dart';
+import 'photo_store.dart';
 import 'date_formatter.dart';
 import '../../features/booking_service/domain/models/wash_booking.dart';
 
@@ -84,6 +85,25 @@ class ReceiptImageHelper {
     }
 
     final trimmed = raw.trim();
+
+    // 0. Photo kept in Supabase Storage: downloaded when shown.
+    if (PhotoStore.isRef(trimmed)) {
+      return FutureBuilder<Uint8List?>(
+        future: PhotoStore.load(trimmed),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return SizedBox(
+              width: width,
+              height: height,
+              child: const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+            );
+          }
+          final bytes = snap.data;
+          if (bytes == null || bytes.isEmpty) return fallbackWidget;
+          return Image.memory(bytes, width: width, height: height, fit: fit, errorBuilder: (_, __, ___) => fallbackWidget);
+        },
+      );
+    }
 
     // 1. Web Link (Telebirr portal, CBE mobile receipt portal, or CDN URL)
     if (isWebUrl(trimmed)) {

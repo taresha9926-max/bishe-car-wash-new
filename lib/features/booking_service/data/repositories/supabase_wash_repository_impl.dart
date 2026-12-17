@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'package:bishe_car_wash/core/utils/photo_store.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
@@ -400,6 +403,77 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     // made active here (customers on a shared tablet must not see staff data).
     // It is only used to send saves that were still waiting (see flushPendingWrites).
     StaffSessionStore.purgeLegacyPlainPins();
+    // Photos kept in Storage are downloaded with the signed-in staff token when shown.
+    PhotoStore.loader = _downloadPhoto;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Photos: a staff save that holds a picture ("data:image/...") uploads it to the
+  // private Storage bucket "photos" first and saves only the reference. If the upload
+  // fails (offline...) the picture stays in the record as before, so nothing is lost.
+  // ---------------------------------------------------------------------------
+  static bool _isInlinePhoto(Object? v) => v is String && v.length > 200 && v.startsWith('data:image/');
+
+  static bool _hasInlinePhoto(Object? v) {
+    if (_isInlinePhoto(v)) return true;
+    if (v is Map) return v.values.any(_hasInlinePhoto);
+    if (v is List) return v.any(_hasInlinePhoto);
+    return false;
+  }
+
+  Future<Object?> _photosToStorage(Object? v, String folder) async {
+    if (_isInlinePhoto(v)) return await _uploadPhoto(v as String, folder) ?? v;
+    if (v is Map) {
+      final out = <String, dynamic>{};
+      for (final e in v.entries) {
+        out[e.key.toString()] = await _photosToStorage(e.value, folder);
+      }
+      return out;
+    }
+    if (v is List) {
+      return [for (final x in v) await _photosToStorage(x, folder)];
+    }
+    return v;
+  }
+
+  /// Uploads one picture; returns its reference, or null when it could not be uploaded.
+  Future<String?> _uploadPhoto(String dataUrl, String folder) async {
+    try {
+      final comma = dataUrl.indexOf(',');
+      if (comma < 0) return null;
+      final mime = dataUrl.substring(5, comma).split(';').first; // e.g. image/jpeg
+      if (!mime.startsWith('image/')) return null;
+      final bytes = base64Decode(base64.normalize(dataUrl.substring(comma + 1).replaceAll(RegExp(r'\s'), '')));
+      if (bytes.isEmpty) return null;
+      if (_session != null && _session!.refreshToken != null && _session!.needsRefresh) {
+        await _refreshSession();
+      }
+      final token = _session?.accessToken;
+      if (token == null) return null;
+      final now = DateTime.now().toUtc();
+      final ext = mime.split('/').last == 'jpeg' ? 'jpg' : mime.split('/').last;
+      final rnd = math.Random.secure().nextInt(1 << 32).toRadixString(16);
+      final path = '$folder/${now.year}-${now.month.toString().padLeft(2, '0')}/${now.microsecondsSinceEpoch}-$rnd.$ext';
+      final uri = Uri.parse('$supabaseUrl/storage/v1/object/photos/$path');
+      final headers = {'apikey': anonKey, 'Authorization': 'Bearer $token', 'Content-Type': mime};
+      final client = _httpClient;
+      final r = client != null ? await client.post(uri, headers: headers, body: bytes) : await http.post(uri, headers: headers, body: bytes);
+      if (r.statusCode >= 200 && r.statusCode < 300) return '${PhotoStore.prefix}$path';
+      debugPrint('Photo upload refused (${r.statusCode}): ${r.body}');
+    } catch (e) {
+      debugPrint('Photo upload failed: $e');
+    }
+    return null;
+  }
+
+  Future<Uint8List?> _downloadPhoto(String path) async {
+    final token = _session?.accessToken;
+    if (token == null) return null;
+    final uri = Uri.parse('$supabaseUrl/storage/v1/object/authenticated/photos/$path');
+    final headers = {'apikey': anonKey, 'Authorization': 'Bearer $token'};
+    final client = _httpClient;
+    final r = client != null ? await client.get(uri, headers: headers) : await http.get(uri, headers: headers);
+    return r.statusCode >= 200 && r.statusCode < 300 ? r.bodyBytes : null;
   }
 
   /// Test hook only: pretend a staff member is signed in with this token.
@@ -472,6 +546,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     bool queueIfOffline = true,
   }) async {
     final uri = Uri.parse('$supabaseUrl/rest/v1/$endpoint');
+    // Pictures go to Storage first (staff only; customers keep the old way).
+    if (data != null && method != 'GET' && _isStaff && _hasInlinePhoto(data)) {
+      final folder = endpoint.split('?').first.split('/').last.replaceAll(RegExp(r'[^a-z0-9_]'), '');
+      data = Map<String, dynamic>.from(await _photosToStorage(data, folder.isEmpty ? 'misc' : folder) as Map);
+    }
     final body = data == null ? null : jsonEncode(data);
 
     // Keep the order of saves: while older saves are still waiting, this one waits too
@@ -3350,6 +3429,73 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     if (!_isStaff) return;
     await _patch('storekeeper_closings?id=eq.${Uri.encodeComponent(c.id)}',
         {'has_sheet': true, 'sheet_photo': sheetPhoto, 'issues': c.issues});
+  }
+
+  static RetailItem _retailFromRow(Map<String, dynamic> r) => RetailItem(
+        id: r['id']?.toString() ?? '',
+        name: r['name']?.toString() ?? 'Item',
+        nameAmharic: r['name_amharic']?.toString() ?? '',
+        nameOromoo: r['name_oromoo']?.toString() ?? '',
+        category: r['category']?.toString() ?? 'Retail Sales',
+        sellingPriceEtb: (r['selling_price'] is num) ? (r['selling_price'] as num).toDouble() : double.tryParse('${r['selling_price']}') ?? 0,
+        unitCostEtb: (r['unit_cost'] is num) ? (r['unit_cost'] as num).toDouble() : double.tryParse('${r['unit_cost']}') ?? 0,
+        currentStock: (r['current_stock'] as num?)?.toInt() ?? 0,
+        minThreshold: (r['min_threshold'] as num?)?.toInt() ?? 3,
+        isActive: r['is_active'] != false,
+      );
+
+  @override
+  Future<List<RetailItem>?> getRetailItems() async {
+    if (!_isStaff) return _fallbackLocalRepo.getRetailItems();
+    final res = await _get('retail_items?select=id,name,name_amharic,name_oromoo,category,selling_price,unit_cost,'
+        'current_stock,min_threshold,is_active&order=sort_order.asc,id.asc&limit=500');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => _retailFromRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return null; // table not there yet (migration not run) or offline: keep the current list
+  }
+
+  @override
+  Future<void> saveRetailItem(RetailItem item, {int sortOrder = 0}) async {
+    await _fallbackLocalRepo.saveRetailItem(item, sortOrder: sortOrder);
+    if (!_isStaff) return;
+    await _post(
+      'retail_items?on_conflict=id',
+      {
+        'id': item.id,
+        'name': item.name,
+        'name_amharic': item.nameAmharic,
+        'name_oromoo': item.nameOromoo,
+        'category': item.category,
+        'selling_price': item.sellingPriceEtb,
+        'unit_cost': item.unitCostEtb,
+        'current_stock': item.currentStock < 0 ? 0 : item.currentStock,
+        'min_threshold': item.minThreshold,
+        'is_active': item.isActive,
+        'sort_order': sortOrder,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      prefer: 'resolution=merge-duplicates,return=minimal',
+    );
+  }
+
+  @override
+  Future<void> deleteRetailItemRow(String id) async {
+    await _fallbackLocalRepo.deleteRetailItemRow(id);
+    if (!_isStaff) return;
+    await _delete('retail_items?id=eq.${Uri.encodeComponent(id)}');
+  }
+
+  @override
+  Future<int?> adjustRetailStock(String itemId, int delta, {double? unitCost}) async {
+    await _fallbackLocalRepo.adjustRetailStock(itemId, delta, unitCost: unitCost);
+    if (!_isStaff) return null;
+    final res = await _post('rpc/adjust_retail_stock', {
+      'p_item_id': itemId,
+      'p_delta': delta,
+      if (unitCost != null && unitCost > 0) 'p_unit_cost': unitCost,
+    });
+    return res is num ? res.toInt() : null;
   }
 
   @override

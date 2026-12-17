@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'photo_store.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
 import 'package:bishe_car_wash/core/utils/receipt_image_helper.dart';
@@ -535,6 +536,12 @@ class AutoCareAssets {
         trimmed,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => _buildThumbnailFallback(fallbackColor, fallbackIcon, width),
+      );
+    } else if (PhotoStore.isRef(trimmed)) {
+      imageChild = ReceiptImageHelper.buildImage(
+        trimmed,
+        fit: BoxFit.cover,
+        fallback: _buildThumbnailFallback(fallbackColor, fallbackIcon, width),
       );
     } else if (trimmed.startsWith('data:image') || !trimmed.startsWith('http')) {
       final bytes = ReceiptImageHelper.tryDecodeBytes(trimmed);

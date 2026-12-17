@@ -1,6 +1,7 @@
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
@@ -278,6 +279,15 @@ abstract class IInventoryRepository {
   /// Adds the photo of the stock card the head washer signed.
   Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto);
   Future<String?> getStorekeeperClosingSheet(String id);
+  /// Shop items from their own table (null when the table cannot be read; then the app
+  /// keeps the list it has).
+  Future<List<RetailItem>?> getRetailItems();
+  /// The Admin adds or edits a shop item (name, prices, minimum, stock count).
+  Future<void> saveRetailItem(RetailItem item, {int sortOrder = 0});
+  Future<void> deleteRetailItemRow(String id);
+  /// Adds [delta] (negative = takes out) to the stock on the server in one step and
+  /// returns the new stock (null when unknown). [unitCost] > 0 also sets the cost.
+  Future<int?> adjustRetailStock(String itemId, int delta, {double? unitCost});
   Future<String?> getHeldCashProof(String id);
   Future<void> upsertHeldCash(HeldCash held);
   /// Bank deposits since [since] (without slip photos), the photo of one, and saving one.
