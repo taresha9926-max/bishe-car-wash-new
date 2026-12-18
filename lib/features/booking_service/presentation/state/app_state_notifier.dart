@@ -6983,7 +6983,20 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     final before = idxBefore >= 0 ? _bookings[idxBefore] : null;
     await updateWashStatus(bookingId, WashStatus.confirmed);
     final idxAfter = _bookings.indexWhere((b) => b.id == bookingId);
-    final booking = idxAfter >= 0 ? _bookings[idxAfter] : before;
+    var booking = idxAfter >= 0 ? _bookings[idxAfter] : before;
+    // The desk that approves the arrival owns the car from now on (collects it, and it
+    // moves with "Transfer all" when that desk leaves). Admin approvals keep it for any desk.
+    final desk = _myDesk;
+    if (idxAfter >= 0 && desk != null && ownerDeskOf(_bookings[idxAfter]) == null) {
+      _bookings[idxAfter] = _bookings[idxAfter].copyWith(ownerDesk: desk);
+      booking = _bookings[idxAfter];
+      notifyListeners();
+      try {
+        await _repository.saveBookingTeam(_bookings[idxAfter]);
+      } catch (e) {
+        debugPrint('Online car owner save error: $e');
+      }
+    }
     if (booking != null && booking.isCarpet) {
       await sendCarpetRegistrationSms(booking);
     }
