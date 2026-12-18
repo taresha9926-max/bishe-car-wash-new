@@ -1211,6 +1211,9 @@ class WashRepositoryImpl implements IWashRepository {
 
   @override
   Future<int?> adjustRetailStock(String itemId, int delta, {double? unitCost}) async => null;
+
+  @override
+  Future<Map<String, int>?> getStationChanges() async => null;
   final List<BankDepositRecord> _deposits = [];
 
   @override

@@ -288,6 +288,9 @@ abstract class IInventoryRepository {
   /// Adds [delta] (negative = takes out) to the stock on the server in one step and
   /// returns the new stock (null when unknown). [unitCost] > 0 also sets the cost.
   Future<int?> adjustRetailStock(String itemId, int delta, {double? unitCost});
+  /// The change counters of each area (cars, closings, desk_cards, store, money, settings,
+  /// approvals), or null when they cannot be read (then the app checks the old way).
+  Future<Map<String, int>?> getStationChanges();
   Future<String?> getHeldCashProof(String id);
   Future<void> upsertHeldCash(HeldCash held);
   /// Bank deposits since [since] (without slip photos), the photo of one, and saving one.

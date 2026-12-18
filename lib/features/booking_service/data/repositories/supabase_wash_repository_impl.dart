@@ -3499,6 +3499,17 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<Map<String, int>?> getStationChanges() async {
+    if (!_isStaff) return null;
+    final res = await _get('station_changes?select=area,seq');
+    if (res is! List) return null; // table not there yet or offline
+    return {
+      for (final r in res.whereType<Map>())
+        r['area'].toString(): (r['seq'] is num) ? (r['seq'] as num).toInt() : int.tryParse('${r['seq']}') ?? 0,
+    };
+  }
+
+  @override
   Future<String?> getStorekeeperClosingSheet(String id) async {
     final local = await _fallbackLocalRepo.getStorekeeperClosingSheet(id);
     if (local != null || !_isStaff) return local;

@@ -5900,21 +5900,119 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       final binding = WidgetsBinding.instance.runtimeType.toString();
       return binding.contains('Test') || binding.contains('Automated');
     } catch (_) {
-      return false;
+      // No binding at all: the app always starts one first (main.dart), so this is a plain
+      // unit test; no background sync may run there (it would race with the test).
+      return true;
     }
   }
+
+  // Change signal: the last counters seen per area; null until the first read.
+  Map<String, int>? _seenChanges;
+  _AppResumeWatcher? _resumeWatcher;
 
   void startStationSync({bool forceEvenInTest = false}) {
     if (!forceEvenInTest && _isTestEnvironment()) return;
     _stationHeartbeatTimer?.cancel();
-    _stationHeartbeatTimer = Timer.periodic(const Duration(seconds: 7), (_) {
+    _stationHeartbeatTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       syncStationState();
     });
+    // A phone that was asleep or in another tab catches up the moment it is used again
+    // (browsers slow down timers in the background).
+    if (_resumeWatcher == null) {
+      try {
+        final watcher = _AppResumeWatcher(() => syncStationState(force: true));
+        WidgetsBinding.instance.addObserver(watcher); // throws where no binding runs (plain tests)
+        _resumeWatcher = watcher;
+      } catch (_) {}
+    }
   }
 
   void stopStationSync() {
     _stationHeartbeatTimer?.cancel();
     _stationHeartbeatTimer = null;
+    if (_resumeWatcher != null) {
+      try {
+        WidgetsBinding.instance.removeObserver(_resumeWatcher!);
+      } catch (_) {}
+      _resumeWatcher = null;
+    }
+  }
+
+  /// Reloads just the data of the areas another device changed. True when something was read.
+  Future<bool> _reloadChangedAreas(Set<String> areas) async {
+    var read = false;
+    if (areas.contains('desk_cards')) {
+      await loadRetailDesk();
+      read = true;
+    }
+    if (areas.contains('store')) {
+      await loadStockPurchases();
+      await _loadRetailItemsTable();
+      read = true;
+    }
+    if (areas.contains('money')) {
+      try {
+        final showers = await _repository.getShowerRecords();
+        _showerRecords
+          ..clear()
+          ..addAll(showers);
+      } catch (_) {}
+      try {
+        final sales = await _repository.getRetailSales();
+        _retailSales
+          ..clear()
+          ..addAll(sales);
+      } catch (_) {}
+      await _loadPettyCashExpenses();
+      await _loadBankDeposits();
+      await loadHeldCash();
+      read = true;
+    }
+    if (areas.contains('settings')) {
+      // Store items, stock movements, the activity log and staff logins live in this area.
+      try {
+        final consumables = await _repository.getConsumables();
+        if (consumables.isNotEmpty) _consumables = List.from(consumables);
+      } catch (_) {}
+      try {
+        _stockTransactions = List.from(await _repository.getStockTransactions());
+      } catch (_) {}
+      try {
+        final actions = await _repository.getStaffActions();
+        if (actions.isNotEmpty) {
+          _recentStaffActions
+            ..clear()
+            ..addAll(actions);
+        }
+      } catch (_) {}
+      try {
+        final creds = await _repository.getStaffCredentials();
+        if (creds.isNotEmpty) _credentials = _deduplicateCredentials(creds);
+      } catch (_) {}
+      read = true;
+    }
+    if (areas.contains('approvals') && (_currentRole == UserRole.admin || _currentRole == UserRole.accountant)) {
+      await _loadDeletedRecords();
+      await _loadPendingApprovals();
+      read = true;
+    }
+    return read;
+  }
+
+  /// The areas whose counters moved since the last check (empty on the first read);
+  /// null when the counters cannot be read (then the old checks run).
+  Future<Set<String>?> _changedAreas() async {
+    Map<String, int>? now;
+    try {
+      now = await _repository.getStationChanges();
+    } catch (_) {
+      now = null;
+    }
+    if (now == null || now.isEmpty) return null;
+    final before = _seenChanges;
+    _seenChanges = now;
+    if (before == null) return <String>{};
+    return {for (final e in now.entries) if (before[e.key] != e.value) e.key};
   }
 
   Future<void> syncStationState({bool force = false}) async {
@@ -5942,8 +6040,17 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
 
       bool needRefreshClosings = force;
       bool needRefreshBookings = force;
+      bool needRefreshOthers = false;
 
-      if (!force) {
+      // Change signal: reload only the areas another device changed.
+      final changed = await _changedAreas();
+      if (changed != null) {
+        if (changed.contains('bookings')) needRefreshBookings = true;
+        if (changed.contains('closings')) needRefreshClosings = true;
+        if (changed.any((a) => const ['desk_cards', 'store', 'money', 'settings', 'approvals'].contains(a))) {
+          needRefreshOthers = true;
+        }
+      } else if (!force) {
         final stamps = await _repository.checkStationSyncTimestamps();
         final closingFingerprint = '${stamps['closingId']}_${stamps['closingClosedAt']}_${stamps['closingNotes']}';
         final bookingFingerprint = '${stamps['bookingId']}_${stamps['bookingStatus']}_${stamps['bookingUpdatedAt']}';
@@ -5960,8 +6067,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
 
       bool stateChanged = false;
 
-      // 0. Today's commission payout records (tiny, filtered query; staff only)
-      if (_currentRole != UserRole.customer) {
+      // 0. Today's commission payout records (tiny, filtered query; staff only). With the
+      // change signal they are read only when money changed.
+      if (_currentRole != UserRole.customer && (changed == null || force || needRefreshOthers || needRefreshBookings)) {
         final before = _todayDisbursements.values.map((d) => '${d.id}:${d.poolAmount}').join(',') +
             _shiftAttendance.entries.map((e) => '${e.key}=${e.value}').join(',');
         await _refreshTodayDisbursements();
@@ -6022,8 +6130,17 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       }
 
       // 3. Periodic or Forced Master Config & Storeroom / Shower / Telemetry Sync (every 60s or on force)
+      // With the change signal: when an area moved, plus a safety pass every 5 minutes.
+      // Without it (SQL not run yet): every 60 seconds, as before.
       final now = DateTime.now();
-      final shouldSyncMaster = force || _lastMasterConfigSync == null || now.difference(_lastMasterConfigSync!).inSeconds >= 60;
+      final masterEvery = changed == null ? 60 : 300;
+      final shouldSyncMaster = force ||
+          _lastMasterConfigSync == null ||
+          now.difference(_lastMasterConfigSync!).inSeconds >= masterEvery;
+      // Only the areas that moved, when the full pass is not due.
+      if (!shouldSyncMaster && changed != null && changed.isNotEmpty) {
+        if (await _reloadChangedAreas(changed)) stateChanged = true;
+      }
       if (shouldSyncMaster) {
         _lastMasterConfigSync = now;
         try {
@@ -8666,5 +8783,16 @@ class OrderChangeQuote {
       for (final r in removed) '-$r',
     ];
     return parts.join(', ');
+  }
+}
+
+/// Calls [onResume] when the app comes back to the front (phone woken, tab shown again).
+class _AppResumeWatcher with WidgetsBindingObserver {
+  final VoidCallback onResume;
+  _AppResumeWatcher(this.onResume);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onResume();
   }
 }
