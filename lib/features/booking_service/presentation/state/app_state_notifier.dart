@@ -2153,7 +2153,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
   }) {
     return FinancialTotalsService.compute(
       inPeriod: inPeriod,
-      bookings: _bookings,
+      bookings: _moneyBookings,
       showers: _showerRecords,
       retail: _retailSales,
       pettyCash: _pettyCashExpenses,
@@ -2168,6 +2168,14 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       // also count for VAT.
       extraBrightenVatBase: scope == MoneyScope.station ? _brightenExtraVatBase(inPeriod) : 0,
     );
+  }
+
+  /// The cars counted for money: the working window (today, yesterday, unpaid) plus the paid
+  /// cars of the pay month when a month screen loaded them (Admin, Accountant), each once.
+  List<WashBooking> get _moneyBookings {
+    if (_monthBookings.isEmpty) return _bookings;
+    final ids = {for (final b in _bookings) b.id};
+    return [..._bookings, ..._monthBookings.where((b) => !ids.contains(b.id))];
   }
 
   double _brightenExtraVatBase(bool Function(DateTime) inPeriod) {
@@ -6112,8 +6120,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       // 2. Refresh Wash Bookings & Bays
       if (needRefreshBookings) {
         try {
-          final cloudBookings = await _repository.getBookings();
-          _bookings = List.from(cloudBookings);
+          // Only the cars that changed (a full read when forced, e.g. the app comes back).
+          await _loadBookings(full: force);
           _syncOnlineBookingAlerts(_bookings);
           stateChanged = true;
         } catch (e) {
@@ -7208,22 +7216,34 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       notifyListeners();
     }
 
-    await _repository.processPayment(
-      bookingId: bookingId,
-      method: method,
-      amount: amount,
-      tipAmount: tipAmount,
-      transactionRef: transactionRef,
-      receiptScreenshot: receiptScreenshot,
-      splitCashAmount: splitCashAmount,
-      splitDigitalAmount: splitDigitalAmount,
-      overpaymentAction: overpaymentAction,
-      verificationStatus: effectiveStatus,
-      collectedByRole: effectiveRole,
-      collectedByName: effectiveStaffName,
-      paidToPhone: paidToPhone,
-      splitDigitalMethod: splitDigitalMethod,
-    );
+    try {
+      await _repository.processPayment(
+        bookingId: bookingId,
+        method: method,
+        amount: amount,
+        tipAmount: tipAmount,
+        transactionRef: transactionRef,
+        receiptScreenshot: receiptScreenshot,
+        splitCashAmount: splitCashAmount,
+        splitDigitalAmount: splitDigitalAmount,
+        overpaymentAction: overpaymentAction,
+        verificationStatus: effectiveStatus,
+        collectedByRole: effectiveRole,
+        collectedByName: effectiveStaffName,
+        paidToPhone: paidToPhone,
+        splitDigitalMethod: splitDigitalMethod,
+      );
+    } on PaymentAlreadyRecordedException catch (e) {
+      // Another phone took this car's money first: show the server's record, not ours.
+      final i = _bookings.indexWhere((b) => b.id == bookingId);
+      if (i != -1) {
+        final list = List<WashBooking>.from(_bookings);
+        list[i] = e.booking;
+        _bookings = list;
+      }
+      notifyListeners();
+      throw StateError(tr('paymentAlreadyRecordedElsewhere'));
+    }
 
     // This car's commission is recorded right away for the desk that took the money.
     autoRecordDeskCommission(_deskForRole(effectiveRole), by: effectiveStaffName);
@@ -8312,11 +8332,31 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     await _refreshCredentials();
   }
 
+  /// Reads the cars: only the ones changed since the last read when the server can say
+  /// which (saves egress), otherwise the whole working window (today, yesterday, unpaid).
+  Future<void> _loadBookings({bool full = false}) async {
+    final delta = full ? null : await _repository.getBookingChanges();
+    if (delta == null) {
+      _bookings = List.from(await _repository.getBookings());
+      return;
+    }
+    final byId = <String, WashBooking>{for (final b in _bookings) b.id: b};
+    for (final b in delta.changed) {
+      byId[b.id] = b;
+    }
+    // Cars no longer in the window were deleted or have left it. While saves made offline
+    // are still waiting, keep everything (those cars are not on the server yet).
+    if (_repository.pendingWriteCount == 0) {
+      byId.removeWhere((id, _) => !delta.windowIds.contains(id));
+    }
+    _bookings = byId.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
   Future<void> _refreshBookingsAndBays() async {
     _bays = await _repository.getBays();
     _publicQueueSnapshot = await _repository.getPublicQueueSnapshot();
-    final freshBookings = await _repository.getBookings();
-    _bookings = freshBookings.map((b) {
+    await _loadBookings();
+    _bookings = _bookings.map((b) {
       if (_deletedStationReceiptBookingIds.contains(b.id)) {
         return b.copyWith(
           payment: b.payment.copyWith(

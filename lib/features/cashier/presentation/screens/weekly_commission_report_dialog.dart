@@ -239,7 +239,7 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error submitting weekly report: $e'),
+            content: Text('${AppStateProvider.read(context).tr('weeklyReportError')}: ${e is StateError ? e.message : e}'),
             backgroundColor: Colors.redAccent,
           ),
         );

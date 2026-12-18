@@ -223,7 +223,7 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
           _isSaving = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error assigning bay: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('${AppStateProvider.read(context).tr('bayAssignError')}: ${e is StateError ? e.message : e}'), backgroundColor: Colors.red),
         );
       }
     }

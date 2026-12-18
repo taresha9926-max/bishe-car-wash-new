@@ -501,8 +501,8 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
     final amount = double.tryParse(amountText);
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid deposit amount.'),
+        SnackBar(
+          content: Text(AppStateProvider.read(context).tr('invalidDepositAmount') as String),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -526,7 +526,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
     if (amount > availableCash + 0.01) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Deposit amount exceeds physical cash in custody (${CurrencyFormatter.format(availableCash)}).'),
+          content: Text((AppStateProvider.read(context).tr('depositExceedsCash') as String).replaceAll('{amount}', CurrencyFormatter.format(availableCash))),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -564,7 +564,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Deposit of ${CurrencyFormatter.format(amount)} to ${_selectedAccountKey == "account_b" ? "Account B" : "Account A"} recorded successfully!'),
+            content: Text((AppStateProvider.read(context).tr('depositRecordedOk') as String).replaceAll('{amount}', CurrencyFormatter.format(amount)).replaceAll('{account}', _selectedAccountKey == "account_b" ? "Account B" : "Account A")),
             backgroundColor: AppColors.statusReady,
             behavior: SnackBarBehavior.floating,
           ),
@@ -575,7 +575,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error recording deposit: $e'),
+            content: Text('${AppStateProvider.read(context).tr('depositSaveError')}: ${e is StateError ? e.message : e}'),
             backgroundColor: Colors.redAccent,
           ),
         );

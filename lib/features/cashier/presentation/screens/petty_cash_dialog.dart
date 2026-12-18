@@ -287,8 +287,8 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
     final amount = double.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid expense amount.'),
+        SnackBar(
+          content: Text(AppStateProvider.read(context).tr('invalidExpenseAmount') as String),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -346,7 +346,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error recording petty cash: $e'),
+            content: Text('${AppStateProvider.read(context).tr('pettyCashSaveError')}: ${e is StateError ? e.message : e}'),
             backgroundColor: Colors.redAccent,
           ),
         );

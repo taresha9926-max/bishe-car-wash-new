@@ -1054,7 +1054,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error confirming closing: $e'),
+            content: Text('${AppStateProvider.read(context).tr('closingSaveError')}: ${e is StateError ? e.message : e}'),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -1299,7 +1299,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Physical Handover Cash:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    Text(AppStateProvider.read(context).tr('physicalHandoverCash') as String, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                     Text(
                       CurrencyFormatter.format(closing.handoverCashAmount),
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppColors.cashGreen),

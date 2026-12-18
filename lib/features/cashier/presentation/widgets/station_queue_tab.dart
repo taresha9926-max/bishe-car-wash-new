@@ -346,7 +346,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                         ]).toList(),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Queue exported to CSV'), duration: Duration(seconds: 2)),
+                        SnackBar(content: Text(AppStateProvider.read(context).tr('queueExportedCsv') as String), duration: Duration(seconds: 2)),
                       );
                     },
             ),

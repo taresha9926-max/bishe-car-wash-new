@@ -3940,6 +3940,96 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'paymentAlreadyRecordedElsewhere': {
+      AppLanguage.en: 'This car was already paid on another phone. Nothing was charged twice.',
+      AppLanguage.om: 'Konkolaataan kun bilbila biraa irratti duraan kaffalameera. Si\'a lama hin kaffalamne.',
+      AppLanguage.am: 'ይህ መኪና በሌላ ስልክ ቀድሞ ተከፍሏል። ሁለት ጊዜ አልተከፈለም።',
+    },
+    'paymentRecordedOk': {
+      AppLanguage.en: 'Payment of {amount} recorded.',
+      AppLanguage.om: 'Kaffaltiin {amount} galmaa\'eera.',
+      AppLanguage.am: 'የ{amount} ክፍያ ተመዝግቧል።',
+    },
+    'paymentTipIncluded': {
+      AppLanguage.en: 'includes {tip} tip',
+      AppLanguage.om: 'tiippii {tip} of keessaa qaba',
+      AppLanguage.am: '{tip} ቲፕ ያካትታል',
+    },
+    'paymentSaveError': {
+      AppLanguage.en: 'Payment not saved',
+      AppLanguage.om: 'Kaffaltiin hin olkaa\'amne',
+      AppLanguage.am: 'ክፍያው አልተቀመጠም',
+    },
+    'aiScanningReceipt': {
+      AppLanguage.en: 'Reading the receipt reference...',
+      AppLanguage.om: 'Lakkoofsa nagahee dubbisaa jira...',
+      AppLanguage.am: 'የደረሰኙን ቁጥር በማንበብ ላይ...',
+    },
+    'invalidDepositAmount': {
+      AppLanguage.en: 'Enter a valid deposit amount.',
+      AppLanguage.om: 'Hanga galchaa sirrii galchi.',
+      AppLanguage.am: 'ትክክለኛ የተቀማጭ መጠን ያስገቡ።',
+    },
+    'depositExceedsCash': {
+      AppLanguage.en: 'Deposit is more than the cash you hold ({amount}).',
+      AppLanguage.om: 'Galchaan maallaqa harka kee jiru ({amount}) caala.',
+      AppLanguage.am: 'ተቀማጩ በእጅዎ ካለው ጥሬ ገንዘብ ({amount}) ይበልጣል።',
+    },
+    'depositRecordedOk': {
+      AppLanguage.en: 'Deposit of {amount} to {account} recorded.',
+      AppLanguage.om: 'Galchaan {amount} gara {account} galmaa\'eera.',
+      AppLanguage.am: 'የ{amount} ተቀማጭ ወደ {account} ተመዝግቧል።',
+    },
+    'depositSaveError': {
+      AppLanguage.en: 'Deposit not saved',
+      AppLanguage.om: 'Galchaan hin olkaa\'amne',
+      AppLanguage.am: 'ተቀማጩ አልተቀመጠም',
+    },
+    'bayAssignError': {
+      AppLanguage.en: 'Bay not assigned',
+      AppLanguage.om: 'Iddoon dhiqannaa hin ramadamne',
+      AppLanguage.am: 'ቤይ አልተመደበም',
+    },
+    'closingSaveError': {
+      AppLanguage.en: 'Closing not saved',
+      AppLanguage.om: 'Cufiinsi hin olkaa\'amne',
+      AppLanguage.am: 'መዝጊያው አልተቀመጠም',
+    },
+    'physicalHandoverCash': {
+      AppLanguage.en: 'Cash to hand over:',
+      AppLanguage.om: 'Maallaqa harkaan kennamu:',
+      AppLanguage.am: 'የሚረከብ ጥሬ ገንዘብ:',
+    },
+    'bookingDeleteError': {
+      AppLanguage.en: 'Booking not deleted',
+      AppLanguage.om: 'Galmeen hin haqamne',
+      AppLanguage.am: 'ምዝገባው አልተሰረዘም',
+    },
+    'bookingUpdateError': {
+      AppLanguage.en: 'Booking not updated',
+      AppLanguage.om: 'Galmeen hin haaromne',
+      AppLanguage.am: 'ምዝገባው አልተሻሻለም',
+    },
+    'invalidExpenseAmount': {
+      AppLanguage.en: 'Enter a valid expense amount.',
+      AppLanguage.om: 'Hanga baasii sirrii galchi.',
+      AppLanguage.am: 'ትክክለኛ የወጪ መጠን ያስገቡ።',
+    },
+    'pettyCashSaveError': {
+      AppLanguage.en: 'Petty cash not saved',
+      AppLanguage.om: 'Baasiin xiqqaan hin olkaa\'amne',
+      AppLanguage.am: 'አነስተኛ ወጪው አልተቀመጠም',
+    },
+    'weeklyReportError': {
+      AppLanguage.en: 'Weekly report not sent',
+      AppLanguage.om: 'Gabaasni torbanii hin ergamne',
+      AppLanguage.am: 'ሳምንታዊ ሪፖርቱ አልተላከም',
+    },
+    'queueExportedCsv': {
+      AppLanguage.en: 'Queue exported to CSV',
+      AppLanguage.om: 'Tarreen gara CSV ergameera',
+      AppLanguage.am: 'ወረፋው ወደ CSV ተልኳል',
+    },
     'rdReceivedBack': {
       AppLanguage.en: 'Count what comes back',
       AppLanguage.om: 'Kan deebi\'e lakkaa\'i',

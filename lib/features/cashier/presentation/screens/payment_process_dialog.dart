@@ -964,13 +964,13 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   ),
                 ],
                 if (_isScanningReceipt)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Row(
                       children: [
-                        SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-                        SizedBox(width: 8),
-                        Text('AI Scanning receipt reference...', style: TextStyle(fontSize: 11, color: Colors.white70)),
+                        const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                        const SizedBox(width: 8),
+                        Text(state.tr('aiScanningReceipt') as String, style: const TextStyle(fontSize: 11, color: Colors.white70)),
                       ],
                     ),
                   ),
@@ -1270,7 +1270,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
       }
 
       final totalText = _tipAmount > 0
-          ? '${CurrencyFormatter.format(amount + _tipAmount)} (includes ETB ${_tipAmount.toStringAsFixed(0)} tip)'
+          ? '${CurrencyFormatter.format(amount + _tipAmount)} (${(state.tr('paymentTipIncluded') as String).replaceAll('{tip}', 'ETB ${_tipAmount.toStringAsFixed(0)}')})'
           : CurrencyFormatter.format(amount);
       try {
         messenger.showSnackBar(
@@ -1279,7 +1279,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               children: [
                 const Icon(PhosphorIconsFill.checkCircle, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
-                Text('Payment of $totalText recorded successfully!'),
+                Flexible(child: Text((state.tr('paymentRecordedOk') as String).replaceAll('{amount}', totalText))),
               ],
             ),
             backgroundColor: AppColors.statusCompleted,
@@ -1293,7 +1293,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         });
         try {
           messenger.showSnackBar(
-            SnackBar(content: Text('Payment error: $e'), backgroundColor: Colors.red),
+            SnackBar(content: Text('${state.tr('paymentSaveError')}: ${e is StateError ? e.message : e}'), backgroundColor: Colors.red),
           );
         } catch (_) {}
       }

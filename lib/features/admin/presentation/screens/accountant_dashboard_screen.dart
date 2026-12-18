@@ -24,7 +24,6 @@ import '../../domain/models/bank_deposit_record.dart';
 import '../../domain/models/daily_financial_closing.dart';
 import '../../domain/models/petty_cash_expense.dart';
 import '../../domain/models/weekly_commission_report.dart';
-import '../../domain/models/commission_log.dart';
 import '../../../inventory/domain/models/stock_transaction.dart';
 import '../../../../core/widgets/shared_washer_commission_hub.dart';
 import '../../../../core/widgets/expandable_action_card.dart';
@@ -71,6 +70,16 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
   String _pnlDateRange = 'Today'; // Today, All, Custom Range
   DateTimeRange? _pnlCustomRange;
   int _selectedFinancialStatementView = 0; // 0 = P&L, 1 = Balance Sheet, 2 = Cash Flow, 3 = Chemical Audit
+
+  @override
+  void initState() {
+    super.initState();
+    // The pay month's paid cars, so ranges wider than today count every car (as on Admin).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppStateProvider.read(context).loadMonthMoney();
+    });
+  }
 
   void _open(String? id) => setState(() => _openSection = id);
 
@@ -1987,14 +1996,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
     final carsWashedCount = totals.carsWashed;
     final carpetsWashedCount = totals.carpetsCleaned;
 
-    // Direct commissions for the active range
-    final logsInRange = (state.commissionLogs as List)
-        .cast<CommissionLog>()
-        .where((l) => isInRange(l.completedAt))
-        .toList();
-    final commissionPaid = logsInRange.isNotEmpty
-        ? logsInRange.fold<double>(0.0, (sum, l) => sum + l.commissionEarnedETB)
-        : totals.commissionPool;
+    // Washer commission for the range: the same pay-rule numbers as the desks and the Admin
+    // (the old commission log used the former 15%-after-VAT rule and counted tips).
+    final commissionPaid = totals.commissionPool;
 
     // COST OF GOODS SOLD (COGS): Only actual consumed soap via empty-full can exchange or bay consumption
     // NEVER deduct warehouse inventory restocks (receiveStock)

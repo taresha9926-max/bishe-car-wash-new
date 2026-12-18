@@ -675,7 +675,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Failed to delete booking: $e'),
+              content: Text('${AppStateProvider.read(context).tr('bookingDeleteError')}: ${e is StateError ? e.message : e}'),
               backgroundColor: Colors.redAccent,
             ),
           );
@@ -891,7 +891,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update booking: $e'),
+            content: Text('${AppStateProvider.read(context).tr('bookingUpdateError')}: ${e is StateError ? e.message : e}'),
             backgroundColor: Colors.redAccent,
           ),
         );

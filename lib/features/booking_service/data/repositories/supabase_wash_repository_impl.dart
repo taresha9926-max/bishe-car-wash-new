@@ -1520,15 +1520,22 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   Future<List<WashBooking>> getBookings() async {
     if (!_isStaff) return _getMyCustomerBookings();
     try {
-      final dynamic data = await _get('wash_bookings?select=*&order=created_at.desc&limit=60');
+      // The working window: today, yesterday and every unpaid car (not the newest 60, which
+      // dropped a busy day's morning cars from the queue and the day's money).
+      final dynamic data =
+          await _get('wash_bookings?select=*&${_bookingWindowFilter()}&order=created_at.desc&limit=400');
       if (data == null || data is! List) {
         return await _fallbackLocalRepo.getBookings();
       }
+      _bookingsWatermark = null;
       if (data.isEmpty) {
         return [];
       }
 
       final packages = await getPackages();
+      for (final row in data.whereType<Map>()) {
+        _noteBookingWatermark(row);
+      }
       return data.map((json) => _mapBookingFromJson(json, packages)).toList();
     } catch (e) {
       debugPrint('Supabase getBookings exception: $e');
@@ -1614,7 +1621,20 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       final mine = await _getMyCustomerBookings(onlyIds: [id]);
       return mine.where((b) => b.id == id).firstOrNull;
     }
-    final all = await getBookings();
+    // One row, read directly (a car outside the working window is found too).
+    if (_isUuid(id)) {
+      try {
+        final dynamic data = await _get('wash_bookings?id=eq.$id&select=*&limit=1');
+        if (data is List) {
+          final match = data.whereType<Map>().where((r) => r['id']?.toString() == id).firstOrNull;
+          if (match == null) return null;
+          return _mapBookingFromJson(match, await getPackages());
+        }
+      } catch (e) {
+        debugPrint('Supabase getBookingById exception: $e');
+      }
+    }
+    final all = await _fallbackLocalRepo.getBookings();
     try {
       return all.firstWhere((b) => b.id == id);
     } catch (_) {
@@ -1859,6 +1879,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (_isUuid(bookingId)) {
         final now = paidAt ?? DateTime.now();
         final existing = await getBookingById(bookingId);
+        // Another phone already took this car's money: never record it twice.
+        if (existing != null && existing.payment.isPaid) {
+          throw PaymentAlreadyRecordedException(existing);
+        }
         final updatedPayment = (existing?.payment ?? const PaymentInfo(amount: 0)).copyWith(
           isPaid: true,
           method: method,
@@ -1888,11 +1912,19 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
             ),
         };
 
-        dynamic res = await _patch('wash_bookings?id=eq.$bookingId', patchPayload);
+        // Saved only while the car is still unpaid on the server (two phones at once).
+        final unpaidOnly = 'wash_bookings?id=eq.$bookingId&is_paid=not.is.true';
+        dynamic res = await _patch(unpaidOnly, patchPayload);
         if (res == null && patchPayload.containsKey('receipt_url')) {
           // Fallback: If remote schema rejects receipt_url or payload size, retry without receipt_url
           final fallbackPayload = Map<String, dynamic>.from(patchPayload)..remove('receipt_url');
-          await _patch('wash_bookings?id=eq.$bookingId', fallbackPayload);
+          res = await _patch(unpaidOnly, fallbackPayload);
+        }
+        if (res is List && res.isEmpty) {
+          final now2 = await getBookingById(bookingId);
+          if (now2 != null && now2.payment.isPaid) {
+            throw PaymentAlreadyRecordedException(now2);
+          }
         }
 
         // Link and match incoming bank SMS credit in cloud
@@ -1958,6 +1990,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         }
       }
     } catch (e) {
+      if (e is PaymentAlreadyRecordedException) rethrow;
       debugPrint('Supabase processPayment exception: $e');
     }
     return await _fallbackLocalRepo.processPayment(
@@ -3496,6 +3529,54 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (unitCost != null && unitCost > 0) 'p_unit_cost': unitCost,
     });
     return res is num ? res.toInt() : null;
+  }
+
+  // --- Cars changed since the last read (egress: only what moved) ---
+  // Newest updated_at seen in the last booking read; null = read the whole window again
+  // (also when the updated_at column is not there yet).
+  String? _bookingsWatermark;
+  DateTime? _bookingsWatermarkAt;
+
+  /// Today, yesterday (station day) and every unpaid car that is not cancelled.
+  String _bookingWindowFilter() {
+    final now = DateTime.now();
+    final since = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1)).toUtc().toIso8601String();
+    return 'or=(created_at.gte.$since,and(is_paid.not.is.true,status.neq.cancelled))';
+  }
+
+  void _noteBookingWatermark(Map row) {
+    final raw = row['updated_at']?.toString();
+    if (raw == null || raw.isEmpty) return;
+    final at = DateTime.tryParse(raw);
+    if (at == null) return;
+    if (_bookingsWatermarkAt == null || at.isAfter(_bookingsWatermarkAt!)) {
+      _bookingsWatermarkAt = at;
+      _bookingsWatermark = raw;
+    }
+  }
+
+  @override
+  Future<BookingChanges?> getBookingChanges() async {
+    if (!_isStaff || _bookingsWatermark == null) return null;
+    try {
+      final wm = Uri.encodeComponent(_bookingsWatermark!);
+      final dynamic data = await _get('wash_bookings?select=*&updated_at=gt.$wm&order=updated_at.asc&limit=200');
+      if (data is! List || data.length >= 200) return null;
+      final dynamic ids = await _get('wash_bookings?select=id&${_bookingWindowFilter()}&limit=1000');
+      if (ids is! List) return null;
+      final packages = data.isEmpty ? const <WashPackage>[] : await getPackages();
+      final changed = <WashBooking>[];
+      for (final row in data.whereType<Map>()) {
+        _noteBookingWatermark(row);
+        try {
+          changed.add(_mapBookingFromJson(row, packages));
+        } catch (_) {}
+      }
+      return BookingChanges(changed, {for (final r in ids.whereType<Map>()) r['id'].toString()});
+    } catch (e) {
+      debugPrint('Supabase getBookingChanges exception: $e');
+      return null;
+    }
   }
 
   @override

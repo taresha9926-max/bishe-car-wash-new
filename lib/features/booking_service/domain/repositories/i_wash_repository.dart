@@ -291,6 +291,9 @@ abstract class IInventoryRepository {
   /// The change counters of each area (cars, closings, desk_cards, store, money, settings,
   /// approvals), or null when they cannot be read (then the app checks the old way).
   Future<Map<String, int>?> getStationChanges();
+  /// Cars changed since the last booking read (needs the updated_at column) plus the ids of
+  /// every car still in the working window (to drop deleted ones); null = read them all again.
+  Future<BookingChanges?> getBookingChanges();
   Future<String?> getHeldCashProof(String id);
   Future<void> upsertHeldCash(HeldCash held);
   /// Bank deposits since [since] (without slip photos), the photo of one, and saving one.
@@ -345,3 +348,19 @@ abstract class IWashRepository
         IMarketingRepository,
         IInventoryRepository,
         IDigitalPaymentRepository {}
+
+/// What changed in the cars since the last read: the changed rows and the ids of all cars
+/// still in the working window (today, yesterday and every unpaid car).
+class BookingChanges {
+  final List<WashBooking> changed;
+  final Set<String> windowIds;
+  const BookingChanges(this.changed, this.windowIds);
+}
+
+/// The car was already paid on another phone; [booking] is the server's record.
+class PaymentAlreadyRecordedException implements Exception {
+  final WashBooking booking;
+  const PaymentAlreadyRecordedException(this.booking);
+  @override
+  String toString() => 'Payment already recorded for ${booking.licensePlate}';
+}
