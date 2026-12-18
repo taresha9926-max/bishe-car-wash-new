@@ -3940,6 +3940,31 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'rdReceivedBack': {
+      AppLanguage.en: 'Count what comes back',
+      AppLanguage.om: 'Kan deebi\'e lakkaa\'i',
+      AppLanguage.am: 'የተመለሰውን ቁጠሪ',
+    },
+    'rdReceivedHint': {
+      AppLanguage.en: 'Count the unsold items the desk hands back to you. Your count goes with the code; the desk only confirms it.',
+      AppLanguage.om: 'Meeshaalee hin gurguramin kan deeskiin siif deebisu lakkaa\'i. Lakkoofsi kee koodii wajjin deema; deeskiin qofa mirkaneessa.',
+      AppLanguage.am: 'ዴስኩ የሚመልስልሽን ያልተሸጡ ዕቃዎች ቁጠሪ። ቆጠራሽ ከኮዱ ጋር ይሄዳል፤ ዴስኩ ያረጋግጣል ብቻ።',
+    },
+    'rdMakeCode': {
+      AppLanguage.en: 'Make the code',
+      AppLanguage.om: 'Koodii uumi',
+      AppLanguage.am: 'ኮዱን ፍጠሪ',
+    },
+    'rdCountedByStore': {
+      AppLanguage.en: 'counted by the Storekeeper',
+      AppLanguage.om: 'kuusaan kan lakkaa\'e',
+      AppLanguage.am: 'በዕቃ ግምጃ ቤቱ የተቆጠረ',
+    },
+    'rdWaitForCount': {
+      AppLanguage.en: 'Hand the unsold items to the Storekeeper. She counts them and gives you the code.',
+      AppLanguage.om: 'Meeshaalee hin gurguramin kuusaatti kenni. Ishiin lakkoofteeti koodii siif kenniti.',
+      AppLanguage.am: 'ያልተሸጡትን ዕቃዎች ለዕቃ ግምጃ ቤቱ ስጪ። ቆጥራ ኮዱን ትሰጥሻለች።',
+    },
     'skcTitle': {
       AppLanguage.en: 'Daily closing',
       AppLanguage.om: 'Cufiinsa guyyaa',
@@ -4536,14 +4561,14 @@ class AppStrings {
       AppLanguage.am: 'የእቃ ካርድዎን ያረጋግጡ',
     },
     'rdConfirmHint': {
-      AppLanguage.en: 'Count what is left. Enter the code the Storekeeper gives you.',
-      AppLanguage.om: 'Kan hafe lakkaa\'aa. Koodii kuusaa-eegaan isiniif kennu galchaa.',
-      AppLanguage.am: 'የቀረውን ይቁጠሩ። እቃ ጠባቂው የሚሰጥዎትን ኮድ ያስገቡ።',
+      AppLanguage.en: 'Check the list (taken, sold, returned) and enter the code the Storekeeper gives you.',
+      AppLanguage.om: 'Tarree (fudhatame, gurgurame, deebi\'e) ilaalaa, koodii kuusaa-eegaan isiniif kennu galchaa.',
+      AppLanguage.am: 'ዝርዝሩን (የተወሰደ፣ የተሸጠ፣ የተመለሰ) ይመልከቱ፤ እቃ ጠባቂው የሚሰጥዎትን ኮድ ያስገቡ።',
     },
     'rdReturned': {
-      AppLanguage.en: 'Giving back',
-      AppLanguage.om: 'Deebisuu',
-      AppLanguage.am: 'የሚመለስ',
+      AppLanguage.en: 'Returned',
+      AppLanguage.om: 'Kan deebi\'e',
+      AppLanguage.am: 'የተመለሰ',
     },
     'rdOtp': {
       AppLanguage.en: 'Storekeeper\'s code',

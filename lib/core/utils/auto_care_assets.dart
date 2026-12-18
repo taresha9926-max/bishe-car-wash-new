@@ -79,8 +79,8 @@ class AutoCareAssets {
       'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=400&auto=format&fit=crop&q=80';
   static const String assetElectricDrillUrl =
       'https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=400&auto=format&fit=crop&q=80';
-  static const String assetAirBlowerUrl =
-      'https://images.unsplash.com/photo-1581092335397-9583fe92d232?w=400&auto=format&fit=crop&q=80';
+  // The Unsplash photo was removed (404): empty shows the built-in icon, with no request.
+  static const String assetAirBlowerUrl = '';
   static const String assetAirStaplerUrl =
       'https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?w=400&auto=format&fit=crop&q=80';
   static const String assetWeldingMachineUrl =

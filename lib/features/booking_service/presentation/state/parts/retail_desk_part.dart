@@ -4,7 +4,8 @@ part of '../app_state_notifier.dart';
 // the Storekeeper hands shop items to a desk, the desk signs and sells only from its
 // card, and confirms the list at closing with the Storekeeper's code.
 int _deskLineStep(RetailDeskLine l) =>
-    (l.status == RetailDeskLine.confirmed ? 3 : (l.isSigned ? 2 : 1)) * 100000 + l.qtySold * 10 + (l.returnApplied ? 1 : 0);
+    (l.status == RetailDeskLine.confirmed ? 3 : (l.isSigned ? 2 : 1)) * 100000 + l.qtySold * 10 +
+    (l.returnApplied ? 1 : 0) + ((l.confirmOtp ?? '').isNotEmpty ? 2 : 0); // a code (with the count) is a step too
 
 mixin _RetailDeskPart on _StateCore {
   // --- Retail desk stock cards: the Storekeeper hands retail items to a desk, the desk signs
@@ -172,13 +173,18 @@ mixin _RetailDeskPart on _StateCore {
   }
 
   /// The Storekeeper makes the closing code for a desk; the desk enters it to confirm its list.
-  Future<String?> generateRetailCardOtp(String desk) async {
+  /// The Storekeeper counts the unsold items the desk gives back ([received]: line id ->
+  /// count; a line left out = all its unsold items) and makes the desk's closing code.
+  /// The count is hers: the desk only confirms it with the code.
+  Future<String?> generateRetailCardOtp(String desk, {Map<String, int>? received}) async {
     if (_currentRole != UserRole.storekeeper && _currentRole != UserRole.admin) return null;
     final open = _retailDeskLines.where((l) => l.desk == desk && l.isSigned).toList();
     if (open.isEmpty) return null;
     final code = (1000 + math.Random.secure().nextInt(9000)).toString();
     for (final l in open) {
-      final done = l.copyWith(confirmOtp: code);
+      final left = l.qtyTaken - l.qtySold;
+      final back = (received?[l.id] ?? left).clamp(0, left);
+      final done = l.copyWith(confirmOtp: code, qtyReturned: back);
       _retailDeskLines[_retailDeskLines.indexWhere((x) => x.id == l.id)] = done;
       await _repository.updateRetailDeskLine(done);
     }
@@ -190,10 +196,10 @@ mixin _RetailDeskPart on _StateCore {
   String? retailCardOtpOf(String desk) =>
       _retailDeskLines.where((l) => l.desk == desk && l.isSigned && (l.confirmOtp ?? '').isNotEmpty).firstOrNull?.confirmOtp;
 
-  /// The signed-in desk confirms its list at closing: [returned] = items given back per line
-  /// (default: everything not sold). Needs the Storekeeper's code. A difference is recorded
+  /// The signed-in desk confirms its list at closing with the Storekeeper's code: taken,
+  /// sold, and the items she counted back. What is neither sold nor given back is recorded
   /// as a shortage against the desk.
-  Future<bool> confirmRetailCard({required String enteredOtp, Map<String, int>? returned}) async {
+  Future<bool> confirmRetailCard({required String enteredOtp}) async {
     final desk = _myRetailDesk;
     final open = _retailDeskLines.where((l) => l.desk == desk && l.isSigned).toList();
     if (open.isEmpty) return true;
@@ -202,7 +208,7 @@ mixin _RetailDeskPart on _StateCore {
     final now = DateTime.now();
     for (final l in open) {
       final left = l.qtyTaken - l.qtySold;
-      final back = (returned?[l.id] ?? left).clamp(0, left);
+      final back = l.qtyReturned.clamp(0, left); // counted by the Storekeeper with the code
       final done = l.copyWith(
         qtyReturned: back,
         status: RetailDeskLine.confirmed,

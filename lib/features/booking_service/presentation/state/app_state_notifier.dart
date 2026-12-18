@@ -6695,6 +6695,14 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
 
   static const String webAppUrl = 'https://bishecarwash.vercel.app';
 
+  /// Text handed to the phone's SMS app: phones cut the message at "&" (and "#"), so a
+  /// service name such as "Shampoo & Fiber Towel" or "BOOK ONLINE & FEEDBACK" lost the
+  /// rest of the message, the app link included. Those signs are written out instead.
+  static String smsSafeText(String message) => message
+      .replaceAll('&', ' and ')
+      .replaceAll('#', 'No. ')
+      .replaceAll(RegExp(r'[ ]{2,}'), ' ');
+
   String _smsWebLinkFooter() {
     if (currentLang == 'OM') {
       return '\n\nAJAJA ONLINE FI YAADA:\n$webAppUrl';
@@ -6744,7 +6752,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
 
     if (cleanPhone.isNotEmpty) {
       try {
-        final uriStr = 'sms:$cleanPhone?body=${Uri.encodeComponent(message)}';
+        final uriStr = 'sms:$cleanPhone?body=${Uri.encodeComponent(smsSafeText(message))}';
         await UrlLauncherHelper.openUrl(uriStr);
         return true;
       } catch (e) {
@@ -6811,7 +6819,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     }
     if (cleanPhone.isEmpty) return false;
     try {
-      await UrlLauncherHelper.openUrl('sms:$cleanPhone?body=${Uri.encodeComponent(message)}');
+      await UrlLauncherHelper.openUrl('sms:$cleanPhone?body=${Uri.encodeComponent(smsSafeText(message))}');
       return true;
     } catch (e) {
       debugPrint('SMS launcher error: $e');
@@ -6841,7 +6849,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
 
     if (cleanPhone.isNotEmpty) {
       try {
-        final uriStr = 'sms:$cleanPhone?body=${Uri.encodeComponent(message)}';
+        final uriStr = 'sms:$cleanPhone?body=${Uri.encodeComponent(smsSafeText(message))}';
         await UrlLauncherHelper.openUrl(uriStr);
         return true;
       } catch (e) {

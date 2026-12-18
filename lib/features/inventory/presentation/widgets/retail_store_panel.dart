@@ -69,7 +69,78 @@ Future<void> showRetailHandOutDialog(BuildContext context, dynamic state, Retail
 /// The 4-digit code the desk needs to confirm its card at closing.
 Future<void> showRetailClosingCode(BuildContext context, dynamic state, String desk) async {
   String tr(String k) => state.tr(k) as String;
-  final code = await state.generateRetailCardOtp(desk) as String?;
+  // She counts the unsold items the desk hands back; the code carries her count.
+  final open = (state.retailDeskLinesOf(desk) as List<RetailDeskLine>).where((l) => l.isSigned).toList();
+  if (open.isEmpty) {
+    await _showCode(context, state, desk, null);
+    return;
+  }
+  final ctrls = {for (final l in open) l.id: TextEditingController(text: '${l.qtyTaken - l.qtySold}')};
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: const Color(0xFF111827),
+      title: Text('${tr('rdReceivedBack')} • ${desk == 'manager' ? tr('rdManager') : tr('rdCashier')}',
+          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+      content: SizedBox(
+        width: 400,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(tr('rdReceivedHint'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              const SizedBox(height: 8),
+              for (final l in open)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${l.itemName}\n${tr('rdTaken')} ${l.qtyTaken} • ${tr('rdSold')} ${l.qtySold} • ${tr('rdLeft')} ${l.qtyTaken - l.qtySold}',
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 90,
+                        child: TextField(
+                          key: Key('retail_received_${l.id}'),
+                          controller: ctrls[l.id],
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                          decoration: InputDecoration(isDense: true, labelText: tr('rdReturned')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('cancel'))),
+        FilledButton(
+          key: const Key('retail_make_code'),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(tr('rdMakeCode')),
+        ),
+      ],
+    ),
+  );
+  if (go != true || !context.mounted) return;
+  final received = <String, int>{
+    for (final l in open) l.id: int.tryParse(ctrls[l.id]!.text.trim()) ?? (l.qtyTaken - l.qtySold),
+  };
+  final code = await state.generateRetailCardOtp(desk, received: received) as String?;
+  if (!context.mounted) return;
+  await _showCode(context, state, desk, code);
+}
+
+Future<void> _showCode(BuildContext context, dynamic state, String desk, String? code) async {
+  String tr(String k) => state.tr(k) as String;
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,

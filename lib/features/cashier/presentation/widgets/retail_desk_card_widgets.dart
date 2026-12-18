@@ -104,15 +104,11 @@ class RetailCardConfirmSection extends StatefulWidget {
 
 class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
   final TextEditingController _otp = TextEditingController();
-  final Map<String, TextEditingController> _back = {};
   bool _wrong = false;
 
   @override
   void dispose() {
     _otp.dispose();
-    for (final c in _back.values) {
-      c.dispose();
-    }
     super.dispose();
   }
 
@@ -123,9 +119,8 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
     final desk = (state.currentRole as UserRole) == UserRole.manager ? 'manager' : 'cashier';
     final open = (state.retailDeskLinesOf(desk) as List<RetailDeskLine>).where((l) => l.isSigned).toList();
     if (open.isEmpty) return const SizedBox.shrink();
-    for (final l in open) {
-      _back.putIfAbsent(l.id, () => TextEditingController(text: '${l.qtyTaken - l.qtySold}'));
-    }
+    // The Storekeeper counts what comes back when she makes the code; until then there is nothing to confirm.
+    final counted = open.every((l) => (l.confirmOtp ?? '').isNotEmpty);
     return Container(
       key: const Key('retail_card_confirm'),
       width: double.infinity,
@@ -142,27 +137,28 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
           Text(t('rdConfirmTitle'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5)),
           Text(t('rdConfirmHint'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
           const SizedBox(height: 6),
+          if (!counted)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(t('rdWaitForCount'),
+                  key: const Key('retail_wait_count'),
+                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
           for (final l in open)
             Padding(
+              key: Key('retail_confirm_line_${l.id}'),
               padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text('${l.itemName}\n${t('rdTaken')} ${l.qtyTaken} • ${t('rdSold')} ${l.qtySold}',
-                        style: const TextStyle(color: Colors.white, fontSize: 12)),
-                  ),
-                  SizedBox(
-                    width: 90,
-                    child: TextField(
-                      key: Key('retail_back_${l.id}'),
-                      controller: _back[l.id],
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                      decoration: InputDecoration(isDense: true, labelText: t('rdReturned')),
-                    ),
-                  ),
-                ],
+              child: Text(
+                [
+                  l.itemName,
+                  '${t('rdTaken')} ${l.qtyTaken} • ${t('rdSold')} ${l.qtySold}'
+                      '${counted ? ' • ${t('rdReturned')} ${l.qtyReturned} (${t('rdCountedByStore')})' : ''}'
+                      '${counted && l.qtyTaken - l.qtySold - l.qtyReturned > 0 ? ' • ${l.qtyTaken - l.qtySold - l.qtyReturned} ${t('rdShortWord')}' : ''}',
+                ].join('\n'),
+                style: TextStyle(
+                  color: counted && l.qtyTaken - l.qtySold - l.qtyReturned > 0 ? Colors.redAccent : Colors.white,
+                  fontSize: 12,
+                ),
               ),
             ),
           const SizedBox(height: 6),
@@ -184,11 +180,10 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
               const SizedBox(width: 8),
               FilledButton(
                 key: const Key('retail_card_confirm_btn'),
-                onPressed: () async {
-                  final back = <String, int>{
-                    for (final l in open) l.id: int.tryParse(_back[l.id]!.text.trim()) ?? (l.qtyTaken - l.qtySold),
-                  };
-                  final ok = await state.confirmRetailCard(enteredOtp: _otp.text, returned: back) as bool;
+                onPressed: !counted
+                    ? null
+                    : () async {
+                  final ok = await state.confirmRetailCard(enteredOtp: _otp.text) as bool;
                   if (!mounted) return;
                   setState(() => _wrong = !ok);
                   widget.onConfirmedChanged?.call(ok);

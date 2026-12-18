@@ -8,6 +8,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/payment_in
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/monthly_expense.dart';
+import 'package:bishe_car_wash/features/cashier/presentation/widgets/retail_desk_card_widgets.dart';
 import 'helpers/retail_desk_helper.dart';
 
 void main() {
@@ -68,14 +69,14 @@ void main() {
       // No code made yet / wrong code: not confirmed.
       expect(await state.confirmRetailCard(enteredOtp: '1234'), isFalse);
       state.switchRole(UserRole.storekeeper);
-      final code = await state.generateRetailCardOtp('cashier');
+      // The Storekeeper counts 2 of the 3 unsold items back when she makes the code.
+      final code = await state.generateRetailCardOtp('cashier', received: {state.retailDeskLinesOf('cashier').first.id: 2});
       expect(code, isNotNull);
       state.switchRole(UserRole.cashier);
       expect(await state.confirmRetailCard(enteredOtp: '0000'), isFalse);
 
       // 5 taken, 2 sold, 2 given back -> 1 missing.
-      final line = state.retailDeskLinesOf('cashier').first;
-      expect(await state.confirmRetailCard(enteredOtp: code!, returned: {line.id: 2}), isTrue);
+      expect(await state.confirmRetailCard(enteredOtp: code!), isTrue);
       expect(state.retailCardNeedsConfirm, isFalse);
       final done = state.retailDeskLinesOf('cashier').first;
       expect(done.isConfirmed, isTrue);
@@ -90,6 +91,60 @@ void main() {
       await state.restockRetailItem(itemId: 'RTL-002', addedQuantity: 1);
       expect(state.retailItems.firstWhere((i) => i.id == 'RTL-002').currentStock, 3);
       expect(state.retailStoreStock('RTL-002'), 3);
+    });
+
+    test('the Storekeeper counts what comes back (10 taken, 8 sold, 2 back); the desk only confirms', () async {
+      await stockDesk(state, 'RTL-005', 10);
+      state.switchRole(UserRole.cashier);
+      await sell('RTL-005', 8).run();
+      state.switchRole(UserRole.storekeeper);
+      final line = state.retailDeskLinesOf('cashier').first;
+      final code = await state.generateRetailCardOtp('cashier', received: {line.id: 2});
+      // Her count is on the card at once, and those items can no longer be sold from it.
+      final counted = state.retailDeskLinesOf('cashier').first;
+      expect(counted.qtyTaken, 10);
+      expect(counted.qtySold, 8);
+      expect(counted.qtyReturned, 2);
+      expect(state.retailOnDesk('cashier', 'RTL-005'), 0);
+      state.switchRole(UserRole.cashier);
+      expect(await state.confirmRetailCard(enteredOtp: code!), isTrue);
+      final done = state.retailDeskLinesOf('cashier').first;
+      expect(done.isConfirmed, isTrue);
+      expect(done.qtyReturned, 2);
+      expect(done.shortage, 0);
+      // She can never count more back than is unsold.
+      await stockDesk(state, 'RTL-005', 3);
+      state.switchRole(UserRole.storekeeper);
+      final l2 = state.retailDeskLinesOf('cashier').firstWhere((l) => !l.isConfirmed);
+      await state.generateRetailCardOtp('cashier', received: {l2.id: 9});
+      expect(state.retailDeskLinesOf('cashier').firstWhere((l) => l.id == l2.id).qtyReturned, 3);
+    });
+
+    testWidgets('the desk sees the Storekeeper\'s count and cannot confirm before she makes the code', (tester) async {
+      await stockDesk(state, 'RTL-005', 10);
+      state.switchRole(UserRole.cashier);
+      await RetailSaleCall(state, 'RTL-005', 8, 'cashier').run();
+      Future<void> pump() => tester.pumpWidget(AppStateProvider(
+            notifier: state,
+            child: MaterialApp(theme: AppTheme.lightTheme, home: const Scaffold(body: SingleChildScrollView(child: RetailCardConfirmSection()))),
+          ));
+      await pump();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('retail_wait_count')), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('retail_card_confirm_btn'))).onPressed, isNull);
+
+      state.switchRole(UserRole.storekeeper);
+      final line = state.retailDeskLinesOf('cashier').first;
+      final code = await state.generateRetailCardOtp('cashier', received: {line.id: 2});
+      state.switchRole(UserRole.cashier);
+      await pump();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('retail_wait_count')), findsNothing);
+      expect(find.textContaining('${state.tr('rdReturned')} 2'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('retail_card_otp')), code!);
+      await tester.tap(find.byKey(const Key('retail_card_confirm_btn')));
+      await tester.pumpAndSettle();
+      expect(state.retailDeskLinesOf('cashier').first.isConfirmed, isTrue);
     });
 
     test('a Manager desk works the same and keeps its own card', () async {

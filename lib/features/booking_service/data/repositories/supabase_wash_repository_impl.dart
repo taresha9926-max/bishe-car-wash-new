@@ -452,7 +452,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (token == null) return null;
       final now = DateTime.now().toUtc();
       final ext = mime.split('/').last == 'jpeg' ? 'jpg' : mime.split('/').last;
-      final rnd = math.Random.secure().nextInt(1 << 32).toRadixString(16);
+      final rnd = math.Random.secure().nextInt(1 << 30).toRadixString(16); // 1 << 32 is 0 in a browser
       final path = '$folder/${now.year}-${now.month.toString().padLeft(2, '0')}/${now.microsecondsSinceEpoch}-$rnd.$ext';
       final uri = Uri.parse('$supabaseUrl/storage/v1/object/photos/$path');
       final headers = {'apikey': anonKey, 'Authorization': 'Bearer $token', 'Content-Type': mime};

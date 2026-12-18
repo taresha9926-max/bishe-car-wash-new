@@ -57,9 +57,9 @@ void main() {
       cashierName: 'Chaltu',
     );
     state.switchRole(UserRole.storekeeper);
-    final code = await state.generateRetailCardOtp('cashier');
+    final code = await state.generateRetailCardOtp('cashier', received: {line.id: 2});
     state.switchRole(UserRole.cashier);
-    expect(await state.confirmRetailCard(enteredOtp: code!, returned: {line.id: 2}), isTrue);
+    expect(await state.confirmRetailCard(enteredOtp: code!), isTrue);
     expect(state.retailDeskLinesOf('cashier').first.qtyReturned, 2);
     expect(state.retailStoreStock('RTL-002'), 4); // 2 in the store + 2 given back
     state.switchRole(UserRole.storekeeper);
