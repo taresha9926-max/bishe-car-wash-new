@@ -89,6 +89,25 @@ class HealthChecker:
                 "daily_closings?select=id,closed_at,shift_type,cashier_name,cash_revenue,petty_cash_expenses,"
                 f"cash_deposited,cash_remaining,notes&closed_at=gte.{since_7d}&order=closed_at.asc&limit=30"),
             "staff": self.fetch("staff_members?select=name,role,commission_rate,is_active&is_active=eq.true"),
+            # Store and shop (Dec 2026): desk stock cards, shop stock, purchases, write-offs,
+            # the Storekeeper's daily closing, cash kept at a desk, store items.
+            "desk_cards": self.fetch(
+                "retail_desk_cards?select=id,desk,item_name,qty_taken,qty_sold,qty_returned,status,issued_at,"
+                f"signed_at,confirmed_at,shortage,unit_cost&or=(status.neq.confirmed,confirmed_at.gte.{since_3d})"
+                "&order=issued_at.desc&limit=200"),
+            "shop": self.fetch("retail_items?select=id,name,current_stock,min_threshold,is_active&limit=200"),
+            "purchases": self.fetch(
+                "stock_purchases?select=id,created_at,created_by,supplier,status,lines,received_at,received_by"
+                f"&or=(status.eq.pending,created_at.gte.{since_7d})&order=created_at.desc&limit=100"),
+            "writeoffs": self.fetch(
+                "stock_write_offs?select=id,item_name,qty,unit,unit_cost,take_out_of_use,reason,requested_at,"
+                f"requested_by,status&or=(status.eq.pending,requested_at.gte.{since_7d})&order=requested_at.desc&limit=100"),
+            "sk_closings": self.fetch(
+                f"storekeeper_closings?select=id,day,closed_at,closed_by,issues,has_sheet&closed_at=gte.{since_3d}"
+                "&order=closed_at.desc&limit=10"),
+            "held": self.fetch(
+                "held_cash?select=id,held_by,held_by_role,amount,held_since,status&status=eq.open&order=held_since.asc&limit=50"),
+            "store_items": self.fetch("staff_credentials?select=full_name&username=eq.app_config_consumables&limit=1"),
             "phone": self.fetch("app_config_sentinel?select=battery_level,last_heartbeat,sentinel_status&limit=1"),
         }
 
@@ -101,6 +120,9 @@ class HealthChecker:
             # attendance at booking, petty cash in its own table.
             self.check_digital_payments, self.check_closing_digital_warnings, self.check_negotiated_discounts,
             self.check_order_changes, self.check_wash_without_crew, self.check_petty_cash,
+            # Store accountability (Dec 2026).
+            self.check_desk_cards, self.check_shop_stock, self.check_store_stock, self.check_purchases,
+            self.check_write_offs, self.check_storekeeper_closing, self.check_held_cash,
         ]
         results = []
         for check in checks:
@@ -239,23 +261,30 @@ class HealthChecker:
             keywords=["shiftType", "saveDailyFinancialClosing", "encodeClosingNotesWithMeta"])
 
     def check_washer_shares(self, data, now):
-        cid, title = "washer_shares", "Washer pool shares add up to 100%"
+        cid, title = "washer_shares", "Washer rates are set (new pay rules)"
         if self._missing(data, "staff"):
             return _result(cid, title, "error", "Could not read staff_members.")
         washers = [s for s in data["staff"] if str(s.get("role") or "").lower().replace(" ", "") in WASHER_ROLES]
-        total = sum(float(s.get("commission_rate") or 0) for s in washers)
-        items = [f"{s.get('name')} ({s.get('role')}): {float(s.get('commission_rate') or 0) * 100:.0f}%" for s in washers]
+        items = []
+        for w in washers:
+            rate = float(w.get("commission_rate") or 0)
+            if rate <= 0:
+                items.append(f"No rate: {w.get('name')} ({w.get('role')}) — earns nothing on payroll")
+            elif rate > 0.5:
+                items.append(f"Rate looks too high: {w.get('name')} {rate * 100:.0f}%")
         non_washers = [s for s in data["staff"] if s not in washers and float(s.get("commission_rate") or 0) > 0]
-        items += [f"Not a washer but has a share: {s.get('name')} ({s.get('role')}) {float(s.get('commission_rate') or 0) * 100:.0f}%"
+        items += [f"Not a washer but has a rate: {s.get('name')} ({s.get('role')}) {float(s.get('commission_rate') or 0) * 100:.0f}%"
                   for s in non_washers]
-        ok = abs(total - 1.0) <= 0.01
+        rates = sorted({f"{float(w.get('commission_rate') or 0) * 100:.0f}%" for w in washers})
         return _result(
-            cid, title, "ok" if ok else "fail",
-            f"Active washers' shares total {total * 100:.0f}% (should be 100%)",
-            items if not ok else [],
-            why="If shares total more than 100% the station pays out more than the pool; less than 100% under-pays washers.",
-            fix_hint="Warn the admin when on-duty shares ≠ 100% and split the pool proportionally until fixed; exclude non-washer roles from the pool.",
-            keywords=["commission_rate", "shared_washer_commission_hub", "commissionPool"])
+            cid, title, "warn" if items else "ok",
+            f"{len(washers)} active washer(s), rates {', '.join(rates) or '—'}",
+            items,
+            why=("Since 15 Dec 2026 each car's price is shared by its washers and the monthly commission is "
+                 "(shares − their part of 25% of the month's expenses) × the washer's own rate (20% / 25%). "
+                 "A washer without a rate is paid nothing."),
+            fix_hint="Set every washer's own rate in Team & payroll; give non-washers no rate.",
+            keywords=["commission_rate", "washerPayrollCommission", "shareByWasherV2"])
 
     def check_unmatched_bank_sms(self, data, now):
         cid, title = "unmatched_sms", "Bank SMS payments not linked to a booking"
@@ -514,3 +543,178 @@ class HealthChecker:
             why="Petty cash leaves the drawer with no customer behind it; a voucher photo is the only proof.",
             fix_hint="Ask for a voucher photo on every expense; consider requiring one above a set amount.",
             keywords=["recordPettyCashExpense", "PettyCashDialog", "petty_cash_expenses"])
+
+    # ------------------------------------------------------------ store (Dec 2026)
+    def check_desk_cards(self, data, now):
+        cid, title = "desk_cards", "Retail desk cards: signed, confirmed, no shortages"
+        rows = data.get("desk_cards")
+        if rows is None:
+            return _result(cid, title, "error", "Could not read retail_desk_cards (run the 20261221 migration on this project).")
+        today = now.astimezone(app_meta.STATION_TZ).date()
+        items, fail = [], False
+        for r in rows:
+            issued = parse_ts(r.get("issued_at"))
+            desk = "Manager" if r.get("desk") == "manager" else "Cashier"
+            what = f"{desk} · {r.get('item_name')} x{r.get('qty_taken')}"
+            if r.get("status") == "issued" and issued and now - issued > timedelta(hours=4):
+                items.append(f"Not signed for {int((now - issued).total_seconds() // 3600)} h: {what}")
+            elif r.get("status") == "signed" and issued:
+                days = (today - issued.astimezone(app_meta.STATION_TZ).date()).days
+                # The Cashier confirms the same evening; the Manager (night) the next morning.
+                if days > (1 if r.get("desk") == "manager" else 0):
+                    fail = True
+                    items.append(f"Not confirmed at closing ({days} day(s) open): {what}, sold {r.get('qty_sold')}")
+            if int(r.get("shortage") or 0) > 0:
+                fail = True
+                cost = int(r.get("shortage") or 0) * float(r.get("unit_cost") or 0)
+                items.append(f"Shortage {r.get('shortage')} ({_money(cost)}): {what} · {to_local_str(r.get('confirmed_at'), '%d %b')}")
+        status = "fail" if fail else ("warn" if items else "ok")
+        return _result(
+            cid, title, status,
+            f"{len(rows)} card line(s) · {len(items)} to look at" if rows else "No desk card lines.",
+            items,
+            why="Shop items leave the store when handed to a desk; only a signed, confirmed card proves where each one went.",
+            fix_hint="Desks sign as soon as items are handed over, and confirm the list with the Storekeeper's code at closing.",
+            keywords=["issueRetailToDesk", "signRetailLine", "confirmRetailCard", "retail_desk_cards"])
+
+    def check_shop_stock(self, data, now):
+        cid, title = "shop_stock", "Shop items in stock"
+        rows = data.get("shop")
+        if rows is None:
+            return _result(cid, title, "error", "Could not read retail_items (run the 20261224 migration on this project).")
+        active = [r for r in rows if r.get("is_active", True)]
+        out = [r for r in active if int(r.get("current_stock") or 0) <= 0]
+        low = [r for r in active if 0 < int(r.get("current_stock") or 0) <= int(r.get("min_threshold") or 0)]
+        items = [f"Out of stock: {r.get('name')}" for r in out] + \
+                [f"Low: {r.get('name')} — {r.get('current_stock')} left (min {r.get('min_threshold')})" for r in low]
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(active)} shop item(s) · {len(out)} out · {len(low)} low",
+            items,
+            why="A desk cannot sell what the Storekeeper cannot hand out.",
+            fix_hint="The Admin records a purchase; the Storekeeper counts it and signs.",
+            keywords=["retail_items", "recordStockPurchase"])
+
+    def check_store_stock(self, data, now):
+        cid, title = "store_stock", "Store items (chemicals, towels, soap) above their minimum"
+        raw = data.get("store_items")
+        if raw is None:
+            return _result(cid, title, "error", "Could not read the store items.")
+        try:
+            import json as _json
+            items_all = _json.loads((raw[0] or {}).get("full_name") or "[]") if raw else []
+        except Exception:
+            items_all = []
+        if not items_all:
+            return _result(cid, title, "ok", "No store items saved on the server yet.")
+        live = [c for c in items_all if not c.get("isDecommissioned")]
+        out = [c for c in live if float(c.get("currentStock") or 0) <= 0]
+        low = [c for c in live if 0 < float(c.get("currentStock") or 0) <= float(c.get("minThreshold") or 0)]
+        items = [f"Out: {c.get('name')}" for c in out] + \
+                [f"Low: {c.get('name')} — {float(c.get('currentStock') or 0):g} {c.get('unit') or ''} (min {float(c.get('minThreshold') or 0):g})"
+                 for c in low]
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(live)} store item(s) · {len(out)} out · {len(low)} low",
+            items,
+            why="An empty chemical or soap stops washing or showers; the shower soap drops by one per person.",
+            fix_hint="The Admin records a purchase before the minimum is reached.",
+            keywords=["app_config_consumables", "lowStoreItems"])
+
+    def check_purchases(self, data, now):
+        cid, title = "purchases", "Purchases signed for on time and as bought"
+        rows = data.get("purchases")
+        if rows is None:
+            return _result(cid, title, "error", "Could not read stock_purchases (run the 20261222 migration on this project).")
+        items, fail = [], False
+        for p in rows:
+            when = parse_ts(p.get("created_at"))
+            who = p.get("supplier") or "—"
+            if p.get("status") == "pending":
+                if when and now - when > timedelta(hours=24):
+                    items.append(f"Waiting {int((now - when).total_seconds() // 3600)} h for the Storekeeper: {who} ({to_local_str(p.get('created_at'), '%d %b')})")
+                continue
+            diffs = []
+            for l in (p.get("lines") or []):
+                got = l.get("qty_received")
+                if got is not None and abs(float(got) - float(l.get("qty_ordered") or 0)) > 0.0001:
+                    diffs.append(f"{l.get('item_name')} bought {float(l.get('qty_ordered') or 0):g}, counted {float(got):g}")
+            if diffs:
+                fail = True
+                items.append(f"Difference at delivery ({who}, signed by {p.get('received_by') or '—'}): " + "; ".join(diffs))
+        return _result(
+            cid, title, "fail" if fail else ("warn" if items else "ok"),
+            f"{len(rows)} purchase(s) in 7 days · {len(items)} to look at" if rows else "No purchases in the last 7 days.",
+            items,
+            why="Stock rises only when the Storekeeper counts and signs; a count below the purchase is money paid for goods that did not arrive.",
+            fix_hint="Check the difference with the supplier and the Storekeeper the same day.",
+            keywords=["recordStockPurchase", "receivePurchase", "stock_purchases"])
+
+    def check_write_offs(self, data, now):
+        cid, title = "write_offs", "Write-off requests decided by the Super Admin"
+        rows = data.get("writeoffs")
+        if rows is None:
+            return _result(cid, title, "error", "Could not read stock_write_offs (run the 20261222 migration on this project).")
+        items, total = [], 0.0
+        for w in rows:
+            cost = float(w.get("qty") or 0) * float(w.get("unit_cost") or 0)
+            total += cost if w.get("status") == "approved" else 0
+            when = parse_ts(w.get("requested_at"))
+            if w.get("status") == "pending" and when and now - when > timedelta(hours=24):
+                items.append(f"Waiting {int((now - when).total_seconds() // 3600)} h: {w.get('item_name')} "
+                             f"{float(w.get('qty') or 0):g} {w.get('unit') or ''} — {w.get('reason') or '—'} ({w.get('requested_by') or '—'})")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(rows)} request(s) in 7 days · {_money(total)} written off" if rows else "No write-off requests in the last 7 days.",
+            items,
+            why="Stock leaves the books only with the Super Admin's yes; requests left waiting hide real losses.",
+            fix_hint="The Super Admin decides on the 'Write-off requests' card (Prices & stock).",
+            keywords=["requestWriteOff", "decideWriteOff", "stock_write_offs"])
+
+    def check_storekeeper_closing(self, data, now):
+        cid, title = "storekeeper_closing", "Storekeeper closes every day, nothing left open"
+        rows = data.get("sk_closings")
+        if rows is None:
+            return _result(cid, title, "error", "Could not read storekeeper_closings (run the 20261223 migration on this project).")
+        local_now = now.astimezone(app_meta.STATION_TZ)
+        yesterday = (local_now.date() - timedelta(days=1)).isoformat()
+        days = {str(r.get("day")) for r in rows}
+        items = []
+        if yesterday not in days and local_now.date() > app_meta.date(2026, 12, 18):
+            items.append(f"No Storekeeper closing for {yesterday}")
+        names = {
+            "cashier_card_open": "Cashier's desk card not confirmed",
+            "washer_sheet_missing": "No photo of the head washer's signed stock card",
+            "delivery_difference": "A delivery signed with a difference",
+            "delivery_not_signed": "A purchase still waiting for her count",
+        }
+        for r in rows:
+            for code in (r.get("issues") or []):
+                items.append(f"{r.get('day')}: {names.get(code, code)}")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(rows)} closing(s) in 3 days · {len(items)} to look at",
+            items,
+            why="Her closing is where the desk cards, the head washer's stock card and the store are checked each day.",
+            fix_hint="The Storekeeper uses the 'Daily closing' tile every evening; the signed card photo can be added later.",
+            keywords=["closeStorekeeperDay", "storekeeper_closings"])
+
+    def check_held_cash(self, data, now):
+        cid, title = "held_cash", "Cash kept at a desk is settled within 2 days"
+        rows = data.get("held")
+        if rows is None:
+            return _result(cid, title, "error", "Could not read held_cash.")
+        items, total = [], 0.0
+        for h in rows:
+            total += float(h.get("amount") or 0)
+            since = parse_ts(h.get("held_since"))
+            if since and now - since > timedelta(days=2):
+                items.append(f"{_money(h.get('amount'))} kept by {h.get('held_by')} ({app_meta.desk_of(h.get('held_by_role'))}) "
+                             f"since {to_local_str(h.get('held_since'), '%d %b')}")
+        return _result(
+            cid, title, "warn" if items else "ok",
+            f"{len(rows)} open · {_money(total)} kept" if rows else "No cash kept at a desk.",
+            items,
+            why="Cash kept after closing is out of the bank and out of the drawer count until it is settled.",
+            fix_hint="Settle it with a deposit slip photo or a transfer the next working day.",
+            keywords=["keepCashWithMe", "settleHeldCash", "held_cash"])

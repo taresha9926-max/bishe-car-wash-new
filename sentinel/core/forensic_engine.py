@@ -10,6 +10,7 @@ from typing import Callable
 
 from sentinel.config import SentinelConfig
 from sentinel.storage.db import LocalAuditDB
+from sentinel.core import app_meta
 
 class ForensicEngine:
     def __init__(self, config: SentinelConfig, db: LocalAuditDB, on_alert: Callable[[dict], None] = None):
@@ -108,7 +109,9 @@ class ForensicEngine:
                 is_vat = new_rec.get("is_vat_applicable", True)
                 vat_rate = float(new_rec.get("vat_rate") or 0.15)
 
-                if not is_shower and (not is_vat or vat_rate < 0.15):
+                # Since the new pay rules (15 Dec 2026) VAT is on money paid into Brighten, not on
+                # each car, so a car without per-car VAT is normal; only older cars are checked.
+                if not is_shower and (not is_vat or vat_rate < 0.15) and not app_meta.uses_pay_rules_v2(new_rec):
                     anomalies.append({
                         "event_id": event.get("id"),
                         "category": "STATUTORY_TAX_VIOLATION",

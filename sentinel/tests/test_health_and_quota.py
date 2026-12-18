@@ -128,10 +128,11 @@ class HealthCheckTests(unittest.TestCase):
     def test_night_closing_saved_as_day_shift(self):
         self.assertEqual(self.results["closing_labels"]["status"], "warn")
 
-    def test_washer_shares_over_100_percent(self):
+    def test_washer_rates_new_pay_rules(self):
+        # New pay rules: each washer has an own rate (no 100% pool); a non-washer with a rate is flagged.
         r = self.results["washer_shares"]
-        self.assertEqual(r["status"], "fail")
-        self.assertIn("135%", r["summary"])
+        self.assertEqual(r["status"], "warn")
+        self.assertIn("15%, 25%", r["summary"])
         self.assertTrue(any("Not a washer" in i for i in r["items"]))
 
     def test_only_sms_older_than_30_minutes_flagged(self):

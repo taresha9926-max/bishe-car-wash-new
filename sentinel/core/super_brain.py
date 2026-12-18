@@ -98,7 +98,9 @@ class SuperBrainController:
                         return f.read()
                 except Exception:
                     pass
-        return "BISHE Operations Manual: 15% VAT on car/carpet, 0% on shower. Default washer commission 15% on Net Base."
+        return ("BISHE Operations Manual (summary): since 15 Dec 2026 VAT is 15% of the money paid into Brighten's "
+                "accounts; each car's price is shared by its washers, monthly commission = (shares - their part of 25% "
+                "of the month's expenses) x the washer's own rate (20%/25%); tips go to the ticked washers in cash.")
 
     def _sb_request(self, endpoint: str):
         """Minimal byte projection with strict limits. Returns parsed list/dict on success, None on error."""
@@ -177,7 +179,7 @@ class SuperBrainController:
             "wash_bookings?select=id,license_plate,car_type,total_amount,custom_total_price,status,is_paid,"
             "payment_method,payment_category,digital_provider,booking_origin,washer_1_name,washer_2_name,"
             "commission_amount,vat_amount,is_carpet,carpet_area_sq_meters,service_type,created_at,completed_at,"
-            "assigned_bay_id,delivery_location"
+            "assigned_bay_id,assigned_washer_id,delivery_location"
             f"&or={window}&order=created_at.desc&limit=200"
         )
         data = self._sb_request(endpoint)
@@ -257,6 +259,28 @@ class SuperBrainController:
         """On-demand pull of recent shift OTP handovers."""
         return self._sb_request("cash_handovers?select=id,from_staff_name,to_staff_name,gross_cash_collected,urgent_expenses_deducted,net_cash_handed_over,otp_code,status,created_at,accepted_at&order=created_at.desc&limit=5")
 
+    def store_snapshot(self) -> dict:
+        """Small live view of the store for the AI: shop stock, open desk cards, purchases and
+        write-offs waiting, the latest Storekeeper closing. Each part is skipped if it cannot be read."""
+        out = {}
+        shop = self._sb_request("retail_items?select=name,current_stock,min_threshold,is_active&limit=100")
+        if isinstance(shop, list):
+            out["shop_items"] = [{"name": r.get("name"), "stock": r.get("current_stock"), "min": r.get("min_threshold")}
+                                 for r in shop if r.get("is_active", True)]
+        cards = self._sb_request("retail_desk_cards?select=desk,item_name,qty_taken,qty_sold,status&status=neq.confirmed&limit=100")
+        if isinstance(cards, list):
+            out["open_desk_card_lines"] = cards
+        pur = self._sb_request("stock_purchases?select=supplier,created_at&status=eq.pending&limit=20")
+        if isinstance(pur, list):
+            out["purchases_waiting_for_storekeeper"] = len(pur)
+        wo = self._sb_request("stock_write_offs?select=item_name,qty,reason&status=eq.pending&limit=20")
+        if isinstance(wo, list):
+            out["write_offs_waiting_for_super_admin"] = wo
+        skc = self._sb_request("storekeeper_closings?select=day,closed_by,issues,has_sheet&order=closed_at.desc&limit=1")
+        if isinstance(skc, list) and skc:
+            out["last_storekeeper_closing"] = skc[0]
+        return out
+
     def compute_live_kpis(self) -> dict:
         bookings = self.get_today_bookings()
         staff = self.get_staff()
@@ -277,7 +301,8 @@ class SuperBrainController:
         type_c = 0
         carpets = 0
 
-        vatable = 0.0
+        vat_total = 0.0
+        rate_by_id = {str(s.get("id")): float(s.get("commission_rate") or 0) for s in staff}
         desk = {d: {"revenue": 0.0, "cash": 0.0, "digital": 0.0, "cars": 0} for d in ("cashier", "manager")}
         for b in bookings:
             amt = app_meta.booking_amount(b)
@@ -290,9 +315,10 @@ class SuperBrainController:
 
             if is_paid:
                 gross += amt
-                if not b.get("is_carpet"):
-                    vatable += amt  # 15% VAT on car wash only; carpet is exempt
                 meta = app_meta.booking_meta(b)
+                # Same VAT rule as the app: old rules 15% of each car wash; new rules 15% of
+                # the money paid into Brighten's account.
+                vat_total += app_meta.vat_for_booking(b, meta)
                 c_part, d_part = app_meta.cash_and_digital(b, meta)
                 cash += c_part
                 pay_method = str(meta.get("splitMethod") or b.get("payment_method") or "").lower()
@@ -306,8 +332,9 @@ class SuperBrainController:
                 dk["cash"] += c_part
                 dk["digital"] += d_part
                 dk["cars"] += 1
-                # Same rule as the app: pool rate x amount after VAT (carpet without VAT); tips not in the pool.
-                total_comm += app_meta.commission_for(b)
+                # Same rule as the app: new rules share x each washer's own rate (before the
+                # month's expenses); old rules pool rate x amount after VAT. Tips never count.
+                total_comm += app_meta.commission_for(b, rate_of=lambda w: rate_by_id.get(w) or None)
 
             # EVU
             ctype = str(b.get("car_type", "")).lower()
@@ -328,7 +355,7 @@ class SuperBrainController:
                 type_a += 1
                 total_evu += 1.0
 
-        vat = app_meta.vat_of(vatable)  # 15% of the car wash price paid
+        vat = round(vat_total, 2)
         net = round(gross - vat, 2)
         cogs_chem = round(total_evu * 28.50, 2)
         ebitda = round(net - total_comm - cogs_chem, 2)
@@ -399,6 +426,29 @@ class SuperBrainController:
         self.conversation_history.append({"role": "assistant", "text": local_ans})
         return {"answer": local_ans, "source": "local-analytical-engine", "kpi": kpi}
 
+    def _washer_earnings(self, staff: list, bookings: list) -> list:
+        """(washer, jobs, earned) for today's paid cars, by the app's rules (shares x own rate)."""
+        washers = [s for s in staff if "wash" in str(s.get("role", "")).lower() or s.get("role") == "washer"]
+        out = []
+        for w in washers:
+            wid, name = str(w.get("id")), w.get("name", "Unknown")
+            rate = float(w.get("commission_rate") or 0)
+            jobs, earned = 0, 0.0
+            for b in bookings:
+                if not (b.get("is_paid") or b.get("status") == "completed"):
+                    continue
+                meta = app_meta.booking_meta(b)
+                if app_meta.uses_pay_rules_v2(b, meta):
+                    share = app_meta.shares_v2(b, meta).get(wid)
+                    if share is not None:
+                        jobs += 1
+                        earned += share * rate
+                elif b.get("washer_1_name") == name:
+                    jobs += 1
+                    earned += app_meta.commission_for(b, rate or app_meta.DEFAULT_POOL_RATE)
+            out.append((w, rate, jobs, earned))
+        return out
+
     def _query_gemini(self, question: str, kpi: dict, bookings: list, staff: list, manual: str, anomalies: list, feedback: list, showers: list, handovers: list, bays: list) -> str | None:
         today_str = __import__("sentinel.core.station_time", fromlist=["now_local"]).now_local().strftime("%Y-%m-%d %H:%M (Bishoftu time)")
 
@@ -414,14 +464,9 @@ class SuperBrainController:
         bookings_summary_str = "\n".join(b_lines)
 
         # Washers summary
-        washers = [s for s in staff if "wash" in str(s.get("role", "")).lower() or s.get("role") == "washer"]
-        w_lines = ["| Washer Name | Role | Comm. Rate | Completed Jobs | Earned (ETB) |", "| :--- | :--- | :--- | :--- | :--- |"]
-        for w in washers:
-            name = w.get("name", "Unknown")
-            rate = float(w.get("commission_rate") or 0.15)
-            jobs = sum(1 for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
-            earned = sum(float(b.get("commission_amount") or (float(b.get("total_amount") or 0.0) * (1 - app_meta.VAT_RATE) * rate)) for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
-            w_lines.append(f"| **{name}** | {w.get('role','washer')} | {rate*100:.0f}% | {jobs} | {earned:,.2f} |")
+        w_lines = ["| Washer Name | Role | Own Rate | Cars Shared | Est. Commission (ETB) |", "| :--- | :--- | :--- | :--- | :--- |"]
+        for w, rate, jobs, earned in self._washer_earnings(staff, bookings):
+            w_lines.append(f"| **{w.get('name', 'Unknown')}** | {w.get('role','washer')} | {rate*100:.0f}% | {jobs} | {earned:,.2f} |")
         washers_summary_str = "\n".join(w_lines)
 
         # Assets summary
@@ -446,6 +491,9 @@ class SuperBrainController:
             extra_blocks.append("RECENT SHIFT OTP HANDOVERS: " + json.dumps(handovers))
         if feedback:
             extra_blocks.append("RECENT CUSTOMER FEEDBACK & STARS: " + json.dumps(feedback))
+        store = self.store_snapshot()
+        if store:
+            extra_blocks.append("STORE & SHOP (live): " + json.dumps(store, ensure_ascii=False))
         extra_context_str = "\n".join(extra_blocks)
 
         system_prompt = f"""
@@ -462,7 +510,7 @@ You run locally on the developer's laptop, possessing 360° knowledge over all 8
 
 LIVE STATION SNAPSHOT ({today_str}):
 • Gross Settled Revenue: {kpi['gross_revenue']:,.2f} ETB (Cash: {kpi['cash_revenue']:,.2f}, Telebirr: {kpi['telebirr_revenue']:,.2f}, CBE: {kpi['cbe_revenue']:,.2f})
-• Statutory 15% VAT: {kpi['vat_amount']:,.2f} ETB | Net Base Revenue: {kpi['net_revenue']:,.2f} ETB
+• VAT (15% of money paid into Brighten): {kpi['vat_amount']:,.2f} ETB | Net Revenue: {kpi['net_revenue']:,.2f} ETB
 • Washer Commissions (Labor COGS): -{kpi['commissions_amount']:,.2f} ETB | Chemicals (Materials COGS): -{kpi['chemicals_cogs']:,.2f} ETB
 • Retained EBITDA: {kpi['ebitda']:,.2f} ETB
 • Workload: {kpi['total_cars']} vehicles ({kpi['completed']} completed, {kpi['in_progress']} in progress, {kpi['total_evu']} total EVU)
@@ -483,8 +531,12 @@ THE 22 MASTER CONSUMABLE CHEMICALS:
 {extra_context_str}
 
 AUTHORITATIVE RULES:
-- Only car wash is subject to 15% VAT; carpet, shower and retail are VAT exempt.
-- VAT is 15% of the car wash price paid (1,000 ETB -> 150 ETB VAT). Washer commissions are calculated STRICTLY on Net Base Revenue (price - 15% VAT, e.g. 850 of 1,000) at individual rates.
+- Pay rules since 15 Dec 2026: VAT is 15% of the station money paid into Brighten's accounts (cars, carpets, showers, shop; tips excluded), not of each car. Before that date: 15% of each car wash.
+- Each car / carpet's price is shared equally by the washers assigned to it. Monthly commission = (the washer's shares − the washer's part of the washers' 25% of the month's expenses) × the washer's own rate (20% / 25%). Monthly expenses: rent, chemicals (empty-for-full exchanges), government tax, misc (petty cash), VAT and the Admin's own lines.
+- A tip (paid above the price) is shared by the washers ticked for it and paid to them in cash from the drawer at closing; it is not revenue.
+- Each desk (Cashier day, Manager night) is responsible for what it collected; cash kept after closing ("keep with me") is settled later with a slip.
+- Shop items: the Admin records purchases; stock rises only when the Storekeeper counts and signs. She hands items to the Cashier / Manager desk card; desks sell only from their signed card and confirm it at closing with her code; a difference is a shortage against the desk. Write-offs need the Super Admin. The Storekeeper closes her day with the head washer's signed stock card photo.
+- One shower soap leaves the store per person showered.
 - Unmatched incoming bank SMS credits contribute 0.00 ETB to station revenue until matched and confirmed.
 - The Super Admin has full pricing authority (no artificial minimum tariff floor).
 - 5L Snow Foam (CS-009) benchmark is ~40 EVU (25 to 55 tolerance). Empty-for-Full exchange required.
@@ -614,20 +666,16 @@ AUTHORITATIVE RULES:
 
         # Domain 3: Washer commissions
         if any(w in q_lower for w in ["washer", "commission", "worker", "technician", "አጣቢ", "ኮሚሽን", "hojjetaa"]):
-            washers = [s for s in staff if "wash" in str(s.get("role", "")).lower() or s.get("role") == "washer"]
             lines = [
-                "### 👷 Washer Performance & Commission Settlements (15% Net Base)",
+                "### 👷 Washer shares & estimated commission (today)",
                 "",
-                "| Washer Name | Role | Comm. Rate | Washes Done | Commission Earned (ETB) |",
+                "| Washer Name | Role | Own Rate | Cars Shared | Est. Commission (ETB) |",
                 "| :--- | :--- | :--- | :--- | :--- |"
             ]
-            for w in washers:
-                name = w.get("name", "Unknown")
-                rate = float(w.get("commission_rate") or 0.15)
-                jobs = sum(1 for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
-                earned = sum(float(b.get("commission_amount") or (float(b.get("total_amount") or 0.0) * (1 - app_meta.VAT_RATE) * rate)) for b in bookings if b.get("washer_1_name") == name and (b.get("is_paid") or b.get("status") == "completed"))
-                lines.append(f"| **{name}** | {w.get('role','washer')} | {rate*100:.0f}% | {jobs} | **{earned:,.2f} ETB** |")
-            lines.append(f"\n**Total Washer Direct Labor Commission Settled:** {kpi['commissions_amount']:,.2f} ETB")
+            for w, rate, jobs, earned in self._washer_earnings(staff, bookings):
+                lines.append(f"| **{w.get('name', 'Unknown')}** | {w.get('role','washer')} | {rate*100:.0f}% | {jobs} | **{earned:,.2f} ETB** |")
+            lines.append(f"\n**Total estimated washer commission:** {kpi['commissions_amount']:,.2f} ETB")
+            lines.append("_Each car's price is shared by its washers × the washer's own rate; the monthly payroll first takes off the washers' part (25%) of the month's expenses. Tips are paid separately in cash._")
             return "\n".join(lines)
 
         # Domain 2: P&L & Financial Closing
@@ -640,9 +688,9 @@ AUTHORITATIVE RULES:
                 f"| • Cash in Drawer | {kpi['cash_revenue']:,.2f} ETB | Physical drawer custody |\n"
                 f"| • Telebirr Digital | {kpi['telebirr_revenue']:,.2f} ETB | Approved mobile transfers |\n"
                 f"| • CBE Bank Digital | {kpi['cbe_revenue']:,.2f} ETB | Approved bank transfers |\n"
-                f"| Less: Statutory 15% VAT | - {kpi['vat_amount']:,.2f} ETB | Tax obligation on car/carpet washes |\n"
+                f"| Less: VAT | - {kpi['vat_amount']:,.2f} ETB | 15% of money paid into Brighten (old rules: 15% of each car wash) |\n"
                 f"| **Net Base Revenue** | **{kpi['net_revenue']:,.2f} ETB** | Taxable Operating Base |\n"
-                f"| Less: Washer Commissions (COGS Labor) | - {kpi['commissions_amount']:,.2f} ETB | Direct Labor (15% Net Base) |\n"
+                f"| Less: Washer Commissions (COGS Labor) | - {kpi['commissions_amount']:,.2f} ETB | Shares × each washer's own rate (estimate) |\n"
                 f"| Less: Chemicals Consumed (COGS Materials) | - {kpi['chemicals_cogs']:,.2f} ETB | Direct Materials (~28.50 ETB / EVU) |\n"
                 f"| **NET OPERATING CASH (EBITDA)** | **{kpi['ebitda']:,.2f} ETB** | Retained Operating Cash Flow |\n"
             )

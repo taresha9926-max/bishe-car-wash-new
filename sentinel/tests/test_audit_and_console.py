@@ -73,7 +73,7 @@ class LocalDbTests(unittest.TestCase):
 
 
 class ClosingTotalsTests(unittest.TestCase):
-    def test_paid_today_vat_on_car_wash_only_and_petty_cash_from_closings(self):
+    def test_paid_today_vat_on_money_into_brighten_and_petty_cash_from_closings(self):
         with tempfile.TemporaryDirectory() as tmp:
             cfg = SentinelConfig(os.path.join(tmp, "config.json"))
             auditor = ShiftClosingAuditor(cfg, LocalAuditDB(os.path.join(tmp, "t.db")))
@@ -83,7 +83,8 @@ class ClosingTotalsTests(unittest.TestCase):
                 {"id": "a", "is_paid": True, "status": "completed", "total_amount": 1150, "payment_method": "cash",
                  "created_at": now_utc, "completed_at": now_utc, "car_type": "automobile"},
                 {"id": "b", "is_paid": True, "status": "completed", "total_amount": 600, "is_carpet": True,
-                 "payment_method": "telebirr", "created_at": now_utc, "completed_at": now_utc},
+                 "payment_method": "telebirr", "created_at": now_utc, "completed_at": now_utc,
+                 "delivery_location": '[BOOKING_META:{"paidToPhone":"brighten"}]'},
                 {"id": "c", "is_paid": False, "status": "washing", "total_amount": 500, "created_at": now_utc},
                 {"id": "d", "is_paid": True, "status": "completed", "total_amount": 900,
                  "created_at": "2020-01-01T08:00:00Z", "completed_at": "2020-01-01T09:00:00Z"},
@@ -93,7 +94,9 @@ class ClosingTotalsTests(unittest.TestCase):
             self.assertEqual(r["cars_count"], 2)              # unpaid and old bookings excluded
             self.assertEqual(r["registered_today"], 3)
             self.assertAlmostEqual(r["gross_revenue"], 1750)
-            self.assertAlmostEqual(r["vat_amount"], 172.5)    # 15% of the 1,150 car wash price; carpet exempt
+            # New pay rules (from 15 Dec 2026): VAT is 15% of the money paid into Brighten's
+            # account (the 600 Telebirr carpet), not of each car wash paid in cash.
+            self.assertAlmostEqual(r["vat_amount"], 90.0)
             self.assertAlmostEqual(r["cash_drawer"], 1150)
             self.assertAlmostEqual(r["telebirr_total"], 600)
             self.assertAlmostEqual(r["petty_cash_expenses"], 555)

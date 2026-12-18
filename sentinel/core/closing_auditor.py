@@ -68,7 +68,7 @@ class ShiftClosingAuditor:
         total_evu = 0.0
         cars_count = 0
 
-        vatable_revenue = 0.0
+        vat_total = 0.0
         # Each desk answers for what it collected, at any hour (the Manager also collects by day).
         by_desk = {d: {"revenue": 0.0, "cash": 0.0, "digital": 0.0, "cars": 0} for d in ("cashier", "manager")}
         registered_today = sum(1 for b in today_bookings if is_local_today(b.get("created_at")))
@@ -77,17 +77,18 @@ class ShiftClosingAuditor:
             # Revenue belongs to the day the car was paid/settled (station local time).
             if b.get("status") == "cancelled" or not b.get("is_paid"):
                 continue
-            settled_at = b.get("completed_at") or b.get("created_at")
-            if not is_local_today(settled_at):
+            # Same as the app: the money counts on the day it was paid (else completed, else created).
+            settled_at = app_meta.revenue_moment(b)
+            if not settled_at or not is_local_today(settled_at.isoformat()):
                 continue
             cars_count += 1
             amt = float(b.get("custom_total_price") or b.get("total_amount") or 0.0)
             gross_revenue += amt
-            if not b.get("is_carpet"):
-                vatable_revenue += amt  # 15% VAT applies to car wash only; carpet is exempt
 
             # Categorize payment (a split payment counts its cash and digital parts separately)
             meta = app_meta.booking_meta(b)
+            # VAT as the app counts it: new rules 15% of money paid into Brighten; old rules 15% of each car wash.
+            vat_total += app_meta.vat_for_booking(b, meta)
             c_part, d_part = app_meta.cash_and_digital(b, meta)
             pay_method = str(meta.get("splitMethod") or b.get("digital_provider") or b.get("payment_method")
                              or b.get("payment_category") or "cash").lower()
@@ -102,7 +103,7 @@ class ShiftClosingAuditor:
             desk["digital"] += d_part
             desk["cars"] += 1
 
-            # Commission: same rule as the app — pool rate x amount after VAT (carpet without VAT).
+            # Commission (estimate): new rules each washer's share x rate; old rules pool rate x amount after VAT.
             total_commissions += app_meta.commission_for(b, self.config.default_washer_commission)
 
             # EVU calculation
@@ -119,8 +120,7 @@ class ShiftClosingAuditor:
             else:
                 total_evu += 1.0
 
-        # Station rule: VAT = 15% of the car wash price paid (1,000 -> 150).
-        vat_amount = round(vatable_revenue * self.config.vat_rate, 2)
+        vat_amount = round(vat_total, 2)
         net_revenue = round(gross_revenue - vat_amount, 2)
         consumables_cogs = round(total_evu * 28.50, 2) # Average ~28.50 ETB / EVU
         # Petty cash and bank deposits come from today's submitted shift closings
@@ -142,7 +142,7 @@ class ShiftClosingAuditor:
             f"  • CBE Bank Transfers: {cbe_total:,.2f} ETB\n"
             f"  • Cashier: {by_desk['cashier']['revenue']:,.2f} ETB (cash {by_desk['cashier']['cash']:,.2f} / digital {by_desk['cashier']['digital']:,.2f}, {by_desk['cashier']['cars']} paid)\n"
             f"  • Operational Manager: {by_desk['manager']['revenue']:,.2f} ETB (cash {by_desk['manager']['cash']:,.2f} / digital {by_desk['manager']['digital']:,.2f}, {by_desk['manager']['cars']} paid)\n"
-            f"Statutory 15% VAT: {vat_amount:,.2f} ETB | Net Base: {net_revenue:,.2f} ETB\n"
+            f"VAT (15% of money into Brighten): {vat_amount:,.2f} ETB | Net: {net_revenue:,.2f} ETB\n"
             f"Washer Commissions (Labor): -{total_commissions:,.2f} ETB\n"
             f"Chemical Consumables (Materials): -{consumables_cogs:,.2f} ETB\n"
             f"Petty Cash (from {closings_count} closing(s)): -{petty_cash_expenses:,.2f} ETB | Bank Deposits: {bank_deposits_total:,.2f} ETB\n"

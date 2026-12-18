@@ -304,7 +304,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
           await _refreshStaff();
           break;
         case ApprovalActionType.updateSalary:
-          await _repository.updateStaffSalary(p['staffId'].toString(), _num(p['baseSalary']), _num(p['commissionRate']));
+          await _repository.updateStaffSalary(
+              p['staffId'].toString(), _num(p['baseSalary']), _rateForStaff(p['staffId'].toString(), _num(p['commissionRate'])));
           await _refreshStaff();
           break;
         case ApprovalActionType.updatePrice:
@@ -7986,12 +7987,20 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     }
   }
 
+  /// Only washers have an own commission rate (new pay rules); anyone else is saved with 0,
+  /// so an old rate cannot come back when a cashier's or manager's salary is edited.
+  double _rateForStaff(String staffId, double commissionRate) {
+    final st = _staff.where((s) => s.id == staffId).firstOrNull;
+    return (st != null && !st.isWasher) ? 0.0 : commissionRate;
+  }
+
   /// Admin manages staff base salaries and commission rates
   Future<void> updateStaffSalary({
     required String staffId,
     required double baseSalary,
     required double commissionRate,
   }) async {
+    commissionRate = _rateForStaff(staffId, commissionRate);
     if (!_isSuperAdmin) {
       final staff = _staff.firstWhere((s) => s.id == staffId, orElse: () => StaffMember(id: staffId, name: 'Staff', phone: '', role: StaffRole.washer, baseSalaryMonthlyETB: baseSalary));
       submitPendingApproval(
