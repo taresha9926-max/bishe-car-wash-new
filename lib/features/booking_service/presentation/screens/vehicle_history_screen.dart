@@ -17,6 +17,7 @@ import '../../domain/models/payment_info.dart';
 import '../../domain/models/wash_booking.dart';
 import '../../domain/models/wash_status.dart';
 import '../state/app_state_provider.dart';
+import '../widgets/history_service_counters.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
 import '../../../cashier/presentation/screens/edit_booking_dialog.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
@@ -60,6 +61,8 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   bool _viewCarpetMode = false;
+  /// Desks: only the money this desk collected (off: everything the station did).
+  bool _myDeskOnly = false;
 
   @override
   void initState() {
@@ -81,24 +84,36 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
     super.dispose();
   }
 
+  /// The signed-in desk ('cashier' / 'manager'), set on each build; null for Admin/Accountant.
+  String? _myDesk;
+
+  static String _deskOfRole(String? role) {
+    final r = (role ?? '').toLowerCase();
+    return (r == 'manager' || r == 'operationalmanager') ? 'manager' : 'cashier';
+  }
+
+  bool _inPeriod(DateTime moment) {
+    switch (_dateFilter) {
+      case HistoryDateFilter.today:
+        return StationTime.isToday(moment);
+      case HistoryDateFilter.all:
+        return true;
+      case HistoryDateFilter.customRange:
+        if (_customDateRange == null) return true;
+        return StationTime.isWithinDays(moment, _customDateRange!.start, _customDateRange!.end);
+    }
+  }
+
   List<WashBooking> _filterBookings(List<WashBooking> allBookings) {
     // History contains bookings that are paid and/or completed, strictly segmented by service division
     final paidBookings = allBookings
         .where((b) => (b.payment.isPaid || b.status == WashStatus.completed) && (b.isCarpet == _viewCarpetMode))
         .toList();
     // Same day rule as all money screens: the station day the car was paid.
-    final filteredByDate = paidBookings.where((b) {
-      final moment = FinancialTotalsService.revenueMoment(b);
-      switch (_dateFilter) {
-        case HistoryDateFilter.today:
-          return StationTime.isToday(moment);
-        case HistoryDateFilter.all:
-          return true;
-        case HistoryDateFilter.customRange:
-          if (_customDateRange == null) return true;
-          return StationTime.isWithinDays(moment, _customDateRange!.start, _customDateRange!.end);
-      }
-    }).toList();
+    final filteredByDate = paidBookings
+        .where((b) => _inPeriod(FinancialTotalsService.revenueMoment(b)))
+        .where((b) => _myDesk == null || !_myDeskOnly || (b.payment.isPaid && _deskOfRole(b.payment.collectedByRole) == _myDesk))
+        .toList();
 
     if (_searchQuery.trim().isEmpty) return filteredByDate;
 
@@ -118,6 +133,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
       _viewCarpetMode = widget.isCarpetFilter!;
     }
 
+    _myDesk = state.myDesk as String?;
     final historyList = _filterBookings(state.bookings);
 
     final totalCount = historyList.length;
@@ -278,7 +294,8 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                     });
                     final rangeStart = DateTime(picked.start.year, picked.start.month, picked.start.day);
                     final rangeEnd = DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59);
-                    await state.fetchBookingsForDateRange(rangeStart, rangeEnd);
+                    // Cars, carpets, showers and shop sales of the period (read once).
+                    await state.fetchHistoryRange(rangeStart, rangeEnd);
                   }
                 } else {
                   setState(() => _dateFilter = filter);
@@ -286,6 +303,15 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
               },
             );
           }).toList(),
+        ),
+        const SizedBox(height: 12),
+        HistoryServiceCounters(
+          state: state,
+          inPeriod: _inPeriod,
+          myDeskOnly: _myDeskOnly,
+          onMyDeskOnly: (v) => setState(() => _myDeskOnly = v),
+          onCars: widget.isCarpetFilter == null ? () => setState(() => _viewCarpetMode = false) : null,
+          onCarpets: widget.isCarpetFilter == null ? () => setState(() => _viewCarpetMode = true) : null,
         ),
         const SizedBox(height: 12),
 

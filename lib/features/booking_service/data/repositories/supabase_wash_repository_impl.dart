@@ -3001,6 +3001,13 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<StockTransaction>> getStockTransactions() async {
+    // Store movements table: the last 90 days (shower soaps: today only), every float still
+    // with the head washer and every undo; afterwards only the rows added since the last read.
+    if (_isStaff) {
+      final rows = await _readStockMovements();
+      if (rows != null) return StockTransaction.withoutUndone(rows);
+    }
+    // Before the table exists (SQL not run yet): the old list in the settings record.
     final rawJson = await _getStaffConfigPayload('app_config_stock_transactions');
     if (rawJson != null) {
       try {
@@ -3018,6 +3025,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<void> recordStockTransaction(StockTransaction tx) async {
     await _fallbackLocalRepo.recordStockTransaction(tx);
+    if (_stockTableReady && _isStaff) {
+      // One row per movement, never overwritten (queued while offline, sent once).
+      await _post('stock_movements?on_conflict=id', tx.toDbRow(), prefer: 'resolution=ignore-duplicates,return=minimal');
+      return;
+    }
     final all = await _fallbackLocalRepo.getStockTransactions();
     await _saveStaffConfigPayload('app_config_stock_transactions', jsonEncode(all.take(120).map((t) => t.toJson()).toList()));
   }
@@ -3578,6 +3590,100 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       debugPrint('Supabase getBookingChanges exception: $e');
       return null;
     }
+  }
+
+  // --- Showers and shop sales of a period (history ranges), never the photos ---
+  static const _showerRangeCols =
+      'id,user_count,unit_price,total_amount,payment_method,recorded_at,recorded_by,recorded_by_role,transaction_ref,notes,paid_to_phone,confirm_status,confirmed_by,confirmed_at';
+  static const _retailRangeCols =
+      'id,item_id,item_name,quantity,unit_price,unit_cost,total_amount,payment_method,recorded_at,recorded_by,recorded_by_role,customer_name,customer_phone,transaction_ref,notes,paid_to_phone,confirm_status,confirmed_by,confirmed_at';
+
+  @override
+  Future<List<ShowerRecord>> getShowerRecordsInRange(DateTime from, DateTime to) async {
+    if (!_isStaff) return _fallbackLocalRepo.getShowerRecordsInRange(from, to);
+    final a = Uri.encodeComponent(from.toUtc().toIso8601String());
+    final b = Uri.encodeComponent(to.toUtc().toIso8601String());
+    final res = await _get('shower_records?select=$_showerRangeCols&recorded_at=gte.$a&recorded_at=lte.$b'
+        '&order=recorded_at.desc&limit=3000');
+    if (res is! List) return const [];
+    return res.whereType<Map>().map((e) => ShowerRecord.fromDbRow(Map<String, dynamic>.from(e))).toList();
+  }
+
+  @override
+  Future<List<RetailSaleRecord>> getRetailSalesInRange(DateTime from, DateTime to) async {
+    if (!_isStaff) return _fallbackLocalRepo.getRetailSalesInRange(from, to);
+    final a = Uri.encodeComponent(from.toUtc().toIso8601String());
+    final b = Uri.encodeComponent(to.toUtc().toIso8601String());
+    final res = await _get('retail_sales?select=$_retailRangeCols&recorded_at=gte.$a&recorded_at=lte.$b'
+        '&order=recorded_at.desc&limit=3000');
+    if (res is! List) return const [];
+    return res.whereType<Map>().map((e) => RetailSaleRecord.fromDbRow(Map<String, dynamic>.from(e))).toList();
+  }
+
+  // Store movements table found (SQL 20261229 run): movements are saved one row each.
+  bool _stockTableReady = false;
+  static const _movementCols =
+      'id,moved_at,item_id,item_name,type,quantity,unit,unit_cost,total_cost,supplier,recorded_by,notes,reverses_id,created_at';
+  // Rows read so far (undo rows included) and the newest created_at among them.
+  List<StockTransaction>? _movementCache;
+  DateTime? _movementMarkAt;
+  String? _movementMark;
+
+  void _noteMovementMark(Map row) {
+    final raw = row['created_at']?.toString();
+    final at = raw == null ? null : DateTime.tryParse(raw);
+    if (at == null) return;
+    if (_movementMarkAt == null || at.isAfter(_movementMarkAt!)) {
+      _movementMarkAt = at;
+      _movementMark = raw;
+    }
+  }
+
+  bool _keepMovement(StockTransaction t) {
+    if (t.type == 'initialFloatIssue' || t.type == 'undo') return true;
+    final now = DateTime.now();
+    if (t.type == 'showerSoap') return !t.date.isBefore(DateTime(now.year, now.month, now.day));
+    return t.date.isAfter(now.subtract(const Duration(days: 90)));
+  }
+
+  /// Null when the table is not there (the old list is used).
+  Future<List<StockTransaction>?> _readStockMovements() async {
+    List<StockTransaction> parse(List res) {
+      final out = <StockTransaction>[];
+      for (final e in res.whereType<Map>()) {
+        _noteMovementMark(e);
+        try {
+          out.add(StockTransaction.fromDbRow(Map<String, dynamic>.from(e)));
+        } catch (_) {}
+      }
+      return out;
+    }
+
+    if (_movementCache != null && _movementMark != null) {
+      final mark = Uri.encodeComponent(_movementMark!);
+      final res = await _get('stock_movements?select=$_movementCols&created_at=gt.$mark&order=created_at.asc&limit=1000');
+      if (res is List && res.length < 1000) {
+        final fresh = parse(res);
+        final ids = {for (final t in fresh) t.id};
+        _movementCache = [...fresh, ..._movementCache!.where((t) => !ids.contains(t.id))]
+            .where(_keepMovement)
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+        return _movementCache;
+      }
+    }
+    final now = DateTime.now();
+    final since = Uri.encodeComponent(now.toUtc().subtract(const Duration(days: 90)).toIso8601String());
+    final today = Uri.encodeComponent(DateTime(now.year, now.month, now.day).toUtc().toIso8601String());
+    final res = await _get('stock_movements?select=$_movementCols'
+        '&or=(and(moved_at.gte.$since,type.neq.showerSoap),and(type.eq.showerSoap,moved_at.gte.$today),'
+        'type.eq.initialFloatIssue,type.eq.undo)&order=moved_at.desc&limit=5000');
+    if (res is! List) return null;
+    _stockTableReady = true;
+    _movementMark = null;
+    _movementMarkAt = null;
+    _movementCache = parse(res);
+    return _movementCache;
   }
 
   // --- Shower ticket / soap batches ---

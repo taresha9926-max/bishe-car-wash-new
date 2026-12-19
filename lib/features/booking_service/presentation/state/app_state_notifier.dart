@@ -1383,7 +1383,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
   }) async {
     final effectiveRole = role ?? (currentRole == UserRole.manager ? 'operationalManager' : 'cashier');
     final record = ShowerRecord(
-      id: 'SHW-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('SHW'),
       userCount: userCount,
       unitPrice: _showerPricePerPerson,
       totalAmount: userCount * _showerPricePerPerson,
@@ -1509,6 +1509,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     final gone = _showerRecords.where((s) => s.id == id).firstOrNull;
     if (gone != null) await _adjustShowerSoap(gone.userCount, id);
     _showerRecords.removeWhere((s) => s.id == id);
+    _extraShowers.remove(id);
     notifyListeners();
     try {
       await _repository.deleteShowerRecordById(id);
@@ -1656,7 +1657,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       throw RetailStockException(item.name, retailOnDesk(saleDesk, item.id));
     }
     final record = RetailSaleRecord(
-      id: 'RET-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('RET'),
       itemId: item.id,
       itemName: item.name,
       quantity: effectiveQty,
@@ -1748,6 +1749,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
 
   Future<void> deleteRetailSale(String id) async {
     _retailSales.removeWhere((s) => s.id == id);
+    _extraRetail.remove(id);
     notifyListeners();
     await _repository.deleteRetailSaleRecord(id);
   }
@@ -2269,8 +2271,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     return FinancialTotalsService.compute(
       inPeriod: inPeriod,
       bookings: _moneyBookings,
-      showers: _showerRecords,
-      retail: _retailSales,
+      showers: _moneyShowers,
+      retail: _moneyRetail,
       pettyCash: _pettyCashExpenses,
       deposits: _bankDeposits,
       scope: scope,
@@ -6074,6 +6076,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     if (areas.contains('store')) {
       await loadStockPurchases();
       await _loadRetailItemsTable();
+      // Store movements (their own table): only the rows added since the last read.
+      try {
+        _stockTransactions = List.from(await _repository.getStockTransactions());
+      } catch (_) {}
       read = true;
     }
     if (areas.contains('money')) {
@@ -7843,6 +7849,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     if (b.assignedBay != null && !b.isCarpet && WashDispatcher.occupiesWashBay(b.status)) undone.add(tr('deleteUndoneBay'));
 
     _bookings.removeWhere((x) => x.id == b.id);
+    _extraBookings.remove(b.id);
     notifyListeners();
     if (b.payment.isPaid && StationTime.isToday(at)) {
       autoRecordDeskCommission(manager ? managerDesk : cashierDesk, by: who);
@@ -8458,6 +8465,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     final delta = full ? null : await _repository.getBookingChanges();
     if (delta == null) {
       _bookings = List.from(await _repository.getBookings());
+      _keepExtraBookings();
       return;
     }
     final byId = <String, WashBooking>{for (final b in _bookings) b.id: b};
@@ -8470,7 +8478,66 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       byId.removeWhere((id, _) => !delta.windowIds.contains(id));
     }
     _bookings = byId.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _keepExtraBookings();
   }
+
+  // Cars, showers and shop sales fetched for an older history range (or "load older"):
+  // kept through live updates, which only bring the working window.
+  final Map<String, WashBooking> _extraBookings = {};
+  final Map<String, ShowerRecord> _extraShowers = {};
+  final Map<String, RetailSaleRecord> _extraRetail = {};
+
+  void _keepExtraBookings() {
+    if (_extraBookings.isEmpty) return;
+    final have = {for (final b in _bookings) b.id};
+    final add = _extraBookings.values.where((b) => !have.contains(b.id)).toList();
+    if (add.isNotEmpty) _bookings = [..._bookings, ...add];
+  }
+
+  /// History of a period: its cars, carpets, showers and shop sales are read once (no
+  /// photos) and kept on this phone until the app is reloaded.
+  Future<void> fetchHistoryRange(DateTime start, DateTime end) async {
+    await fetchBookingsForDateRange(start, end);
+    try {
+      for (final r in await _repository.getShowerRecordsInRange(start, end)) {
+        _extraShowers[r.id] = r;
+      }
+    } catch (e) {
+      debugPrint('History showers load failed: $e');
+    }
+    try {
+      for (final r in await _repository.getRetailSalesInRange(start, end)) {
+        _extraRetail[r.id] = r;
+      }
+    } catch (e) {
+      debugPrint('History shop sales load failed: $e');
+    }
+    notifyListeners();
+  }
+
+  /// Showers / shop sales counted for money: the kept lists plus any fetched for a range.
+  List<ShowerRecord> get _moneyShowers {
+    if (_extraShowers.isEmpty) return _showerRecords;
+    final ids = {for (final r in _showerRecords) r.id};
+    return [..._showerRecords, ..._extraShowers.values.where((r) => !ids.contains(r.id))];
+  }
+
+  List<RetailSaleRecord> get _moneyRetail {
+    if (_extraRetail.isEmpty) return _retailSales;
+    final ids = {for (final r in _retailSales) r.id};
+    return [..._retailSales, ..._extraRetail.values.where((r) => !ids.contains(r.id))];
+  }
+
+  /// Showers and shop sales in a period, newest first (history lists).
+  List<ShowerRecord> showerRecordsIn(bool Function(DateTime) inPeriod, {String? deskRole}) => _moneyShowers
+      .where((r) => inPeriod(r.recordedAt) && (deskRole == null || ShowerBatch.deskOfRole(r.recordedByRole) == deskRole))
+      .toList()
+    ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
+
+  List<RetailSaleRecord> retailSalesIn(bool Function(DateTime) inPeriod, {String? deskRole}) => _moneyRetail
+      .where((r) => inPeriod(r.recordedAt) && (deskRole == null || ShowerBatch.deskOfRole(r.recordedByRole) == deskRole))
+      .toList()
+    ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
 
   Future<void> _refreshBookingsAndBays() async {
     _bays = await _repository.getBays();
@@ -8565,6 +8632,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       }
       int addedCount = 0;
       for (final b in older) {
+        _extraBookings[b.id] = b;
+      }
+      for (final b in older) {
         if (!_bookings.any((existing) => existing.id == b.id)) {
           _bookings.add(b);
           addedCount++;
@@ -8588,6 +8658,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
   Future<List<WashBooking>> fetchBookingsForDateRange(DateTime start, DateTime end) async {
     try {
       final list = await _repository.getBookingsForDateRange(start, end);
+      for (final b in list) {
+        _extraBookings[b.id] = b;
+      }
       bool anyAdded = false;
       for (final b in list) {
         if (!_bookings.any((existing) => existing.id == b.id)) {
@@ -8710,6 +8783,24 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       }
       _stockTransactions.removeAt(txIdx);
       notifyListeners();
+      // Saved as an undo row pointing at the exchange (earlier the undo stayed on this phone
+      // and the exchange came back after a reload). Nothing is deleted.
+      try {
+        await _repository.recordStockTransaction(StockTransaction(
+          id: _uid('UNDO'),
+          date: DateTime.now(),
+          itemId: tx.itemId,
+          itemName: tx.itemName,
+          type: 'undo',
+          quantity: tx.quantity,
+          unit: tx.unit,
+          recordedBy: activeStaffFullName ?? 'Storekeeper',
+          notes: 'Undo of ${tx.id}',
+          reversesId: tx.id,
+        ));
+      } catch (e) {
+        debugPrint('Undo save failed: $e');
+      }
     }
   }
 

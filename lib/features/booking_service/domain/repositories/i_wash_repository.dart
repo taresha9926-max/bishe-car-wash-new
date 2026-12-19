@@ -296,6 +296,10 @@ abstract class IInventoryRepository {
   /// every car still in the working window (to drop deleted ones); null = read them all again.
   Future<BookingChanges?> getBookingChanges();
   /// Shower ticket / soap batches: open ones and the last reconciled ones.
+  /// Showers and shop sales of a period (without photos), for history ranges older than
+  /// the money lists the app keeps.
+  Future<List<ShowerRecord>> getShowerRecordsInRange(DateTime from, DateTime to);
+  Future<List<RetailSaleRecord>> getRetailSalesInRange(DateTime from, DateTime to);
   Future<List<ShowerBatch>> getShowerBatches();
   Future<void> insertShowerBatch(ShowerBatch batch);
   /// Saves the reconciliation (status, closed_at/by, counted_left, note) only, never the

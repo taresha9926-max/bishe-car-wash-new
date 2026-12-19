@@ -3940,6 +3940,51 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'histMyDeskOnly': {
+      AppLanguage.en: 'My desk only',
+      AppLanguage.om: 'Kan deeskii koo qofa',
+      AppLanguage.am: 'የእኔ ዴስክ ብቻ',
+    },
+    'histCars': {
+      AppLanguage.en: 'Cars',
+      AppLanguage.om: 'Konkolaataa',
+      AppLanguage.am: 'መኪኖች',
+    },
+    'histCarpets': {
+      AppLanguage.en: 'Carpets',
+      AppLanguage.om: 'Kaarpeetii',
+      AppLanguage.am: 'ምንጣፎች',
+    },
+    'histShowers': {
+      AppLanguage.en: 'Showers',
+      AppLanguage.om: 'Dhiqannaa',
+      AppLanguage.am: 'ሻወር',
+    },
+    'histShop': {
+      AppLanguage.en: 'Shop',
+      AppLanguage.om: 'Suuqii',
+      AppLanguage.am: 'ሱቅ',
+    },
+    'histTotal': {
+      AppLanguage.en: 'Total',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ጠቅላላ',
+    },
+    'histShowerList': {
+      AppLanguage.en: 'Showers in this period',
+      AppLanguage.om: 'Dhiqannaa yeroo kanaa',
+      AppLanguage.am: 'በዚህ ጊዜ ያሉ ሻወሮች',
+    },
+    'histShopList': {
+      AppLanguage.en: 'Shop sales in this period',
+      AppLanguage.om: 'Gurgurtaa suuqii yeroo kanaa',
+      AppLanguage.am: 'በዚህ ጊዜ ያሉ የሱቅ ሽያጮች',
+    },
+    'histNothing': {
+      AppLanguage.en: 'Nothing in this period.',
+      AppLanguage.om: 'Yeroo kana keessa homtuu hin jiru.',
+      AppLanguage.am: 'በዚህ ጊዜ ምንም የለም።',
+    },
     'showerBatchRedCashier': {
       AppLanguage.en: 'Red tickets (Cashier)',
       AppLanguage.om: 'Tikeettii diimaa (Kaashiyeera)',

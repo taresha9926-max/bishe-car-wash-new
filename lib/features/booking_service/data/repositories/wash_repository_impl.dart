@@ -900,7 +900,7 @@ class WashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<StockTransaction>> getStockTransactions() async {
-    return List.unmodifiable(_stockTransactions);
+    return List.unmodifiable(StockTransaction.withoutUndone(_stockTransactions));
   }
 
   @override
@@ -1218,6 +1218,14 @@ class WashRepositoryImpl implements IWashRepository {
 
   @override
   Future<BookingChanges?> getBookingChanges() async => null;
+
+  @override
+  Future<List<ShowerRecord>> getShowerRecordsInRange(DateTime from, DateTime to) async =>
+      _showerRecords.where((r) => !r.recordedAt.isBefore(from) && !r.recordedAt.isAfter(to)).toList();
+
+  @override
+  Future<List<RetailSaleRecord>> getRetailSalesInRange(DateTime from, DateTime to) async =>
+      _retailSales.where((r) => !r.recordedAt.isBefore(from) && !r.recordedAt.isAfter(to)).toList();
 
   final List<ShowerBatch> _showerBatches = [];
 

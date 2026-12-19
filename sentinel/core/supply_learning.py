@@ -244,7 +244,34 @@ class SupplyLearner:
     # ---------- collecting ----------
     def collect_once(self) -> dict:
         added = {"stock": 0, "undone": 0, "jobs": 0, "showers": 0}
-        txs = self._setting("app_config_stock_transactions")
+        # Store movements table (one row each; an undo is a row pointing at the movement it
+        # cancels). Only the rows added since the last read. Older apps: the settings list.
+        mark = self._meta("movements_since")
+        q = ("&created_at=gt." + urllib.parse.quote(mark, safe="")) if mark else ""
+        moves = self.fetch("stock_movements?select=id,moved_at,item_id,item_name,type,quantity,unit,reverses_id,created_at"
+                           f"{q}&order=created_at.asc&limit=5000")
+        txs = None if isinstance(moves, list) else self._setting("app_config_stock_transactions")
+        if isinstance(moves, list):
+            with self._conn() as c:
+                for t in moves:
+                    if not isinstance(t, dict) or not t.get("id"):
+                        continue
+                    if t.get("created_at"):
+                        mark = t["created_at"]
+                    if t.get("reverses_id"):
+                        cur = c.execute("DELETE FROM stock_tx WHERE id=?", (str(t["reverses_id"]),))
+                        added["undone"] += cur.rowcount
+                        continue
+                    at = parse_ts(t.get("moved_at"))
+                    if not at:
+                        continue
+                    cur = c.execute(
+                        "INSERT OR IGNORE INTO stock_tx(id, at, item_id, item_name, type, quantity, unit) VALUES(?,?,?,?,?,?,?)",
+                        (str(t["id"]), at.astimezone(timezone.utc).isoformat(), str(t.get("item_id") or ""),
+                         t.get("item_name"), str(t.get("type") or ""), float(t.get("quantity") or 0), t.get("unit")))
+                    added["stock"] += cur.rowcount
+            if mark:
+                self._meta("movements_since", mark)
         if isinstance(txs, list):
             seen, oldest = set(), None
             with self._conn() as c:
@@ -270,7 +297,20 @@ class SupplyLearner:
                             c.execute("DELETE FROM stock_tx WHERE id=?", (r["id"],))
                             added["undone"] += 1
 
-        showers = self._setting("app_config_shower_records")
+        # Showers: their own table (since Dec 2026); older apps kept them in the settings list.
+        sh_since = urllib.parse.quote((self.now() - timedelta(days=WINDOW_DAYS)).astimezone(timezone.utc)
+                                      .strftime("%Y-%m-%dT%H:%M:%SZ"), safe="")
+        sh_rows = self.fetch(f"shower_records?select=id,recorded_at,user_count&recorded_at=gte.{sh_since}&limit=5000")
+        if isinstance(sh_rows, list):
+            with self._conn() as c:
+                for r in sh_rows:
+                    at = parse_ts(r.get("recorded_at")) if isinstance(r, dict) else None
+                    if not at or not r.get("id"):
+                        continue
+                    cur = c.execute("INSERT OR IGNORE INTO showers(id, at, users) VALUES(?,?,?)",
+                                    (str(r["id"]), at.astimezone(timezone.utc).isoformat(), int(r.get("user_count") or 1)))
+                    added["showers"] += cur.rowcount
+        showers = None if isinstance(sh_rows, list) else self._setting("app_config_shower_records")
         if isinstance(showers, list):
             with self._conn() as c:
                 for s in showers:

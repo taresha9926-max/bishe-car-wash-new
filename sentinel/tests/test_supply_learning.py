@@ -135,6 +135,39 @@ class SupplyLearningTest(unittest.TestCase):
         self.assertNotIn("EXCH-new", ids)    # undone in the app (newer than the oldest in its list)
         self.assertIn("EXCH-newer", ids)
 
+    def test_store_movements_table_and_undo_rows(self):
+        # The app now saves each movement as its own row; an undo is a row pointing at it.
+        rows = [
+            {"id": "EX-1", "moved_at": iso(3), "item_id": "CS-009", "item_name": "Shampoo", "type": "emptyExchangeConsumption",
+             "quantity": 1, "unit": "Liters", "reverses_id": None, "created_at": "2026-12-19T10:00:00+00:00"},
+            {"id": "EX-2", "moved_at": iso(2), "item_id": "CS-009", "item_name": "Shampoo", "type": "emptyExchangeConsumption",
+             "quantity": 1, "unit": "Liters", "reverses_id": None, "created_at": "2026-12-19T10:01:00+00:00"},
+            {"id": "UNDO-1", "moved_at": iso(2), "item_id": "CS-009", "item_name": "Shampoo", "type": "undo",
+             "quantity": 1, "unit": "Liters", "reverses_id": "EX-2", "created_at": "2026-12-19T10:02:00+00:00"},
+        ]
+        asked = []
+        base = self.sb.fetch
+
+        def fetch(endpoint):
+            asked.append(endpoint)
+            if endpoint.startswith("stock_movements?"):
+                return [r for r in rows if "created_at=gt." not in endpoint]
+            if endpoint.startswith("shower_records?"):
+                return [{"id": "SHW-1", "recorded_at": iso(1), "user_count": 3}]
+            return base(endpoint)
+
+        self.learner.fetch = fetch
+        added = self.learner.collect_once()
+        self.assertEqual(added["stock"], 2)
+        self.assertEqual(added["undone"], 1)
+        self.assertEqual(added["showers"], 1)
+        with self.learner._conn() as c:
+            ids = {r["id"] for r in c.execute("SELECT id FROM stock_tx")}
+        self.assertEqual(ids, {"EX-1"})
+        # The next read asks only for rows added since the last one.
+        self.learner.collect_once()
+        self.assertTrue(any("created_at=gt." in e for e in asked if e.startswith("stock_movements?")))
+
     def test_no_write_when_write_back_off(self):
         self.learner.write_back = False
         self._basic_cars(5)
