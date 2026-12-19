@@ -2948,31 +2948,63 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<ConsumableItem>> getConsumables() async {
-    final rawJson = await _getStaffConfigPayload('app_config_consumables');
-    if (rawJson != null) {
-      try {
-        final dynamic decoded = jsonDecode(rawJson);
-        if (decoded is List) {
-          return decoded.whereType<Map>().map((e) => ConsumableItem.fromJson(Map<String, dynamic>.from(e))).toList();
-        }
-      } catch (e) {
-        debugPrint('Supabase decode consumables exception: $e');
+    final server = await _serverConsumables();
+    if (server != null) {
+      // Keep this phone's copy up to date with the server.
+      for (final c in server) {
+        await _fallbackLocalRepo.saveConsumable(c);
       }
+      return server;
     }
     return _fallbackLocalRepo.getConsumables();
   }
 
+  Future<List<ConsumableItem>?> _serverConsumables() async {
+    final rawJson = await _getStaffConfigPayload('app_config_consumables');
+    if (rawJson == null) return null;
+    try {
+      final dynamic decoded = jsonDecode(rawJson);
+      if (decoded is List) {
+        return decoded.whereType<Map>().map((e) => ConsumableItem.fromJson(Map<String, dynamic>.from(e))).toList();
+      }
+    } catch (e) {
+      debugPrint('Supabase decode consumables exception: $e');
+    }
+    return null;
+  }
+
+  /// Saves one store item: the server's list is read fresh and only this item changes.
+  /// (Earlier the whole list was written from this phone's own copy, so a shower soap on a
+  /// desk put every other item back to that desk's old numbers, e.g. undoing a float.)
   @override
   Future<void> saveConsumable(ConsumableItem item) async {
     await _fallbackLocalRepo.saveConsumable(item);
-    final all = await _fallbackLocalRepo.getConsumables();
+    final server = await _serverConsumables();
+    final List<ConsumableItem> all;
+    if (server == null) {
+      all = List.of(await _fallbackLocalRepo.getConsumables());
+    } else {
+      final i = server.indexWhere((c) => c.id == item.id);
+      all = List.of(server);
+      if (i == -1) {
+        all.add(item);
+      } else {
+        all[i] = item;
+      }
+      for (final c in all) {
+        await _fallbackLocalRepo.saveConsumable(c);
+      }
+    }
     await _saveStaffConfigPayload('app_config_consumables', jsonEncode(all.map((c) => c.toJson()).toList()));
   }
 
   @override
   Future<void> deleteConsumable(String id) async {
     await _fallbackLocalRepo.deleteConsumable(id);
-    final all = await _fallbackLocalRepo.getConsumables();
+    final server = await _serverConsumables();
+    final all = server == null
+        ? List.of(await _fallbackLocalRepo.getConsumables())
+        : server.where((c) => c.id != id).toList();
     await _saveStaffConfigPayload('app_config_consumables', jsonEncode(all.map((c) => c.toJson()).toList()));
   }
 
