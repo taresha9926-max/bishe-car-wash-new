@@ -74,6 +74,7 @@ import 'package:bishe_car_wash/features/inventory/data/datasources/initial_inven
 
 part 'parts/state_core.dart';
 part 'parts/retail_desk_part.dart';
+part 'parts/washer_holdings_part.dart';
 part 'parts/store_part.dart';
 
 enum ActiveServiceDivision {
@@ -97,7 +98,7 @@ class RetailStockException implements Exception {
   String toString() => 'Not enough $itemName on the desk card (available: $available)';
 }
 
-class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
+class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _WasherHoldingsPart {
   final IWashRepository _repository;
 
   AppStateNotifier({required IWashRepository repository}) : _repository = repository {

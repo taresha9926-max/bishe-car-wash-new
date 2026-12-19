@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/inventory/presentation/widgets/washer_holdings_panel.dart';
 import 'package:bishe_car_wash/core/widgets/shower_batch_widgets.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:flutter/material.dart';
@@ -200,7 +201,11 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         .where((t) => (t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption') && isToday(t.date))
         .fold<double>(0, (s, t) => s + t.totalCostEtb);
     final periodLabel = _homeRangeLabel(state);
-    final actionCount = (outOfStock > 0 ? 1 : 0) + (lowStock > 0 ? 1 : 0) + (needService > 0 ? 1 : 0);
+    final washerToCheck = (state.washerHoldingsToCheck as List).length;
+    final washerHeld = (state.washerHoldings as List).length;
+    final spotCheckDue = state.washerSpotCheckDue as bool;
+    final actionCount = (outOfStock > 0 ? 1 : 0) + (lowStock > 0 ? 1 : 0) + (needService > 0 ? 1 : 0) +
+        (washerToCheck > 0 ? 1 : 0) + (spotCheckDue ? 1 : 0);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -261,6 +266,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             fact1: state.storekeeperClosingToday != null ? state.tr('skcClosedToday') : state.tr('skcNotClosed'),
             fact2: state.tr('skcHint'),
             onTap: () => _open('closing'),
+          ),
+          GlanceSectionTile(
+            key: const ValueKey('store_section_washer'),
+            icon: PhosphorIconsRegular.handshake,
+            color: const Color(0xFF22C55E),
+            label: state.tr('whTitle'),
+            fact1: '${state.tr('whItemsHeld')}: $washerHeld',
+            fact2: washerToCheck > 0 ? '${state.tr('whToCheck')}: $washerToCheck' : state.tr('whTitleShortHint'),
+            onTap: () => _open('washer'),
           ),
           GlanceSectionTile(
             key: const ValueKey('store_section_refill'),
@@ -358,6 +372,20 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         },
                       ),
                     ),
+                  if (washerToCheck > 0 || spotCheckDue)
+                    FadeSlideIn(
+                      index: 3,
+                      child: GlanceActionRow(
+                        icon: PhosphorIconsRegular.handshake,
+                        color: const Color(0xFF22C55E),
+                        title: spotCheckDue && washerToCheck == 0
+                            ? state.tr('whWeeklyDue')
+                            : '${state.tr('whToCheck')} ($washerToCheck)',
+                        buttonLabel: state.tr('glanceOpen'),
+                        buttonKey: const ValueKey('store_action_washer'),
+                        onTap: () => _open('washer'),
+                      ),
+                    ),
                   if (actionCount == 0) GlanceAllClear(label: state.tr('allClearNothingWaiting')),
                   const SizedBox(height: 12),
                   // Shower soaps batch: one soap per shower person paid at either desk.
@@ -386,12 +414,14 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       'stock' => (state.tr('storeroomStockTab') as String, PhosphorIconsRegular.package, AppColors.liquidCyanNeon),
       'supplies' => (state.tr('supSectionStore') as String, PhosphorIconsRegular.flask, const Color(0xFFFBBF24)),
       'closing' => (state.tr('skcTitle') as String, PhosphorIconsRegular.lock, const Color(0xFF0D9488)),
+      'washer' => (state.tr('whTitle') as String, PhosphorIconsRegular.handshake, const Color(0xFF22C55E)),
       _ => (state.tr('fixedAssetsTab') as String, PhosphorIconsRegular.wrench, const Color(0xFFD8B4FE)),
     };
     final Widget content = switch (id) {
       'refill' => _buildRapidRefillTab(context, state, isMobile),
       'stock' => _buildStoreroomStockTab(context, state, isMobile),
       'closing' => StorekeeperClosingPanel(state: state, isMobile: isMobile),
+      'washer' => WasherHoldingsPanel(state: state, isMobile: isMobile),
       'supplies' => Column(children: [
           Padding(
             padding: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 12, isMobile ? 12 : 24, 0),

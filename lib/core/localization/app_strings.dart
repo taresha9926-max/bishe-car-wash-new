@@ -3940,6 +3940,146 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'whTitle': {
+      AppLanguage.en: 'With the head washer',
+      AppLanguage.om: 'Harka hogganaa dhiqattootaa',
+      AppLanguage.am: 'በዋና አጣቢው እጅ',
+    },
+    'whTitleHint': {
+      AppLanguage.en: 'What the head washer holds from the store. Each empty he brings back is swapped for a full one, so his float stays the same.',
+      AppLanguage.om: 'Wanta hogganaan dhiqattootaa kuusaa irraa qabu. Duwwaan deebi\'u hundi guutuun bakka bu\'a, kanaaf qabeenyi isaa hin jijjiiramu.',
+      AppLanguage.am: 'ዋና አጣቢው ከመጋዘን የያዛቸው። የሚመልሰው ባዶ ሁሉ በሙሉ ስለሚተካ የያዘው መጠን አይለወጥም።',
+    },
+    'whTitleShortHint': {
+      AppLanguage.en: 'Floats, exchanges and spot checks',
+      AppLanguage.om: 'Kennaa, jijjiirraa fi to\'annoo',
+      AppLanguage.am: 'የተሰጡ፣ ልውውጦችና ድንገተኛ ቁጥጥር',
+    },
+    'whItemsHeld': {
+      AppLanguage.en: 'Items held',
+      AppLanguage.om: 'Meeshaalee qabaman',
+      AppLanguage.am: 'የተያዙ እቃዎች',
+    },
+    'whToCheck': {
+      AppLanguage.en: 'Items to check',
+      AppLanguage.om: 'Meeshaalee to\'atamuu qaban',
+      AppLanguage.am: 'መፈተሽ ያለባቸው እቃዎች',
+    },
+    'whWeeklyDue': {
+      AppLanguage.en: 'Weekly spot check due: count what the head washer holds.',
+      AppLanguage.om: 'To\'annoon torbanii ga\'eera: wanta hogganaan qabu lakkaa\'i.',
+      AppLanguage.am: 'ሳምንታዊ ቁጥጥር ደርሷል፦ ዋና አጣቢው የያዘውን ይቁጠሩ።',
+    },
+    'whNothing': {
+      AppLanguage.en: 'Nothing given to the head washer yet. Use Issue initial float in Rapid refill.',
+      AppLanguage.om: 'Ammaaf hogganaaf homtuu hin kennamne. Rapid refill keessatti Issue initial float fayyadami.',
+      AppLanguage.am: 'ለዋና አጣቢው እስካሁን ምንም አልተሰጠም። በፈጣን መሙያ ውስጥ የመነሻ እቃ መስጫን ይጠቀሙ።',
+    },
+    'whGiven': {
+      AppLanguage.en: 'Float given',
+      AppLanguage.om: 'Kenname',
+      AppLanguage.am: 'የተሰጠበት',
+    },
+    'whBy': {
+      AppLanguage.en: 'by',
+      AppLanguage.om: 'kan',
+      AppLanguage.am: 'በ',
+    },
+    'whExchanges': {
+      AppLanguage.en: 'Exchanges (90 days)',
+      AppLanguage.om: 'Jijjiirraa (guyyaa 90)',
+      AppLanguage.am: 'ልውውጦች (90 ቀን)',
+    },
+    'whLastExchange': {
+      AppLanguage.en: 'Last exchange',
+      AppLanguage.om: 'Jijjiirraa dhumaa',
+      AppLanguage.am: 'የመጨረሻ ልውውጥ',
+    },
+    'whUsualDays': {
+      AppLanguage.en: 'Usual days between',
+      AppLanguage.om: 'Guyyoota idilee gidduu',
+      AppLanguage.am: 'የተለመደ የቀናት ልዩነት',
+    },
+    'whLastCheck': {
+      AppLanguage.en: 'Last spot check',
+      AppLanguage.om: 'To\'annoo dhumaa',
+      AppLanguage.am: 'የመጨረሻ ቁጥጥር',
+    },
+    'whCheckSlow': {
+      AppLanguage.en: 'Check: much longer than usual without an exchange.',
+      AppLanguage.om: 'To\'adhu: yeroo idilee caalaa jijjiirraa malee turee.',
+      AppLanguage.am: 'ይፈትሹ፦ ከተለመደው በላይ ያለ ልውውጥ ቆይቷል።',
+    },
+    'whCheckFast': {
+      AppLanguage.en: 'Check: exchanged much sooner than usual.',
+      AppLanguage.om: 'To\'adhu: yeroo idilee dura jijjiirameera.',
+      AppLanguage.am: 'ይፈትሹ፦ ከተለመደው ቀድሞ ተለውጧል።',
+    },
+    'whHistory': {
+      AppLanguage.en: 'History',
+      AppLanguage.om: 'Seenaa',
+      AppLanguage.am: 'ታሪክ',
+    },
+    'whSpotCheck': {
+      AppLanguage.en: 'Spot check',
+      AppLanguage.om: 'To\'annoo',
+      AppLanguage.am: 'ድንገተኛ ቁጥጥር',
+    },
+    'whKindFloat': {
+      AppLanguage.en: 'Float',
+      AppLanguage.om: 'Kennaa',
+      AppLanguage.am: 'መነሻ',
+    },
+    'whKindCheck': {
+      AppLanguage.en: 'Spot check',
+      AppLanguage.om: 'To\'annoo',
+      AppLanguage.am: 'ቁጥጥር',
+    },
+    'whKindExchange': {
+      AppLanguage.en: 'Exchange',
+      AppLanguage.om: 'Jijjiirraa',
+      AppLanguage.am: 'ልውውጥ',
+    },
+    'whFloat': {
+      AppLanguage.en: 'Float',
+      AppLanguage.om: 'Kennaa',
+      AppLanguage.am: 'የተሰጠ መጠን',
+    },
+    'whCountHint': {
+      AppLanguage.en: 'Count the full, partly used and empty containers he holds.',
+      AppLanguage.om: 'Kuusaa guutuu, walakkaa fi duwwaa inni qabu lakkaa\'i.',
+      AppLanguage.am: 'የያዛቸውን ሙሉ፣ በከፊል የተጠቀሙና ባዶ እቃዎች ይቁጠሩ።',
+    },
+    'whCounted': {
+      AppLanguage.en: 'Counted',
+      AppLanguage.om: 'Lakkaa\'ame',
+      AppLanguage.am: 'የተቆጠረ',
+    },
+    'whHeadWasher': {
+      AppLanguage.en: 'Head washer',
+      AppLanguage.om: 'Hogganaa dhiqattootaa',
+      AppLanguage.am: 'ዋና አጣቢ',
+    },
+    'whSaved': {
+      AppLanguage.en: 'Spot check saved.',
+      AppLanguage.om: 'To\'annoon olkaa\'ameera.',
+      AppLanguage.am: 'ቁጥጥሩ ተቀምጧል።',
+    },
+    'whSave': {
+      AppLanguage.en: 'Save',
+      AppLanguage.om: 'Olkaa\'i',
+      AppLanguage.am: 'አስቀምጥ',
+    },
+    'spotCheckStoreOnly': {
+      AppLanguage.en: 'Only the Storekeeper or the Admin records a spot check.',
+      AppLanguage.om: 'Kuusaa ykn Bulchaa qofatu galmeessa.',
+      AppLanguage.am: 'ቁጥጥሩን የሚመዘግበው ንብረት ጠባቂው ወይም አስተዳዳሪው ብቻ ነው።',
+    },
+    'spotCheckNoFloat': {
+      AppLanguage.en: 'Nothing of this item was given to the head washer.',
+      AppLanguage.om: 'Meeshaan kun hogganaaf hin kennamne.',
+      AppLanguage.am: 'ይህ እቃ ለዋና አጣቢው አልተሰጠም።',
+    },
     'histMyDeskOnly': {
       AppLanguage.en: 'My desk only',
       AppLanguage.om: 'Kan deeskii koo qofa',

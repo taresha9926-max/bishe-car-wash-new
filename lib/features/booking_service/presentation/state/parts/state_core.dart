@@ -14,6 +14,7 @@ abstract class _StateCore extends ChangeNotifier {
   abstract List<RetailItem> _retailItems;
   abstract List<StockTransaction> _stockTransactions;
 
+  String tr(String key);
   bool _verifyHandoverOtp(String? expectedOtp, String? enteredOtp);
   Future<void> _saveRetailStock(String itemId, int delta, {double? unitCost});
 
