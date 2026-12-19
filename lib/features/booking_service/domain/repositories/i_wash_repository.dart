@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
@@ -155,6 +156,11 @@ abstract class IStaffRepository {
   StaffSession? get currentStaffSession;
   String? get lastAuthFailure;
   int get pendingWriteCount;
+  /// Saves the server refused (not a network drop): shown to staff, with retry / dismiss.
+  List<PendingWrite> get refusedSaves;
+  /// Sends a refused save again; true when the server took it (then it leaves the list).
+  Future<bool> retryRefusedSave(int index);
+  void dismissRefusedSave(int index);
   Future<int> flushPendingWrites();
   Future<void> signOutStaff();
 
@@ -295,11 +301,14 @@ abstract class IInventoryRepository {
   /// Cars changed since the last booking read (needs the updated_at column) plus the ids of
   /// every car still in the working window (to drop deleted ones); null = read them all again.
   Future<BookingChanges?> getBookingChanges();
+  /// One bank SMS by its reference (any age), or null.
+  Future<BankIncomingTransaction?> getBankSmsByRef(String ref);
   /// Shower ticket / soap batches: open ones and the last reconciled ones.
   /// Showers and shop sales of a period (without photos), for history ranges older than
   /// the money lists the app keeps.
   Future<List<ShowerRecord>> getShowerRecordsInRange(DateTime from, DateTime to);
   Future<List<RetailSaleRecord>> getRetailSalesInRange(DateTime from, DateTime to);
+  Future<List<PettyCashExpense>> getPettyCashInRange(DateTime from, DateTime to);
   Future<List<ShowerBatch>> getShowerBatches();
   Future<void> insertShowerBatch(ShowerBatch batch);
   /// Saves the reconciliation (status, closed_at/by, counted_left, note) only, never the

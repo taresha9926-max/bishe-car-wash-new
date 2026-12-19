@@ -192,7 +192,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     required Map<String, dynamic> payload,
   }) {
     final req = PendingApprovalRequest(
-      id: 'REQ-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('REQ'),
       actionType: actionType,
       title: title,
       description: description,
@@ -974,7 +974,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
 
     final entry = CustomerFeedback(
-      id: 'FDB-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('FDB'),
       stars: stars.clamp(1, 4),
       comment: comment.trim(),
       customerName: customerName.trim(),
@@ -1215,6 +1215,35 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   /// True when the offline queue is full and new saves are being refused.
   bool get pendingQueueFull => PendingWriteQueue.isFull;
+
+  /// Saves the server refused (rules or wrong data, not a network drop). Shown to staff as
+  /// "not saved" so nothing is lost silently; they can send one again or remove it.
+  List<PendingWrite> get refusedSaves => _repository.refusedSaves;
+  int get refusedSaveCount => _currentRole == UserRole.customer ? 0 : _repository.refusedSaves.length;
+
+  Future<bool> retryRefusedSave(int index) async {
+    final ok = await _repository.retryRefusedSave(index);
+    if (ok) await syncStationState(force: true);
+    notifyListeners();
+    return ok;
+  }
+
+  void dismissRefusedSave(int index) {
+    final list = _repository.refusedSaves;
+    if (index < 0 || index >= list.length) return;
+    final w = list[index];
+    logStaffAction(
+      staffName: activeStaffFullName ?? currentRole.displayName,
+      role: currentRole,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Not-saved change removed • ${w.method} ${w.endpoint.split('?').first}',
+      stepTrail: ['Queued: ${w.queuedAt.toIso8601String()}', 'Server said: ${w.body?['__error'] ?? ''}'],
+      anomalyWarning: 'A change the server refused was removed without being saved',
+      isPotentialMistake: true,
+    );
+    _repository.dismissRefusedSave(index);
+    notifyListeners();
+  }
 
   // Currently active customer booking (for live tracking in Customer UI)
   String? _activeTrackingBookingId;
@@ -1916,7 +1945,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       unitCostEtb: effectiveCost,
     );
     final tx = StockTransaction(
-      id: 'STX-RTL-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('STX-RTL'),
       date: DateTime.now(),
       itemId: current.id,
       itemName: current.name,
@@ -2274,7 +2303,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       bookings: _moneyBookings,
       showers: _moneyShowers,
       retail: _moneyRetail,
-      pettyCash: _pettyCashExpenses,
+      pettyCash: _moneyPetty,
       deposits: _bankDeposits,
       scope: scope,
       commissionRate: _teamCommissionRate,
@@ -3020,6 +3049,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         return !at.isBefore(from) && !at.isAfter(end);
       }).toList();
       _washerMonthRows = washerPoolRowsFor(_monthBookings);
+      // The month's showers, shop sales and petty cash, read once from the server: the
+      // phone's own lists hold only the newest 300 (a month has more, e.g. showers).
+      await _loadMonthSmallMoney(from, end);
       try {
         _monthTransfers = await _repository.getAccountTransfersInRange(from, end.add(const Duration(seconds: 1)));
       } catch (e) {
@@ -3061,7 +3093,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   double get autoMiscExpense {
     final from = _payrollFrom;
     final end = DateTime(_payrollTo.year, _payrollTo.month, _payrollTo.day, 23, 59, 59);
-    return _pettyCashExpenses
+    return _moneyPetty
         .where((e) => !e.loggedAt.isBefore(from) && !e.loggedAt.isAfter(end))
         .fold<double>(0, (s, e) => s + e.amount);
   }
@@ -3174,13 +3206,13 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
           brTips += tip;
       }
     }
-    for (final r in _retailSales) {
+    for (final r in _moneyRetail) {
       if (!r.isDigital || !inRange(r.recordedAt)) continue;
       final k = _accountKey(r.paidToPhone);
       if (k == 'manager') mgr += r.totalAmount;
       if (k == 'brighten') br += r.totalAmount;
     }
-    for (final sh in _showerRecords) {
+    for (final sh in _moneyShowers) {
       if (!sh.isDigital || !inRange(sh.recordedAt)) continue;
       final k = _accountKey(sh.paidToPhone);
       if (k == 'manager') mgr += sh.totalAmount;
@@ -4035,7 +4067,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final screenshot = voucherScreenshot ?? receiptScreenshot;
     final expense = PettyCashExpense(
       // Full timestamp: the id is the table's key, so it must not repeat.
-      id: 'PCE-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('PCE'),
       amount: amount,
       category: category,
       reason: reason,
@@ -4662,7 +4694,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final bankName = accountKey == 'account_b' ? 'Awash Bank' : 'Commercial Bank of Ethiopia (CBE)';
 
     final deposit = BankDepositRecord(
-      id: 'dep-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('dep'),
       amount: amount,
       accountKey: accountKey,
       accountName: accountName,
@@ -6064,6 +6096,24 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
   }
 
+  /// The activity log from the server (only new rows after the first read). Keeps this
+  /// phone's own list when the server gives nothing (desks cannot read others' actions).
+  Future<bool> _reloadStaffActions() async {
+    try {
+      final actions = await _repository.getStaffActions();
+      if (actions.isEmpty) return false;
+      final ids = {for (final a in actions) a.id};
+      final mine = _recentStaffActions.where((a) => !ids.contains(a.id));
+      final merged = [...actions, ...mine]..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      _recentStaffActions
+        ..clear()
+        ..addAll(merged.take(200));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Reloads just the data of the areas another device changed. True when something was read.
   Future<bool> _reloadChangedAreas(Set<String> areas) async {
     var read = false;
@@ -6074,12 +6124,22 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     if (areas.contains('money')) {
       await loadShowerBatches();
     }
+    // Activity log (its own table and area): only the Admin and the Accountant read it.
+    if ((areas.contains('activity') || areas.contains('settings')) &&
+        (_currentRole == UserRole.admin || _currentRole == UserRole.accountant)) {
+      if (await _reloadStaffActions()) read = true;
+    }
     if (areas.contains('store')) {
       await loadStockPurchases();
       await _loadRetailItemsTable();
       // Store movements (their own table): only the rows added since the last read.
       try {
         _stockTransactions = List.from(await _repository.getStockTransactions());
+      } catch (_) {}
+      // Store items (their own table).
+      try {
+        final consumables = await _repository.getConsumables();
+        if (consumables.isNotEmpty) _consumables = List.from(consumables);
       } catch (_) {}
       read = true;
     }
@@ -6109,14 +6169,6 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       } catch (_) {}
       try {
         _stockTransactions = List.from(await _repository.getStockTransactions());
-      } catch (_) {}
-      try {
-        final actions = await _repository.getStaffActions();
-        if (actions.isNotEmpty) {
-          _recentStaffActions
-            ..clear()
-            ..addAll(actions);
-        }
       } catch (_) {}
       try {
         final creds = await _repository.getStaffCredentials();
@@ -6298,15 +6350,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
           stateChanged = true;
         }
 
-        try {
-          final actions = await _repository.getStaffActions();
-          if (actions.isNotEmpty) {
-            _recentStaffActions
-              ..clear()
-              ..addAll(actions);
-            stateChanged = true;
-          }
-        } catch (_) {}
+        if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
+          if (await _reloadStaffActions()) stateChanged = true;
+        }
 
         try {
           final assets = await _repository.getFixedAssets();
@@ -7307,6 +7353,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     // If a transaction reference is provided, check if it already matches an incoming bank transaction
     String effectiveStatus = verificationStatus ?? 'unverified';
     if (transactionRef != null && transactionRef.trim().isNotEmpty) {
+      await lookupBankSms(transactionRef);
       final cleanRef = transactionRef.trim().toLowerCase();
       final hasBankMatch = _bankIncomingTransactions.any((tx) => tx.refNo.trim().toLowerCase() == cleanRef);
       if (hasBankMatch) {
@@ -7857,7 +7904,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
 
     await _saveDeletedRecord(DeletedRecord(
-      id: 'DEL-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('DEL'),
       deletedAt: DateTime.now(),
       deletedBy: who,
       kind: b.isCarpet ? 'carpet' : 'car',
@@ -7891,7 +7938,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     if (mark != null) undone.add(mark);
     await cancelRetailSale(saleId: saleId, reason: reason.trim(), cancelledByStaff: who, cancelledByRole: UserRole.admin);
     await _saveDeletedRecord(DeletedRecord(
-      id: 'DEL-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('DEL'),
       deletedAt: DateTime.now(),
       deletedBy: who,
       kind: 'retail',
@@ -7925,7 +7972,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     if (mark != null) undone.add(mark);
     await deleteShowerRecord(recordId);
     await _saveDeletedRecord(DeletedRecord(
-      id: 'DEL-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('DEL'),
       deletedAt: DateTime.now(),
       deletedBy: who,
       kind: 'shower',
@@ -7965,6 +8012,20 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   /// Shows every bank SMS the server returns. (Earlier builds kept a hidden-list in the
   /// browser, so SMS whose server delete was refused vanished on that device only.)
+  /// Looks a payment reference up on the server when it is not among the newest bank SMS this
+  /// phone holds (an older SMS was missed and a paid transfer shown as pending).
+  Future<void> lookupBankSms(String ref) async {
+    final r = ref.trim().toLowerCase();
+    if (r.isEmpty || _bankIncomingTransactions.any((t) => t.refNo.trim().toLowerCase() == r)) return;
+    try {
+      final tx = await _repository.getBankSmsByRef(ref);
+      if (tx != null && !_bankIncomingTransactions.any((t) => t.id == tx.id)) {
+        _bankIncomingTransactions = [..._bankIncomingTransactions, tx];
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   Future<void> fetchBankIncomingTransactions() async {
     try {
       final txs = await _repository.getBankIncomingTransactions();
@@ -8516,6 +8577,38 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     notifyListeners();
   }
 
+  final Map<String, PettyCashExpense> _extraPetty = {};
+
+  Future<void> _loadMonthSmallMoney(DateTime from, DateTime end) async {
+    try {
+      for (final r in await _repository.getShowerRecordsInRange(from, end)) {
+        _extraShowers[r.id] = r;
+      }
+    } catch (e) {
+      debugPrint('Month showers load failed: $e');
+    }
+    try {
+      for (final r in await _repository.getRetailSalesInRange(from, end)) {
+        _extraRetail[r.id] = r;
+      }
+    } catch (e) {
+      debugPrint('Month shop sales load failed: $e');
+    }
+    try {
+      for (final e in await _repository.getPettyCashInRange(from, end)) {
+        _extraPetty[e.id] = e;
+      }
+    } catch (e) {
+      debugPrint('Month petty cash load failed: $e');
+    }
+  }
+
+  List<PettyCashExpense> get _moneyPetty {
+    if (_extraPetty.isEmpty) return _pettyCashExpenses;
+    final ids = {for (final e in _pettyCashExpenses) e.id};
+    return [..._pettyCashExpenses, ..._extraPetty.values.where((e) => !ids.contains(e.id))];
+  }
+
   /// Showers / shop sales counted for money: the kept lists plus any fetched for a range.
   List<ShowerRecord> get _moneyShowers {
     if (_extraShowers.isEmpty) return _showerRecords;
@@ -8749,7 +8842,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       _consumables[idx] = updated;
 
       final tx = StockTransaction(
-        id: 'STX-${DateTime.now().millisecondsSinceEpoch}',
+        id: _uid('STX'),
         date: DateTime.now(),
         itemId: item.id,
         itemName: item.name,
@@ -8819,7 +8912,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       _consumables[idx] = updated;
 
       final tx = StockTransaction(
-        id: 'FLT-${DateTime.now().millisecondsSinceEpoch}',
+        id: _uid('FLT'),
         date: DateTime.now(),
         itemId: item.id,
         itemName: item.name,
@@ -8855,7 +8948,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       _consumables[idx] = updated;
 
       final tx = StockTransaction(
-        id: 'EXCH-${DateTime.now().millisecondsSinceEpoch}',
+        id: _uid('EXCH'),
         date: DateTime.now(),
         itemId: item.id,
         itemName: item.name,
@@ -8908,7 +9001,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     String notes = '',
   }) async {
     final handover = DailyHandover(
-      id: 'DHO-${DateTime.now().millisecondsSinceEpoch}',
+      id: _uid('DHO'),
       date: DateTime.now(),
       washerTeamLeaderName: washerTeamLeaderName,
       issuedQuantities: issuedQuantities,

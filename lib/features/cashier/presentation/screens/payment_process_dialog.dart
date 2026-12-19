@@ -1162,7 +1162,8 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
       }
     }
 
-    // Check against live incoming bank transactions
+    // Check against live incoming bank transactions (an older SMS is looked up on the server).
+    if ((refCode ?? '').trim().isNotEmpty) await state.lookupBankSms(refCode!.trim());
     final cleanRef = (refCode ?? '').trim().toLowerCase();
 
     // Strict Double Receipt Reference Protection (Bookings, Retail, and Shower)

@@ -3940,6 +3940,51 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'notSavedBanner': {
+      AppLanguage.en: 'change(s) were not saved on the server. Tap to see.',
+      AppLanguage.om: 'jijjiirama(ni) sarvara irratti hin olkaa\'amne. Ilaaluuf tuqi.',
+      AppLanguage.am: 'ለውጥ(ጦች) በሰርቨሩ ላይ አልተቀመጡም። ለማየት ይንኩ።',
+    },
+    'notSavedOpen': {
+      AppLanguage.en: 'Show',
+      AppLanguage.om: 'Agarsiisi',
+      AppLanguage.am: 'አሳይ',
+    },
+    'notSavedTitle': {
+      AppLanguage.en: 'Changes not saved',
+      AppLanguage.om: 'Jijjiiramoota hin olkaa\'amne',
+      AppLanguage.am: 'ያልተቀመጡ ለውጦች',
+    },
+    'notSavedNone': {
+      AppLanguage.en: 'Nothing waiting.',
+      AppLanguage.om: 'Homtuu hin eegu.',
+      AppLanguage.am: 'ምንም የሚጠብቅ የለም።',
+    },
+    'notSavedHint': {
+      AppLanguage.en: 'The server refused these changes. Send again once the cause is fixed, or remove them (the Admin is told).',
+      AppLanguage.om: 'Sarvarri jijjiiramoota kana dideera. Sababni erga sirreeffamee booda irra deebi\'ii ergi, ykn haqi (Bulchaan ni beeksifama).',
+      AppLanguage.am: 'ሰርቨሩ እነዚህን ለውጦች አልተቀበለም። ምክንያቱ ከተስተካከለ በኋላ እንደገና ይላኩ ወይም ያስወግዱ (አስተዳዳሪው ይነገረዋል)።',
+    },
+    'notSavedRetry': {
+      AppLanguage.en: 'Send again',
+      AppLanguage.om: 'Irra deebi\'ii ergi',
+      AppLanguage.am: 'እንደገና ላክ',
+    },
+    'notSavedRemove': {
+      AppLanguage.en: 'Remove',
+      AppLanguage.om: 'Haqi',
+      AppLanguage.am: 'አስወግድ',
+    },
+    'notSavedRetryOk': {
+      AppLanguage.en: 'Saved.',
+      AppLanguage.om: 'Olkaa\'ameera.',
+      AppLanguage.am: 'ተቀምጧል።',
+    },
+    'notSavedRetryFail': {
+      AppLanguage.en: 'Still refused. Tell the Admin.',
+      AppLanguage.om: 'Ammallee didameera. Bulchaatti himi.',
+      AppLanguage.am: 'አሁንም አልተቀበለም። ለአስተዳዳሪው ይንገሩ።',
+    },
     'whTitle': {
       AppLanguage.en: 'With the head washer',
       AppLanguage.om: 'Harka hogganaa dhiqattootaa',

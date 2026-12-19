@@ -102,6 +102,16 @@ class PendingWriteQueue {
 
   static void replaceAll(List<PendingWrite> items) => _save(items);
 
+  /// Saves the server refused, oldest first (shown to staff as "not saved").
+  static List<PendingWrite> get failed => load(failedKey);
+
+  static void removeFailedAt(int index) {
+    final failed = load(failedKey);
+    if (index < 0 || index >= failed.length) return;
+    failed.removeAt(index);
+    _save(failed, failedKey);
+  }
+
   /// A save the server refused (not a network problem). Kept for the Sentinel /
   /// developer to inspect instead of being retried forever.
   static void moveToFailed(PendingWrite w, String reason) {

@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/core/widgets/not_saved_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
@@ -50,6 +51,11 @@ class RoleShellScreen extends StatelessWidget {
       case UserRole.accountant:
         body = const AccountantDashboardScreen();
         break;
+    }
+
+    // Staff only: changes the server refused are shown, never lost silently.
+    if (currentRole != UserRole.customer && (state.refusedSaveCount as int) > 0) {
+      body = Column(children: [NotSavedBanner(state: state), Expanded(child: body)]);
     }
 
     // Staff only: show when working without internet or when saves are waiting.

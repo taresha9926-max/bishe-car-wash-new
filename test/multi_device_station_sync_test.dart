@@ -200,7 +200,9 @@ void main() {
         stepTrail: ['Customer: Derartu', 'Package: Standard', 'Bay: 1 assigned'],
       );
 
-      // Super AI terminal on desktop syncs telemetry
+      // Super AI terminal on desktop (the Admin: only the Admin and the Accountant read the
+      // activity log) syncs telemetry
+      terminalSuperAi.switchRole(UserRole.admin);
       await terminalSuperAi.syncStationState(force: true);
 
       // Super AI central controller sees the live event from Terminal 1

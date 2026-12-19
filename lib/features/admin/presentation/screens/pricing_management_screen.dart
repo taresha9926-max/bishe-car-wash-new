@@ -1539,7 +1539,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               final minThresh = double.tryParse(thresholdController.text.trim()) ?? 5.0;
 
               final newItem = ConsumableItem(
-                id: 'CS-${DateTime.now().millisecondsSinceEpoch}',
+                id: 'CS-${DateTime.now().microsecondsSinceEpoch}',
                 name: name,
                 nameAmharic: nameAmharicController.text.trim(),
                 category: categoryController.text.trim().isNotEmpty ? categoryController.text.trim() : 'General Supplies',
@@ -1961,7 +1961,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 final qty = int.tryParse(qtyController.text.trim()) ?? 1;
 
                 final newAsset = FixedAsset(
-                  id: 'FA-${DateTime.now().millisecondsSinceEpoch}',
+                  id: 'FA-${DateTime.now().microsecondsSinceEpoch}',
                   name: name,
                   nameAmharic: nameAmharicController.text.trim(),
                   category: categoryController.text.trim().isNotEmpty ? categoryController.text.trim() : 'Machinery',

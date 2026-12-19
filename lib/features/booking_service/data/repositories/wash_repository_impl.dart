@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
@@ -1220,12 +1221,31 @@ class WashRepositoryImpl implements IWashRepository {
   Future<BookingChanges?> getBookingChanges() async => null;
 
   @override
+  Future<BankIncomingTransaction?> getBankSmsByRef(String ref) async {
+    final r = ref.trim().toLowerCase();
+    return (await getBankIncomingTransactions()).where((t) => t.refNo.trim().toLowerCase() == r).firstOrNull;
+  }
+
+  @override
+  List<PendingWrite> get refusedSaves => const [];
+
+  @override
+  Future<bool> retryRefusedSave(int index) async => false;
+
+  @override
+  void dismissRefusedSave(int index) {}
+
+  @override
   Future<List<ShowerRecord>> getShowerRecordsInRange(DateTime from, DateTime to) async =>
       _showerRecords.where((r) => !r.recordedAt.isBefore(from) && !r.recordedAt.isAfter(to)).toList();
 
   @override
   Future<List<RetailSaleRecord>> getRetailSalesInRange(DateTime from, DateTime to) async =>
       _retailSales.where((r) => !r.recordedAt.isBefore(from) && !r.recordedAt.isAfter(to)).toList();
+
+  @override
+  Future<List<PettyCashExpense>> getPettyCashInRange(DateTime from, DateTime to) async =>
+      _pettyCashExpenses.where((e) => !e.loggedAt.isBefore(from) && !e.loggedAt.isAfter(to)).toList();
 
   final List<ShowerBatch> _showerBatches = [];
 

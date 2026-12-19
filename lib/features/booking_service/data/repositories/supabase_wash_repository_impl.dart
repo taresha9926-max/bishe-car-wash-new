@@ -585,6 +585,12 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       debugPrint('Supabase $method [$endpoint] error ${response.statusCode}: ${response.body}');
       if (method != 'GET' && queueIfOffline && _isStaff && _isRetryableStatus(response.statusCode)) {
         _enqueue(method, endpoint, data, prefer);
+      } else if (method != 'GET' && _isStaff && _reportsRefusal(endpoint, response.statusCode)) {
+        // Refused by the server (rules, wrong data): kept and shown as "not saved", never silent.
+        PendingWriteQueue.moveToFailed(
+          PendingWrite(method: method, endpoint: endpoint, body: data, prefer: prefer, queuedAt: DateTime.now()),
+          '${response.statusCode}: ${response.body.length > 300 ? response.body.substring(0, 300) : response.body}',
+        );
       }
       return null;
     } catch (e) {
@@ -597,6 +603,37 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   bool _isRetryableStatus(int code) => code == 401 || code == 408 || code == 429 || code >= 500;
+
+  /// Refusals worth showing: not a missing table / function (the app falls back by design),
+  /// not the receipt-photo retry, not a login call.
+  bool _reportsRefusal(String endpoint, int code) {
+    if (code == 404 || code == 406) return false;
+    if (endpoint.startsWith('rpc/adjust_')) return false;
+    return true;
+  }
+
+  @override
+  List<PendingWrite> get refusedSaves => PendingWriteQueue.failed;
+
+  @override
+  Future<bool> retryRefusedSave(int index) async {
+    final list = PendingWriteQueue.failed;
+    if (index < 0 || index >= list.length) return false;
+    final w = list[index];
+    final body = w.body == null ? null : (Map<String, dynamic>.from(w.body!)..remove('__error'));
+    try {
+      final uri = Uri.parse('$supabaseUrl/rest/v1/${w.endpoint}');
+      final r = await _send(w.method, uri, _headersFor(prefer: w.prefer), body == null ? null : jsonEncode(body));
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        PendingWriteQueue.removeFailedAt(index);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  @override
+  void dismissRefusedSave(int index) => PendingWriteQueue.removeFailedAt(index);
 
   void _enqueue(String method, String endpoint, Map<String, dynamic>? data, String? prefer) {
     final ok = PendingWriteQueue.add(PendingWrite(
@@ -1598,11 +1635,19 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     try {
       final startIso = start.toUtc().toIso8601String();
       final endIso = end.toUtc().toIso8601String();
-      final dynamic data = await _get(
-        'wash_bookings?select=*&created_at=gte.$startIso&created_at=lte.$endIso&order=created_at.desc&limit=500',
-      );
-      if (data == null || data is! List) {
-        return await _fallbackLocalRepo.getBookingsForDateRange(start, end);
+      // Pages of 500 (at most 8: 4000 cars), so a long range is complete.
+      final data = <dynamic>[];
+      for (var page = 0; page < 8; page++) {
+        final dynamic rows = await _get(
+          'wash_bookings?select=*&created_at=gte.$startIso&created_at=lte.$endIso&order=created_at.desc'
+          '&limit=500&offset=${page * 500}',
+        );
+        if (rows == null || rows is! List) {
+          if (page == 0) return await _fallbackLocalRepo.getBookingsForDateRange(start, end);
+          break;
+        }
+        data.addAll(rows);
+        if (rows.length < 500) break;
       }
       if (data.isEmpty) {
         return [];
@@ -1920,6 +1965,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           // Fallback: If remote schema rejects receipt_url or payload size, retry without receipt_url
           final fallbackPayload = Map<String, dynamic>.from(patchPayload)..remove('receipt_url');
           res = await _patch(unpaidOnly, fallbackPayload);
+          // The retry worked: the first refusal was only the photo, not a lost payment.
+          if (res != null) {
+            final f = PendingWriteQueue.failed;
+            if (f.isNotEmpty && f.last.endpoint == unpaidOnly) PendingWriteQueue.removeFailedAt(f.length - 1);
+          }
         }
         if (res is List && res.isEmpty) {
           final now2 = await getBookingById(bookingId);
@@ -2918,36 +2968,80 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<FixedAsset>> getFixedAssets() async {
-    final rawJson = await _getStaffConfigPayload('app_config_fixed_assets');
-    if (rawJson != null) {
-      try {
-        final dynamic decoded = jsonDecode(rawJson);
-        if (decoded is List) {
-          return decoded.whereType<Map>().map((e) => FixedAsset.fromJson(Map<String, dynamic>.from(e))).toList();
-        }
-      } catch (e) {
-        debugPrint('Supabase decode fixed assets exception: $e');
+    final server = await _serverFixedAssets();
+    if (server != null) {
+      for (final a in server) {
+        await _fallbackLocalRepo.saveFixedAsset(a);
       }
+      return server;
     }
     return _fallbackLocalRepo.getFixedAssets();
   }
 
+  Future<List<FixedAsset>?> _serverFixedAssets() async {
+    final rawJson = await _getStaffConfigPayload('app_config_fixed_assets');
+    if (rawJson == null) return null;
+    try {
+      final dynamic decoded = jsonDecode(rawJson);
+      if (decoded is List) {
+        return decoded.whereType<Map>().map((e) => FixedAsset.fromJson(Map<String, dynamic>.from(e))).toList();
+      }
+    } catch (e) {
+      debugPrint('Supabase decode fixed assets exception: $e');
+    }
+    return null;
+  }
+
+  /// Saves one fixed asset into the server's list read fresh (not the whole list from this
+  /// phone's own copy, which could undo another phone's change).
   @override
   Future<void> saveFixedAsset(FixedAsset asset) async {
     await _fallbackLocalRepo.saveFixedAsset(asset);
-    final all = await _fallbackLocalRepo.getFixedAssets();
+    final server = await _serverFixedAssets();
+    final List<FixedAsset> all;
+    if (server == null) {
+      all = List.of(await _fallbackLocalRepo.getFixedAssets());
+    } else {
+      all = List.of(server);
+      final i = all.indexWhere((a) => a.id == asset.id);
+      if (i == -1) {
+        all.add(asset);
+      } else {
+        all[i] = asset;
+      }
+    }
     await _saveStaffConfigPayload('app_config_fixed_assets', jsonEncode(all.map((a) => a.toJson()).toList()));
   }
 
   @override
   Future<void> deleteFixedAsset(String id) async {
     await _fallbackLocalRepo.deleteFixedAsset(id);
-    final all = await _fallbackLocalRepo.getFixedAssets();
+    final server = await _serverFixedAssets();
+    final all = server == null
+        ? List.of(await _fallbackLocalRepo.getFixedAssets())
+        : server.where((a) => a.id != id).toList();
     await _saveStaffConfigPayload('app_config_fixed_assets', jsonEncode(all.map((a) => a.toJson()).toList()));
   }
 
   @override
   Future<List<ConsumableItem>> getConsumables() async {
+    // Store items table (one row per item; stock changes are +/- on the server).
+    if (_isStaff) {
+      final res = await _get('consumables?select=*&order=name.asc&limit=1000');
+      // The table is used once it holds the items (the SQL copies them in); an empty or
+      // missing table leaves the old list in use.
+      if (res is List && res.isNotEmpty) {
+        _consumablesTableReady = true;
+        final list = <ConsumableItem>[];
+        for (final r in res.whereType<Map>()) {
+          final c = _consumableFromRow(r);
+          _consumableSeen[c.id] = c;
+          list.add(c);
+          await _fallbackLocalRepo.saveConsumable(c);
+        }
+        if (list.isNotEmpty) return list;
+      }
+    }
     final server = await _serverConsumables();
     if (server != null) {
       // Keep this phone's copy up to date with the server.
@@ -2976,8 +3070,79 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   /// Saves one store item: the server's list is read fresh and only this item changes.
   /// (Earlier the whole list was written from this phone's own copy, so a shower soap on a
   /// desk put every other item back to that desk's old numbers, e.g. undoing a float.)
+  // Store items table found (SQL 20261230 run) and the last version of each item read or saved.
+  bool _consumablesTableReady = false;
+  final Map<String, ConsumableItem> _consumableSeen = {};
+
+  ConsumableItem _consumableFromRow(Map r) {
+    double n(dynamic v) => v is num ? v.toDouble() : (double.tryParse(v?.toString() ?? '') ?? 0.0);
+    return ConsumableItem(
+      id: r['id'].toString(),
+      name: r['name']?.toString() ?? 'Item',
+      nameAmharic: r['name_amharic']?.toString() ?? '',
+      category: r['category']?.toString() ?? '',
+      unit: r['unit']?.toString() ?? 'Units',
+      currentStock: n(r['current_stock']),
+      minThreshold: n(r['min_threshold']),
+      unitCostEtb: n(r['unit_cost']),
+      isDailyHandoverItem: r['is_daily_handover_item'] == true,
+      isDecommissioned: r['is_decommissioned'] == true,
+      decommissionReason: r['decommission_reason']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> _consumableRow(ConsumableItem c, {bool withStock = false}) => {
+        'id': c.id,
+        'name': c.name,
+        'name_amharic': c.nameAmharic,
+        'category': c.category,
+        'unit': c.unit,
+        if (withStock) 'current_stock': c.currentStock < 0 ? 0 : c.currentStock,
+        'min_threshold': c.minThreshold,
+        'unit_cost': c.unitCostEtb,
+        'is_daily_handover_item': c.isDailyHandoverItem,
+        'is_decommissioned': c.isDecommissioned,
+        'decommission_reason': c.decommissionReason,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+
+  bool _sameDetails(ConsumableItem a, ConsumableItem b) =>
+      a.name == b.name &&
+      a.nameAmharic == b.nameAmharic &&
+      a.category == b.category &&
+      a.unit == b.unit &&
+      a.minThreshold == b.minThreshold &&
+      a.unitCostEtb == b.unitCostEtb &&
+      a.isDailyHandoverItem == b.isDailyHandoverItem &&
+      a.isDecommissioned == b.isDecommissioned &&
+      a.decommissionReason == b.decommissionReason;
+
+  /// Saves one store item. With the table: a new item is added whole; for a known item the
+  /// stock change is sent as +/- (so two phones changing stock at once both count) and the
+  /// other details only when they changed.
   @override
   Future<void> saveConsumable(ConsumableItem item) async {
+    if (_consumablesTableReady && _isStaff) {
+      await _fallbackLocalRepo.saveConsumable(item);
+      final seen = _consumableSeen[item.id];
+      if (seen == null) {
+        await _post('consumables?on_conflict=id', _consumableRow(item, withStock: true),
+            prefer: 'resolution=merge-duplicates,return=minimal');
+        _consumableSeen[item.id] = item;
+        return;
+      }
+      if (!_sameDetails(seen, item)) {
+        await _patch('consumables?id=eq.${Uri.encodeComponent(item.id)}', _consumableRow(item));
+      }
+      final delta = item.currentStock - seen.currentStock;
+      var newStock = item.currentStock;
+      if (delta.abs() > 0.0000001) {
+        final res = await _post('rpc/adjust_consumable_stock', {'p_id': item.id, 'p_delta': delta});
+        if (res is num) newStock = res.toDouble();
+      }
+      _consumableSeen[item.id] = item.copyWith(currentStock: newStock);
+      return;
+    }
     await _fallbackLocalRepo.saveConsumable(item);
     final server = await _serverConsumables();
     final List<ConsumableItem> all;
@@ -3001,6 +3166,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<void> deleteConsumable(String id) async {
     await _fallbackLocalRepo.deleteConsumable(id);
+    if (_consumablesTableReady && _isStaff) {
+      await _delete('consumables?id=eq.${Uri.encodeComponent(id)}');
+      _consumableSeen.remove(id);
+      return;
+    }
     final server = await _serverConsumables();
     final all = server == null
         ? List.of(await _fallbackLocalRepo.getConsumables())
@@ -3718,6 +3888,17 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     return _movementCache;
   }
 
+  @override
+  Future<List<PettyCashExpense>> getPettyCashInRange(DateTime from, DateTime to) async {
+    if (!_isStaff) return _fallbackLocalRepo.getPettyCashInRange(from, to);
+    final a = Uri.encodeComponent(from.toUtc().toIso8601String());
+    final b = Uri.encodeComponent(to.toUtc().toIso8601String());
+    final res = await _get('petty_cash_expenses?select=id,amount,category,reason,logged_by,logged_by_role,logged_at'
+        '&logged_at=gte.$a&logged_at=lte.$b&order=logged_at.desc&limit=3000');
+    if (res is! List) return const [];
+    return res.whereType<Map>().map((e) => PettyCashExpense.fromDbRow(Map<String, dynamic>.from(e))).toList();
+  }
+
   // --- Shower ticket / soap batches ---
   @override
   Future<List<ShowerBatch>> getShowerBatches() async {
@@ -3853,6 +4034,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<List<StaffActionEvent>> getStaffActions() async {
+    // Activity log table (one row per action): the newest 200, then only rows added since.
+    if (_isStaff) {
+      final rows = await _readStaffActions();
+      if (rows != null) return rows;
+    }
     final rawJson = await _getStaffConfigPayload('app_config_staff_actions');
     if (rawJson != null) {
       try {
@@ -3872,9 +4058,82 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
   @override
   Future<void> saveStaffActions(List<StaffActionEvent> actions) async {
+    if (_actionsTableReady && _isStaff) {
+      // Only the actions this phone has not sent yet (newest first in the list).
+      final fresh = <StaffActionEvent>[];
+      for (final a in actions) {
+        if (_actionsSent.contains(a.id)) break;
+        fresh.add(a);
+      }
+      for (final a in fresh.reversed) {
+        _actionsSent.add(a.id);
+        final event = Map<String, dynamic>.from(a.toMap())..remove('devStatePayload');
+        await _post('staff_actions?on_conflict=id', {
+          'id': a.id,
+          'at': a.timestamp.toUtc().toIso8601String(),
+          'staff_name': a.staffName,
+          'role': a.role.name,
+          'category': a.category.name,
+          'title': a.title,
+          'is_potential_mistake': a.isPotentialMistake,
+          'event': event,
+        }, prefer: 'resolution=ignore-duplicates,return=minimal');
+      }
+      await _fallbackLocalRepo.saveStaffActions(actions);
+      return;
+    }
     final bounded = actions.take(60).map((a) => a.toMap()).toList();
     await _saveStaffConfigPayload('app_config_staff_actions', jsonEncode(bounded));
     await _fallbackLocalRepo.saveStaffActions(actions);
+  }
+
+  // Activity log table found (SQL 20261230 run).
+  bool _actionsTableReady = false;
+  List<StaffActionEvent>? _actionCache;
+  String? _actionMark;
+  DateTime? _actionMarkAt;
+  final Set<String> _actionsSent = {};
+
+  StaffActionEvent? _actionFromRow(Map row) {
+    final raw = row['created_at']?.toString();
+    final at = raw == null ? null : DateTime.tryParse(raw);
+    if (at != null && (_actionMarkAt == null || at.isAfter(_actionMarkAt!))) {
+      _actionMarkAt = at;
+      _actionMark = raw;
+    }
+    final ev = row['event'];
+    if (ev is! Map) return null;
+    try {
+      return StaffActionEvent.fromMap(Map<String, dynamic>.from(ev));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Null when the table is not there (the old list is used). Desks may add rows but only the
+  /// Admin and the Accountant read them (an empty list for the others).
+  Future<List<StaffActionEvent>?> _readStaffActions() async {
+    if (_actionCache != null && _actionMark != null) {
+      final mark = Uri.encodeComponent(_actionMark!);
+      final res = await _get('staff_actions?select=event,created_at&created_at=gt.$mark&order=created_at.asc&limit=200');
+      if (res is List && res.length < 200) {
+        final fresh = [for (final r in res.whereType<Map>()) _actionFromRow(r)].whereType<StaffActionEvent>().toList();
+        final ids = {for (final a in fresh) a.id};
+        _actionCache = ([...fresh, ..._actionCache!.where((a) => !ids.contains(a.id))]
+              ..sort((a, b) => b.timestamp.compareTo(a.timestamp)))
+            .take(200)
+            .toList();
+        return _actionCache;
+      }
+    }
+    final res = await _get('staff_actions?select=event,created_at&order=at.desc&limit=200');
+    if (res is! List) return null;
+    _actionsTableReady = true;
+    _actionMark = null;
+    _actionMarkAt = null;
+    _actionCache = [for (final r in res.whereType<Map>()) _actionFromRow(r)].whereType<StaffActionEvent>().toList();
+    _actionsSent.addAll(_actionCache!.map((a) => a.id));
+    return _actionCache;
   }
 
   @override
@@ -3927,6 +4186,22 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       debugPrint('Supabase getBankIncomingTransactions error: $e');
     }
     return _fallbackLocalRepo.getBankIncomingTransactions();
+  }
+
+  @override
+  Future<BankIncomingTransaction?> getBankSmsByRef(String ref) async {
+    final r = ref.trim();
+    if (!_isStaff || r.isEmpty) return null;
+    try {
+      final dynamic data =
+          await _get('bank_incoming_transactions?select=*&ref_no=ilike.${Uri.encodeComponent(r)}&limit=2');
+      if (data is List && data.isNotEmpty && data.first is Map<String, dynamic>) {
+        return BankIncomingTransaction.fromJson(data.first as Map<String, dynamic>);
+      }
+    } catch (e) {
+      debugPrint('Supabase getBankSmsByRef error: $e');
+    }
+    return null;
   }
 
   @override
