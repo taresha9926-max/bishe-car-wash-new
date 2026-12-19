@@ -3940,6 +3940,176 @@ class AppStrings {
       AppLanguage.om: 'Kaffaltiin mindaa galmeeffame.',
       AppLanguage.am: 'የደመወዝ ክፍያው ተመዝግቧል።',
     },
+    'showerBatchRedCashier': {
+      AppLanguage.en: 'Red tickets (Cashier)',
+      AppLanguage.om: 'Tikeettii diimaa (Kaashiyeera)',
+      AppLanguage.am: 'ቀይ ትኬቶች (ገንዘብ ተቀባይ)',
+    },
+    'showerBatchBlueManager': {
+      AppLanguage.en: 'Blue tickets (Manager)',
+      AppLanguage.om: 'Tikeettii cuquliisa (Manaajera)',
+      AppLanguage.am: 'ሰማያዊ ትኬቶች (ማኔጀር)',
+    },
+    'showerBatchSoapsStore': {
+      AppLanguage.en: 'Shower soaps (Storekeeper)',
+      AppLanguage.om: 'Saamunaa dhiqannaa (Kuusaa)',
+      AppLanguage.am: 'የሻወር ሳሙናዎች (ንብረት ጠባቂ)',
+    },
+    'showerBatchNoTickets': {
+      AppLanguage.en: 'No ticket batch. Ask the Admin for tickets.',
+      AppLanguage.om: 'Tikeettiin hin jiru. Bulchaa gaafadhu.',
+      AppLanguage.am: 'የትኬት ጥቅል የለም። አስተዳዳሪውን ይጠይቁ።',
+    },
+    'showerBatchNoSoaps': {
+      AppLanguage.en: 'No soap batch. Ask the Admin for soaps.',
+      AppLanguage.om: 'Saamunni hin jiru. Bulchaa gaafadhu.',
+      AppLanguage.am: 'የሳሙና ጥቅል የለም። አስተዳዳሪውን ይጠይቁ።',
+    },
+    'showerBatchTicketsLeft': {
+      AppLanguage.en: 'Tickets left',
+      AppLanguage.om: 'Tikeettii hafe',
+      AppLanguage.am: 'የቀሩ ትኬቶች',
+    },
+    'showerBatchSoapsLeft': {
+      AppLanguage.en: 'Soaps left',
+      AppLanguage.om: 'Saamunaa hafe',
+      AppLanguage.am: 'የቀሩ ሳሙናዎች',
+    },
+    'showerBatchLow': {
+      AppLanguage.en: 'Few left. Finish this batch and ask for the next one.',
+      AppLanguage.om: 'Muraasatu hafe. Kana xumuriitii kan itti aanu gaafadhu.',
+      AppLanguage.am: 'ጥቂት ቀርተዋል። ይህን ጨርሰው ቀጣዩን ይጠይቁ።',
+    },
+    'showerBatchFinish': {
+      AppLanguage.en: 'Finish batch',
+      AppLanguage.om: 'Xumuri',
+      AppLanguage.am: 'ጥቅሉን ጨርስ',
+    },
+    'showerBatchReconcileTitle': {
+      AppLanguage.en: 'Reconcile the batch',
+      AppLanguage.om: 'Walsimsiisa',
+      AppLanguage.am: 'ጥቅሉን አስታርቅ',
+    },
+    'showerBatchGiven': {
+      AppLanguage.en: 'Given',
+      AppLanguage.om: 'Kenname',
+      AppLanguage.am: 'የተሰጠ',
+    },
+    'showerBatchRecorded': {
+      AppLanguage.en: 'Shower persons recorded in the app',
+      AppLanguage.om: 'Namoota appii keessatti galmaa\'an',
+      AppLanguage.am: 'በመተግበሪያው የተመዘገቡ ሰዎች',
+    },
+    'showerBatchMoneyRecorded': {
+      AppLanguage.en: 'Money recorded in the app',
+      AppLanguage.om: 'Maallaqa appii keessatti galmaa\'e',
+      AppLanguage.am: 'በመተግበሪያው የተመዘገበ ገንዘብ',
+    },
+    'showerBatchLeftByApp': {
+      AppLanguage.en: 'Should be left',
+      AppLanguage.om: 'Hafuu qaba',
+      AppLanguage.am: 'መቅረት ያለበት',
+    },
+    'showerBatchCountTickets': {
+      AppLanguage.en: 'Tickets left (count them)',
+      AppLanguage.om: 'Tikeettii hafe (lakkaa\'i)',
+      AppLanguage.am: 'የቀሩ ትኬቶች (ይቁጠሩ)',
+    },
+    'showerBatchCountSoaps': {
+      AppLanguage.en: 'Soaps left (count them)',
+      AppLanguage.om: 'Saamunaa hafe (lakkaa\'i)',
+      AppLanguage.am: 'የቀሩ ሳሙናዎች (ይቁጠሩ)',
+    },
+    'showerBatchMissing': {
+      AppLanguage.en: 'Missing',
+      AppLanguage.om: 'Kan dhabame',
+      AppLanguage.am: 'የጎደለ',
+    },
+    'showerBatchExtra': {
+      AppLanguage.en: 'Extra',
+      AppLanguage.om: 'Kan dabalame',
+      AppLanguage.am: 'ትርፍ',
+    },
+    'showerBatchReason': {
+      AppLanguage.en: 'Reason for the difference',
+      AppLanguage.om: 'Sababa garaagarummaa',
+      AppLanguage.am: 'የልዩነቱ ምክንያት',
+    },
+    'showerBatchConfirm': {
+      AppLanguage.en: 'Reconcile',
+      AppLanguage.om: 'Walsimsiisi',
+      AppLanguage.am: 'አስታርቅ',
+    },
+    'showerBatchClosedOk': {
+      AppLanguage.en: 'Batch reconciled. The Admin can give the next one.',
+      AppLanguage.om: 'Walsimsiifameera. Bulchaan kan itti aanu kennuu danda\'a.',
+      AppLanguage.am: 'ጥቅሉ ታርቋል። አስተዳዳሪው ቀጣዩን መስጠት ይችላል።',
+    },
+    'showerBatchesTitle': {
+      AppLanguage.en: 'Shower tickets and soaps',
+      AppLanguage.om: 'Tikeettii fi saamunaa dhiqannaa',
+      AppLanguage.am: 'የሻወር ትኬቶችና ሳሙናዎች',
+    },
+    'showerBatchesHint': {
+      AppLanguage.en: 'Red tickets for the Cashier, blue for the Manager, soaps for the Storekeeper. Each shower person paid uses one ticket and one soap.',
+      AppLanguage.om: 'Diimaan Kaashiyeeraaf, cuquliisni Manaajeraaf, saamunni Kuusaaf. Namni kaffale tokko tikeettii tokkoo fi saamunaa tokko fayyadama.',
+      AppLanguage.am: 'ቀይ ለገንዘብ ተቀባይ፣ ሰማያዊ ለማኔጀር፣ ሳሙና ለንብረት ጠባቂ። የከፈለ እያንዳንዱ ሰው አንድ ትኬትና አንድ ሳሙና ይጠቀማል።',
+    },
+    'showerBatchHistory': {
+      AppLanguage.en: 'Last reconciliations',
+      AppLanguage.om: 'Walsimsiisota dhumaa',
+      AppLanguage.am: 'የመጨረሻ ማስታረቆች',
+    },
+    'showerBatchNoneOpen': {
+      AppLanguage.en: 'no batch in use',
+      AppLanguage.om: 'kan hojjetu hin jiru',
+      AppLanguage.am: 'በሥራ ላይ ያለ ጥቅል የለም',
+    },
+    'showerBatchGive': {
+      AppLanguage.en: 'Give batch',
+      AppLanguage.om: 'Kenni',
+      AppLanguage.am: 'ጥቅል ስጥ',
+    },
+    'showerBatchQty': {
+      AppLanguage.en: 'How many',
+      AppLanguage.om: 'Meeqa',
+      AppLanguage.am: 'ስንት',
+    },
+    'showerBatchAdminOnly': {
+      AppLanguage.en: 'Only the Admin gives batches.',
+      AppLanguage.om: 'Bulchaa qofatu kenna.',
+      AppLanguage.am: 'ጥቅል የሚሰጠው አስተዳዳሪው ብቻ ነው።',
+    },
+    'showerBatchQtyInvalid': {
+      AppLanguage.en: 'Enter a valid number.',
+      AppLanguage.om: 'Lakkoofsa sirrii galchi.',
+      AppLanguage.am: 'ትክክለኛ ቁጥር ያስገቡ።',
+    },
+    'showerBatchStillOpen': {
+      AppLanguage.en: 'This holder still has a batch in use. It must be reconciled first.',
+      AppLanguage.om: 'Kun ammallee kan hojjetu qaba. Dursa walsimsiifamuu qaba.',
+      AppLanguage.am: 'ይህ ባለቤት አሁንም በሥራ ላይ ያለ ጥቅል አለው። መጀመሪያ መታረቅ አለበት።',
+    },
+    'showerBatchSaveError': {
+      AppLanguage.en: 'Batch not saved. Check the internet and try again.',
+      AppLanguage.om: 'Hin olkaa\'amne. Interneetii ilaaliitii irra deebi\'i.',
+      AppLanguage.am: 'ጥቅሉ አልተቀመጠም። ኢንተርኔቱን አይተው እንደገና ይሞክሩ።',
+    },
+    'showerBatchNotYours': {
+      AppLanguage.en: 'This batch belongs to another holder.',
+      AppLanguage.om: 'Kun kan nama biraati.',
+      AppLanguage.am: 'ይህ ጥቅል የሌላ ባለቤት ነው።',
+    },
+    'showerBatchNone': {
+      AppLanguage.en: 'No batch in use.',
+      AppLanguage.om: 'Kan hojjetu hin jiru.',
+      AppLanguage.am: 'በሥራ ላይ ያለ ጥቅል የለም።',
+    },
+    'showerBatchReasonNeeded': {
+      AppLanguage.en: 'Write the reason for the difference.',
+      AppLanguage.om: 'Sababa garaagarummaa barreessi.',
+      AppLanguage.am: 'የልዩነቱን ምክንያት ይጻፉ።',
+    },
     'paymentAlreadyRecordedElsewhere': {
       AppLanguage.en: 'This car was already paid on another phone. Nothing was charged twice.',
       AppLanguage.om: 'Konkolaataan kun bilbila biraa irratti duraan kaffalameera. Si\'a lama hin kaffalamne.',

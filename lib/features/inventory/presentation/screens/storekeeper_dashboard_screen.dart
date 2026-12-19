@@ -1,3 +1,5 @@
+import 'package:bishe_car_wash/core/widgets/shower_batch_widgets.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -357,7 +359,10 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       ),
                     ),
                   if (actionCount == 0) GlanceAllClear(label: state.tr('allClearNothingWaiting')),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
+                  // Shower soaps batch: one soap per shower person paid at either desk.
+                  ShowerBatchBanner(state: state, holder: ShowerBatch.storekeeper),
+                  const SizedBox(height: 6),
                   _buildHomeRangeBar(context, state),
                   const SizedBox(height: 12),
                   GlanceGrid(columns: wide ? 3 : (medium ? 3 : 2), children: tiles),

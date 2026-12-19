@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
@@ -1217,6 +1218,43 @@ class WashRepositoryImpl implements IWashRepository {
 
   @override
   Future<BookingChanges?> getBookingChanges() async => null;
+
+  final List<ShowerBatch> _showerBatches = [];
+
+  @override
+  Future<List<ShowerBatch>> getShowerBatches() async {
+    // Same count as the server: shower persons of the desk (and all desks for soaps)
+    // recorded since an open batch was given.
+    return [
+      for (final b in _showerBatches)
+        if (!b.isOpen)
+          b
+        else
+          () {
+            final recs = _showerRecords.where((r) =>
+                !r.recordedAt.isBefore(b.issuedAt) &&
+                (b.holder == ShowerBatch.storekeeper || ShowerBatch.deskOfRole(r.recordedByRole) == b.holder));
+            return b.copyWith(
+              usedPersons: recs.fold<int>(0, (s, r) => s + r.userCount),
+              usedAmount: recs.fold<double>(0, (s, r) => s + r.totalAmount),
+            );
+          }(),
+    ];
+  }
+
+  @override
+  Future<void> insertShowerBatch(ShowerBatch batch) async {
+    if (_showerBatches.any((b) => b.isOpen && b.holder == batch.holder)) {
+      throw StateError('open batch exists');
+    }
+    _showerBatches.insert(0, batch);
+  }
+
+  @override
+  Future<void> closeShowerBatch(ShowerBatch batch) async {
+    final i = _showerBatches.indexWhere((b) => b.id == batch.id);
+    if (i != -1) _showerBatches[i] = batch;
+  }
   final List<BankDepositRecord> _deposits = [];
 
   @override

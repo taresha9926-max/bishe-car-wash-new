@@ -47,6 +47,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/models/wash_booki
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_package.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/repositories/i_wash_repository.dart';
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/bank_incoming_transaction.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/core/utils/date_formatter.dart';
@@ -1398,6 +1399,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     _showerRecords.insert(0, record);
     // One soap bar is used for each person booked.
     await _adjustShowerSoap(-userCount, record.id);
+    // One ticket of this desk's batch and one soap of the store's batch per person.
+    _bumpShowerBatches(ShowerBatch.deskOfRole(effectiveRole), userCount, record.totalAmount);
 
     final total = userCount * _showerPricePerPerson;
     final stepList = [
@@ -1435,6 +1438,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     } catch (e) {
       debugPrint('Failed to persist shower records: $e');
     }
+    await loadShowerBatches();
   }
 
   Future<void> updateShowerRecord({
@@ -1461,6 +1465,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       } catch (e) {
         debugPrint('Failed to update shower records: $e');
       }
+      await loadShowerBatches();
     }
   }
 
@@ -1510,6 +1515,116 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
     } catch (e) {
       debugPrint('Failed to delete shower records: $e');
     }
+    await loadShowerBatches();
+  }
+
+  // --- Shower tickets (red: Cashier, blue: Manager) and soaps (Storekeeper) in batches ---
+  List<ShowerBatch> _showerBatches = const [];
+  List<ShowerBatch> get showerBatches => _showerBatches;
+
+  /// The batch in use by [holder] ('cashier', 'manager' or 'storekeeper'), or null.
+  ShowerBatch? openShowerBatch(String holder) =>
+      _showerBatches.where((b) => b.isOpen && b.holder == holder).firstOrNull;
+
+  /// Reconciled batches, newest first.
+  List<ShowerBatch> get closedShowerBatches => _showerBatches.where((b) => !b.isOpen).toList();
+
+  /// The holder the signed-in screen works for: the desk, the store, or null (Admin).
+  String? get myShowerBatchHolder => _currentRole == UserRole.storekeeper ? ShowerBatch.storekeeper : _myDesk;
+
+  /// Tickets / soaps left at or below this: the holder is warned to ask for the next batch.
+  static const int showerBatchLowAt = 50;
+  int get showerBatchLowAtValue => showerBatchLowAt;
+
+  Future<void> loadShowerBatches() async {
+    if (_currentRole == UserRole.customer && _repository.currentStaffSession == null) return;
+    try {
+      _showerBatches = List.of(await _repository.getShowerBatches());
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Shower batches load failed: $e');
+    }
+  }
+
+  void _bumpShowerBatches(String desk, int persons, double amount) {
+    if (persons == 0) return;
+    _showerBatches = [
+      for (final b in _showerBatches)
+        (b.isOpen && (b.holder == desk || b.holder == ShowerBatch.storekeeper))
+            ? b.copyWith(usedPersons: b.usedPersons + persons, usedAmount: b.usedAmount + amount)
+            : b,
+    ];
+  }
+
+  /// Admin: hands a batch to a holder (red tickets to the Cashier, blue to the Manager,
+  /// soaps to the Storekeeper). One open batch per holder.
+  Future<void> issueShowerBatch({required String holder, required int quantity}) async {
+    if (_currentRole != UserRole.admin) throw StateError(tr('showerBatchAdminOnly'));
+    if (quantity <= 0) throw StateError(tr('showerBatchQtyInvalid'));
+    await loadShowerBatches();
+    if (openShowerBatch(holder) != null) throw StateError(tr('showerBatchStillOpen'));
+    final batch = ShowerBatch(
+      id: _uid('SHB'),
+      holder: holder,
+      quantity: quantity,
+      issuedAt: DateTime.now(),
+      issuedBy: activeStaffFullName ?? 'Admin',
+    );
+    try {
+      await _repository.insertShowerBatch(batch);
+    } catch (_) {
+      throw StateError(tr('showerBatchSaveError'));
+    }
+    logStaffAction(
+      staffName: batch.issuedBy,
+      role: currentRole,
+      category: StaffActionCategory.showerService,
+      title: 'Shower batch given • $holder × $quantity',
+      stepTrail: ['Holder: $holder', 'Quantity: $quantity', 'Batch: ${batch.id}'],
+      relatedEntityId: batch.id,
+    );
+    await loadShowerBatches();
+  }
+
+  /// The holder reconciles its batch once it is used up: [countedLeft] tickets / soaps are
+  /// physically left. The Admin sees what is missing and gives the next batch.
+  Future<ShowerBatch> closeShowerBatch({required String holder, required int countedLeft, String? note}) async {
+    if (holder != myShowerBatchHolder && _currentRole != UserRole.admin) {
+      throw StateError(tr('showerBatchNotYours'));
+    }
+    if (countedLeft < 0) throw StateError(tr('showerBatchQtyInvalid'));
+    await loadShowerBatches(); // the server's latest count
+    final open = openShowerBatch(holder);
+    if (open == null) throw StateError(tr('showerBatchNone'));
+    final cleanNote = (note ?? '').trim();
+    final closed = open.copyWith(
+      status: 'closed',
+      closedAt: DateTime.now(),
+      closedBy: activeStaffFullName ?? currentRole.displayName,
+      countedLeft: countedLeft,
+      note: cleanNote.isEmpty ? null : cleanNote,
+    );
+    if (closed.missing != 0 && cleanNote.isEmpty) throw StateError(tr('showerBatchReasonNeeded'));
+    await _repository.closeShowerBatch(closed);
+    _showerBatches = [for (final b in _showerBatches) b.id == closed.id ? closed : b];
+    logStaffAction(
+      staffName: closed.closedBy ?? '',
+      role: currentRole,
+      category: StaffActionCategory.showerService,
+      title: 'Shower batch reconciled • $holder (${closed.usedPersons}/${closed.quantity})',
+      stepTrail: [
+        'Given: ${closed.quantity}',
+        'Recorded in the app: ${closed.usedPersons} (${closed.usedAmount.toStringAsFixed(0)} ETB)',
+        'Counted left: $countedLeft',
+        'Missing: ${closed.missing}',
+        if (closed.note != null) 'Reason: ${closed.note}',
+      ],
+      relatedEntityId: closed.id,
+      anomalyWarning: closed.missing != 0 ? 'Shower batch difference: ${closed.missing}' : null,
+      isPotentialMistake: closed.missing != 0,
+    );
+    notifyListeners();
+    return closed;
   }
 
   // --- Retail Merchandise Catalog & Direct Sales State ---
@@ -5953,6 +6068,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
       await loadRetailDesk();
       read = true;
     }
+    if (areas.contains('money')) {
+      await loadShowerBatches();
+    }
     if (areas.contains('store')) {
       await loadStockPurchases();
       await _loadRetailItemsTable();
@@ -6166,6 +6284,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
         await loadHeldCash();
         await loadRetailDesk();
         await loadStockPurchases();
+        await loadShowerBatches();
         if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
           await _loadDeletedRecords();
           await _loadPendingApprovals();
@@ -6407,6 +6526,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart {
         await loadHeldCash();
         await loadRetailDesk();
         await loadStockPurchases();
+        await loadShowerBatches();
       }
 
       try {

@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:bishe_car_wash/core/utils/photo_store.dart';
@@ -3577,6 +3578,43 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       debugPrint('Supabase getBookingChanges exception: $e');
       return null;
     }
+  }
+
+  // --- Shower ticket / soap batches ---
+  @override
+  Future<List<ShowerBatch>> getShowerBatches() async {
+    if (!_isStaff) return _fallbackLocalRepo.getShowerBatches();
+    // Open batches and the last reconciled ones (a few small rows).
+    final res = await _get('shower_batches?select=*&order=issued_at.desc&limit=12');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => ShowerBatch.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return _fallbackLocalRepo.getShowerBatches();
+  }
+
+  @override
+  Future<void> insertShowerBatch(ShowerBatch batch) async {
+    if (!_isStaff) return _fallbackLocalRepo.insertShowerBatch(batch);
+    final row = Map<String, dynamic>.from(batch.toDbRow())
+      ..remove('closed_at')
+      ..remove('closed_by')
+      ..remove('counted_left')
+      ..remove('note');
+    // Never queued: a batch is given once, with the internet on (one open batch per holder).
+    final res = await _post('shower_batches', row, prefer: 'return=minimal', queueIfOffline: false);
+    if (res == null) throw StateError('shower batch not saved');
+  }
+
+  @override
+  Future<void> closeShowerBatch(ShowerBatch batch) async {
+    if (!_isStaff) return _fallbackLocalRepo.closeShowerBatch(batch);
+    await _patch('shower_batches?id=eq.${Uri.encodeComponent(batch.id)}', {
+      'status': batch.status,
+      'closed_at': batch.closedAt?.toUtc().toIso8601String(),
+      'closed_by': batch.closedBy,
+      'counted_left': batch.countedLeft,
+      'note': batch.note,
+    });
   }
 
   @override

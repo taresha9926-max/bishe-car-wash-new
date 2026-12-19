@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
@@ -294,6 +295,12 @@ abstract class IInventoryRepository {
   /// Cars changed since the last booking read (needs the updated_at column) plus the ids of
   /// every car still in the working window (to drop deleted ones); null = read them all again.
   Future<BookingChanges?> getBookingChanges();
+  /// Shower ticket / soap batches: open ones and the last reconciled ones.
+  Future<List<ShowerBatch>> getShowerBatches();
+  Future<void> insertShowerBatch(ShowerBatch batch);
+  /// Saves the reconciliation (status, closed_at/by, counted_left, note) only, never the
+  /// counts the server keeps.
+  Future<void> closeShowerBatch(ShowerBatch batch);
   Future<String?> getHeldCashProof(String id);
   Future<void> upsertHeldCash(HeldCash held);
   /// Bank deposits since [since] (without slip photos), the photo of one, and saving one.

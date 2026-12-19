@@ -9,6 +9,8 @@ import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../domain/models/shower_record.dart';
 import 'digital_payment_proof_section.dart';
+import '../../../../core/widgets/shower_batch_widgets.dart';
+import '../../domain/models/shower_batch.dart';
 
 /// Shared Station Public Shower admission desk card used symmetrically
 /// by both Day Shift (Cashier) and Night Shift (Operational Manager).
@@ -66,6 +68,8 @@ class _StationShowerCardState extends State<StationShowerCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // This desk's ticket batch (red: Cashier, blue: Manager).
+          ShowerBatchBanner(state: state, holder: widget.isManager ? ShowerBatch.manager : ShowerBatch.cashier),
           // Header Banner
           Container(
             padding: const EdgeInsets.all(12),

@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/core/widgets/shower_batch_widgets.dart';
 import 'dart:math' as math;
 import 'package:bishe_car_wash/core/widgets/retail_stock_overview_card.dart';
 import 'package:bishe_car_wash/core/widgets/stock_purchases_card.dart';
@@ -1070,6 +1071,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         content = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ShowerBatchesAdminCard(state: state),
             RetailStockOverviewCard(state: state, initiallyExpanded: true),
             ShowerRetailHistoryCard(inPeriod: _matchesFilter, initiallyExpanded: true),
           ],
