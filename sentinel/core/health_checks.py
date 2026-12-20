@@ -107,6 +107,9 @@ class HealthChecker:
                 "&order=closed_at.desc&limit=10"),
             "held": self.fetch(
                 "held_cash?select=id,held_by,held_by_role,amount,held_since,status&status=eq.open&order=held_since.asc&limit=50"),
+            # Store items: their own table since 20261230; the old settings row is the fallback.
+            "store_table": self.fetch(
+                "consumables?select=name,unit,current_stock,min_threshold,is_decommissioned&order=name.asc&limit=1000"),
             "store_items": self.fetch("staff_credentials?select=full_name&username=eq.app_config_consumables&limit=1"),
             "phone": self.fetch("app_config_sentinel?select=battery_level,last_heartbeat,sentinel_status&limit=1"),
         }
@@ -220,6 +223,20 @@ class HealthChecker:
             cash = float(c.get("cash_revenue") or 0)
             petty = float(c.get("petty_cash_expenses") or 0)
             dep = float(c.get("cash_deposited") or 0)
+            meta = app_meta.closing_meta(c)
+            if meta.get("countedCash") is not None:
+                # Closings with a cash count (Dec 2026): the app saves what the desk counted
+                # (drawer + float + cash brought back) and what it handed over = counted − float
+                # kept (tips paid out, held cash and the 1,000 ETB float are inside the count).
+                counted = float(meta.get("countedCash") or 0)
+                kept = float(meta.get("floatKept") or 0)
+                deposit_method = str(meta.get("handoverMethod") or "") == "bank_deposit"
+                expected = 0.0 if deposit_method and counted - kept > 0 else round(counted - kept, 2)
+                shown = round(float(c.get("cash_remaining") or 0), 2)
+                if abs(expected - shown) > 1:
+                    bad.append(f"{c.get('id')} ({c.get('cashier_name')}): counted {_money(counted)} − float {_money(kept)} "
+                               f"= {_money(expected)} to hand over, but saved {_money(shown)} (difference {_money(shown - expected)})")
+                continue
             carried = 0.0
             cid_str = str(c.get("id") or "")
             if cid_str.endswith("-night"):
@@ -597,14 +614,25 @@ class HealthChecker:
 
     def check_store_stock(self, data, now):
         cid, title = "store_stock", "Store items (chemicals, towels, soap) above their minimum"
+        table = data.get("store_table")
         raw = data.get("store_items")
-        if raw is None:
-            return _result(cid, title, "error", "Could not read the store items.")
-        try:
-            import json as _json
-            items_all = _json.loads((raw[0] or {}).get("full_name") or "[]") if raw else []
-        except Exception:
-            items_all = []
+        if table:
+            # The consumables table (what the app uses once it holds items).
+            items_all = [{
+                "name": r.get("name"),
+                "unit": r.get("unit"),
+                "currentStock": r.get("current_stock"),
+                "minThreshold": r.get("min_threshold"),
+                "isDecommissioned": r.get("is_decommissioned"),
+            } for r in table]
+        else:
+            if raw is None:
+                return _result(cid, title, "error", "Could not read the store items.")
+            try:
+                import json as _json
+                items_all = _json.loads((raw[0] or {}).get("full_name") or "[]") if raw else []
+            except Exception:
+                items_all = []
         if not items_all:
             return _result(cid, title, "ok", "No store items saved on the server yet.")
         live = [c for c in items_all if not c.get("isDecommissioned")]
@@ -619,7 +647,7 @@ class HealthChecker:
             items,
             why="An empty chemical or soap stops washing or showers; the shower soap drops by one per person.",
             fix_hint="The Admin records a purchase before the minimum is reached.",
-            keywords=["app_config_consumables", "lowStoreItems"])
+            keywords=["consumables", "app_config_consumables", "lowStoreItems"])
 
     def check_purchases(self, data, now):
         cid, title = "purchases", "Purchases signed for on time and as bought"

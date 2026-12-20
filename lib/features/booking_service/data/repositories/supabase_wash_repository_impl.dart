@@ -1574,7 +1574,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       for (final row in data.whereType<Map>()) {
         _noteBookingWatermark(row);
       }
-      return data.map((json) => _mapBookingFromJson(json, packages)).toList();
+      return _cacheBookings(data.map((json) => _mapBookingFromJson(json, packages)).toList());
     } catch (e) {
       debugPrint('Supabase getBookings exception: $e');
       return await _fallbackLocalRepo.getBookings();
@@ -1674,7 +1674,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         if (data is List) {
           final match = data.whereType<Map>().where((r) => r['id']?.toString() == id).firstOrNull;
           if (match == null) return null;
-          return _mapBookingFromJson(match, await getPackages());
+          return _cacheBookings([_mapBookingFromJson(match, await getPackages())]).first;
         }
       } catch (e) {
         debugPrint('Supabase getBookingById exception: $e');
@@ -1924,7 +1924,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     try {
       if (_isUuid(bookingId)) {
         final now = paidAt ?? DateTime.now();
-        final existing = await getBookingById(bookingId);
+        // Offline (nothing read): the last copy this phone read, so the payment keeps its
+        // desk, paid-to account, split and tip when it is sent later.
+        final existing = await getBookingById(bookingId) ?? _bookingCache[bookingId];
         // Another phone already took this car's money: never record it twice.
         if (existing != null && existing.payment.isPaid) {
           throw PaymentAlreadyRecordedException(existing);
@@ -3448,22 +3450,32 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   @override
   Future<List<WashBooking>> getPaidBookingsInRange(DateTime from, DateTime toInclusive) async {
     if (!_isStaff) return _fallbackLocalRepo.getPaidBookingsInRange(from, toInclusive);
-    // A car can be paid a few days after it was booked: look back 3 days, then keep the
-    // ones paid in the period. Pages of 500, at most 6 (3000 bookings).
-    final a = Uri.encodeComponent(from.subtract(const Duration(days: 3)).toUtc().toIso8601String());
+    // A car is paid on or after it was booked, and its last change (updated_at) is on or after
+    // the payment: so every car paid in the period has updated_at >= from, however long ago
+    // it was booked (carpets take days). Without that column: book dates from 30 days back.
+    final a = Uri.encodeComponent(from.toUtc().toIso8601String());
+    final a30 = Uri.encodeComponent(from.subtract(const Duration(days: 30)).toUtc().toIso8601String());
     final b = Uri.encodeComponent(toInclusive.toUtc().toIso8601String());
     final packages = await getPackages();
     final out = <WashBooking>[];
-    for (var page = 0; page < 6; page++) {
-      final res = await _get('wash_bookings?select=*&is_paid=eq.true&created_at=gte.$a&created_at=lte.$b'
-          '&order=created_at.asc&limit=500&offset=${page * 500}');
-      if (res is! List) break;
-      for (final row in res.whereType<Map>()) {
-        try {
-          out.add(_mapBookingFromJson(Map<String, dynamic>.from(row), packages));
-        } catch (_) {}
+    Future<bool> pages(String filter) async {
+      for (var page = 0; page < 6; page++) {
+        final res = await _get('wash_bookings?select=*&is_paid=eq.true&$filter&created_at=lte.$b'
+            '&order=created_at.asc&limit=500&offset=${page * 500}');
+        if (res is! List) return page > 0;
+        for (final row in res.whereType<Map>()) {
+          try {
+            out.add(_mapBookingFromJson(Map<String, dynamic>.from(row), packages));
+          } catch (_) {}
+        }
+        if (res.length < 500) break;
       }
-      if (res.length < 500) break;
+      return true;
+    }
+
+    if (!await pages('updated_at=gte.$a')) {
+      out.clear();
+      await pages('created_at=gte.$a30');
     }
     return out.where((bk) {
       final t = bk.payment.paidAt ?? bk.completedAt ?? bk.createdAt;
@@ -3571,6 +3583,25 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     // A plain update: the desks may change their lines but not insert new ones.
     final row = Map<String, dynamic>.from(line.toDbRow())..remove('id');
     await _patch('retail_desk_cards?id=eq.${Uri.encodeComponent(line.id)}', row);
+  }
+
+  @override
+  Future<bool> claimRetailReturn(String lineId) async {
+    if (!_isStaff) return _fallbackLocalRepo.claimRetailReturn(lineId);
+    // Older saves first (e.g. the confirmation itself), so they cannot undo the mark later.
+    if (PendingWriteQueue.length > 0) await flushPendingWrites();
+    if (PendingWriteQueue.length > 0) return false; // offline: try again at the next sync
+    // Only one phone can flip return_applied from false to true; the others get no row back.
+    final res = await _request(
+      'PATCH',
+      'retail_desk_cards?id=eq.${Uri.encodeComponent(lineId)}&return_applied=is.false',
+      data: {'return_applied': true},
+      prefer: 'return=representation',
+      queueIfOffline: false,
+    );
+    final won = res is List && res.isNotEmpty;
+    if (won) await _fallbackLocalRepo.claimRetailReturn(lineId);
+    return won;
   }
 
   static const _purchaseCols =
@@ -3746,6 +3777,38 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     return res is num ? res.toInt() : null;
   }
 
+  /// Paid cars with a tip (the tip is in the car's saved details as "tip":), changed since
+  /// [since]: a few small rows, for the tips still to pay from earlier days.
+  @override
+  Future<List<WashBooking>> getPaidTippedBookings(DateTime since) async {
+    if (!_isStaff) return const [];
+    final a = Uri.encodeComponent(since.toUtc().toIso8601String());
+    final like = Uri.encodeComponent('*"tip":*');
+    var res = await _get('wash_bookings?select=*&is_paid=eq.true&updated_at=gte.$a&delivery_location=like.$like'
+        '&order=created_at.desc&limit=500');
+    res ??= await _get('wash_bookings?select=*&is_paid=eq.true&created_at=gte.$a&delivery_location=like.$like'
+        '&order=created_at.desc&limit=500');
+    if (res is! List) return const [];
+    final packages = await getPackages();
+    final out = <WashBooking>[];
+    for (final row in res.whereType<Map>()) {
+      try {
+        out.add(_mapBookingFromJson(Map<String, dynamic>.from(row), packages));
+      } catch (_) {}
+    }
+    return _cacheBookings(out);
+  }
+
+  // The last copy of each car this phone read from the server (used when offline).
+  final Map<String, WashBooking> _bookingCache = {};
+
+  List<WashBooking> _cacheBookings(List<WashBooking> list) {
+    for (final b in list) {
+      _bookingCache[b.id] = b;
+    }
+    return list;
+  }
+
   // --- Cars changed since the last read (egress: only what moved) ---
   // Newest updated_at seen in the last booking read; null = read the whole window again
   // (also when the updated_at column is not there yet).
@@ -3787,6 +3850,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           changed.add(_mapBookingFromJson(row, packages));
         } catch (_) {}
       }
+      _cacheBookings(changed);
       return BookingChanges(changed, {for (final r in ids.whereType<Map>()) r['id'].toString()});
     } catch (e) {
       debugPrint('Supabase getBookingChanges exception: $e');

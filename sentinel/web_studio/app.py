@@ -361,7 +361,9 @@ class SentinelWebHandler(BaseHTTPRequestHandler):
     def _closing_report(self, force: bool = False) -> dict:
         live_bookings = self.super_brain.get_today_bookings(force_refresh=force) if self.super_brain else None
         closings = self.super_brain.get_today_closings() if self.super_brain else []
-        return self.closing_auditor.compile_shift_audit("day_shift", live_bookings=live_bookings, closings=closings)
+        staff = self.super_brain.get_staff() if self.super_brain else None
+        return self.closing_auditor.compile_shift_audit("day_shift", live_bookings=live_bookings, closings=closings,
+                                                        staff=staff)
 
     def _yield(self) -> dict:
         bookings = self.super_brain.get_today_bookings() if self.super_brain else []

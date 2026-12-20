@@ -507,7 +507,18 @@ class _StationShowerCardState extends State<StationShowerCard> {
             TextButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                await state.deleteShowerRecord(s.id);
+                try {
+                  await state.deleteShowerRecord(s.id);
+                } catch (e) {
+                  // Closed shift: only the Super Admin can remove it now.
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(e is StateError ? e.message : '$e'),
+                      backgroundColor: Colors.redAccent,
+                    ));
+                  }
+                  return;
+                }
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(state.tr('recordDeletedToast')), backgroundColor: Colors.redAccent),
@@ -519,11 +530,21 @@ class _StationShowerCardState extends State<StationShowerCard> {
             ElevatedButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                await state.updateShowerRecord(
-                  id: s.id,
-                  userCount: userCount,
-                  paymentMethod: method,
-                );
+                try {
+                  await state.updateShowerRecord(
+                    id: s.id,
+                    userCount: userCount,
+                    paymentMethod: method,
+                  );
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(e is StateError ? e.message : '$e'),
+                      backgroundColor: Colors.redAccent,
+                    ));
+                  }
+                  return;
+                }
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(state.tr('bookingUpdatedToast')), backgroundColor: AppColors.cashGreen),

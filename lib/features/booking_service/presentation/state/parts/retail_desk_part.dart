@@ -33,8 +33,17 @@ mixin _RetailDeskPart on _StateCore {
   }
 
 
-  RetailDeskLine _newerDeskLine(RetailDeskLine? local, RetailDeskLine server) =>
-      local != null && _deskLineStep(local) > _deskLineStep(server) ? local : server;
+  RetailDeskLine _newerDeskLine(RetailDeskLine? local, RetailDeskLine server) {
+    if (local == null) return server;
+    final win = _deskLineStep(local) > _deskLineStep(server) ? local : server;
+    final other = identical(win, local) ? server : local;
+    // A sale made on this phone must not drop the Storekeeper's closing code (and count)
+    // that reached the server meanwhile, and the other way round.
+    if (!win.isConfirmed && (win.confirmOtp ?? '').isEmpty && (other.confirmOtp ?? '').isNotEmpty) {
+      return win.copyWith(confirmOtp: other.confirmOtp, qtyReturned: other.qtyReturned);
+    }
+    return win;
+  }
 
   String get _myRetailDesk => _currentRole == UserRole.manager ? 'manager' : 'cashier';
 
@@ -68,18 +77,22 @@ mixin _RetailDeskPart on _StateCore {
 
   /// Folds the returns already confirmed by the desks into the store stock (only the
   /// Storekeeper / Admin writes the shop stock, so desks never overwrite it).
-  Future<void> _applyPendingRetailReturns() async {
+  Future<void> _applyPendingRetailReturns({bool reload = true}) async {
+    // Read the cards first, so a return another phone already put back is not added twice.
+    if (reload) await loadRetailDesk();
     for (var i = 0; i < _retailDeskLines.length; i++) {
       final l = _retailDeskLines[i];
       if (!l.isConfirmed || l.returnApplied) continue;
+      // Claim the line on the server first: if another phone already put these items back,
+      // this phone must not add them a second time.
+      final won = await _repository.claimRetailReturn(l.id);
+      if (!won) continue; // already applied elsewhere, or offline (the next sync retries)
       final idx = _retailItems.indexWhere((r) => r.id == l.itemId);
       if (idx != -1 && l.qtyReturned > 0) {
         _retailItems[idx] = _retailItems[idx].copyWith(currentStock: _retailItems[idx].currentStock + l.qtyReturned);
         await _saveRetailStock(l.itemId, l.qtyReturned);
       }
-      final done = l.copyWith(returnApplied: true);
-      _retailDeskLines[i] = done;
-      await _repository.updateRetailDeskLine(done);
+      _retailDeskLines[i] = l.copyWith(returnApplied: true);
     }
   }
 
@@ -120,7 +133,10 @@ mixin _RetailDeskPart on _StateCore {
   }
 
   /// The desk signs for the items it received (they can be sold from now on).
-  Future<bool> signRetailLine(String lineId) async {
+  Future<bool> signRetailLine(String lineId) =>
+      _onlyOnce('signRetail:$lineId', false, () => _signRetailLine(lineId));
+
+  Future<bool> _signRetailLine(String lineId) async {
     final i = _retailDeskLines.indexWhere((l) => l.id == lineId);
     if (i == -1 || _retailDeskLines[i].status != RetailDeskLine.issued) return false;
     if (_retailDeskLines[i].desk != _myRetailDesk) return false;
@@ -199,7 +215,10 @@ mixin _RetailDeskPart on _StateCore {
   /// The signed-in desk confirms its list at closing with the Storekeeper's code: taken,
   /// sold, and the items she counted back. What is neither sold nor given back is recorded
   /// as a shortage against the desk.
-  Future<bool> confirmRetailCard({required String enteredOtp}) async {
+  Future<bool> confirmRetailCard({required String enteredOtp}) =>
+      _onlyOnce('confirmRetail', false, () => _confirmRetailCard(enteredOtp: enteredOtp));
+
+  Future<bool> _confirmRetailCard({required String enteredOtp}) async {
     final desk = _myRetailDesk;
     final open = _retailDeskLines.where((l) => l.desk == desk && l.isSigned).toList();
     if (open.isEmpty) return true;
@@ -232,6 +251,9 @@ mixin _RetailDeskPart on _StateCore {
         relatedEntityId: l.id,
       );
     }
+    // The counted returns go back into the store stock now (one +n step on the server; the
+    // store screens used to stay short until the Storekeeper's next hand-out).
+    await _applyPendingRetailReturns(reload: false);
     notifyListeners();
     return true;
   }

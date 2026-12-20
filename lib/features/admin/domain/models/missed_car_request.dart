@@ -31,6 +31,8 @@ class MissedCarRequest {
   final String paymentMethod; // PaymentMethod.name
   final String receivedBy; // toCashier / toManager / toAdminBank
   final String? transactionRef;
+  /// Which station phone the digital money went to ('manager' / 'brighten'); null for cash.
+  final String? paidToPhone;
   final List<String> washerIds;
   final String reason;
   final String? decidedBy;
@@ -68,6 +70,7 @@ class MissedCarRequest {
     required this.paymentMethod,
     required this.receivedBy,
     this.transactionRef,
+    this.paidToPhone,
     required this.washerIds,
     required this.reason,
     this.decidedBy,
@@ -114,6 +117,7 @@ class MissedCarRequest {
         paymentMethod: paymentMethod,
         receivedBy: receivedBy,
         transactionRef: transactionRef,
+        paidToPhone: paidToPhone,
         washerIds: washerIds,
         reason: reason,
         decidedBy: by,
@@ -144,6 +148,8 @@ class MissedCarRequest {
         'payment_method': paymentMethod,
         'received_by': receivedBy,
         'transaction_ref': transactionRef,
+        // Sent only when set, so cash reports still save where the column is not added yet.
+        if (paidToPhone != null) 'paid_to_phone': paidToPhone,
         'washer_ids': washerIds,
         'reason': reason,
         'decided_by': decidedBy,
@@ -185,6 +191,7 @@ class MissedCarRequest {
       paymentMethod: j['payment_method']?.toString() ?? 'cash',
       receivedBy: j['received_by']?.toString() ?? toCashier,
       transactionRef: j['transaction_ref']?.toString(),
+      paidToPhone: j['paid_to_phone']?.toString(),
       washerIds: ids is List ? ids.map((e) => e.toString()).toList() : const [],
       reason: j['reason']?.toString() ?? '',
       decidedBy: j['decided_by']?.toString(),

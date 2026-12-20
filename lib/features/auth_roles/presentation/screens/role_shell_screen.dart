@@ -171,16 +171,16 @@ class RoleShellScreen extends StatelessWidget {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             tileColor: AppColors.accent.withValues(alpha: 0.12),
             leading: const Icon(PhosphorIconsRegular.house, color: AppColors.accent, size: 20),
-            title: const Text(
-              'Welcome Hub',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.accent),
+            title: Text(
+              state.tr('welcomeHub'),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.accent),
             ),
             onTap: () => state.goToWelcome(),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'ROLES',
-            style: TextStyle(
+          Text(
+            (state.tr('rolesHeading') as String).toUpperCase(),
+            style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
               color: AppColors.textSecondary,

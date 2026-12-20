@@ -15,6 +15,19 @@ abstract class _StateCore extends ChangeNotifier {
   abstract List<StockTransaction> _stockTransactions;
 
   String tr(String key);
+
+  /// Actions already running (a second tap on the same button waits for nothing and does nothing).
+  final Set<String> _busyActions = {};
+
+  /// Runs [run] unless the same [key] is still running; then returns [whenBusy].
+  Future<T> _onlyOnce<T>(String key, T whenBusy, Future<T> Function() run) async {
+    if (!_busyActions.add(key)) return whenBusy;
+    try {
+      return await run();
+    } finally {
+      _busyActions.remove(key);
+    }
+  }
   bool _verifyHandoverOtp(String? expectedOtp, String? enteredOtp);
   Future<void> _saveRetailStock(String itemId, int delta, {double? unitCost});
 

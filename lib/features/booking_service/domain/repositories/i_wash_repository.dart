@@ -271,6 +271,10 @@ abstract class IInventoryRepository {
   Future<void> upsertRetailDeskLine(RetailDeskLine line);
   /// Changes an existing line (sign, sell, confirm, return applied).
   Future<void> updateRetailDeskLine(RetailDeskLine line);
+
+  /// Marks a confirmed line's return as put back in the store, only if no other phone did it
+  /// first. True when this call won (the caller then adds the items to the stock).
+  Future<bool> claimRetailReturn(String lineId);
   /// Purchases: every pending one and the ones recorded since [since] (without invoice photos).
   Future<List<StockPurchase>> getStockPurchases(DateTime since);
   Future<void> insertStockPurchase(StockPurchase purchase, {String? invoicePhoto});
@@ -301,6 +305,8 @@ abstract class IInventoryRepository {
   /// Cars changed since the last booking read (needs the updated_at column) plus the ids of
   /// every car still in the working window (to drop deleted ones); null = read them all again.
   Future<BookingChanges?> getBookingChanges();
+  /// Paid cars with a tip since [since] (any book date), for the tips still to pay.
+  Future<List<WashBooking>> getPaidTippedBookings(DateTime since);
   /// One bank SMS by its reference (any age), or null.
   Future<BankIncomingTransaction?> getBankSmsByRef(String ref);
   /// Shower ticket / soap batches: open ones and the last reconciled ones.

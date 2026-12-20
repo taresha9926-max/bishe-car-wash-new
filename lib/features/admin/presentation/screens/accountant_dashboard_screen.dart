@@ -311,7 +311,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
 
         final revenueCard = GlanceRevenueCard(
           title: '${state.tr('kpiTotalRevenue')} · ${_homeRangeLabel(state)}',
-          total: today.grossRevenue,
+          total: today.grossRevenue - today.tips, // the four parts below (tips are the washers')
           isMobile: isMobile,
           parts: [
             GlanceSplitPart(state.tr('glanceCarWash'), today.carWashRevenue, AppColors.liquidCyanNeon),
@@ -339,7 +339,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             icon: PhosphorIconsRegular.usersThree,
             color: const Color(0xFFFCD34D),
             label: state.tr('kpiWasherCommission'),
-            value: today.commissionPoolWithTips,
+            value: today.commissionPool,
             format: money,
           ),
           GlanceStatTile(
@@ -1238,6 +1238,9 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                     final closingDigital = (state.bookings as List<WashBooking>).where((b) {
                       if (!b.payment.isPaid || !b.payment.method.isDigital) return false;
                       final d = b.payment.paidAt ?? b.createdAt;
+                      // Only the cars of the desk that made this closing (night = Manager).
+                      final scope = c.shiftType == 'night' ? MoneyScope.manager : MoneyScope.cashier;
+                      if (!FinancialTotalsService.inScope(scope, b.payment.collectedByRole)) return false;
                       return d.year == c.closingDate.year && d.month == c.closingDate.month && d.day == c.closingDate.day;
                     }).toList();
                     final receiptsCount = closingDigital
@@ -1522,7 +1525,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                           subtitle: 'BISHE Auto Care • Bishoftu',
                           headers: ['Washer ID', 'Name', 'Phone', 'Role', 'Status', 'Daily Dividend (ETB)'],
                           rows: washers.map((w) {
-                            final dividend = state.washerDividendsToday[w.id] ?? 0.0;
+                            final dividend = (state.washerDividendsToday[w.id]?.earnedETB as num? ?? 0.0).toDouble();
                             return [
                               w.id,
                               w.name,
@@ -1546,7 +1549,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                           fileName: 'bishe_washer_payroll_${DateTime.now().toIso8601String().split('T')[0]}.csv',
                           headers: ['Washer ID', 'Name', 'Phone', 'Role', 'Status', 'Daily Dividend (ETB)'],
                           rows: washers.map((w) {
-                            final dividend = state.washerDividendsToday[w.id] ?? 0.0;
+                            final dividend = (state.washerDividendsToday[w.id]?.earnedETB as num? ?? 0.0).toDouble();
                             return [
                               w.id,
                               w.name,

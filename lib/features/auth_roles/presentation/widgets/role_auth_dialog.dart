@@ -117,7 +117,7 @@ class _RoleAuthDialogState extends State<RoleAuthDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Enter the PIN configured by Administrator to access the ${widget.targetRole.localizedName(state.currentLang)} view.',
+              '${state.tr('enterRolePinHint')}: ${widget.targetRole.localizedName(state.currentLang)}',
               style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),

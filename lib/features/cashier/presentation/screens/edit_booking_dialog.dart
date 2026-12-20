@@ -244,7 +244,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                       if (_changeOrderMode) return; // car type is fixed once washing started
                       setState(() {
                         _carType = newType;
-                        if (!_priceLocked) _priceController.text = _package.getPriceFor(newType).toStringAsFixed(0);
+                        if (!_priceLocked) _priceController.text = (_package.getPriceFor(newType) + _deliveryFee(state)).toStringAsFixed(0);
                       });
                     },
                   ),
@@ -272,7 +272,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                       onTap: () {
                         setState(() {
                           _package = pkg;
-                          if (!_priceLocked) _priceController.text = pkgPrice.toStringAsFixed(0);
+                          if (!_priceLocked) _priceController.text = (pkgPrice + _deliveryFee(state)).toStringAsFixed(0);
                         });
                       },
                       child: Container(
@@ -296,7 +296,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
                               onChanged: (_) {
                                 setState(() {
                                   _package = pkg;
-                                  if (!_priceLocked) _priceController.text = pkgPrice.toStringAsFixed(0);
+                                  if (!_priceLocked) _priceController.text = (pkgPrice + _deliveryFee(state)).toStringAsFixed(0);
                                 });
                               },
                             ),
@@ -593,8 +593,20 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
     );
   }
 
+  /// Valet / at-home bookings carry the delivery fee on top of the package price.
+  double _deliveryFee(dynamic state) =>
+      (state.getDeliveryAddonFee(widget.booking.serviceType, isCarpet: false) as num).toDouble();
+
   Future<void> _handleDelete(BuildContext context) async {
     final state = AppStateProvider.read(context);
+    // A paid car holds money: only the Super Admin removes it (with a reason and a record).
+    if (widget.booking.payment.isPaid) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(state.tr('paidCarDeleteSuperAdminOnly')),
+        backgroundColor: Colors.redAccent,
+      ));
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => AlertDialog(

@@ -11,6 +11,7 @@ import '../../../booking_service/domain/models/wash_package.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
 import 'staff_intake_helpers.dart';
+import 'payguard_target_accounts.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 
 String _two(int v) => v.toString().padLeft(2, '0');
@@ -140,6 +141,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
   String _carpetType = 'type_a';
 
   PaymentMethod _method = PaymentMethod.cash;
+  String? _paidToPhone;
   String? _receivedBy;
   DateTime _washedAt = DateTime.now();
   Set<String> _washerIds = {};
@@ -216,6 +218,16 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
       setState(() => _error = state.tr('selectAtLeastOneService') as String);
       return;
     }
+    // The commission is split among the washers who did it, so at least one is needed.
+    if (_washerIds.isEmpty) {
+      setState(() => _error = state.tr('missedCarPickWasher') as String);
+      return;
+    }
+    // Digital money: tick the phone it went to (same rule as the payment dialog).
+    if (_method != PaymentMethod.cash && _paidToPhone == null) {
+      setState(() => _error = state.tr('payGuardTickAccountRequired') as String);
+      return;
+    }
     final List<String>? services = (!_isCarpet && _useCustomChecklist)
         ? (state.activeServiceItems as List)
             .where((s) => _selectedServiceIds.contains(s.id))
@@ -240,6 +252,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
         method: _method,
         receivedBy: _receivedBy!,
         transactionRef: _ref.text,
+        paidToPhone: _method == PaymentMethod.cash ? null : _paidToPhone,
         washerIds: _washerIds.toList(),
         reason: _reason.text,
         serviceType: _deliveryMode,
@@ -765,8 +778,16 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                     ],
                     onChanged: (v) => setState(() => _receivedBy = v),
                   ),
-                  if (_method != PaymentMethod.cash)
+                  if (_method != PaymentMethod.cash) ...[
+                    // Same phone picker as the payment dialog, so VAT and the bank check see where it went.
+                    PayGuardTargetAccounts(
+                      state: state,
+                      isTelebirr: _method == PaymentMethod.telebirr,
+                      selectedId: _paidToPhone,
+                      onSelected: (id) => setState(() => _paidToPhone = id),
+                    ),
                     TextField(controller: _ref, decoration: deco(state.tr('missedCarRef') as String)),
+                  ],
                   const SizedBox(height: 10),
                   Text(state.tr('missedCarWashers') as String, style: label),
                   const SizedBox(height: 4),

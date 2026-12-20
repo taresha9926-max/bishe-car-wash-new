@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/widgets/retail_stock_overview_card.dart';
 import 'package:bishe_car_wash/features/cashier/presentation/widgets/retail_desk_card_widgets.dart';
+import '../../../../core/widgets/closing_sync_warning_banner.dart';
 import '../../../../core/widgets/motion.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -115,6 +116,8 @@ class _CashierDashboardScreenState extends State<CashierDashboardScreen> {
                         ),
                         if (pendingHandover != null)
                           _buildPendingOtpBanner(context, state, pendingHandover, isMobile),
+                        // Same warning as the Manager's desk: a closing not yet saved on the server.
+                        const ClosingSyncWarningBanner(),
                         SoftSwitcher(
                           childKey: '$_selectedTabIndex-${state.stationDeskDivision}',
                           child: SizedBox(

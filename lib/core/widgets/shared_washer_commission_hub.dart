@@ -373,6 +373,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           },
                         ),
                         const SizedBox(width: 4),
+                        // Old rules only: under the new rules the monthly pay is the Staff &
+                        // payroll card (shares x own rate, less the washers' 25% of expenses).
+                        if (state.payRulesV2Active != true)
                         ElevatedButton.icon(
                           onPressed: (!isPeriodPaid && periodPool > 0)
                               ? () => _showDisburseMonthlyDialog(context, state, periodRange, periodPool, washers)

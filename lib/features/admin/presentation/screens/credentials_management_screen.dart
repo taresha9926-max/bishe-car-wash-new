@@ -265,33 +265,34 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Delete PIN for ${cred.fullName}?'),
-        content: Text(
-          state.isSuperAdmin
-              ? 'Are you sure you want to delete this credential (@${cred.username})? This user will no longer be able to log in.'
-              : 'As a secondary admin, this deletion request will be submitted to the Super Admin for confirmation.',
-        ),
+        title: Text('${state.tr('deleteLoginTitle')}: ${cred.fullName}?'),
+        content: Text('${state.tr('deleteLoginConfirm')} (@${cred.username})'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogCtx), child: Text(state.tr('cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
             onPressed: () async {
-              Navigator.pop(dialogCtx);
-              await state.deleteStaffCredential(cred.id);
+              try {
+                await state.deleteStaffCredential(cred.id);
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.tr('saveFailedTryAgain')), backgroundColor: Colors.redAccent),
+                  );
+                }
+                return;
+              }
+              if (dialogCtx.mounted) Navigator.pop(dialogCtx);
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
-                      state.isSuperAdmin
-                          ? 'Credential for @${cred.username} deleted.'
-                          : 'Deletion of @${cred.username} submitted for Super Admin approval.',
-                    ),
+                    content: Text('${state.tr('staffDeletedToast')}: @${cred.username}'),
                     backgroundColor: state.isSuperAdmin ? AppColors.statusCompleted : AppColors.secondary,
                   ),
                 );
               }
             },
-            child: const Text('Delete'),
+            child: Text(state.tr('delete')),
           ),
         ],
       ),

@@ -637,8 +637,8 @@ AUTHORITATIVE RULES:
                 f"• **Expected Physical Drawer Cash:** **{kpi['cash_revenue']:,.2f} ETB**",
                 f"• **Telebirr Digital Transfers (Matched):** {kpi['telebirr_revenue']:,.2f} ETB",
                 f"• **CBE Bank Transfers (Matched):** {kpi['cbe_revenue']:,.2f} ETB",
-                "• **6-Digit OTP Protocol:** Day Cashier generates OTP upon day-shift close; Night Operations Manager enters OTP to accept physical drawer custody.",
-                "• **Station Reserve Policy:** Cash exceeding the 3,000 ETB drawer reserve is deposited to CBE/Awash Bank with teller-stamped slip verification."
+                "• **4-Digit Handover Code:** at closing the desk gets a 4-digit code; the receiver (Operational Manager or Admin) enters it to accept the cash.",
+                "• **Cashier Float:** the Cashier keeps a 1,000 ETB float in her drawer and hands over (or deposits) everything above it; the Manager hands over all."
             ]
             if handovers:
                 lines.append("\n| Shift Handover | From Staff | To Staff | Net Cash | Status | OTP Verified |")

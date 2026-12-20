@@ -958,6 +958,14 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
 
     final activePackage = _selectedPackage ?? (state.packages.isNotEmpty ? state.packages.first : null);
     if (!_isCarpet && !_useCustomChecklist && activePackage == null) return;
+    // A carpet needs a real size (length and width above 0), or its price would be 0.
+    if (_isCarpet && _carpetArea <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(state.tr('carpetSizeRequired')),
+        backgroundColor: Colors.redAccent,
+      ));
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 

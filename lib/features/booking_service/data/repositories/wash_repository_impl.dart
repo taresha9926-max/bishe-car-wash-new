@@ -1135,6 +1135,15 @@ class WashRepositoryImpl implements IWashRepository {
   @override
   Future<void> updateRetailDeskLine(RetailDeskLine line) => upsertRetailDeskLine(line);
 
+  @override
+  Future<bool> claimRetailReturn(String lineId) async {
+    final i = _retailDeskLines.indexWhere((l) => l.id == lineId);
+    if (i == -1) return true; // a line only this device knows
+    if (_retailDeskLines[i].returnApplied) return false;
+    _retailDeskLines[i] = _retailDeskLines[i].copyWith(returnApplied: true);
+    return true;
+  }
+
   final List<StockPurchase> _purchases = [];
   final Map<String, String> _purchaseInvoices = {};
   final List<StockWriteOff> _writeOffs = [];
@@ -1219,6 +1228,11 @@ class WashRepositoryImpl implements IWashRepository {
 
   @override
   Future<BookingChanges?> getBookingChanges() async => null;
+
+  @override
+  Future<List<WashBooking>> getPaidTippedBookings(DateTime since) async => _bookings
+      .where((b) => b.payment.isPaid && b.payment.tipAmount > 0 && !(b.payment.paidAt ?? b.createdAt).isBefore(since))
+      .toList();
 
   @override
   Future<BankIncomingTransaction?> getBankSmsByRef(String ref) async {

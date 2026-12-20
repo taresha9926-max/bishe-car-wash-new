@@ -146,13 +146,19 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
     // Carpet area calculation if carpet mode
     double totalCarpetAreaSqM = 0.0;
     if (_viewCarpetMode) {
+      // The saved area first; else read the numbers out of "3.0m x 2.0m".
+      final number = RegExp(r'[0-9]+(?:[.,][0-9]+)?');
       for (final b in historyList) {
+        final area = b.carpetAreaSqMeters ?? 0.0;
+        if (area > 0) {
+          totalCarpetAreaSqM += area;
+          continue;
+        }
         final dims = b.carpetDimensions;
         if (dims != null && dims.contains('x')) {
           final parts = dims.split('x');
-          final l = double.tryParse(parts[0].trim()) ?? 0.0;
-          final w = double.tryParse(parts[1].trim()) ?? 0.0;
-          totalCarpetAreaSqM += (l * w);
+          double n(String t) => double.tryParse((number.firstMatch(t)?.group(0) ?? '').replaceAll(',', '.')) ?? 0.0;
+          totalCarpetAreaSqM += n(parts[0]) * n(parts[1]);
         }
       }
     }

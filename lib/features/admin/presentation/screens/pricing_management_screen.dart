@@ -875,7 +875,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Deleted service: ${item.name}'),
+                    content: Text('${state.tr('deletedToast')}: ${item.name}'),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -1257,7 +1257,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: Text(state.tr('deleteCarpetServiceConfirm')),
-        content: Text('Delete "${addon["name"]}"?'),
+        content: Text('${state.tr('delete')}: "${addon["name"]}"?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogCtx), child: Text(state.tr('cancel'))),
           ElevatedButton(
@@ -1658,7 +1658,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               await state.deleteConsumable(item.id);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Deleted consumable: ${item.name}'), backgroundColor: Colors.red),
+                  SnackBar(content: Text('${state.tr('deletedToast')}: ${item.name}'), backgroundColor: Colors.red),
                 );
               }
             },
@@ -2105,7 +2105,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               await state.deleteFixedAsset(asset.id);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Deleted fixed asset: ${asset.name}'), backgroundColor: Colors.red),
+                  SnackBar(content: Text('${state.tr('deletedToast')}: ${asset.name}'), backgroundColor: Colors.red),
                 );
               }
             },

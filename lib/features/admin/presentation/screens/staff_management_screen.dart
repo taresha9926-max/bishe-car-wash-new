@@ -275,17 +275,27 @@ class StaffManagementScreen extends StatelessWidget {
               final newSalary = double.tryParse(salaryCtrl.text.trim()) ?? member.baseSalaryMonthlyETB;
               final newCommissionPercent = double.tryParse(commissionCtrl.text.trim()) ?? (member.commissionRate * 100);
 
-              Navigator.pop(dialogCtx);
-              await state.updateStaffSalary(
-                staffId: member.id,
-                baseSalary: newSalary,
-                commissionRate: newCommissionPercent / 100.0,
-              );
+              // Save first, close after: if the save fails the typed numbers stay in the dialog.
+              try {
+                await state.updateStaffSalary(
+                  staffId: member.id,
+                  baseSalary: newSalary,
+                  commissionRate: newCommissionPercent / 100.0,
+                );
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.tr('saveFailedTryAgain')), backgroundColor: Colors.redAccent),
+                  );
+                }
+                return;
+              }
+              if (dialogCtx.mounted) Navigator.pop(dialogCtx);
 
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Updated salary for ${member.name}'),
+                    content: Text('${state.tr('staffSalaryUpdated')}: ${member.name}'),
                     backgroundColor: AppColors.statusCompleted,
                   ),
                 );
@@ -304,11 +314,11 @@ class StaffManagementScreen extends StatelessWidget {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Delete ${member.name}?'),
+        title: Text('${state.tr('delete')}: ${member.name}?'),
         content: Text(
           state.isSuperAdmin
-              ? 'Are you sure you want to remove this staff member (${member.roleLabel(state.currentLang)}) from the system?'
-              : 'As a secondary admin, this deletion request will be submitted to the Super Admin for confirmation.',
+              ? '${state.tr('staffDeleteConfirm')} (${member.roleLabel(state.currentLang)})'
+              : state.tr('staffDeleteAsSecondary'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogCtx), child: Text(state.tr('cancel'))),
@@ -318,22 +328,31 @@ class StaffManagementScreen extends StatelessWidget {
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
-              Navigator.pop(dialogCtx);
-              await state.deleteStaffMember(member.id);
+              try {
+                await state.deleteStaffMember(member.id);
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.tr('saveFailedTryAgain')), backgroundColor: Colors.redAccent),
+                  );
+                }
+                return;
+              }
+              if (dialogCtx.mounted) Navigator.pop(dialogCtx);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
                       state.isSuperAdmin
-                          ? 'Staff member ${member.name} deleted.'
-                          : 'Deletion request for ${member.name} submitted for Super Admin approval.',
+                          ? '${state.tr('staffDeletedToast')}: ${member.name}'
+                          : '${state.tr('staffDeleteRequested')}: ${member.name}',
                     ),
                     backgroundColor: state.isSuperAdmin ? AppColors.statusCompleted : AppColors.secondary,
                   ),
                 );
               }
             },
-            child: const Text('Delete'),
+            child: Text(state.tr('delete')),
           ),
         ],
       ),

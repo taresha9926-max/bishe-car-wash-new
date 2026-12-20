@@ -1091,7 +1091,21 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     );
   }
 
+  // True from the first tap until the confirm step ends: a second tap while the reference is
+  // being looked up must not start a second payment.
+  bool _confirmBusy = false;
+
   Future<void> _handlePaymentConfirm(BuildContext context, double amount) async {
+    if (_isProcessing || _confirmBusy) return;
+    _confirmBusy = true;
+    try {
+      await _handlePaymentConfirmSteps(context, amount);
+    } finally {
+      _confirmBusy = false;
+    }
+  }
+
+  Future<void> _handlePaymentConfirmSteps(BuildContext context, double amount) async {
     if (_isProcessing) return;
 
     final state = AppStateProvider.read(context);

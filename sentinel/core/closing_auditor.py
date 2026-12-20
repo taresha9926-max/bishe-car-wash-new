@@ -20,13 +20,15 @@ class ShiftClosingAuditor:
         self.db = db
 
     def compile_shift_audit(self, shift_type: str = "day_shift", live_bookings: list[dict] = None,
-                            closings: list[dict] = None) -> dict:
+                            closings: list[dict] = None, staff: list[dict] = None) -> dict:
         """
         Reconciles today's operations against all financial and physical constraints.
         shift_type: 'day_shift' (07:00 - 20:30) or 'night_shift' (20:30 - 06:00)
         live_bookings: If provided, authoritative live database records are used.
         """
         now = now_local()
+        # Each washer's own rate (new pay rules); without the staff list the default rate is used.
+        rate_by_id = {str(s.get("id")): float(s.get("commission_rate") or 0) for s in (staff or [])}
 
         if live_bookings is not None:
             today_bookings = list(live_bookings)
@@ -104,7 +106,8 @@ class ShiftClosingAuditor:
             desk["cars"] += 1
 
             # Commission (estimate): new rules each washer's share x rate; old rules pool rate x amount after VAT.
-            total_commissions += app_meta.commission_for(b, self.config.default_washer_commission)
+            total_commissions += app_meta.commission_for(
+                b, self.config.default_washer_commission, rate_of=lambda w: rate_by_id.get(str(w)) or None)
 
             # EVU calculation
             ctype = str(b.get("car_type", "")).lower()

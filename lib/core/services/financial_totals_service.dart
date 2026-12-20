@@ -74,7 +74,13 @@ class FinancialTotals {
     required this.cashHandedOver,
     required this.drawerRemaining,
     this.tipsPaidOut = 0.0,
-  });
+    double? drawerBalance,
+  }) : drawerBalance = drawerBalance ?? drawerRemaining;
+
+  /// The drawer's change from what it started with, which can be below 0: tips or petty cash
+  /// paid out of the Cashier's float before any cash came in. [drawerRemaining] never shows
+  /// below 0; the closing's cash count uses this one (no false shortage).
+  final double drawerBalance;
 
   /// Tips the desk pays the washers in cash at closing (new pay rules), already taken
   /// out of [drawerRemaining].
@@ -213,8 +219,11 @@ class FinancialTotalsService {
       digital += d;
       if (b.payment.isSplit) {
         byMethod[PaymentMethod.cash] = byMethod[PaymentMethod.cash]! + c;
-        byMethod[b.payment.method == PaymentMethod.cash ? PaymentMethod.telebirr : b.payment.method] =
-            byMethod[b.payment.method == PaymentMethod.cash ? PaymentMethod.telebirr : b.payment.method]! + d;
+        // The digital part goes to the method it was paid with (saved as splitDigitalMethod;
+        // earlier every split digital part showed as Telebirr).
+        final dm = b.payment.splitDigitalMethod ??
+            (b.payment.method == PaymentMethod.cash ? PaymentMethod.telebirr : b.payment.method);
+        byMethod[dm] = byMethod[dm]! + d;
       } else {
         byMethod[b.payment.method] = byMethod[b.payment.method]! + c + d;
       }
@@ -303,6 +312,7 @@ class FinancialTotalsService {
       bankDeposits: deposited,
       cashHandedOver: cashHandedOver,
       drawerRemaining: drawer < 0 ? 0 : drawer,
+      drawerBalance: drawer,
       tipsPaidOut: tipsPaidOut,
     );
   }

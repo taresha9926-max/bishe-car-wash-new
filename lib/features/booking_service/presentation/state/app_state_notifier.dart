@@ -247,7 +247,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   static double _num(dynamic v) => v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '') ?? 0.0;
 
-  Future<void> approveRequest(String requestId) async {
+  Future<void> approveRequest(String requestId) =>
+      _onlyOnce<void>('approve:$requestId', null, () => _approveRequest(requestId));
+
+  Future<void> _approveRequest(String requestId) async {
     if (!_isSuperAdmin) return;
     final index = _pendingApprovals.indexWhere((r) => r.id == requestId);
     if (index == -1) return;
@@ -1480,6 +1483,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final idx = _showerRecords.indexWhere((s) => s.id == id);
     if (idx != -1) {
       final existing = _showerRecords[idx];
+      _guardDeskEdit(existing.recordedAt, existing.recordedByRole);
       final newCount = userCount ?? existing.userCount;
       final newMethod = paymentMethod ?? existing.paymentMethod;
       if (newCount != existing.userCount) await _adjustShowerSoap(existing.userCount - newCount, id);
@@ -1535,18 +1539,41 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
   }
 
-  Future<void> deleteShowerRecord(String id) async {
+  Future<void> deleteShowerRecord(String id, {bool deletedOnServer = false}) async {
     final gone = _showerRecords.where((s) => s.id == id).firstOrNull;
+    if (gone != null) _guardDeskEdit(gone.recordedAt, gone.recordedByRole);
     if (gone != null) await _adjustShowerSoap(gone.userCount, id);
     _showerRecords.removeWhere((s) => s.id == id);
     _extraShowers.remove(id);
     notifyListeners();
-    try {
-      await _repository.deleteShowerRecordById(id);
-    } catch (e) {
-      debugPrint('Failed to delete shower records: $e');
+    if (!deletedOnServer) {
+      try {
+        await _repository.deleteShowerRecordById(id);
+      } catch (e) {
+        debugPrint('Failed to delete shower records: $e');
+      }
     }
     await loadShowerBatches();
+  }
+
+  /// True when the desk that recorded at [at] ([role]) has already closed that shift.
+  bool isMomentInClosedShift(DateTime at, String? role) {
+    final r = (role ?? '').toLowerCase();
+    final isManager = r == 'manager' || r == 'operationalmanager';
+    for (final c in _dailyFinancialClosings) {
+      if (!c.isConfirmed) continue;
+      if (!StationTime.isSameDay(c.closingDate, at)) continue;
+      final closes = isManager ? c.shiftType == 'night' : c.shiftType == 'day';
+      if (closes && !at.isAfter(c.closedAt)) return true;
+    }
+    return false;
+  }
+
+  /// A desk may change or remove its own shower / shop entry until its closing; after that
+  /// only the Super Admin can (with a reason, through the Super Admin delete).
+  void _guardDeskEdit(DateTime at, String? role) {
+    if (_isSuperAdmin) return;
+    if (isMomentInClosedShift(at, role)) throw StateError(tr('closedShiftEntryLocked'));
   }
 
   // --- Shower tickets (red: Cashier, blue: Manager) and soaps (Storekeeper) in batches ---
@@ -1765,6 +1792,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final idx = _retailSales.indexWhere((s) => s.id == id);
     if (idx == -1) return;
     final existing = _retailSales[idx];
+    _guardDeskEdit(existing.recordedAt, existing.recordedByRole);
     final newQty = (quantity ?? existing.quantity) < 1 ? 1 : (quantity ?? existing.quantity);
     final newMethod = paymentMethod ?? existing.paymentMethod;
     _retailSales[idx] = existing.copyWith(
@@ -1778,6 +1806,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   }
 
   Future<void> deleteRetailSale(String id) async {
+    final gone = _retailSales.where((s) => s.id == id).firstOrNull;
+    if (gone != null) _guardDeskEdit(gone.recordedAt, gone.recordedByRole);
     _retailSales.removeWhere((s) => s.id == id);
     _extraRetail.remove(id);
     notifyListeners();
@@ -1795,6 +1825,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final idx = _retailSales.indexWhere((s) => s.id == saleId);
     if (idx == -1) return;
     final sale = _retailSales[idx];
+    _guardDeskEdit(sale.recordedAt, sale.recordedByRole);
     _retailSales.removeAt(idx);
 
     // The items go back on the desk's card (or, if that closing is done, into the store).
@@ -3325,6 +3356,22 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   List<TipPayoutSheet> get tipSheets => List.unmodifiable(_tipSheets);
   bool _tipSheetsLoaded = false;
 
+  /// Paid cars with a tip from the last 35 days (the phone keeps only today, yesterday and
+  /// unpaid cars), so tips still to pay from earlier days stay on the tips payroll.
+  Future<void> _loadTippedBookings() async {
+    try {
+      final list = await _repository.getPaidTippedBookings(DateTime.now().subtract(const Duration(days: 35)));
+      if (list.isEmpty) return;
+      for (final b in list) {
+        _extraBookings[b.id] = b;
+      }
+      _keepExtraBookings();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Tipped cars load failed: $e');
+    }
+  }
+
   Future<void> loadTipSheets({bool force = false}) async {
     if (_tipSheetsLoaded && !force) return;
     try {
@@ -3655,6 +3702,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     required PaymentMethod method,
     required String receivedBy,
     String? transactionRef,
+    String? paidToPhone,
     required List<String> washerIds,
     required String reason,
     ServiceType serviceType = ServiceType.walkInStation,
@@ -3685,6 +3733,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       paymentMethod: method.name,
       receivedBy: receivedBy,
       transactionRef: (transactionRef == null || transactionRef.trim().isEmpty) ? null : transactionRef.trim(),
+      paidToPhone: method == PaymentMethod.cash ? null : paidToPhone,
       washerIds: washerIds,
       reason: reason.trim(),
       serviceType: serviceType.name,
@@ -3763,6 +3812,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       amount: r.price,
       tipAmount: r.tip,
       transactionRef: r.transactionRef,
+      paidToPhone: r.paidToPhone,
       collectedByRole: r.collectingRole,
       collectedByName: r.requestedBy,
       paidAt: r.washedAt,
@@ -3919,7 +3969,12 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         shares[w.id] = shiftEarned;
       }
       // Only the part of this desk's payout not recorded before; the other desk's amounts are kept.
-      final delta = shiftEarned - (previous?.washerShares[w.id] ?? 0.0);
+      // New rules: the record keeps the washer's share, so turn it back into commission
+      // (share x own rate) before comparing (earlier the share was compared with the
+      // commission, the difference went below 0 and nothing more was added).
+      final prevRecorded = previous?.washerShares[w.id] ?? 0.0;
+      final prevEarned = newRules ? prevRecorded * washerOwnRate(w.id) : prevRecorded;
+      final delta = shiftEarned - prevEarned;
       final existing = getWasherAttendanceForDate(w.id, now);
       recordWasherDailyAttendance(
         washerId: w.id,
@@ -3947,6 +4002,44 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       debugPrint('Commission payout save error: $e');
     });
     notifyListeners();
+  }
+
+  /// Takes a deleted car out of the payout record of the day it was paid (that desk).
+  Future<void> _removeFromDayPayout(WashBooking b, DateTime day, String desk) async {
+    try {
+      final records = await _repository.getCommissionDisbursements(day);
+      final rec = records.where((r) => r.desk == desk).firstOrNull;
+      if (rec == null) return;
+      final newRules = FinancialTotalsService.usesPayRulesV2(b);
+      final minus = newRules ? FinancialTotalsService.shareByWasherV2(b) : <String, double>{};
+      final shares = Map<String, double>.from(rec.washerShares);
+      if (newRules) {
+        minus.forEach((id, v) {
+          final left = (shares[id] ?? 0.0) - v;
+          shares[id] = left > 0.005 ? left : 0.0;
+        });
+      }
+      final tips = Map<String, double>.from(rec.washerTips);
+      final tipTo = b.payment.tipAmount > 0 ? b.tipRecipientIds : const <String>[];
+      for (final id in tipTo) {
+        final left = (tips[id] ?? 0.0) - b.payment.tipAmount / tipTo.length;
+        tips[id] = left > 0.005 ? left : 0.0;
+      }
+      final pool = rec.poolAmount - bookingCommissionETB(b) - b.payment.tipAmount;
+      await _repository.saveCommissionDisbursement(CommissionDisbursement(
+        id: rec.id,
+        shiftDate: rec.shiftDate,
+        desk: rec.desk,
+        poolAmount: pool > 0 ? pool : 0.0,
+        washerShares: shares,
+        washerTips: tips,
+        disbursedBy: rec.disbursedBy,
+        disbursedByRole: rec.disbursedByRole,
+        disbursedAt: rec.disbursedAt,
+      ));
+    } catch (e) {
+      debugPrint('Day payout correction failed: $e');
+    }
   }
 
   WasherDailyAttendance? getWasherAttendanceForDate(String washerId, DateTime date) {
@@ -4415,8 +4508,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         return 0.0;
       }
     }
-    // Drawer remaining = cash collected − petty cash − bank deposits (cashier's own).
-    return cashierTodayTotals.drawerRemaining;
+    // Drawer = cash collected − petty cash − bank deposits − tips paid out (cashier's own).
+    // Can be below 0 when payouts came out of her float before any cash came in.
+    return cashierTodayTotals.drawerBalance;
   }
 
   /// Role-specific physical cash in Operational Manager custody.
@@ -4438,7 +4532,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
     // Night custody = cash handed over by the day cashier + night cash collected
     //                 − night petty cash − night bank deposits.
-    final base = managerCarriedCashETB + managerTodayTotals.drawerRemaining;
+    final base = managerCarriedCashETB + managerTodayTotals.drawerBalance;
     return base < 0 ? 0.0 : base;
   }
 
@@ -5116,8 +5210,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final cash = t.cash;
     final digital = t.digital;
     // Washer commission on this desk's own collections (same rule as the money above).
-    final comm = t.commissionPoolWithTips;
-    final net = (t.netServiceRevenue - t.commissionPool) + showerRev + (retailRev - retailCogs);
+    // Washer commission on this desk's own collections (tips are kept apart: tipsRev).
+    final comm = t.commissionPool;
+    // Net after the Brighten VAT, the shop's cost and the washers' commission.
+    final net = t.netRevenue - retailCogs - t.commissionPool;
     final deposited = t.bankDeposits;
     final petty = t.pettyCash;
     final remainingCash = isManager ? managerCustodyCashETB : cashierDrawerBalanceETB;
@@ -6159,6 +6255,17 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       await _loadPettyCashExpenses();
       await _loadBankDeposits();
       await loadHeldCash();
+      await loadTipSheets(force: true);
+      // An open month card: refresh its small lists now (transfers, monthly expenses);
+      // the month's cars reload the next time the card is opened.
+      if (_washerMonthKey != null) {
+        try {
+          final end = DateTime(_payrollTo.year, _payrollTo.month, _payrollTo.day, 23, 59, 59);
+          _monthTransfers = await _repository.getAccountTransfersInRange(_payrollFrom, end.add(const Duration(seconds: 1)));
+          _monthExpenses = await _repository.getMonthlyExpenses(_payrollFrom, _payrollTo);
+        } catch (_) {}
+        _washerMonthKey = null;
+      }
       read = true;
     }
     if (areas.contains('settings')) {
@@ -6330,7 +6437,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         _lastMasterConfigSync = now;
         try {
           final showers = await _repository.getShowerRecords();
-          if (showers.isNotEmpty) {
+          // An empty list is real when nothing waits to be saved (the last entry was deleted).
+          if (showers.isNotEmpty || _repository.pendingWriteCount == 0) {
             _showerRecords
               ..clear()
               ..addAll(showers);
@@ -6384,7 +6492,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
         try {
           final loadedRetailSales = await _repository.getRetailSales();
-          if (loadedRetailSales.isNotEmpty) {
+          if (loadedRetailSales.isNotEmpty || _repository.pendingWriteCount == 0) {
             _retailSales
               ..clear()
               ..addAll(loadedRetailSales);
@@ -6580,6 +6688,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         await loadRetailDesk();
         await loadStockPurchases();
         await loadShowerBatches();
+        await loadTipSheets();
+        await _loadTippedBookings();
       }
 
       try {
@@ -7901,6 +8011,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     notifyListeners();
     if (b.payment.isPaid && StationTime.isToday(at)) {
       autoRecordDeskCommission(manager ? managerDesk : cashierDesk, by: who);
+    } else if (b.payment.isPaid) {
+      // An earlier day: take the car out of that day's payout record too, so the payroll
+      // does not pay the washers for a deleted car.
+      await _removeFromDayPayout(b, at, manager ? managerDesk : cashierDesk);
     }
 
     await _saveDeletedRecord(DeletedRecord(
@@ -7970,7 +8084,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         '${tr('moneyKindShower')} ×${sh.userCount} ${sh.totalAmount.toStringAsFixed(0)} ETB (${sh.paymentMethod.name}) — $reason';
     final mark = await _markClosingCorrected(sh.recordedAt, manager: manager, line: line);
     if (mark != null) undone.add(mark);
-    await deleteShowerRecord(recordId);
+    await deleteShowerRecord(recordId, deletedOnServer: true);
     await _saveDeletedRecord(DeletedRecord(
       id: _uid('DEL'),
       deletedAt: DateTime.now(),
@@ -8524,6 +8638,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   /// Reads the cars: only the ones changed since the last read when the server can say
   /// which (saves egress), otherwise the whole working window (today, yesterday, unpaid).
   Future<void> _loadBookings({bool full = false}) async {
+    // Changes made on this phone to an older kept car (e.g. a tip marked paid) are kept.
+    for (final b in _bookings) {
+      if (_extraBookings.containsKey(b.id)) _extraBookings[b.id] = b;
+    }
     final delta = full ? null : await _repository.getBookingChanges();
     if (delta == null) {
       _bookings = List.from(await _repository.getBookings());
@@ -8533,6 +8651,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final byId = <String, WashBooking>{for (final b in _bookings) b.id: b};
     for (final b in delta.changed) {
       byId[b.id] = b;
+      // An older car kept for a history range or its tips: keep its copy up to date too.
+      if (_extraBookings.containsKey(b.id)) _extraBookings[b.id] = b;
     }
     // Cars no longer in the window were deleted or have left it. While saves made offline
     // are still waiting, keep everything (those cars are not on the server yet).
@@ -8863,7 +8983,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
   }
 
-  Future<void> undoExchangeConsumable(String transactionId) async {
+  Future<void> undoExchangeConsumable(String transactionId) =>
+      _onlyOnce<void>('undoExchange:$transactionId', null, () => _undoExchangeConsumable(transactionId));
+
+  Future<void> _undoExchangeConsumable(String transactionId) async {
     final txIdx = _stockTransactions.indexWhere((t) => t.id == transactionId);
     if (txIdx != -1) {
       final tx = _stockTransactions[txIdx];

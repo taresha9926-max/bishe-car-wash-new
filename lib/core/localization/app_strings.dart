@@ -69,6 +69,196 @@ class AppStrings {
       AppLanguage.om: 'Konkolaataa tokkoon: gatii ÷ dhiqxoota ramadaman × sadarkaa dhiqaa tokkoo tokkoo (Brighten-tti kan kaffalame: VAT 15% booda)',
       AppLanguage.am: 'በእያንዳንዱ መኪና፡ ዋጋ ÷ የተመደቡ አጣቢዎች × የእያንዳንዱ አጣቢ የራሱ መጠን (ወደ ብራይተን የተከፈለ፡ ከ15% ቫት በኋላ)',
     },
+    'missedCarPickWasher': {
+      AppLanguage.en: 'Tick at least one washer who washed it.',
+      AppLanguage.om: 'Yoo xiqqaate dhiqaa tokko kan dhiqe mallattoo godhi.',
+      AppLanguage.am: 'ያጠበውን ቢያንስ አንድ አጣቢ ምልክት ያድርጉ።',
+    },
+    'aiQueryVatSummary': {
+      AppLanguage.en: 'How much VAT is due, and which money is VAT free (showers)?',
+      AppLanguage.om: 'VAT meeqatu kaffalama, maallaqni kamtu VAT irraa bilisa (dhiqannaa)?',
+      AppLanguage.am: 'ምን ያህል ቫት ይከፈላል፣ የትኛው ገንዘብ ከቫት ነጻ ነው (ሻወር)?',
+    },
+    'carType': {
+      AppLanguage.en: 'Car type',
+      AppLanguage.om: 'Gosa konkolaataa',
+      AppLanguage.am: 'የመኪና ዓይነት',
+    },
+    'carpetTypeSelection': {
+      AppLanguage.en: 'Carpet type',
+      AppLanguage.om: 'Gosa kaarpeetii',
+      AppLanguage.am: 'የምንጣፍ ዓይነት',
+    },
+    'clear': {
+      AppLanguage.en: 'Clear',
+      AppLanguage.om: 'Haqi',
+      AppLanguage.am: 'አጽዳ',
+    },
+    'delete': {
+      AppLanguage.en: 'Delete',
+      AppLanguage.om: 'Haqi',
+      AppLanguage.am: 'ሰርዝ',
+    },
+    'editPrice': {
+      AppLanguage.en: 'Edit price',
+      AppLanguage.om: 'Gatii gulaali',
+      AppLanguage.am: 'ዋጋ አስተካክል',
+    },
+    'handoverVerifiedSuccess': {
+      AppLanguage.en: 'Handover confirmed. The cash is now with you.',
+      AppLanguage.om: 'Harka-wal-jijjiirraan mirkanaa\'eera. Maallaqni amma si bira jira.',
+      AppLanguage.am: 'ርክክቡ ተረጋግጧል። ጥሬ ገንዘቡ አሁን እርስዎ ጋር ነው።',
+    },
+    'home': {
+      AppLanguage.en: 'Home',
+      AppLanguage.om: 'Mana',
+      AppLanguage.am: 'መነሻ',
+    },
+    'invalidHandoverOtp': {
+      AppLanguage.en: 'Wrong handover code. Check it and try again.',
+      AppLanguage.om: 'Koodiin harka-wal-jijjiirraa dogoggora. Ilaalii irra deebi\'ii yaali.',
+      AppLanguage.am: 'የርክክብ ኮዱ ትክክል አይደለም። አረጋግጠው እንደገና ይሞክሩ።',
+    },
+    'loading': {
+      AppLanguage.en: 'Loading…',
+      AppLanguage.om: 'Fe\'aa jira…',
+      AppLanguage.am: 'በመጫን ላይ…',
+    },
+    'notesOrSpecialInstructions': {
+      AppLanguage.en: 'Notes or special instructions',
+      AppLanguage.om: 'Yaadannoo ykn qajeelfama addaa',
+      AppLanguage.am: 'ማስታወሻ ወይም ልዩ መመሪያ',
+    },
+    'onDutyWashers': {
+      AppLanguage.en: 'Washers on duty',
+      AppLanguage.om: 'Dhiqdoota hojii irra jiran',
+      AppLanguage.am: 'በሥራ ላይ ያሉ አጣቢዎች',
+    },
+    'plateNumber': {
+      AppLanguage.en: 'Plate number',
+      AppLanguage.om: 'Lakkoofsa gabatee',
+      AppLanguage.am: 'የሰሌዳ ቁጥር',
+    },
+    'price': {
+      AppLanguage.en: 'Price',
+      AppLanguage.om: 'Gatii',
+      AppLanguage.am: 'ዋጋ',
+    },
+    'search': {
+      AppLanguage.en: 'Search',
+      AppLanguage.om: 'Barbaadi',
+      AppLanguage.am: 'ፈልግ',
+    },
+    'searchPlaceholder': {
+      AppLanguage.en: 'Search…',
+      AppLanguage.om: 'Barbaadi…',
+      AppLanguage.am: 'ፈልግ…',
+    },
+    'status': {
+      AppLanguage.en: 'Status',
+      AppLanguage.om: 'Haala',
+      AppLanguage.am: 'ሁኔታ',
+    },
+    'totalLabel': {
+      AppLanguage.en: 'Total',
+      AppLanguage.om: 'Waliigala',
+      AppLanguage.am: 'ጠቅላላ',
+    },
+    'unlockShiftAction': {
+      AppLanguage.en: 'Unlock shift',
+      AppLanguage.om: 'Shiftii bani',
+      AppLanguage.am: 'ፈረቃውን ክፈት',
+    },
+    'vehicleType': {
+      AppLanguage.en: 'Vehicle type',
+      AppLanguage.om: 'Gosa konkolaataa',
+      AppLanguage.am: 'የተሽከርካሪ ዓይነት',
+    },
+    'walkInStation': {
+      AppLanguage.en: 'Walk-in (station)',
+      AppLanguage.om: 'Kallattiin dhufe (buufata)',
+      AppLanguage.am: 'በቀጥታ የመጣ (ጣቢያ)',
+    },
+    'expense_vat': {
+      AppLanguage.en: 'VAT (15%)',
+      AppLanguage.om: 'VAT (15%)',
+      AppLanguage.am: 'ቫት (15%)',
+    },
+    'saveFailedTryAgain': {
+      AppLanguage.en: 'Not saved. Check the connection and try again.',
+      AppLanguage.om: 'Hin olkaa\'amne. Walqunnamtii ilaalii irra deebi\'ii yaali.',
+      AppLanguage.am: 'አልተቀመጠም። ግንኙነቱን አረጋግጠው እንደገና ይሞክሩ።',
+    },
+    'staffSalaryUpdated': {
+      AppLanguage.en: 'Salary updated',
+      AppLanguage.om: 'Mindaan haaromfameera',
+      AppLanguage.am: 'ደመወዝ ተሻሽሏል',
+    },
+    'staffDeleteConfirm': {
+      AppLanguage.en: 'Remove this staff member from the app?',
+      AppLanguage.om: 'Hojjetaa kana appii keessaa haquu barbaaddaa?',
+      AppLanguage.am: 'ይህን ሠራተኛ ከመተግበሪያው ማስወገድ ይፈልጋሉ?',
+    },
+    'staffDeleteAsSecondary': {
+      AppLanguage.en: 'As a Secondary Admin, this request goes to the Super Admin to confirm.',
+      AppLanguage.om: 'Akka Bulchaa Lammaffaatti, gaaffiin kun mirkaneessuuf Bulchaa Olaanaatti ergama.',
+      AppLanguage.am: 'እንደ ሁለተኛ አስተዳዳሪ፣ ይህ ጥያቄ ለማረጋገጫ ወደ ዋና አስተዳዳሪ ይላካል።',
+    },
+    'staffDeletedToast': {
+      AppLanguage.en: 'Deleted',
+      AppLanguage.om: 'Haqameera',
+      AppLanguage.am: 'ተሰርዟል',
+    },
+    'staffDeleteRequested': {
+      AppLanguage.en: 'Sent to the Super Admin to confirm',
+      AppLanguage.om: 'Mirkaneessuuf Bulchaa Olaanaatti ergameera',
+      AppLanguage.am: 'ለማረጋገጫ ወደ ዋና አስተዳዳሪ ተልኳል',
+    },
+    'enterRolePinHint': {
+      AppLanguage.en: 'Enter the PIN set by the Admin to open this view',
+      AppLanguage.om: 'Mul\'ata kana banuuf PIN Bulchaan kaa\'e galchi',
+      AppLanguage.am: 'ይህን ገጽ ለመክፈት አስተዳዳሪው ያስቀመጠውን ፒን ያስገቡ',
+    },
+    'rolesHeading': {
+      AppLanguage.en: 'Roles',
+      AppLanguage.om: 'Gaheewwan',
+      AppLanguage.am: 'ሚናዎች',
+    },
+    'deleteLoginTitle': {
+      AppLanguage.en: 'Delete login',
+      AppLanguage.om: 'Seensa haqi',
+      AppLanguage.am: 'መግቢያ ሰርዝ',
+    },
+    'deleteLoginConfirm': {
+      AppLanguage.en: 'This person will no longer be able to sign in.',
+      AppLanguage.om: 'Namni kun kana booda seenuu hin danda\'u.',
+      AppLanguage.am: 'ይህ ሰው ከዚህ በኋላ መግባት አይችልም።',
+    },
+    'reportExportedCsv': {
+      AppLanguage.en: 'Report saved as a CSV file',
+      AppLanguage.om: 'Gabaasni faayilii CSV ta\'ee olkaa\'ameera',
+      AppLanguage.am: 'ሪፖርቱ እንደ CSV ፋይል ተቀምጧል',
+    },
+    'deletedToast': {
+      AppLanguage.en: 'Deleted',
+      AppLanguage.om: 'Haqameera',
+      AppLanguage.am: 'ተሰርዟል',
+    },
+    'paidCarDeleteSuperAdminOnly': {
+      AppLanguage.en: 'This car is paid. Only the Super Admin can remove it (with a reason).',
+      AppLanguage.om: 'Konkolaataan kun kaffalameera. Bulchaa Olaanaa qofatu (sababa waliin) haquu danda\'a.',
+      AppLanguage.am: 'ይህ መኪና ተከፍሎበታል። ማስወገድ የሚችለው ዋና አስተዳዳሪ ብቻ ነው (ከምክንያት ጋር)።',
+    },
+    'carpetSizeRequired': {
+      AppLanguage.en: 'Enter the carpet length and width (above 0).',
+      AppLanguage.om: 'Dheerinaafi bal\'ina kaarpeetii galchi (0 ol).',
+      AppLanguage.am: 'የምንጣፉን ርዝመትና ስፋት ያስገቡ (ከ0 በላይ)።',
+    },
+    'closedShiftEntryLocked': {
+      AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
+      AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',
+      AppLanguage.am: 'ይህ መዝገብ የተዘጋ ፈረቃ ነው። መለወጥ ወይም ማስወገድ የሚችለው ዋና አስተዳዳሪ ብቻ ነው።',
+    },
     'closedShiftEditLocked': {
       AppLanguage.en: 'This paid car belongs to a closed shift. Only the admin can change it, with a reason.',
       AppLanguage.om: 'Konkolaataan kaffalame kun shiftii cufame keessa jira. Bulchaa qofatu sababa waliin jijjiiruu danda\'a.',

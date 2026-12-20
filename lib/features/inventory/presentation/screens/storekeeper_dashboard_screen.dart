@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/washer_holdings_panel.dart';
 import 'package:bishe_car_wash/core/widgets/shower_batch_widgets.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
@@ -613,8 +614,9 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
             child: StorekeeperChemicalReconciliationCard(
               state: state,
               isMobile: isMobile,
-              carsWashedCount: (state.bookings as List).where((b) => b.payment.isPaid && !b.isCarpet).length,
-              carpetsWashedCount: (state.bookings as List).where((b) => b.payment.isPaid && b.isCarpet).length,
+              // Today's paid cars and carpets only (the phone also holds yesterday's).
+              carsWashedCount: (state.todayTotals as FinancialTotals).carsWashed,
+              carpetsWashedCount: (state.todayTotals as FinancialTotals).carpetsCleaned,
               rangeDays: 1,
               rangeStart: DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
               rangeEnd: DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, 23, 59, 59),
@@ -1528,13 +1530,16 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true, // fits small phones and an open keyboard
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
             const Icon(PhosphorIconsRegular.userFocus, color: Color(0xFF14B8A6), size: 20),
             const SizedBox(width: 8),
-            Text(state.tr('receiverLabel'), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+            Expanded(
+              child: Text(state.tr('receiverLabel'), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+            ),
           ],
         ),
         content: SizedBox(
@@ -1606,6 +1611,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true, // fits small phones and an open keyboard
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
@@ -1701,6 +1707,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
         builder: (ctx, setDialogState) {
           final selItem = items.firstWhere((c) => c.id == selectedItemId, orElse: () => items.first);
           return AlertDialog(
+            scrollable: true, // fits small phones and an open keyboard
             backgroundColor: const Color(0xFF1E293B),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             title: Row(

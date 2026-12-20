@@ -160,7 +160,8 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final cashRevenue = totals.cash;
     final digitalRevenue = totals.digital;
     final vatDeducted = totals.vat;
-    final commissionDeducted = totals.commissionPoolWithTips;
+    // Commission only (tips are already left out of the sales above).
+    final commissionDeducted = totals.commissionPool;
     final netStationProfit = (grossRevenue - vatDeducted) - commissionDeducted - retailCogs;
     final vatLabel = state.tr('vatDeduction15Label') as String;
     final washersLabel = state.tr('kpiWasherCommission') as String;
@@ -169,7 +170,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final periodSupplies = state.stockTransactions
         .where((t) =>
             inRange(t.date) &&
-            (t.type == 'receiveStock' || t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
+            (t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
 
     final periodDeposits = state.bankDeposits
@@ -254,7 +255,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                     ],
                   );
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Financial report exported to CSV'), duration: Duration(seconds: 2)),
+                    SnackBar(content: Text(state.tr('reportExportedCsv')), duration: const Duration(seconds: 2)),
                   );
                 },
               ),

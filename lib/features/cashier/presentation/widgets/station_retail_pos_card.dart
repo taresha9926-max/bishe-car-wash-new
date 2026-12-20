@@ -355,12 +355,24 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
                       final staffName = state.activeStaffFullName ??
                           (state.currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier');
 
-                      await state.cancelRetailSale(
-                        saleId: sale.id,
-                        reason: reason,
-                        cancelledByStaff: staffName,
-                        cancelledByRole: state.currentRole,
-                      );
+                      try {
+                        await state.cancelRetailSale(
+                          saleId: sale.id,
+                          reason: reason,
+                          cancelledByStaff: staffName,
+                          cancelledByRole: state.currentRole,
+                        );
+                      } catch (e) {
+                        // Closed shift: only the Super Admin can cancel it now.
+                        setDlgState(() => isSubmitting = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(e is StateError ? e.message : '$e'),
+                            backgroundColor: Colors.redAccent,
+                          ));
+                        }
+                        return;
+                      }
 
                       if (dlgCtx.mounted) {
                         Navigator.pop(dlgCtx);

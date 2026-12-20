@@ -239,14 +239,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final totalSupplies = state.stockTransactions
         .where((t) =>
             _matchesFilter(t.date) &&
-            (t.type == 'receiveStock' || t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
+            // Used chemicals only (exchanges); a purchase is stock, not an expense.
+            (t.type == 'emptyExchangeConsumption' || t.type == 'dailyConsumption'))
         .fold<double>(0.0, (sum, t) => sum + t.totalCostEtb) + retailCogs;
     final vehicleWashRev = totals.carWashRevenue;
     final carpetWashRev = totals.carpetRevenue;
     // VAT: 15% of the station money paid into Brighten's accounts (new rules).
     final vatDeducted = totals.vat;
     final netServiceRevenue = totals.netServiceRevenue;
-    final commissionPool = totals.commissionPoolWithTips;
+    // Commission only: tips are not station revenue, so they are not subtracted either.
+    final commissionPool = totals.commissionPool;
 
     final digitalBookings = allBookings.where((b) => b.payment.isPaid && b.payment.method.isDigital).toList();
 
@@ -929,7 +931,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       final FinancialTotals t = state.totalsFor(inPeriod: _matchesFilter, scope: scope) as FinancialTotals;
                       return GlanceDeskRow(
                         label: label,
-                        revenue: t.grossRevenue,
+                        revenue: t.grossRevenue - t.tips, // sales, as the headline (tips are the washers')
                         cash: t.cash,
                         digital: t.digital,
                         cars: t.carsWashed,
