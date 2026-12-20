@@ -31,7 +31,10 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.car,
         duoIcon: PhosphorIconsDuotone.car,
         accent: const Color(0xFF22D3EE),
-        badgeCount: state.bookings
+        // Like showers and shop sales: what this desk did today (paid cars).
+        badgeCount: state.myDeskTodayTotals.carsWashed as int,
+        // Cars still open (in the queue, washing, or waiting for payment): a small second badge.
+        waitingCount: state.bookings
             .where((b) => !b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
             .length,
       ),
@@ -43,7 +46,8 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.rug,
         duoIcon: PhosphorIconsDuotone.rug,
         accent: const Color(0xFF7C3AED),
-        badgeCount: state.bookings
+        badgeCount: state.myDeskTodayTotals.carpetsCleaned as int,
+        waitingCount: state.bookings
             .where((b) => b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
             .length,
       ),
@@ -141,6 +145,28 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                         ),
                       )
                     : null;
+                // Open items (cars / carpets not finished yet): outlined, with an hourglass.
+                final waiting = cfg.waitingCount > 0
+                    ? Container(
+                        key: ValueKey('${(cfg.key as ValueKey).value}_waiting'),
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: cfg.accent.withValues(alpha: 0.7)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(PhosphorIconsRegular.hourglass, size: 10, color: cfg.accent),
+                            const SizedBox(width: 2),
+                            Text(
+                              '${cfg.waitingCount}',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: cfg.accent),
+                            ),
+                          ],
+                        ),
+                      )
+                    : null;
                 final labelStyle = TextStyle(
                   fontSize: 13.5,
                   height: 1.15,
@@ -160,6 +186,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                           children: [
                             iconBox,
                             if (badge != null) ...[const SizedBox(width: 4), badge],
+                            if (waiting != null) ...[const SizedBox(width: 3), waiting],
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -190,7 +217,16 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                         style: labelStyle,
                       ),
                     ),
-                    if (badge != null) ...[const SizedBox(width: 4), badge],
+                    if (badge != null || waiting != null)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (badge != null) badge,
+                          if (badge != null && waiting != null) const SizedBox(height: 3),
+                          if (waiting != null) waiting,
+                        ],
+                      ),
                   ],
                 );
               },
@@ -256,6 +292,7 @@ class _ServiceCardConfig {
   final IconData duoIcon;
   final Color accent;
   final int badgeCount;
+  final int waitingCount;
 
   const _ServiceCardConfig({
     required this.key,
@@ -266,5 +303,6 @@ class _ServiceCardConfig {
     required this.duoIcon,
     required this.accent,
     required this.badgeCount,
+    this.waitingCount = 0,
   });
 }
