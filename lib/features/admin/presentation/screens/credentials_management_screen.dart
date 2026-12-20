@@ -349,7 +349,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   controller: nameCtrl,
                   decoration: InputDecoration(
                     labelText: state.tr('fullName'),
-                    hintText: 'e.g. Dawit Kebede',
+                    hintText: 'Dawit Kebede',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 ),
@@ -358,7 +358,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   controller: usernameCtrl,
                   decoration: InputDecoration(
                     labelText: state.tr('credUsername'),
-                    hintText: 'e.g. dawit_cashier',
+                    hintText: 'dawit_cashier',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                 ),
@@ -369,7 +369,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   keyboardType: TextInputType.number,
                   maxLength: 6,
                   decoration: InputDecoration(
-                    labelText: 'Security PIN (4-6 Digits)',
+                    labelText: state.tr('credPinLabel'),
                     counterText: '',
                     prefixIcon: const Icon(PhosphorIconsRegular.password, size: 20),
                     suffixIcon: IconButton(

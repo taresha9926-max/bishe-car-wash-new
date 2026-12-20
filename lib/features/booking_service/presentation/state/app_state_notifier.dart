@@ -6461,6 +6461,11 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         if (await _loadBankDeposits()) stateChanged = true;
         await loadHeldCash();
         await loadRetailDesk();
+        // After this phone's own queue was sent (reconnect), put back confirmed returns now.
+        if (_repository.pendingWriteCount == 0 &&
+            retailDeskLines.any((l) => l.isConfirmed && !l.returnApplied && l.qtyReturned > 0)) {
+          await _applyPendingRetailReturns(reload: false);
+        }
         await loadStockPurchases();
         await loadShowerBatches();
         if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {

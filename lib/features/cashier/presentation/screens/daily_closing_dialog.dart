@@ -117,11 +117,10 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     final gross = widget.isManagerClosing ? state.managerTodayRevenueETB : state.cashierTodayRevenueETB;
     final cash = widget.isManagerClosing ? state.managerTodayCashETB : state.cashierTodayCashETB;
     final digital = widget.isManagerClosing ? state.managerTodayDigitalETB : state.cashierTodayDigitalETB;
-    // Commission on this desk's own collections only (Cashier / Operational Manager).
-    final commissionShift = widget.isManagerClosing ? 'manager' : 'cashier';
-    final comm = state.shiftCommissionPoolETB(commissionShift);
     // Same service as every screen; this shift's own cash only.
     final shift = widget.isManagerClosing ? state.managerTodayTotals : state.cashierTodayTotals;
+    // Washers' commission without tips (tips have their own lines), as the saved closing.
+    final comm = shift.commissionPool as double;
     final deposited = shift.bankDeposits;
     final petty = shift.pettyCash;
     final remainingCash = widget.isManagerClosing ? state.managerCustodyCashETB : state.cashierDrawerBalanceETB;

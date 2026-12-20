@@ -334,6 +334,11 @@ class AppStrings {
       AppLanguage.om: 'PIN',
       AppLanguage.am: 'ፒን',
     },
+    'credPinLabel': {
+      AppLanguage.en: 'PIN (4–6 digits)',
+      AppLanguage.om: 'PIN (dijiitii 4–6)',
+      AppLanguage.am: 'ፒን (4–6 አሃዝ)',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

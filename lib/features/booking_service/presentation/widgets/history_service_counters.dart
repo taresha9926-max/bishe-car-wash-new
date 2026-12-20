@@ -114,7 +114,7 @@ class HistoryServiceCounters extends StatelessWidget {
               color: AppColors.statusCompleted,
               label: state.tr('histTotal') as String,
               count: '',
-              money: t.grossRevenue,
+              money: t.grossRevenue - t.tips, // sales, as every revenue figure (tips are the washers')
             ),
           ],
         ),
