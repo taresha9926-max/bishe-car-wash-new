@@ -292,10 +292,11 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
         : '${desk.carsWashed} ${state.tr("carsWashed")}';
 
     final cols = [
-      _buildKPIColumn(state.tr('todayRevenue'), desk.grossRevenue, revenueSub, AppColors.liquidCyanNeon, isMobile),
+      // Revenue and commission as on the Admin / Accountant screens: tips belong to the washers.
+      _buildKPIColumn(state.tr('todayRevenue'), desk.grossRevenue - desk.tips, revenueSub, AppColors.liquidCyanNeon, isMobile),
       _buildKPIColumn(state.tr('digitalPay'), desk.digital, state.tr('digitalPayments'), const Color(0xFF38BDF8), isMobile),
       _buildKPIColumn(state.tr('cashCollected'), desk.cash, state.tr('atFrontDesk'), const Color(0xFF34D399), isMobile),
-      _buildKPIColumn(commissionTitle, desk.commissionPoolWithTips, commissionSub, const Color(0xFFFCD34D), isMobile),
+      _buildKPIColumn(commissionTitle, desk.commissionPool, commissionSub, const Color(0xFFFCD34D), isMobile),
     ];
 
     return Container(
@@ -607,7 +608,7 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
           ),
           const SizedBox(height: 2),
           Text(
-            '${state.tr('todayRevenue')}: ${CurrencyFormatter.format(c.grossRevenue)} • ${c.carsWashed} ${state.tr('carsWashed')}',
+            '${state.tr('todayRevenue')}: ${CurrencyFormatter.format(c.grossRevenue - c.tips)} • ${c.carsWashed} ${state.tr('carsWashed')}',
             style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 10),

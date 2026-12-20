@@ -1764,6 +1764,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
 
         final persistedBooking = booking.copyWith(id: newId);
         _fallbackLocalRepo.createBooking(persistedBooking);
+        _bookingCache[newId] = persistedBooking; // offline: a later payment keeps its details
         return persistedBooking;
       }
     } catch (e) {
@@ -2846,6 +2847,8 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       addOnServices: booking.addOnServices,
       orderChanges: booking.orderChanges,
     );
+    // Offline: the payment saved right after (e.g. with the tip washers) starts from this copy.
+    _bookingCache[booking.id] = merged;
     await _patch('wash_bookings?id=eq.${booking.id}', {
       'delivery_location': _encodeMetaFromBooking(merged),
       'assigned_washer_id': _isUuid(merged.assignedWasherId) ? merged.assignedWasherId : null,

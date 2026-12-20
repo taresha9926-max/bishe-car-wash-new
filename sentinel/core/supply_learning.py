@@ -358,7 +358,17 @@ class SupplyLearner:
     def _resolver(self):
         """Placeholder ids → the real storeroom item once the Storekeeper adds one with that name.
         Also remembers item names and units for the console."""
-        items = self._setting("app_config_consumables")
+        # Store items: their own table since 20261230 (used once it holds items); else the old settings list.
+        items = None
+        try:
+            rows = self.fetch("consumables?select=id,name,unit,is_decommissioned&order=name.asc&limit=1000")
+            if isinstance(rows, list) and rows:
+                items = [{"id": r.get("id"), "name": r.get("name"), "unit": r.get("unit"),
+                          "isDecommissioned": r.get("is_decommissioned")} for r in rows]
+        except Exception:
+            items = None
+        if items is None:
+            items = self._setting("app_config_consumables")
         self._names = {k: (v, "") for k, v in PLACEHOLDER_NAMES.items()}
         if isinstance(items, list):
             for it in items:

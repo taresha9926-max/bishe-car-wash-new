@@ -360,7 +360,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             icon: PhosphorIconsRegular.cashRegister,
             color: AppColors.liquidCyanNeon,
             label: state.tr('glanceDrawerRemaining'),
-            value: today.drawerRemaining,
+            value: today.drawerBalance,
             format: money,
           ),
           GlanceStatTile(
@@ -498,7 +498,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                       final FinancialTotals t = state.totalsFor(inPeriod: (DateTime d) => _inHomeRange(d), scope: scope) as FinancialTotals;
                       return GlanceDeskRow(
                         label: label,
-                        revenue: t.grossRevenue,
+                        revenue: t.grossRevenue - t.tips, // same as the Overview: tips are the washers'
                         cash: t.cash,
                         digital: t.digital,
                         cars: t.carsWashed,

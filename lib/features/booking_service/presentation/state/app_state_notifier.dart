@@ -1479,6 +1479,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     int? userCount,
     PaymentMethod? paymentMethod,
     String? notes,
+    String? paidToPhone,
   }) async {
     final idx = _showerRecords.indexWhere((s) => s.id == id);
     if (idx != -1) {
@@ -1487,11 +1488,25 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       final newCount = userCount ?? existing.userCount;
       final newMethod = paymentMethod ?? existing.paymentMethod;
       if (newCount != existing.userCount) await _adjustShowerSoap(existing.userCount - newCount, id);
-      _showerRecords[idx] = existing.copyWith(
+      // The account it was paid to goes with the method: kept/changed for digital, none for cash
+      // (so VAT on Brighten money and the owner's check see the edit).
+      final isDigital = newMethod != PaymentMethod.cash;
+      _showerRecords[idx] = ShowerRecord(
+        id: existing.id,
         userCount: newCount,
+        unitPrice: existing.unitPrice,
         totalAmount: newCount * existing.unitPrice,
         paymentMethod: newMethod,
+        recordedAt: existing.recordedAt,
+        recordedBy: existing.recordedBy,
+        recordedByRole: existing.recordedByRole,
+        receiptScreenshot: existing.receiptScreenshot,
+        transactionRef: existing.transactionRef,
         notes: notes ?? existing.notes,
+        paidToPhone: isDigital ? (paidToPhone ?? existing.paidToPhone) : null,
+        confirmStatus: isDigital ? existing.confirmStatus : null,
+        confirmedBy: isDigital ? existing.confirmedBy : null,
+        confirmedAt: isDigital ? existing.confirmedAt : null,
       );
       notifyListeners();
       try {
@@ -2610,7 +2625,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   double get teamWashCommissionTodayETB => netServiceRevenueTodayETB * _teamCommissionRate;
 
   // Shower has 0% VAT and 0% washer commission; tips go 100% directly to each booking's assigned washer
-  double get teamCommissionPoolTodayETB => teamWashCommissionTodayETB + todayCustomerTipsETB;
+  // Same money service as every screen (new pay rules: each washer's share x own rate).
+  double get teamCommissionPoolTodayETB => todayTotals.commissionPoolWithTips;
 
   // Washer attendance: who is at work RIGHT NOW. Marked by the Cashier or Manager
   // whenever a washer leaves or comes back. Start Wash records this list on the car,
@@ -4532,8 +4548,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
     // Night custody = cash handed over by the day cashier + night cash collected
     //                 − night petty cash − night bank deposits.
-    final base = managerCarriedCashETB + managerTodayTotals.drawerBalance;
-    return base < 0 ? 0.0 : base;
+    // Not clamped: tips or petty cash paid above the cash taken show as a minus (a shortage).
+    return managerCarriedCashETB + managerTodayTotals.drawerBalance;
   }
 
   bool _verifyHandoverOtp(String? expectedOtp, String? enteredOtp) {
@@ -5206,7 +5222,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final retailCount = t.retailItems;
     final retailCogs = t.retailCost;
     final tipsRev = t.tips;
-    final gross = t.grossRevenue;
+    // Sales only, as every revenue figure in the app; the tips are saved apart (totalTipsAmount).
+    final gross = t.grossRevenue - t.tips;
     final cash = t.cash;
     final digital = t.digital;
     // Washer commission on this desk's own collections (same rule as the money above).
@@ -5784,28 +5801,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   }
 
   // --- Station Pulse & Autonomous Vitals (Super AI) ---
-  double get todayGrossRevenue {
-    final now = DateTime.now();
-    double sum = 0.0;
-    for (final b in _bookings) {
-      if (b.createdAt.year == now.year && b.createdAt.month == now.month && b.createdAt.day == now.day) {
-        if (b.payment.isPaid) {
-          sum += b.payment.amount;
-        }
-      }
-    }
-    for (final r in _retailSales) {
-      if (r.recordedAt.year == now.year && r.recordedAt.month == now.month && r.recordedAt.day == now.day) {
-        sum += r.totalAmount;
-      }
-    }
-    for (final s in _showerRecords) {
-      if (s.recordedAt.year == now.year && s.recordedAt.month == now.month && s.recordedAt.day == now.day) {
-        sum += s.totalAmount;
-      }
-    }
-    return sum;
-  }
+  // Same money service as the Admin overview: today's sales (paid day), tips left out.
+  double get todayGrossRevenue => todayTotals.grossRevenue - todayTotals.tips;
 
   double get averageTurnaroundMinutes {
     final now = DateTime.now();
@@ -6215,6 +6212,12 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     var read = false;
     if (areas.contains('desk_cards')) {
       await loadRetailDesk();
+      // A confirmed return that could not be put back while saves were waiting (offline):
+      // put it back now that the queue is empty (the server claim stops a double return).
+      if (_repository.pendingWriteCount == 0 &&
+          retailDeskLines.any((l) => l.isConfirmed && !l.returnApplied && l.qtyReturned > 0)) {
+        await _applyPendingRetailReturns(reload: false);
+      }
       read = true;
     }
     if (areas.contains('money')) {
@@ -6240,22 +6243,30 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       read = true;
     }
     if (areas.contains('money')) {
+      // While saves still wait to be sent, entries made on this phone are kept even if the
+      // server does not have them yet (they would vanish until the queue is sent).
+      final waiting = _repository.pendingWriteCount > 0;
       try {
         final showers = await _repository.getShowerRecords();
+        final known = showers.map((x) => x.id).toSet();
+        final localOnly = waiting ? _showerRecords.where((x) => !known.contains(x.id)).toList() : const <ShowerRecord>[];
         _showerRecords
           ..clear()
-          ..addAll(showers);
+          ..addAll([...localOnly, ...showers]);
       } catch (_) {}
       try {
         final sales = await _repository.getRetailSales();
+        final known = sales.map((x) => x.id).toSet();
+        final localOnly = waiting ? _retailSales.where((x) => !known.contains(x.id)).toList() : const <RetailSaleRecord>[];
         _retailSales
           ..clear()
-          ..addAll(sales);
+          ..addAll([...localOnly, ...sales]);
       } catch (_) {}
       await _loadPettyCashExpenses();
       await _loadBankDeposits();
       await loadHeldCash();
       await loadTipSheets(force: true);
+      await _refreshTodayDisbursements(); // commission payouts recorded on another phone
       // An open month card: refresh its small lists now (transfers, monthly expenses);
       // the month's cars reload the next time the card is opened.
       if (_washerMonthKey != null) {

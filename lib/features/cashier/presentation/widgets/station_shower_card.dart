@@ -9,6 +9,7 @@ import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../domain/models/shower_record.dart';
 import 'digital_payment_proof_section.dart';
+import 'payguard_target_accounts.dart';
 import '../../../../core/widgets/shower_batch_widgets.dart';
 import '../../domain/models/shower_batch.dart';
 
@@ -458,6 +459,8 @@ class _StationShowerCardState extends State<StationShowerCard> {
   void _showEditShowerDialog(BuildContext context, dynamic state, ShowerRecord s) {
     int userCount = s.userCount;
     PaymentMethod method = s.paymentMethod;
+    String? paidTo = s.paidToPhone;
+    bool busy = false;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -501,56 +504,73 @@ class _StationShowerCardState extends State<StationShowerCard> {
                   );
                 }).toList(),
               ),
+              // Digital: tick the account it went to (same picker as when recording).
+              if (method != PaymentMethod.cash) ...[
+                const SizedBox(height: 10),
+                PayGuardTargetAccounts(
+                  state: state,
+                  isTelebirr: method == PaymentMethod.telebirr,
+                  selectedId: paidTo,
+                  onSelected: (id) => setDlgState(() => paidTo = id),
+                ),
+              ],
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                try {
-                  await state.deleteShowerRecord(s.id);
-                } catch (e) {
-                  // Closed shift: only the Super Admin can remove it now.
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(e is StateError ? e.message : '$e'),
-                      backgroundColor: Colors.redAccent,
-                    ));
-                  }
-                  return;
-                }
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.tr('recordDeletedToast')), backgroundColor: Colors.redAccent),
-                  );
-                }
-              },
+              onPressed: busy
+                  ? null
+                  : () async {
+                      // Save first, close after (a failed delete keeps the dialog open).
+                      setDlgState(() => busy = true);
+                      String? error;
+                      try {
+                        await state.deleteShowerRecord(s.id);
+                      } catch (e) {
+                        // Closed shift: only the Super Admin can remove it now.
+                        error = e is StateError ? e.message : '$e';
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(error ?? state.tr('recordDeletedToast')),
+                          backgroundColor: Colors.redAccent,
+                        ));
+                      }
+                    },
               child: Text(state.tr('deleteRecord'), style: const TextStyle(color: Colors.redAccent)),
             ),
             ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                try {
-                  await state.updateShowerRecord(
-                    id: s.id,
-                    userCount: userCount,
-                    paymentMethod: method,
-                  );
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content: Text(e is StateError ? e.message : '$e'),
-                      backgroundColor: Colors.redAccent,
-                    ));
-                  }
-                  return;
-                }
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(state.tr('bookingUpdatedToast')), backgroundColor: AppColors.cashGreen),
-                  );
-                }
-              },
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (method != PaymentMethod.cash && paidTo == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(state.tr('payGuardTickAccountRequired')),
+                          backgroundColor: Colors.redAccent,
+                        ));
+                        return;
+                      }
+                      setDlgState(() => busy = true);
+                      String? error;
+                      try {
+                        await state.updateShowerRecord(
+                          id: s.id,
+                          userCount: userCount,
+                          paymentMethod: method,
+                          paidToPhone: method == PaymentMethod.cash ? null : paidTo,
+                        );
+                      } catch (e) {
+                        error = e is StateError ? e.message : '$e';
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(error ?? state.tr('bookingUpdatedToast')),
+                          backgroundColor: error == null ? AppColors.cashGreen : Colors.redAccent,
+                        ));
+                      }
+                    },
               child: Text(state.tr('saveChanges')),
             ),
           ],

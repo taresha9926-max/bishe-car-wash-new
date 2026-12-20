@@ -306,7 +306,8 @@ class SuperBrainController:
         desk = {d: {"revenue": 0.0, "cash": 0.0, "digital": 0.0, "cars": 0} for d in ("cashier", "manager")}
         for b in bookings:
             amt = app_meta.booking_amount(b)
-            is_paid = b.get("is_paid") or b.get("status") == "completed"
+            # Money counts only when paid (a completed car can still be unpaid).
+            is_paid = bool(b.get("is_paid"))
             st = str(b.get("status", "")).lower()
             if st == "completed":
                 completed += 1

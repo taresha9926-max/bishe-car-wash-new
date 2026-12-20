@@ -254,6 +254,86 @@ class AppStrings {
       AppLanguage.om: 'Dheerinaafi bal\'ina kaarpeetii galchi (0 ol).',
       AppLanguage.am: 'የምንጣፉን ርዝመትና ስፋት ያስገቡ (ከ0 በላይ)።',
     },
+    'credHotlineTitle': {
+      AppLanguage.en: 'Customer booking hotline',
+      AppLanguage.om: 'Bilbila ajaja maamilaa',
+      AppLanguage.am: 'የደንበኛ ቦታ ማስያዣ ስልክ',
+    },
+    'credHotlineHint': {
+      AppLanguage.en: 'Shown to customers so they can book a wash by phone.',
+      AppLanguage.om: 'Maamiltootaaf ni mul\'ata, akka bilbilaan dhiqaa ajajataniif.',
+      AppLanguage.am: 'ደንበኞች በስልክ እጥበት እንዲያስይዙ ይታያል።',
+    },
+    'credHotlineNumber': {
+      AppLanguage.en: 'Hotline number',
+      AppLanguage.om: 'Lakkoofsa bilbilaa',
+      AppLanguage.am: 'የስልክ ቁጥር',
+    },
+    'credHotlineUpdated': {
+      AppLanguage.en: 'Hotline updated',
+      AppLanguage.om: 'Bilbilli haaromfameera',
+      AppLanguage.am: 'ስልኩ ተቀይሯል',
+    },
+    'credSmsTitle': {
+      AppLanguage.en: 'Cashier SMS phone',
+      AppLanguage.om: 'Bilbila SMS Kaashiraa',
+      AppLanguage.am: 'የገንዘብ ተቀባይ የኤስኤምኤስ ስልክ',
+    },
+    'credSmsHint': {
+      AppLanguage.en: 'The phone that sends customers the \'wash finished\' SMS.',
+      AppLanguage.om: 'Bilbila maamiltootaaf SMS \'dhiqaan xumurameera\' ergu.',
+      AppLanguage.am: 'ለደንበኞች \'እጥበቱ አልቋል\' የሚል ኤስኤምኤስ የሚልከው ስልክ።',
+    },
+    'credSmsNumber': {
+      AppLanguage.en: 'Cashier phone number',
+      AppLanguage.om: 'Lakkoofsa bilbila Kaashiraa',
+      AppLanguage.am: 'የገንዘብ ተቀባይ ስልክ ቁጥር',
+    },
+    'credSmsUpdated': {
+      AppLanguage.en: 'SMS phone updated',
+      AppLanguage.om: 'Bilbilli SMS haaromfameera',
+      AppLanguage.am: 'የኤስኤምኤስ ስልኩ ተቀይሯል',
+    },
+    'credAssignTitle': {
+      AppLanguage.en: 'New staff login',
+      AppLanguage.om: 'Seensa hojjetaa haaraa',
+      AppLanguage.am: 'አዲስ የሠራተኛ መግቢያ',
+    },
+    'credAssignPin': {
+      AppLanguage.en: 'Assign PIN',
+      AppLanguage.om: 'PIN kenni',
+      AppLanguage.am: 'ፒን ስጥ',
+    },
+    'credAssigned': {
+      AppLanguage.en: 'Login created',
+      AppLanguage.om: 'Seensi uumameera',
+      AppLanguage.am: 'መግቢያ ተፈጥሯል',
+    },
+    'credRole': {
+      AppLanguage.en: 'Role',
+      AppLanguage.om: 'Gahee',
+      AppLanguage.am: 'ሚና',
+    },
+    'credSecondaryAdmin': {
+      AppLanguage.en: 'Secondary Admin',
+      AppLanguage.om: 'Bulchaa Lammaffaa',
+      AppLanguage.am: 'ሁለተኛ አስተዳዳሪ',
+    },
+    'credUsername': {
+      AppLanguage.en: 'Username',
+      AppLanguage.om: 'Maqaa fayyadamaa',
+      AppLanguage.am: 'የተጠቃሚ ስም',
+    },
+    'credFillAll': {
+      AppLanguage.en: 'Enter the name, the username and a PIN of at least 4 digits.',
+      AppLanguage.om: 'Maqaa, maqaa fayyadamaa fi PIN yoo xiqqaate dijiitii 4 galchi.',
+      AppLanguage.am: 'ስም፣ የተጠቃሚ ስም እና ቢያንስ 4 አሃዝ ያለው ፒን ያስገቡ።',
+    },
+    'credPinWord': {
+      AppLanguage.en: 'PIN',
+      AppLanguage.om: 'PIN',
+      AppLanguage.am: 'ፒን',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

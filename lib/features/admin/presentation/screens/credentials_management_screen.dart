@@ -22,27 +22,27 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(PhosphorIconsRegular.phoneOutgoing, color: AppColors.primary, size: 22),
-            SizedBox(width: 8),
-            Text('Customer Booking Hotline', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Icon(PhosphorIconsRegular.phoneOutgoing, color: AppColors.primary, size: 22),
+            const SizedBox(width: 8),
+            Expanded(child: Text(state.tr('credHotlineTitle'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'This phone number is displayed to customers on the Customer Dashboard to book vehicle washes by direct phone call.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            Text(
+              state.tr('credHotlineHint'),
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: phoneController,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                labelText: 'Customer Hotline Number',
+                labelText: state.tr('credHotlineNumber'),
                 prefixIcon: const Icon(PhosphorIconsRegular.phone),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -52,7 +52,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(state.tr('cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -68,14 +68,14 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Customer Phone Call Booking Hotline updated to $newPhone'),
+                      content: Text('${state.tr('credHotlineUpdated')}: $newPhone'),
                       backgroundColor: AppColors.statusCompleted,
                     ),
                   );
                 }
               }
             },
-            child: const Text('Save Hotline'),
+            child: Text(state.tr('save')),
           ),
         ],
       ),
@@ -90,27 +90,27 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(PhosphorIconsRegular.chatText, color: AppColors.primary, size: 22),
-            SizedBox(width: 8),
-            Text('Cashier SMS Phone Number', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Icon(PhosphorIconsRegular.chatText, color: AppColors.primary, size: 22),
+            const SizedBox(width: 8),
+            Expanded(child: Text(state.tr('credSmsTitle'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'This phone number is used to dispatch automated completion SMS messages to customers when their wash is finished.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            Text(
+              state.tr('credSmsHint'),
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: phoneController,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
-                labelText: 'Cashier Phone Number',
+                labelText: state.tr('credSmsNumber'),
                 prefixIcon: const Icon(PhosphorIconsRegular.deviceMobile),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -120,7 +120,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(state.tr('cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -135,13 +135,13 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Cashier SMS Gateway Phone updated to $newPhone'),
+                    content: Text('${state.tr('credSmsUpdated')}: $newPhone'),
                     backgroundColor: AppColors.statusReady,
                   ),
                 );
               }
             },
-            child: const Text('Save Phone'),
+            child: Text(state.tr('save')),
           ),
         ],
       ),
@@ -231,7 +231,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                       content: Text(
                         state.isSuperAdmin
                             ? '${state.tr("savePin")}: ${cred.username}'
-                            : 'PIN change request for ${cred.username} submitted for Super Admin approval.',
+                            : '${state.tr('staffDeleteRequested')}: ${cred.username}',
                       ),
                       backgroundColor: state.isSuperAdmin ? AppColors.statusCompleted : AppColors.secondary,
                     ),
@@ -321,13 +321,13 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Assign New Staff PIN'),
+          title: Text(state.tr('credAssignTitle')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Role', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                Text(state.tr('credRole'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 DropdownButtonFormField<UserRole>(
                   value: selectedRole,
@@ -335,12 +335,10 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: UserRole.cashier, child: Text('Cashier')),
-                    DropdownMenuItem(value: UserRole.manager, child: Text('Operational Manager')),
-                    DropdownMenuItem(value: UserRole.storekeeper, child: Text('Storekeeper')),
-                    DropdownMenuItem(value: UserRole.accountant, child: Text('Accountant')),
-                    DropdownMenuItem(value: UserRole.admin, child: Text('Secondary Admin')),
+                  items: [
+                    for (final r in const [UserRole.cashier, UserRole.manager, UserRole.storekeeper, UserRole.accountant])
+                      DropdownMenuItem(value: r, child: Text(r.localizedName(state.currentLang))),
+                    DropdownMenuItem(value: UserRole.admin, child: Text(state.tr('credSecondaryAdmin'))),
                   ],
                   onChanged: (val) {
                     if (val != null) setDialogState(() => selectedRole = val);
@@ -350,7 +348,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 TextField(
                   controller: nameCtrl,
                   decoration: InputDecoration(
-                    labelText: 'Full Name',
+                    labelText: state.tr('fullName'),
                     hintText: 'e.g. Dawit Kebede',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -359,7 +357,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 TextField(
                   controller: usernameCtrl,
                   decoration: InputDecoration(
-                    labelText: 'Username (System Identifier)',
+                    labelText: state.tr('credUsername'),
                     hintText: 'e.g. dawit_cashier',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -393,7 +391,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 final pin = pinCtrl.text.trim();
                 if (name.isEmpty || username.isEmpty || pin.length < 4) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter valid name, username, and at least 4-digit PIN.')),
+                    SnackBar(content: Text(state.tr('credFillAll'))),
                   );
                   return;
                 }
@@ -419,8 +417,8 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                     SnackBar(
                       content: Text(
                         state.isSuperAdmin
-                            ? 'Assigned PIN for @$username successfully.'
-                            : 'New PIN for @$username submitted for Super Admin approval.',
+                            ? '${state.tr('credAssigned')}: @$username'
+                            : '${state.tr('staffDeleteRequested')}: @$username',
                       ),
                       backgroundColor: state.isSuperAdmin ? AppColors.statusCompleted : AppColors.secondary,
                     ),
@@ -428,7 +426,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 }
               },
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
-              child: const Text('Assign PIN'),
+              child: Text(state.tr('credAssignPin')),
             ),
           ],
         ),
@@ -556,9 +554,9 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Customer Booking Hotline',
-                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                              Text(
+                                state.tr('credHotlineTitle'),
+                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                               ),
                               const SizedBox(height: 3),
                               Text(
@@ -566,16 +564,16 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primary),
                               ),
                               const SizedBox(height: 2),
-                              const Text(
-                                'Hotline displayed on Customer Dashboard for direct phone bookings',
-                                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              Text(
+                                state.tr('credHotlineHint'),
+                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
                           icon: const Icon(PhosphorIconsRegular.pencilSimple, color: AppColors.primary),
-                          tooltip: 'Edit Booking Hotline',
+                          tooltip: state.tr('credHotlineTitle'),
                           onPressed: () => _showEditCustomerPhoneBookingDialog(context),
                         ),
                       ],
@@ -615,16 +613,16 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primary),
                               ),
                               const SizedBox(height: 2),
-                              const Text(
-                                'Personal phone package used to dispatch customer completion SMS',
-                                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                              Text(
+                                state.tr('credSmsHint'),
+                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
                           icon: const Icon(PhosphorIconsRegular.pencilSimple, color: AppColors.primary),
-                          tooltip: 'Edit SMS Phone',
+                          tooltip: state.tr('credSmsTitle'),
                           onPressed: () => _showEditCashierPhoneDialog(context),
                         ),
                       ],
@@ -682,7 +680,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${state.tr('staffUsernameLabel')}: @${cred.username} • PIN: ••••••',
+                                  '${state.tr('staffUsernameLabel')}: @${cred.username} • ${state.tr('credPinWord')}: ••••••',
                                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                 ),
                               ],
@@ -705,7 +703,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                 const SizedBox(width: 4),
                                 IconButton(
                                   icon: const Icon(PhosphorIconsRegular.trashSimple, color: Colors.redAccent, size: 20),
-                                  tooltip: 'Delete PIN',
+                                  tooltip: state.tr('deleteLoginTitle'),
                                   onPressed: () => _showDeleteCredentialDialog(context, cred),
                                 ),
                               ],
@@ -745,7 +743,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
           ? FloatingActionButton.extended(
               backgroundColor: AppColors.primary,
               icon: const Icon(PhosphorIconsRegular.plus, color: Colors.white),
-              label: const Text('Assign PIN', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              label: Text(state.tr('credAssignPin'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               onPressed: () => _showAddCredentialDialog(context),
             )
           : null,
