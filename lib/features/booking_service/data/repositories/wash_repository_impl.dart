@@ -1207,6 +1207,10 @@ class WashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<void> updateStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto}) =>
+      insertStorekeeperClosing(c, sheetPhoto: sheetPhoto);
+
+  @override
   Future<String?> getStorekeeperClosingSheet(String id) async => _skSheets[id];
 
   // Shop items table: on this device the app's own list is the record (the server table

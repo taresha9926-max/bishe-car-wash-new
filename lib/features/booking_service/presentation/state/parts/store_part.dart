@@ -306,6 +306,42 @@ mixin _StorePart on _StateCore, _RetailDeskPart {
 
   StorekeeperClosing? get storekeeperClosingToday => _skClosings.where((c) => c.day == _todayKey).firstOrNull;
 
+  /// True once she closed today and has not reopened the closing since.
+  bool get storekeeperDayClosed {
+    final c = storekeeperClosingToday;
+    return c != null && !c.isReopened;
+  }
+
+  /// She reopens her closing with her PIN (to hand out items, exchange with the head washer
+  /// or sign a delivery after closing). She closes again with the same button; the closing
+  /// is then replaced and keeps a note that it was reopened. Returns null when done, or
+  /// 'wrongPin' / 'notClosed'.
+  Future<String?> reopenStorekeeperDay(String pin) async {
+    if (_currentRole != UserRole.storekeeper && _currentRole != UserRole.admin) return 'notClosed';
+    final c = storekeeperClosingToday;
+    if (c == null || c.isReopened) return 'notClosed';
+    if (!await verifyPinWithoutSignIn(_currentRole, pin.trim())) return 'wrongPin';
+    final now = DateTime.now();
+    final reopened = c.reopen(now);
+    final i = _skClosings.indexWhere((x) => x.id == c.id);
+    if (i != -1) _skClosings[i] = reopened;
+    notifyListeners();
+    logStaffAction(
+      staffName: _activeStaffFullName ?? 'Storekeeper',
+      role: currentRole,
+      category: StaffActionCategory.shiftHandover,
+      title: 'Storekeeper closing reopened',
+      stepTrail: ['Closed first at: ${c.closedAt}', 'Reopened at: $now', 'Times reopened: ${reopened.reopenCount}'],
+      relatedEntityId: c.id,
+    );
+    try {
+      await _repository.updateStorekeeperClosing(reopened);
+    } catch (e) {
+      debugPrint('Storekeeper closing reopen save failed: $e');
+    }
+    return null;
+  }
+
   Future<void> _loadStorekeeperClosings() async {
     try {
       final list = await _repository.getStorekeeperClosings(DateTime.now().subtract(const Duration(days: 60)));
@@ -352,7 +388,7 @@ mixin _StorePart on _StateCore, _RetailDeskPart {
       _consumables.where((c) => c.id == 'CS-018' || c.name.toLowerCase().startsWith('soap for shower')).firstOrNull?.currentStock ?? 0;
 
   /// Lines of the Cashier's card signed but not yet confirmed with the code.
-  int get cashierCardOpenLines => _retailDeskLines.where((l) => l.desk == 'cashier' && l.isSigned).length;
+  int get cashierCardOpenLines => retailLinesToCount('cashier').length;
   bool get cashierCardConfirmedToday => _retailDeskLines
       .any((l) => l.desk == 'cashier' && l.isConfirmed && l.confirmedAt != null && StationTime.isToday(l.confirmedAt!));
   int get managerCardOpenLines => _retailDeskLines.where((l) => l.desk == 'manager' && !l.isConfirmed).length;
@@ -377,8 +413,11 @@ mixin _StorePart on _StateCore, _RetailDeskPart {
     String note = '',
   }) async {
     if (_currentRole != UserRole.storekeeper && _currentRole != UserRole.admin) return null;
-    if (storekeeperClosingToday != null) return null;
-    final hasSheet = sheetPhoto != null && sheetPhoto.isNotEmpty;
+    final previous = storekeeperClosingToday;
+    if (previous != null && !previous.isReopened) return null; // closed already (reopen first)
+    final newSheet = sheetPhoto != null && sheetPhoto.isNotEmpty;
+    // A reopened closing keeps the stock card photo it already had.
+    final hasSheet = newSheet || (previous?.hasSheet ?? false);
     final washer = washerTakenToday;
     final issues = storekeeperClosingIssues(hasSheet: hasSheet);
     final cashierShort = retailShortages
@@ -387,7 +426,7 @@ mixin _StorePart on _StateCore, _RetailDeskPart {
     final signed = purchasesSignedToday;
     final wo = writeOffsToday;
     final c = StorekeeperClosing(
-      id: _uid('SKC'),
+      id: previous?.id ?? _uid('SKC'),
       day: _todayKey,
       closedAt: DateTime.now(),
       closedBy: _activeStaffFullName ?? 'Storekeeper',
@@ -405,11 +444,17 @@ mixin _StorePart on _StateCore, _RetailDeskPart {
         'write_offs_sent': wo.length,
         'write_offs_waiting': wo.where((w) => w.isPending).length,
         'low_items': [for (final i in lowStoreItems) i.name],
+        // Unsold items the desks keep for the next day (not a shortage).
+        'cashier_kept': retailKeptTonight('cashier'),
+        'manager_kept': retailKeptTonight('manager'),
+        // Reopened closings keep when it was first closed and how often it was reopened.
+        if (previous != null) ...previous.reopenHistory,
       },
       issues: issues,
       hasSheet: hasSheet,
       note: note.trim(),
     );
+    _skClosings.removeWhere((x) => x.id == c.id);
     _skClosings.insert(0, c);
     logStaffAction(
       staffName: c.closedBy,
@@ -434,7 +479,12 @@ mixin _StorePart on _StateCore, _RetailDeskPart {
     );
     notifyListeners();
     try {
-      await _repository.insertStorekeeperClosing(c, sheetPhoto: hasSheet ? sheetPhoto : null);
+      if (previous == null) {
+        await _repository.insertStorekeeperClosing(c, sheetPhoto: newSheet ? sheetPhoto : null);
+      } else {
+        // Closed again after a reopen: the same row is replaced.
+        await _repository.updateStorekeeperClosing(c, sheetPhoto: newSheet ? sheetPhoto : null);
+      }
     } catch (e) {
       debugPrint('Storekeeper closing save failed: $e');
     }

@@ -15,6 +15,7 @@ abstract class _StateCore extends ChangeNotifier {
   abstract List<StockTransaction> _stockTransactions;
 
   String tr(String key);
+  Future<bool> verifyPinWithoutSignIn(UserRole role, String pin);
 
   /// Actions already running (a second tap on the same button waits for nothing and does nothing).
   final Set<String> _busyActions = {};

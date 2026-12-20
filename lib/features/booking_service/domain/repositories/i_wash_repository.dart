@@ -289,6 +289,9 @@ abstract class IInventoryRepository {
   Future<void> insertStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto});
   /// Adds the photo of the stock card the head washer signed.
   Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto);
+
+  /// Replaces a day's closing (reopened, or closed again after a reopen).
+  Future<void> updateStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto});
   Future<String?> getStorekeeperClosingSheet(String id);
   /// Shop items from their own table (null when the table cannot be read; then the app
   /// keeps the list it has).

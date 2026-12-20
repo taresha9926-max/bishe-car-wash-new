@@ -40,12 +40,20 @@ mixin _RetailDeskPart on _StateCore {
     // A sale made on this phone must not drop the Storekeeper's closing code (and count)
     // that reached the server meanwhile, and the other way round.
     if (!win.isConfirmed && (win.confirmOtp ?? '').isEmpty && (other.confirmOtp ?? '').isNotEmpty) {
-      return win.copyWith(confirmOtp: other.confirmOtp, qtyReturned: other.qtyReturned);
+      return win.copyWith(confirmOtp: other.confirmOtp, qtyReturned: other.qtyReturned, qtyKept: other.qtyKept);
     }
     return win;
   }
 
   String get _myRetailDesk => _currentRole == UserRole.manager ? 'manager' : 'cashier';
+
+  /// Items a desk kept overnight are put on a new line when it confirms; that line belongs
+  /// to the next day's count, not to today's.
+  bool _carriedToday(RetailDeskLine l) => l.isCarried && StationTime.isToday(l.issuedAt);
+
+  /// The signed lines of a desk that the Storekeeper counts (and the desk confirms) now.
+  List<RetailDeskLine> retailLinesToCount(String desk) =>
+      _retailDeskLines.where((l) => l.desk == desk && l.isSigned && !_carriedToday(l)).toList();
 
   /// Items of [itemId] on the desk's card that can be sold now.
   int retailOnDesk(String desk, String itemId) =>
@@ -192,15 +200,18 @@ mixin _RetailDeskPart on _StateCore {
   /// The Storekeeper counts the unsold items the desk gives back ([received]: line id ->
   /// count; a line left out = all its unsold items) and makes the desk's closing code.
   /// The count is hers: the desk only confirms it with the code.
-  Future<String?> generateRetailCardOtp(String desk, {Map<String, int>? received}) async {
+  /// [kept]: line id -> unsold items the desk keeps for the next day (not a shortage; they
+  /// stay on its card and are counted again at the next closing).
+  Future<String?> generateRetailCardOtp(String desk, {Map<String, int>? received, Map<String, int>? kept}) async {
     if (_currentRole != UserRole.storekeeper && _currentRole != UserRole.admin) return null;
-    final open = _retailDeskLines.where((l) => l.desk == desk && l.isSigned).toList();
+    final open = retailLinesToCount(desk);
     if (open.isEmpty) return null;
     final code = (1000 + math.Random.secure().nextInt(9000)).toString();
     for (final l in open) {
       final left = l.qtyTaken - l.qtySold;
-      final back = (received?[l.id] ?? left).clamp(0, left);
-      final done = l.copyWith(confirmOtp: code, qtyReturned: back);
+      final keep = (kept?[l.id] ?? 0).clamp(0, left);
+      final back = (received?[l.id] ?? (left - keep)).clamp(0, left - keep);
+      final done = l.copyWith(confirmOtp: code, qtyReturned: back, qtyKept: keep);
       _retailDeskLines[_retailDeskLines.indexWhere((x) => x.id == l.id)] = done;
       await _repository.updateRetailDeskLine(done);
     }
@@ -210,7 +221,7 @@ mixin _RetailDeskPart on _StateCore {
 
   /// The code the Storekeeper made for a desk's closing (null when none was made).
   String? retailCardOtpOf(String desk) =>
-      _retailDeskLines.where((l) => l.desk == desk && l.isSigned && (l.confirmOtp ?? '').isNotEmpty).firstOrNull?.confirmOtp;
+      retailLinesToCount(desk).where((l) => (l.confirmOtp ?? '').isNotEmpty).firstOrNull?.confirmOtp;
 
   /// The signed-in desk confirms its list at closing with the Storekeeper's code: taken,
   /// sold, and the items she counted back. What is neither sold nor given back is recorded
@@ -220,7 +231,7 @@ mixin _RetailDeskPart on _StateCore {
 
   Future<bool> _confirmRetailCard({required String enteredOtp}) async {
     final desk = _myRetailDesk;
-    final open = _retailDeskLines.where((l) => l.desk == desk && l.isSigned).toList();
+    final open = retailLinesToCount(desk);
     if (open.isEmpty) return true;
     if (!_verifyHandoverOtp(open.first.confirmOtp, enteredOtp)) return false;
     final by = activeStaffFullName ?? (_currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier');
@@ -228,23 +239,47 @@ mixin _RetailDeskPart on _StateCore {
     for (final l in open) {
       final left = l.qtyTaken - l.qtySold;
       final back = l.qtyReturned.clamp(0, left); // counted by the Storekeeper with the code
+      final keep = l.qtyKept.clamp(0, left - back); // stays with the desk for the next day
       final done = l.copyWith(
         qtyReturned: back,
+        qtyKept: keep,
         status: RetailDeskLine.confirmed,
         confirmedAt: now,
         confirmedBy: by,
-        shortage: left - back,
+        shortage: left - back - keep,
         clearOtp: true,
       );
       _retailDeskLines[_retailDeskLines.indexWhere((x) => x.id == l.id)] = done;
       await _repository.updateRetailDeskLine(done);
+      if (keep > 0) {
+        // The kept items go on a new line of the same desk's card: still the desk's
+        // responsibility, sold or given back at the next closing.
+        final carry = RetailDeskLine(
+          id: _uid('RDC'),
+          desk: desk,
+          itemId: l.itemId,
+          itemName: l.itemName,
+          unit: l.unit,
+          qtyTaken: keep,
+          unitCost: l.unitCost,
+          issuedAt: now,
+          issuedBy: 'Kept overnight',
+          signedBy: by,
+          signedAt: now,
+          status: RetailDeskLine.signed,
+          carriedFrom: l.id,
+        );
+        _retailDeskLines = [carry, ..._retailDeskLines];
+        await _repository.upsertRetailDeskLine(carry);
+      }
       logStaffAction(
         staffName: by,
         role: currentRole,
         category: StaffActionCategory.shiftHandover,
         title: 'Retail card confirmed • ${l.itemName}: taken ${l.qtyTaken}, sold ${l.qtySold}, returned $back'
-            '${done.shortage > 0 ? ', SHORT ${done.shortage}' : ''}',
+            '${keep > 0 ? ', kept $keep for tomorrow' : ''}${done.shortage > 0 ? ', SHORT ${done.shortage}' : ''}',
         stepTrail: ['Item: ${l.itemName}', 'Taken: ${l.qtyTaken}', 'Sold: ${l.qtySold}', 'Returned: $back',
+          if (keep > 0) 'Kept by the desk for the next day: $keep',
           if (done.shortage > 0) 'Shortage: ${done.shortage} (${done.shortageCost.toStringAsFixed(0)} ETB)'],
         anomalyWarning: done.shortage > 0 ? 'Retail shortage ${done.shortage} x ${l.itemName}' : null,
         isPotentialMistake: done.shortage > 0,
@@ -259,5 +294,11 @@ mixin _RetailDeskPart on _StateCore {
   }
 
   /// True while the desk still has items on its card that must be confirmed before closing.
-  bool get retailCardNeedsConfirm => _retailDeskLines.any((l) => l.desk == _myRetailDesk && l.isSigned);
+  /// The Cashier confirms her card at her closing (the Storekeeper is there by day). The
+  /// Manager's card stays open through the night and is counted with her the next morning.
+  bool get retailCardNeedsConfirm => _myRetailDesk == 'cashier' && retailLinesToCount('cashier').isNotEmpty;
+
+  /// Items a desk kept overnight today (the new lines made at its confirmation).
+  int retailKeptTonight(String desk) =>
+      _retailDeskLines.where((l) => l.desk == desk && _carriedToday(l)).fold<int>(0, (s, l) => s + l.onHand);
 }

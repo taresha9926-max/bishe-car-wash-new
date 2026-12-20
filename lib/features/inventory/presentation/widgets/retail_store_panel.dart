@@ -70,12 +70,14 @@ Future<void> showRetailHandOutDialog(BuildContext context, dynamic state, Retail
 Future<void> showRetailClosingCode(BuildContext context, dynamic state, String desk) async {
   String tr(String k) => state.tr(k) as String;
   // She counts the unsold items the desk hands back; the code carries her count.
-  final open = (state.retailDeskLinesOf(desk) as List<RetailDeskLine>).where((l) => l.isSigned).toList();
+  final open = (state.retailLinesToCount(desk) as List).cast<RetailDeskLine>();
   if (open.isEmpty) {
     await _showCode(context, state, desk, null);
     return;
   }
   final ctrls = {for (final l in open) l.id: TextEditingController(text: '${l.qtyTaken - l.qtySold}')};
+  // Items the desk keeps for the next day (e.g. a customer promised to come back): not a shortage.
+  final keepCtrls = {for (final l in open) l.id: TextEditingController(text: '0')};
   final go = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -103,7 +105,7 @@ Future<void> showRetailClosingCode(BuildContext context, dynamic state, String d
                         ),
                       ),
                       SizedBox(
-                        width: 90,
+                        width: 80,
                         child: TextField(
                           key: Key('retail_received_${l.id}'),
                           controller: ctrls[l.id],
@@ -111,6 +113,18 @@ Future<void> showRetailClosingCode(BuildContext context, dynamic state, String d
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
                           decoration: InputDecoration(isDense: true, labelText: tr('rdReturned')),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 80,
+                        child: TextField(
+                          key: Key('retail_kept_${l.id}'),
+                          controller: keepCtrls[l.id],
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w800),
+                          decoration: InputDecoration(isDense: true, labelText: tr('rdKeptShort')),
                         ),
                       ),
                     ],
@@ -131,10 +145,13 @@ Future<void> showRetailClosingCode(BuildContext context, dynamic state, String d
     ),
   );
   if (go != true || !context.mounted) return;
-  final received = <String, int>{
-    for (final l in open) l.id: int.tryParse(ctrls[l.id]!.text.trim()) ?? (l.qtyTaken - l.qtySold),
+  final kept = <String, int>{
+    for (final l in open) l.id: (int.tryParse(keepCtrls[l.id]!.text.trim()) ?? 0).clamp(0, l.qtyTaken - l.qtySold),
   };
-  final code = await state.generateRetailCardOtp(desk, received: received) as String?;
+  final received = <String, int>{
+    for (final l in open) l.id: int.tryParse(ctrls[l.id]!.text.trim()) ?? (l.qtyTaken - l.qtySold - kept[l.id]!),
+  };
+  final code = await state.generateRetailCardOtp(desk, received: received, kept: kept) as String?;
   if (!context.mounted) return;
   await _showCode(context, state, desk, code);
 }

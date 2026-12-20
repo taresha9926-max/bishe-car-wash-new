@@ -75,7 +75,12 @@ class RetailDeskCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
-                    Expanded(child: Text(l.itemName, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+                    Expanded(
+                      child: Text(
+                        l.isCarried ? '${l.itemName} • ${t('rdKeptOvernight')}' : l.itemName,
+                        style: TextStyle(color: l.isCarried ? Colors.amber : Colors.white70, fontSize: 12),
+                      ),
+                    ),
                     Text('${t('rdLeft')} ${l.onHand} / ${l.qtyTaken}',
                         style: TextStyle(
                             color: l.onHand == 0 ? Colors.redAccent : Colors.white,
@@ -85,6 +90,10 @@ class RetailDeskCard extends StatelessWidget {
                 ),
               ),
           ],
+          // The Manager's card stays open through the night; he confirms the Storekeeper's
+          // morning count here, on his desk (the Cashier confirms in her closing).
+          if (desk == 'manager' && onCard.any((l) => (l.confirmOtp ?? '').isNotEmpty))
+            const RetailCardConfirmSection(key: Key('retail_confirm_on_desk')),
         ],
       ),
     );
@@ -117,7 +126,7 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
     final state = AppStateProvider.of(context);
     String t(String k) => state.tr(k) as String;
     final desk = (state.currentRole as UserRole) == UserRole.manager ? 'manager' : 'cashier';
-    final open = (state.retailDeskLinesOf(desk) as List<RetailDeskLine>).where((l) => l.isSigned).toList();
+    final open = (state.retailLinesToCount(desk) as List).cast<RetailDeskLine>();
     if (open.isEmpty) return const SizedBox.shrink();
     // The Storekeeper counts what comes back when she makes the code; until then there is nothing to confirm.
     final counted = open.every((l) => (l.confirmOtp ?? '').isNotEmpty);
@@ -153,10 +162,11 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
                   l.itemName,
                   '${t('rdTaken')} ${l.qtyTaken} • ${t('rdSold')} ${l.qtySold}'
                       '${counted ? ' • ${t('rdReturned')} ${l.qtyReturned} (${t('rdCountedByStore')})' : ''}'
-                      '${counted && l.qtyTaken - l.qtySold - l.qtyReturned > 0 ? ' • ${l.qtyTaken - l.qtySold - l.qtyReturned} ${t('rdShortWord')}' : ''}',
+                      '${counted && l.qtyKept > 0 ? ' • ${t('rdKeptShort')} ${l.qtyKept}' : ''}'
+                      '${counted && l.qtyTaken - l.qtySold - l.qtyReturned - l.qtyKept > 0 ? ' • ${l.qtyTaken - l.qtySold - l.qtyReturned - l.qtyKept} ${t('rdShortWord')}' : ''}',
                 ].join('\n'),
                 style: TextStyle(
-                  color: counted && l.qtyTaken - l.qtySold - l.qtyReturned > 0 ? Colors.redAccent : Colors.white,
+                  color: counted && l.qtyTaken - l.qtySold - l.qtyReturned - l.qtyKept > 0 ? Colors.redAccent : Colors.white,
                   fontSize: 12,
                 ),
               ),

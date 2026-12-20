@@ -108,9 +108,61 @@ class _StorekeeperClosingPanelState extends State<StorekeeperClosingPanel> {
     ));
   }
 
+  /// Reopen today's closing: she enters her PIN again (nobody is signed out).
+  Future<void> _reopen() async {
+    final pinCtrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111827),
+        title: Text(_t('skcReopenTitle'), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t('skcReopenHint'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            const SizedBox(height: 10),
+            TextField(
+              key: const Key('skc_reopen_pin'),
+              controller: pinCtrl,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+              decoration: InputDecoration(isDense: true, labelText: _t('credPinWord')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_t('cancel'))),
+          FilledButton(
+            key: const Key('skc_reopen_confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_t('skcReopenBtn')),
+          ),
+        ],
+      ),
+    );
+    final pin = pinCtrl.text;
+    pinCtrl.dispose();
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    final res = await state.reopenStorekeeperDay(pin) as String?;
+    if (!mounted) return;
+    setState(() => _busy = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(res == null ? _t('skcReopenedOk') : (res == 'wrongPin' ? _t('skcWrongPin') : _t('skcAlreadyClosed'))),
+      backgroundColor: res == null ? AppColors.statusCompleted : Colors.redAccent,
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final today = state.storekeeperClosingToday as StorekeeperClosing?;
+    final saved = state.storekeeperClosingToday as StorekeeperClosing?;
+    // Closed = closed today and not reopened since; a reopened day works like an open one.
+    final today = (state.storekeeperDayClosed == true) ? saved : null;
+    final reopened = saved != null && saved.isReopened;
+    final cashierKept = state.retailKeptTonight('cashier') as int;
+    final managerKept = state.retailKeptTonight('manager') as int;
     final washer = state.washerTakenToday as List<({String name, double qty, String unit, String receivers})>;
     final cashierOpen = state.cashierCardOpenLines as int;
     final cashierDone = state.cashierCardConfirmedToday == true;
@@ -127,6 +179,22 @@ class _StorekeeperClosingPanelState extends State<StorekeeperClosingPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (reopened)
+            Container(
+              key: const Key('skc_reopened_banner'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber),
+              ),
+              child: Text(
+                '${_t('skcReopenedBanner')} • ${_t('skcClosedAt')}: ${DateFormatter.formatDate(saved.firstClosedAt)}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+              ),
+            ),
           if (today != null)
             Container(
               key: const Key('skc_closed_banner'),
@@ -138,9 +206,24 @@ class _StorekeeperClosingPanelState extends State<StorekeeperClosingPanel> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: today.issues.isEmpty ? Colors.green : Colors.orange),
               ),
-              child: Text(
-                '${_t('skcClosedAt')}: ${DateFormatter.formatDate(today.closedAt)} • ${today.closedBy}',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${_t('skcClosedAt')}: ${DateFormatter.formatDate(today.closedAt)} • ${today.closedBy}'
+                    '${today.reopenCount > 0 ? ' • ${_t('skcReopenedTimes')}: ${today.reopenCount}' : ''}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  // After closing she can still hand out items, exchange or sign a delivery:
+                  // she reopens with her PIN and closes again.
+                  OutlinedButton.icon(
+                    key: const Key('skc_reopen_btn'),
+                    onPressed: _busy ? null : _reopen,
+                    icon: const Icon(PhosphorIconsRegular.lockOpen, size: 15),
+                    label: Text(_t('skcReopenBtn')),
+                  ),
+                ],
               ),
             ),
 
@@ -153,6 +236,7 @@ class _StorekeeperClosingPanelState extends State<StorekeeperClosingPanel> {
               color: cashierOpen > 0 ? Colors.orangeAccent : AppColors.cashGreen,
               bold: true,
             ),
+            if (cashierKept > 0) _line('${_t('rdKeptOvernight')}: $cashierKept', color: Colors.amber, bold: true),
             if (cashierOpen > 0)
               Align(
                 alignment: Alignment.centerLeft,
@@ -168,6 +252,18 @@ class _StorekeeperClosingPanelState extends State<StorekeeperClosingPanel> {
           // 2. Manager's card: night shift, confirmed in the morning.
           _part('skc_manager', PhosphorIconsRegular.moon, const Color(0xFF818CF8), _t('skcManagerCard'), [
             _line(managerOpen > 0 ? '$managerOpen ${_t('skcManagerMorning')}' : _t('rdNoItemsOnCard')),
+            if (managerKept > 0) _line('${_t('rdKeptOvernight')}: $managerKept', color: Colors.amber, bold: true),
+            // Morning count with the Manager: she counts, he confirms with the code on his desk.
+            if ((state.retailLinesToCount('manager') as List).isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  key: const Key('skc_manager_code'),
+                  onPressed: () => showRetailClosingCode(context, state, 'manager'),
+                  icon: const Icon(PhosphorIconsRegular.key, size: 15),
+                  label: Text(_t('rdClosingCode')),
+                ),
+              ),
           ]),
 
           // 3. Head washer: printed stock card he signs; she uploads the photo.

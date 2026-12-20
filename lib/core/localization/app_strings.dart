@@ -339,6 +339,51 @@ class AppStrings {
       AppLanguage.om: 'PIN (dijiitii 4–6)',
       AppLanguage.am: 'ፒን (4–6 አሃዝ)',
     },
+    'skcReopenTitle': {
+      AppLanguage.en: 'Reopen my closing',
+      AppLanguage.om: 'Cufiinsa koo deebisii bani',
+      AppLanguage.am: 'መዝጊያዬን እንደገና ክፈት',
+    },
+    'skcReopenHint': {
+      AppLanguage.en: 'Enter your PIN to reopen today\'s closing. Hand out items, exchange or sign a delivery, then close again.',
+      AppLanguage.om: 'Cufiinsa har\'aa deebisanii banuuf PIN kee galchi. Meeshaa kenni, jijjiiri ykn geejjiba mallattoo godhi, achi booda irra deebi\'ii cufi.',
+      AppLanguage.am: 'የዛሬውን መዝጊያ እንደገና ለመክፈት ፒንሽን አስገቢ። ዕቃ ስጪ፣ ቀይሪ ወይም ርክክብ ፈርሚ፤ ከዚያ እንደገና ዝጊ።',
+    },
+    'skcReopenBtn': {
+      AppLanguage.en: 'Reopen my closing',
+      AppLanguage.om: 'Cufiinsa koo deebisii bani',
+      AppLanguage.am: 'መዝጊያዬን እንደገና ክፈት',
+    },
+    'skcReopenedOk': {
+      AppLanguage.en: 'Closing reopened. Close again when you are done.',
+      AppLanguage.om: 'Cufiinsi deebi\'ee baname. Yeroo xumurte irra deebi\'ii cufi.',
+      AppLanguage.am: 'መዝጊያው እንደገና ተከፍቷል። ስትጨርሺ እንደገና ዝጊ።',
+    },
+    'skcWrongPin': {
+      AppLanguage.en: 'Wrong PIN.',
+      AppLanguage.om: 'PIN dogoggora.',
+      AppLanguage.am: 'ፒኑ ትክክል አይደለም።',
+    },
+    'skcReopenedBanner': {
+      AppLanguage.en: 'Closing reopened — close again when done',
+      AppLanguage.om: 'Cufiinsi deebi\'ee baname — yeroo xumurte irra deebi\'ii cufi',
+      AppLanguage.am: 'መዝጊያው እንደገና ተከፍቷል — ስትጨርሺ እንደገና ዝጊ',
+    },
+    'skcReopenedTimes': {
+      AppLanguage.en: 'Reopened',
+      AppLanguage.om: 'Irra deebi\'ee baname',
+      AppLanguage.am: 'እንደገና የተከፈተ',
+    },
+    'rdKeptOvernight': {
+      AppLanguage.en: 'Kept for tomorrow',
+      AppLanguage.om: 'Boruuf kan hafe',
+      AppLanguage.am: 'ለነገ የተያዘ',
+    },
+    'rdKeptShort': {
+      AppLanguage.en: 'Kept',
+      AppLanguage.om: 'Kan hafe',
+      AppLanguage.am: 'የተያዘ',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

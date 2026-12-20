@@ -3717,6 +3717,15 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<void> updateStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto}) async {
+    await _fallbackLocalRepo.updateStorekeeperClosing(c, sheetPhoto: sheetPhoto);
+    if (!_isStaff) return;
+    final row = Map<String, dynamic>.from(c.toDbRow())..remove('id')..remove('day');
+    await _patch('storekeeper_closings?id=eq.${Uri.encodeComponent(c.id)}',
+        {...row, if (sheetPhoto != null) 'sheet_photo': sheetPhoto});
+  }
+
+  @override
   Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto) async {
     await _fallbackLocalRepo.attachStorekeeperClosingSheet(c, sheetPhoto);
     if (!_isStaff) return;

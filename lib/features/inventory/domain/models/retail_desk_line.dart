@@ -24,8 +24,13 @@ class RetailDeskLine {
   final String status;
   final DateTime? confirmedAt;
   final String? confirmedBy;
-  final int shortage; // taken - sold - returned, set at confirmation
+  final int shortage; // taken - sold - returned - kept, set at confirmation
   final bool returnApplied; // the returned items were added back to the store stock
+  /// Unsold items the desk keeps for the next day (counted by the Storekeeper with the code).
+  /// At confirmation they move to a new line on the same desk's card: not a shortage.
+  final int qtyKept;
+  /// Set on a line made from items kept overnight: the id of the line they came from.
+  final String? carriedFrom;
 
   const RetailDeskLine({
     required this.id,
@@ -47,7 +52,11 @@ class RetailDeskLine {
     this.confirmedBy,
     this.shortage = 0,
     this.returnApplied = false,
+    this.qtyKept = 0,
+    this.carriedFrom,
   });
+
+  bool get isCarried => carriedFrom != null && carriedFrom!.isNotEmpty;
 
   bool get isSigned => status == signed;
   bool get isConfirmed => status == confirmed;
@@ -67,6 +76,7 @@ class RetailDeskLine {
     String? confirmedBy,
     int? shortage,
     bool? returnApplied,
+    int? qtyKept,
   }) =>
       RetailDeskLine(
         id: id,
@@ -88,6 +98,8 @@ class RetailDeskLine {
         confirmedBy: confirmedBy ?? this.confirmedBy,
         shortage: shortage ?? this.shortage,
         returnApplied: returnApplied ?? this.returnApplied,
+        qtyKept: qtyKept ?? this.qtyKept,
+        carriedFrom: carriedFrom,
       );
 
   Map<String, dynamic> toDbRow() => {
@@ -110,6 +122,8 @@ class RetailDeskLine {
         'confirmed_by': confirmedBy,
         'shortage': shortage,
         'return_applied': returnApplied,
+        'qty_kept': qtyKept, // column added by 20261231_retail_keep_and_sk_reopen.sql
+        if (isCarried) 'carried_from': carriedFrom,
       };
 
   static DateTime? _dt(dynamic v) => v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
@@ -134,5 +148,7 @@ class RetailDeskLine {
         confirmedBy: r['confirmed_by']?.toString(),
         shortage: (r['shortage'] as num?)?.toInt() ?? 0,
         returnApplied: r['return_applied'] == true,
+        qtyKept: (r['qty_kept'] as num?)?.toInt() ?? 0,
+        carriedFrom: r['carried_from']?.toString(),
       );
 }

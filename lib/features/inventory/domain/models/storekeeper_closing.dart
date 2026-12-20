@@ -40,6 +40,42 @@ class StorekeeperClosing {
         note: note,
       );
 
+  /// Reopened by the Storekeeper (with her PIN) and not closed again yet.
+  bool get isReopened => summary['is_reopened'] == true;
+
+  /// How many times this day's closing was reopened (0 = never).
+  int get reopenCount => (summary['reopen_count'] as num?)?.toInt() ?? 0;
+
+  /// When the day was closed the first time (before any reopen).
+  DateTime get firstClosedAt =>
+      DateTime.tryParse(summary['first_closed_at']?.toString() ?? '')?.toLocal() ?? closedAt;
+
+  /// The same closing, reopened at [at].
+  StorekeeperClosing reopen(DateTime at) => StorekeeperClosing(
+        id: id,
+        day: day,
+        closedAt: closedAt,
+        closedBy: closedBy,
+        headWasher: headWasher,
+        summary: {
+          ...summary,
+          'is_reopened': true,
+          'reopen_count': reopenCount + 1,
+          'first_closed_at': summary['first_closed_at'] ?? closedAt.toUtc().toIso8601String(),
+          'reopened_at': at.toUtc().toIso8601String(),
+        },
+        issues: issues,
+        hasSheet: hasSheet,
+        note: note,
+      );
+
+  /// What a new closing of the same day keeps from this one (it is closed again, not reopened).
+  Map<String, dynamic> get reopenHistory => {
+        if (reopenCount > 0) 'reopen_count': reopenCount,
+        if (summary['first_closed_at'] != null) 'first_closed_at': summary['first_closed_at'],
+        if (summary['reopened_at'] != null) 'reopened_at': summary['reopened_at'],
+      };
+
   /// Issue codes (shown translated on screen).
   static const String issueCashierOpen = 'cashier_card_open';
   static const String issueNoSheet = 'washer_sheet_missing';
