@@ -564,6 +564,17 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       }
     }
 
+    // A staff save must never go out with the public key: a PIN unlocked offline has no
+    // server token, and the server would refuse the save as "not staff" (row-level security).
+    // Get a fresh token first; without one, keep the save in the queue for later.
+    if (method != 'GET' && _isStaff && (_session!.isOffline || _session!.accessToken == null)) {
+      final fresh = _session!.refreshToken != null && await _refreshSession(force: true);
+      if (!fresh) {
+        if (queueIfOffline) _enqueue(method, endpoint, data, prefer);
+        return null;
+      }
+    }
+
     try {
       if (_session != null && _session!.refreshToken != null && _session!.needsRefresh) {
         await _refreshSession();
