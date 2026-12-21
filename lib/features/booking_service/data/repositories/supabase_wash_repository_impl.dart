@@ -6,6 +6,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.d
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -3104,6 +3105,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       isDailyHandoverItem: r['is_daily_handover_item'] == true,
       isDecommissioned: r['is_decommissioned'] == true,
       decommissionReason: r['decommission_reason']?.toString(),
+      usageGroup: r['usage_group']?.toString(),
     );
   }
 
@@ -3119,6 +3121,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         'is_daily_handover_item': c.isDailyHandoverItem,
         'is_decommissioned': c.isDecommissioned,
         'decommission_reason': c.decommissionReason,
+        'usage_group': c.group, // column added by 20261231_store_item_groups.sql
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
 
@@ -3131,7 +3134,8 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       a.unitCostEtb == b.unitCostEtb &&
       a.isDailyHandoverItem == b.isDailyHandoverItem &&
       a.isDecommissioned == b.isDecommissioned &&
-      a.decommissionReason == b.decommissionReason;
+      a.decommissionReason == b.decommissionReason &&
+      a.group == b.group;
 
   /// Saves one store item. With the table: a new item is added whole; for a known item the
   /// stock change is sent as +/- (so two phones changing stock at once both count) and the
@@ -3717,6 +3721,32 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<List<StoreRequest>> getStoreRequests() async {
+    if (!_isStaff) return _fallbackLocalRepo.getStoreRequests();
+    final since = Uri.encodeComponent(DateTime.now().toUtc().subtract(const Duration(days: 30)).toIso8601String());
+    final res = await _get('store_requests?select=*&or=(status.eq.open,requested_at.gte.$since)'
+        '&order=requested_at.desc&limit=100');
+    if (res is! List) return _fallbackLocalRepo.getStoreRequests(); // table not there yet
+    final list = res.whereType<Map>().map((e) => StoreRequest.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    for (final r in list) {
+      await _fallbackLocalRepo.saveStoreRequest(r);
+    }
+    return list;
+  }
+
+  @override
+  Future<void> saveStoreRequest(StoreRequest r) async {
+    await _fallbackLocalRepo.saveStoreRequest(r);
+    if (!_isStaff) return;
+    if (r.isOpen) {
+      await _post('store_requests', r.toDbRow(), prefer: 'return=minimal');
+    } else {
+      await _patch('store_requests?id=eq.${Uri.encodeComponent(r.id)}',
+          {'status': r.status, 'done_by': r.doneBy, 'done_at': r.doneAt?.toUtc().toIso8601String()});
+    }
+  }
+
+  @override
   Future<void> updateStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto}) async {
     await _fallbackLocalRepo.updateStorekeeperClosing(c, sheetPhoto: sheetPhoto);
     if (!_isStaff) return;
@@ -3929,7 +3959,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   bool _keepMovement(StockTransaction t) {
-    if (t.type == 'initialFloatIssue' || t.type == 'undo') return true;
+    if (t.type == 'initialFloatIssue' || t.type == 'undo' || t.type == 'emptiesCleared') return true;
     final now = DateTime.now();
     if (t.type == 'showerSoap') return !t.date.isBefore(DateTime(now.year, now.month, now.day));
     return t.date.isAfter(now.subtract(const Duration(days: 90)));
@@ -3966,7 +3996,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     final today = Uri.encodeComponent(DateTime(now.year, now.month, now.day).toUtc().toIso8601String());
     final res = await _get('stock_movements?select=$_movementCols'
         '&or=(and(moved_at.gte.$since,type.neq.showerSoap),and(type.eq.showerSoap,moved_at.gte.$today),'
-        'type.eq.initialFloatIssue,type.eq.undo)&order=moved_at.desc&limit=5000');
+        'type.eq.initialFloatIssue,type.eq.undo,type.eq.emptiesCleared)&order=moved_at.desc&limit=5000');
     if (res is! List) return null;
     _stockTableReady = true;
     _movementMark = null;

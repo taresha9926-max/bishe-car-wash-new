@@ -61,6 +61,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/welcome/domain/models/customer_feedback.dart';
 import 'package:bishe_car_wash/features/welcome/domain/models/tiktok_ad_video.dart';
@@ -76,6 +77,7 @@ part 'parts/state_core.dart';
 part 'parts/retail_desk_part.dart';
 part 'parts/washer_holdings_part.dart';
 part 'parts/store_part.dart';
+part 'parts/item_balance_part.dart';
 
 enum ActiveServiceDivision {
   carWash,
@@ -98,7 +100,7 @@ class RetailStockException implements Exception {
   String toString() => 'Not enough $itemName on the desk card (available: $available)';
 }
 
-class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _WasherHoldingsPart {
+class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _WasherHoldingsPart, _ItemBalancePart {
   final IWashRepository _repository;
 
   AppStateNotifier({required IWashRepository repository}) : _repository = repository {
@@ -3131,8 +3133,26 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   double get autoChemicalsExpense {
     final from = _payrollFrom;
     final end = DateTime(_payrollTo.year, _payrollTo.month, _payrollTo.day, 23, 59, 59);
+    // Washing and wear items only (shared 25% washers / 75% Admin); maintenance supplies
+    // and the shower soap are the Admin's own costs.
+    final shared = {
+      for (final c in _consumables)
+        if (c.group == ConsumableItem.groupWash || c.group == ConsumableItem.groupWear) c.id,
+    };
+    final known = {for (final c in _consumables) c.id};
     return _stockTransactions
         .where((t) => t.type == 'emptyExchangeConsumption' && !t.date.isBefore(from) && !t.date.isAfter(end))
+        .where((t) => shared.contains(t.itemId) || !known.contains(t.itemId))
+        .fold<double>(0, (s, t) => s + t.totalCostEtb);
+  }
+
+  /// Maintenance supplies issued in the picked period (generator oil, welding rods...):
+  /// the Admin's own cost, never in the washers' share.
+  double get maintenanceIssuedInPeriod {
+    final from = _payrollFrom;
+    final end = DateTime(_payrollTo.year, _payrollTo.month, _payrollTo.day, 23, 59, 59);
+    return _stockTransactions
+        .where((t) => t.type == 'maintenanceIssue' && !t.date.isBefore(from) && !t.date.isAfter(end))
         .fold<double>(0, (s, t) => s + t.totalCostEtb);
   }
 
@@ -6230,6 +6250,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
     if (areas.contains('store')) {
       await loadStockPurchases();
+      await loadStoreRequests();
       await _loadRetailItemsTable();
       // Store movements (their own table): only the rows added since the last read.
       try {
@@ -6467,6 +6488,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
           await _applyPendingRetailReturns(reload: false);
         }
         await loadStockPurchases();
+        await loadStoreRequests();
         await loadShowerBatches();
         if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
           await _loadDeletedRecords();
@@ -6703,6 +6725,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         await loadHeldCash();
         await loadRetailDesk();
         await loadStockPurchases();
+        await loadStoreRequests();
         await loadShowerBatches();
         await loadTipSheets();
         await _loadTippedBookings();
@@ -9044,6 +9067,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     String? notes,
   }) async {
     final idx = _consumables.indexWhere((c) => c.id == itemId);
+    if (idx != -1 && _consumables[idx].isMaintenance) return; // not a washing float item
     if (idx != -1) {
       final item = _consumables[idx];
       final newStock = (item.currentStock - quantity).clamp(0.0, double.infinity);
@@ -9073,6 +9097,42 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
   }
 
+  /// A maintenance supply (not for washing) handed out on request: stock goes down and the
+  /// cost is the Admin's own (not in the washers' 25%). [receiverName]: who asked for it.
+  Future<bool> issueMaintenanceItem({
+    required String itemId,
+    required double quantity,
+    required String receiverName,
+    String? purpose,
+  }) async {
+    if (_currentRole != UserRole.storekeeper && _currentRole != UserRole.admin) return false;
+    final idx = _consumables.indexWhere((c) => c.id == itemId);
+    if (idx == -1 || quantity <= 0) return false;
+    final item = _consumables[idx];
+    if (!item.isMaintenance) return false;
+    final updated = item.copyWith(currentStock: (item.currentStock - quantity).clamp(0.0, double.infinity));
+    _consumables[idx] = updated;
+    final why = (purpose ?? '').trim();
+    final tx = StockTransaction(
+      id: _uid('MNT'),
+      date: DateTime.now(),
+      itemId: item.id,
+      itemName: item.name,
+      type: 'maintenanceIssue',
+      quantity: quantity,
+      unit: item.unit,
+      unitCostEtb: item.unitCostEtb,
+      totalCostEtb: quantity * item.unitCostEtb,
+      supplier: receiverName,
+      notes: why.isEmpty ? 'Issued to $receiverName (maintenance).' : 'Issued to $receiverName (maintenance): $why',
+    );
+    _stockTransactions.insert(0, tx);
+    notifyListeners();
+    await _repository.saveConsumable(updated);
+    await _repository.recordStockTransaction(tx);
+    return true;
+  }
+
   Future<void> exchangeConsumableEmptyForNew({
     required String itemId,
     required double quantity,
@@ -9080,6 +9140,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     String? notes,
   }) async {
     final idx = _consumables.indexWhere((c) => c.id == itemId);
+    // Maintenance supplies are issued on request, not exchanged with the head washer.
+    if (idx != -1 && _consumables[idx].isMaintenance) return;
     if (idx != -1) {
       final item = _consumables[idx];
       final newStock = (item.currentStock - quantity).clamp(0.0, double.infinity);

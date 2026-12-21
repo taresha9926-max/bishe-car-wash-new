@@ -5,6 +5,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.d
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/deleted_record.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/salary_payment.dart';
@@ -1204,6 +1205,17 @@ class WashRepositoryImpl implements IWashRepository {
     _skSheets[c.id] = sheetPhoto;
     final i = _skClosings.indexWhere((x) => x.id == c.id);
     if (i != -1) _skClosings[i] = c;
+  }
+
+  final List<StoreRequest> _storeRequests = [];
+
+  @override
+  Future<List<StoreRequest>> getStoreRequests() async => List.of(_storeRequests);
+
+  @override
+  Future<void> saveStoreRequest(StoreRequest r) async {
+    _storeRequests.removeWhere((x) => x.id == r.id);
+    _storeRequests.insert(0, r);
   }
 
   @override

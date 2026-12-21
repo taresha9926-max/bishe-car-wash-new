@@ -29,6 +29,7 @@ import '../widgets/supply_estimate_panels.dart';
 import '../widgets/retail_store_panel.dart';
 import '../widgets/stock_purchase_dialogs.dart';
 import '../widgets/storekeeper_closing_panel.dart';
+import '../widgets/item_balance_panel.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/bishe_ai_executive_sheet.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
@@ -260,6 +261,15 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
 
         final sections = <Widget>[
           GlanceSectionTile(
+            key: const ValueKey('store_section_balance'),
+            icon: PhosphorIconsRegular.stack,
+            color: const Color(0xFF38BDF8),
+            label: state.tr('ibTitle'),
+            fact1: '${state.tr('storeItemsInStore')}: ${consumables.length}',
+            fact2: state.tr('ibTitleHint'),
+            onTap: () => _open('balance'),
+          ),
+          GlanceSectionTile(
             key: const ValueKey('store_section_closing'),
             icon: PhosphorIconsRegular.lock,
             color: const Color(0xFF0D9488),
@@ -416,6 +426,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       'supplies' => (state.tr('supSectionStore') as String, PhosphorIconsRegular.flask, const Color(0xFFFBBF24)),
       'closing' => (state.tr('skcTitle') as String, PhosphorIconsRegular.lock, const Color(0xFF0D9488)),
       'washer' => (state.tr('whTitle') as String, PhosphorIconsRegular.handshake, const Color(0xFF22C55E)),
+      'balance' => (state.tr('ibTitle') as String, PhosphorIconsRegular.stack, const Color(0xFF38BDF8)),
       _ => (state.tr('fixedAssetsTab') as String, PhosphorIconsRegular.wrench, const Color(0xFFD8B4FE)),
     };
     final Widget content = switch (id) {
@@ -423,6 +434,13 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
       'stock' => _buildStoreroomStockTab(context, state, isMobile),
       'closing' => StorekeeperClosingPanel(state: state, isMobile: isMobile),
       'washer' => WasherHoldingsPanel(state: state, isMobile: isMobile),
+      'balance' => ItemBalancePanel(
+          state: state,
+          isMobile: isMobile,
+          onAction: (item) => item.isMaintenance
+              ? _showMaintenanceIssueDialog(context, state, item)
+              : _showSlowItemExchangeDialog(context, state, item),
+        ),
       'supplies' => Column(children: [
           Padding(
             padding: EdgeInsets.fromLTRB(isMobile ? 12 : 24, 12, isMobile ? 12 : 24, 0),
@@ -462,7 +480,7 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
     final transactions = state.stockTransactions as List<StockTransaction>;
     final today = DateTime.now();
     final todayExchanges = transactions.where((t) {
-      final isExchange = t.type == 'emptyExchangeConsumption' || t.type == 'initialFloatIssue';
+      final isExchange = t.type == 'emptyExchangeConsumption' || t.type == 'initialFloatIssue' || t.type == 'maintenanceIssue';
       final isSameDay = t.date.year == today.year && t.date.month == today.month && t.date.day == today.day;
       return isExchange && isSameDay;
     }).toList();
@@ -524,7 +542,8 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                       icon: const Icon(PhosphorIconsRegular.listPlus, size: 15, color: Color(0xFF38BDF8)),
                       label: Text(state.tr('issueInitialFloat'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8))),
                       style: deskOutlinedStyle(Color(0xFF38BDF8)),
-                      onPressed: () => _showInitialFloatDialog(context, state, allConsumables),
+                      // The float is for washing and wear items only (not maintenance supplies).
+                      onPressed: () => _showInitialFloatDialog(context, state, allConsumables.where((c) => c.goesByExchange).toList()),
                     ),
                     OutlinedButton.icon(
                       icon: const Icon(PhosphorIconsRegular.printer, size: 14, color: AppColors.primary),
@@ -767,9 +786,9 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                         ],
                       ),
                       Text(
-                        item.currentStock <= 0
+                        '${state.tr(_groupKey(item.group))} • ${item.currentStock <= 0
                             ? state.tr('outOfStock')
-                            : '${item.currentStock.toStringAsFixed(item.currentStock % 1 == 0 ? 0 : 1)} ${item.unit} ${state.tr('skInStore')}',
+                            : '${item.currentStock.toStringAsFixed(item.currentStock % 1 == 0 ? 0 : 1)} ${item.unit} ${state.tr('skInStore')}'}',
                         style: TextStyle(
                           color: item.currentStock <= 0 ? Colors.redAccent : (item.isLowStock ? Colors.amber : AppColors.textSecondary),
                           fontSize: 11.5,
@@ -781,19 +800,111 @@ class _StorekeeperDashboardScreenState extends State<StorekeeperDashboardScreen>
                 ),
                 FilledButton(
                   key: Key('exchange_btn_${item.id}'),
-                  onPressed: item.currentStock <= 0 ? null : () => _showSlowItemExchangeDialog(context, state, item),
+                  // Maintenance supplies are issued on request; the rest go by the exchange.
+                  onPressed: item.currentStock <= 0
+                      ? null
+                      : () => item.isMaintenance
+                          ? _showMaintenanceIssueDialog(context, state, item)
+                          : _showSlowItemExchangeDialog(context, state, item),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0D9488),
+                    backgroundColor: item.isMaintenance ? const Color(0xFF7C3AED) : const Color(0xFF0D9488),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: Text(state.tr('skExchangeWord'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                  child: Text(state.tr(item.isMaintenance ? 'skIssueWord' : 'skExchangeWord'),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                 ),
               ],
             ),
           ),
       ],
+    );
+  }
+
+  static String _groupKey(String group) => switch (group) {
+        ConsumableItem.groupWear => 'skGroupWear',
+        ConsumableItem.groupMaintenance => 'skGroupMaintenance',
+        ConsumableItem.groupShower => 'skGroupShower',
+        _ => 'skGroupWash',
+      };
+
+  /// A maintenance supply handed out on request (not an exchange): who asked, how many, why.
+  void _showMaintenanceIssueDialog(BuildContext context, dynamic state, ConsumableItem item) {
+    final qtyCtrl = TextEditingController(text: '1');
+    final whoCtrl = TextEditingController();
+    final whyCtrl = TextEditingController();
+    bool busy = false;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          scrollable: true,
+          backgroundColor: const Color(0xFF1E293B),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Text('${state.tr('skIssueWord')}: ${item.name}',
+              style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${state.tr('skCurrentStock')}: ${item.currentStock.toStringAsFixed(item.currentStock % 1 == 0 ? 0 : 1)} ${item.unit}',
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+              const SizedBox(height: 4),
+              Text(state.tr('skMaintenanceHint'), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5)),
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('mnt_qty'),
+                controller: qtyCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(labelText: '${state.tr('puQty')} (${item.unit})'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('mnt_who'),
+                controller: whoCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(labelText: state.tr('skRequestedBy')),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: whyCtrl,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(labelText: state.tr('skPurpose')),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(state.tr('cancel'), style: const TextStyle(color: Colors.white60))),
+            ElevatedButton(
+              key: const Key('mnt_confirm'),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final qty = double.tryParse(qtyCtrl.text.trim()) ?? 0;
+                      if (qty <= 0 || whoCtrl.text.trim().isEmpty) return;
+                      setDlg(() => busy = true);
+                      final ok = await state.issueMaintenanceItem(
+                        itemId: item.id,
+                        quantity: qty,
+                        receiverName: whoCtrl.text.trim(),
+                        purpose: whyCtrl.text.trim(),
+                      ) as bool;
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(state.tr(ok ? 'skIssuedOk' : 'saveFailedTryAgain')),
+                          backgroundColor: ok ? const Color(0xFF7C3AED) : Colors.redAccent,
+                        ));
+                      }
+                    },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF7C3AED), foregroundColor: Colors.white),
+              child: Text(state.tr('skIssueWord'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -2160,10 +2271,11 @@ value: selectedItemId,
     final stockCtrl = TextEditingController(text: '10');
     final minCtrl = TextEditingController(text: '5');
     final costCtrl = TextEditingController(text: '250');
+    String group = ConsumableItem.groupWash;
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setDlg) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Text(state.tr('skAddConsumable'), style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
@@ -2176,6 +2288,20 @@ value: selectedItemId,
               TextField(controller: amharicCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skNameAm'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
               TextField(controller: categoryCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skCategory'), labelStyle: TextStyle(color: AppColors.textSecondary))),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: const Key('sk_add_group'),
+                value: group, // ignore: deprecated_member_use
+                dropdownColor: const Color(0xFF1E293B),
+                isExpanded: true,
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+                decoration: InputDecoration(labelText: state.tr('skUsedFor'), labelStyle: TextStyle(color: AppColors.textSecondary)),
+                items: [
+                  for (final g in ConsumableItem.groups)
+                    DropdownMenuItem(value: g, child: Text(state.tr(_groupKey(g)), overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) => setDlg(() => group = v ?? group),
+              ),
               const SizedBox(height: 8),
               TextField(controller: unitCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), decoration: InputDecoration(labelText: state.tr('skUnitHint'), labelStyle: TextStyle(color: AppColors.textSecondary))),
               const SizedBox(height: 8),
@@ -2201,6 +2327,7 @@ value: selectedItemId,
                   currentStock: double.tryParse(stockCtrl.text.trim()) ?? 0.0,
                   minThreshold: double.tryParse(minCtrl.text.trim()) ?? 5.0,
                   unitCostEtb: double.tryParse(costCtrl.text.trim()) ?? 0.0,
+                  usageGroup: group,
                 );
                 await state.saveConsumable(newItem);
               }
@@ -2210,7 +2337,7 @@ value: selectedItemId,
             child: Text(state.tr('skSaveItem'), style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
-      ),
+      )),
     );
   }
 

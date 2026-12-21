@@ -384,6 +384,261 @@ class AppStrings {
       AppLanguage.om: 'Kan hafe',
       AppLanguage.am: 'የተያዘ',
     },
+    'skGroupWash': {
+      AppLanguage.en: 'Washing (used up)',
+      AppLanguage.om: 'Dhiqaa (ni dhuma)',
+      AppLanguage.am: 'ለእጥበት (የሚያልቅ)',
+    },
+    'skGroupWear': {
+      AppLanguage.en: 'Washing (replaced when worn)',
+      AppLanguage.om: 'Dhiqaa (yeroo dhume jijjiirama)',
+      AppLanguage.am: 'ለእጥበት (ሲያልቅ የሚቀየር)',
+    },
+    'skGroupMaintenance': {
+      AppLanguage.en: 'Maintenance (not for washing)',
+      AppLanguage.om: 'Suphaa (dhiqaaf miti)',
+      AppLanguage.am: 'ለጥገና (ለእጥበት ያልሆነ)',
+    },
+    'skGroupShower': {
+      AppLanguage.en: 'Shower',
+      AppLanguage.om: 'Dhiqannaa qaamaa',
+      AppLanguage.am: 'ሻወር',
+    },
+    'skUsedFor': {
+      AppLanguage.en: 'Used for',
+      AppLanguage.om: 'Kan itti fayyadu',
+      AppLanguage.am: 'የሚያገለግለው ለ',
+    },
+    'skIssueWord': {
+      AppLanguage.en: 'Issue',
+      AppLanguage.om: 'Kenni',
+      AppLanguage.am: 'ስጪ',
+    },
+    'skMaintenanceHint': {
+      AppLanguage.en: 'Maintenance supply: given on request, the Admin\'s own cost (not in the washers\' share).',
+      AppLanguage.om: 'Meeshaa suphaa: gaaffiin kennama, baasii Bulchaa qofa (qooda dhiqdootaa keessa hin jiru).',
+      AppLanguage.am: 'የጥገና ዕቃ፡ ሲጠየቅ ይሰጣል፤ የአስተዳዳሪው ወጪ ብቻ ነው (በአጣቢዎች ድርሻ ውስጥ የለም)።',
+    },
+    'skRequestedBy': {
+      AppLanguage.en: 'Requested by',
+      AppLanguage.om: 'Kan gaafate',
+      AppLanguage.am: 'የጠየቀው',
+    },
+    'skPurpose': {
+      AppLanguage.en: 'What it is for (optional)',
+      AppLanguage.om: 'Maaliif (yoo barbaachise)',
+      AppLanguage.am: 'ለምን (ካስፈለገ)',
+    },
+    'skIssuedOk': {
+      AppLanguage.en: 'Issued',
+      AppLanguage.om: 'Kennameera',
+      AppLanguage.am: 'ተሰጥቷል',
+    },
+    'ibTitle': {
+      AppLanguage.en: 'Item balance',
+      AppLanguage.om: 'Haala meeshaa',
+      AppLanguage.am: 'የዕቃ ሚዛን',
+    },
+    'ibTitleHint': {
+      AppLanguage.en: 'Store, head washer, empties and used — item by item',
+      AppLanguage.om: 'Kuusaa, itti-gaafatamaa miicaa, duwwaa fi kan itti fayyadame — meeshaa meeshaan',
+      AppLanguage.am: 'መጋዘን፣ ዋና አጣቢ፣ ባዶዎች እና የተጠቀሙት — በየዕቃው',
+    },
+    'ibHint': {
+      AppLanguage.en: 'Where every unit is: full in the store, full with the head washer, empties you keep until an audit, and what was used in the period you pick. Tap an item for its history.',
+      AppLanguage.om: 'Tokkoon tokkoon meeshaa eessa akka jiru: kuusaa keessatti guutuu, itti-gaafatamaa miicaa biratti guutuu, duwwaa hanga sakatta\'iinsaatti qabattu, fi yeroo filatte keessatti kan itti fayyadame. Seenaa isaa ilaaluuf meeshaa tuqi.',
+      AppLanguage.am: 'እያንዳንዱ ዕቃ የት እንዳለ፦ በመጋዘን ሙሉ፣ ከዋና አጣቢው ጋር ሙሉ፣ እስከ ኦዲት የምትይዟቸው ባዶዎች፣ እና በመረጡት ጊዜ የተጠቀሙት። ታሪኩን ለማየት ዕቃውን ይንኩ።',
+    },
+    'ibUsed': {
+      AppLanguage.en: 'Used',
+      AppLanguage.om: 'Kan itti fayyadame',
+      AppLanguage.am: 'የተጠቀሙት',
+    },
+    'ibAllItems': {
+      AppLanguage.en: 'All items',
+      AppLanguage.om: 'Meeshaalee hunda',
+      AppLanguage.am: 'ሁሉም ዕቃዎች',
+    },
+    'ibNothing': {
+      AppLanguage.en: 'No items to show',
+      AppLanguage.om: 'Meeshaan agarsiifamu hin jiru',
+      AppLanguage.am: 'የሚታይ ዕቃ የለም',
+    },
+    'ibMin': {
+      AppLanguage.en: 'min',
+      AppLanguage.om: 'xiqqaate',
+      AppLanguage.am: 'ዝቅተኛ',
+    },
+    'ibInStore': {
+      AppLanguage.en: 'In store',
+      AppLanguage.om: 'Kuusaa keessa',
+      AppLanguage.am: 'በመጋዘን',
+    },
+    'ibIssuedTo': {
+      AppLanguage.en: 'Issued to',
+      AppLanguage.om: 'Kan kennameef',
+      AppLanguage.am: 'የተሰጠው ለ',
+    },
+    'ibWithWasher': {
+      AppLanguage.en: 'With head washer',
+      AppLanguage.om: 'Itti-gaafatamaa miicaa biratti',
+      AppLanguage.am: 'ከዋና አጣቢ ጋር',
+    },
+    'ibEmptiesKept': {
+      AppLanguage.en: 'Empties kept',
+      AppLanguage.om: 'Duwwaa qabame',
+      AppLanguage.am: 'የተያዙ ባዶዎች',
+    },
+    'ibTotal': {
+      AppLanguage.en: 'Total at station',
+      AppLanguage.om: 'Waliigala buufata keessa',
+      AppLanguage.am: 'በጣቢያው ያለ ጠቅላላ',
+    },
+    'ibTxReceived': {
+      AppLanguage.en: 'Received',
+      AppLanguage.om: 'Galfame',
+      AppLanguage.am: 'ገቢ ሆነ',
+    },
+    'ibTxFloat': {
+      AppLanguage.en: 'Float to head washer',
+      AppLanguage.om: 'Itti-gaafatamaa miicaaf kenname',
+      AppLanguage.am: 'ለዋና አጣቢ የተሰጠ',
+    },
+    'ibTxExchange': {
+      AppLanguage.en: 'Exchange (empty for full)',
+      AppLanguage.om: 'Jijjiirraa (duwwaa guutuuf)',
+      AppLanguage.am: 'ልውውጥ (ባዶ በሙሉ)',
+    },
+    'ibTxIssued': {
+      AppLanguage.en: 'Issued on request',
+      AppLanguage.om: 'Gaaffiin kenname',
+      AppLanguage.am: 'በጥያቄ የተሰጠ',
+    },
+    'ibTxEmptiesCleared': {
+      AppLanguage.en: 'Empties handed over',
+      AppLanguage.om: 'Duwwaan dabarfame',
+      AppLanguage.am: 'ባዶዎች ተረከቡ',
+    },
+    'ibTxWriteOff': {
+      AppLanguage.en: 'Written off',
+      AppLanguage.om: 'Haqame',
+      AppLanguage.am: 'ከመዝገብ የተሰረዘ',
+    },
+    'ibTxShower': {
+      AppLanguage.en: 'Shower soap',
+      AppLanguage.om: 'Saamunaa shaawarii',
+      AppLanguage.am: 'የሻወር ሳሙና',
+    },
+    'ibTxSpotCheck': {
+      AppLanguage.en: 'Spot check',
+      AppLanguage.om: 'Sakatta\'iinsa tasaa',
+      AppLanguage.am: 'ድንገተኛ ቁጥጥር',
+    },
+    'ibTxOther': {
+      AppLanguage.en: 'Other',
+      AppLanguage.om: 'Kan biraa',
+      AppLanguage.am: 'ሌላ',
+    },
+    'ibLedgerHint': {
+      AppLanguage.en: 'Newest first. The balances shown are right after each movement.',
+      AppLanguage.om: 'Kan haaraan dura. Haalli agarsiifame sochii tokkoon tokkoon booda kan jirudha.',
+      AppLanguage.am: 'አዲሱ ቀድሞ። የሚታዩት ሚዛኖች ከእያንዳንዱ እንቅስቃሴ በኋላ ያሉት ናቸው።',
+    },
+    'ibClearEmpties': {
+      AppLanguage.en: 'Hand over empties',
+      AppLanguage.om: 'Duwwaa dabarsi',
+      AppLanguage.am: 'ባዶዎችን አስረክብ',
+    },
+    'ibNoHistory': {
+      AppLanguage.en: 'No movements yet',
+      AppLanguage.om: 'Ammaaf sochiin hin jiru',
+      AppLanguage.am: 'እስካሁን እንቅስቃሴ የለም',
+    },
+    'ibClearHint': {
+      AppLanguage.en: 'Record the empties or worn items that were checked and taken away (after an audit by the Accountant or Admin, or with a stock request).',
+      AppLanguage.om: 'Duwwaa ykn meeshaalee moofaa sakatta\'amanii fudhataman galmeessi (Herregaa ykn Bulchaan erga sakatta\'een booda, ykn gaaffii meeshaa waliin).',
+      AppLanguage.am: 'የተቆጠሩትንና የተወሰዱትን ባዶዎች ወይም ያረጁ ዕቃዎች ይመዝግቡ (ከሂሳብ ሹሙ ወይም ከአስተዳዳሪው ኦዲት በኋላ፣ ወይም ከዕቃ ጥያቄ ጋር)።',
+    },
+    'ibAuditedBy': {
+      AppLanguage.en: 'Checked by (name)',
+      AppLanguage.om: 'Kan sakatte\'e (maqaa)',
+      AppLanguage.am: 'የቆጠረው (ስም)',
+    },
+    'ibAuditedByNeeded': {
+      AppLanguage.en: 'Enter who checked them and how many',
+      AppLanguage.om: 'Eenyu akka sakatte\'ee fi meeqa akka ta\'e galchi',
+      AppLanguage.am: 'ማን እንደቆጠረና ስንት እንደሆነ ያስገቡ',
+    },
+    'ibClearedOk': {
+      AppLanguage.en: 'Empties handed over and recorded',
+      AppLanguage.om: 'Duwwaan dabarfamee galmaa\'e',
+      AppLanguage.am: 'ባዶዎቹ ተረክበው ተመዝግበዋል',
+    },
+    'ibClearFailed': {
+      AppLanguage.en: 'Could not record it',
+      AppLanguage.om: 'Galmeessuun hin danda\'amne',
+      AppLanguage.am: 'መመዝገብ አልተቻለም',
+    },
+    'lsNotifyTitle': {
+      AppLanguage.en: 'Tell the Admin: low stock',
+      AppLanguage.om: 'Bulchaaf beeksisi: meeshaan xiqqaateera',
+      AppLanguage.am: 'ለአስተዳዳሪው አሳውቅ፦ ዕቃ አንሷል',
+    },
+    'lsItemsSelected': {
+      AppLanguage.en: 'Items selected',
+      AppLanguage.om: 'Meeshaalee filataman',
+      AppLanguage.am: 'የተመረጡ ዕቃዎች',
+    },
+    'lsNoteOptional': {
+      AppLanguage.en: 'Note (optional)',
+      AppLanguage.om: 'Yaadannoo (yoo barbaachise)',
+      AppLanguage.am: 'ማስታወሻ (ካስፈለገ)',
+    },
+    'lsSend': {
+      AppLanguage.en: 'Send',
+      AppLanguage.om: 'Ergi',
+      AppLanguage.am: 'ላክ',
+    },
+    'lsSendFailed': {
+      AppLanguage.en: 'Could not send',
+      AppLanguage.om: 'Erguun hin danda\'amne',
+      AppLanguage.am: 'መላክ አልተቻለም',
+    },
+    'lsSentOk': {
+      AppLanguage.en: 'Sent to the Admin',
+      AppLanguage.om: 'Bulchaaf ergameera',
+      AppLanguage.am: 'ለአስተዳዳሪው ተልኳል',
+    },
+    'lsNotifyAdmin': {
+      AppLanguage.en: 'Notify Admin',
+      AppLanguage.om: 'Bulchaa beeksisi',
+      AppLanguage.am: 'አስተዳዳሪውን አሳውቅ',
+    },
+    'lsSendToAdmin': {
+      AppLanguage.en: 'Send to Admin',
+      AppLanguage.om: 'Bulchaaf ergi',
+      AppLanguage.am: 'ለአስተዳዳሪው ላክ',
+    },
+    'lsRequested': {
+      AppLanguage.en: 'Requested',
+      AppLanguage.om: 'Gaafatameera',
+      AppLanguage.am: 'ተጠይቋል',
+    },
+    'lsOpenRequests': {
+      AppLanguage.en: 'Requests from the Storekeeper',
+      AppLanguage.om: 'Gaaffiilee Kuusaa Eegduu irraa',
+      AppLanguage.am: 'ከመጋዘን ኃላፊዋ የመጡ ጥያቄዎች',
+    },
+    'lsMarkDone': {
+      AppLanguage.en: 'Mark done',
+      AppLanguage.om: 'Xumurameera jedhi',
+      AppLanguage.am: 'ተጠናቋል በል',
+    },
+    'lsRequestsFromStore': {
+      AppLanguage.en: 'requests',
+      AppLanguage.om: 'gaaffiilee',
+      AppLanguage.am: 'ጥያቄዎች',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

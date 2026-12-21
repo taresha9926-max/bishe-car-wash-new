@@ -1573,10 +1573,17 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
     final costController = TextEditingController(text: item.unitCostEtb.toStringAsFixed(0));
     final stockController = TextEditingController(text: item.currentStock.toStringAsFixed(1));
     final thresholdController = TextEditingController(text: item.minThreshold.toStringAsFixed(1));
+    String group = item.group;
+    String groupKey(String g) => switch (g) {
+          ConsumableItem.groupWear => 'skGroupWear',
+          ConsumableItem.groupMaintenance => 'skGroupMaintenance',
+          ConsumableItem.groupShower => 'skGroupShower',
+          _ => 'skGroupWash',
+        };
 
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
+      builder: (dialogCtx) => StatefulBuilder(builder: (dialogCtx, setDlg) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text('${state.tr("editConsumable")}: ${item.name}'),
         content: SingleChildScrollView(
@@ -1588,6 +1595,19 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               CustomTextField(controller: nameAmharicController, label: 'Name in Amharic'),
               const SizedBox(height: 10),
               CustomTextField(controller: categoryController, label: 'Category'),
+              const SizedBox(height: 10),
+              // What the item is used for: decides the exchange / issue and who pays.
+              DropdownButtonFormField<String>(
+                key: const Key('consumable_group'),
+                value: group, // ignore: deprecated_member_use
+                isExpanded: true,
+                decoration: InputDecoration(labelText: state.tr('skUsedFor')),
+                items: [
+                  for (final g in ConsumableItem.groups)
+                    DropdownMenuItem(value: g, child: Text(state.tr(groupKey(g)), overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) => setDlg(() => group = v ?? group),
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -1626,6 +1646,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 unitCostEtb: unitCost,
                 currentStock: stock,
                 minThreshold: minThresh,
+                usageGroup: group,
               );
 
               Navigator.pop(dialogCtx);
@@ -1639,7 +1660,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             child: Text(state.tr('save')),
           ),
         ],
-      ),
+      )),
     );
   }
 

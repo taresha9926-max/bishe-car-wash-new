@@ -6,6 +6,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.d
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
@@ -289,6 +290,12 @@ abstract class IInventoryRepository {
   Future<void> insertStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto});
   /// Adds the photo of the stock card the head washer signed.
   Future<void> attachStorekeeperClosingSheet(StorekeeperClosing c, String sheetPhoto);
+
+  /// The Storekeeper's low stock requests: open ones and those of the last 30 days.
+  Future<List<StoreRequest>> getStoreRequests();
+
+  /// Adds or updates a low stock request.
+  Future<void> saveStoreRequest(StoreRequest r);
 
   /// Replaces a day's closing (reopened, or closed again after a reopen).
   Future<void> updateStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto});

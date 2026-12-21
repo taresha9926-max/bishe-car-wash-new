@@ -48,6 +48,7 @@ import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
 import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
+import 'package:bishe_car_wash/features/inventory/presentation/widgets/item_balance_panel.dart';
 
 enum AdminTimeFilter {
   today,
@@ -638,7 +639,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final paymentsToConfirm = state.adminPaymentsToConfirmCount;
     final notReceivedCount = state.notReceivedDigitalPayments.length;
     final closingWarnings = state.closingsWithDigitalWarnings.length;
-    final actionCount = (paymentsToConfirm > 0 ? 1 : 0) +
+    // Store items at or below their minimum (shown on their own; the Storekeeper can also ask).
+    final lowStockCount = (state.lowStoreItems as List).length;
+    final storeRequestsOpen = (state.openStoreRequests as List).length;
+    final actionCount = (lowStockCount > 0 || storeRequestsOpen > 0 ? 1 : 0) +
+        (paymentsToConfirm > 0 ? 1 : 0) +
         (notReceivedCount > 0 ? 1 : 0) +
         (closingWarnings > 0 ? 1 : 0) +
         (anyPendingDay != null ? 1 : 0) +
@@ -882,6 +887,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_reviews'),
                   onTap: () => _openSectionNamed('customers'),
+                ),
+              ),
+            if (lowStockCount > 0 || storeRequestsOpen > 0)
+              FadeSlideIn(
+                index: 6,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsRegular.bellRinging,
+                  color: const Color(0xFFF59E0B),
+                  title: '${state.tr('storeLowStock')} ($lowStockCount)'
+                      '${storeRequestsOpen > 0 ? ' • ${state.tr('lsRequestsFromStore')}: $storeRequestsOpen' : ''}',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_low_stock'),
+                  onTap: () => showLowStockSheet(context, state),
                 ),
               ),
             if (actionCount == 0) GlanceAllClear(label: state.tr('allClearNothingWaiting')),
