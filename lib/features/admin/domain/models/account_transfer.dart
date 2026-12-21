@@ -4,6 +4,11 @@ class AccountTransfer {
   static const String toOwner = 'owner';
   static const String toBrighten = 'brighten';
 
+  /// The Admin (owner) confirms each transfer reached the account.
+  static const String pending = 'pending';
+  static const String received = 'received';
+  static const String notReceived = 'notReceived';
+
   final String id;
   final DateTime at;
   final String toAccount; // 'owner' or 'brighten'
@@ -12,6 +17,12 @@ class AccountTransfer {
   final String? reference;
   final String recordedBy;
   final String recordedByRole;
+  /// pending (needs confirmation), received or notReceived.
+  final String confirmStatus;
+  final String? confirmedBy;
+  final DateTime? confirmedAt;
+  /// Optional photo of the transfer (a picture when taken, a Storage reference once saved).
+  final String? photo;
 
   const AccountTransfer({
     required this.id,
@@ -22,7 +33,32 @@ class AccountTransfer {
     this.reference,
     required this.recordedBy,
     required this.recordedByRole,
+    this.confirmStatus = pending,
+    this.confirmedBy,
+    this.confirmedAt,
+    this.photo,
   });
+
+  bool get isPending => confirmStatus == pending;
+  bool get isReceived => confirmStatus == received;
+  bool get isNotReceived => confirmStatus == notReceived;
+  /// Counted in the sent totals and the VAT: everything except a transfer marked not received.
+  bool get counts => !isNotReceived;
+
+  AccountTransfer confirm(String status, String by, DateTime at) => AccountTransfer(
+        id: id,
+        at: this.at,
+        toAccount: toAccount,
+        amount: amount,
+        method: method,
+        reference: reference,
+        recordedBy: recordedBy,
+        recordedByRole: recordedByRole,
+        confirmStatus: status,
+        confirmedBy: by,
+        confirmedAt: at,
+        photo: photo,
+      );
 
   Map<String, dynamic> toDbRow() => {
         'id': id,
@@ -34,6 +70,8 @@ class AccountTransfer {
         if (reference != null && reference!.isNotEmpty) 'reference': reference,
         'recorded_by': recordedBy,
         'recorded_by_role': recordedByRole,
+        'confirm_status': confirmStatus,
+        if (photo != null && photo!.isNotEmpty) 'proof_photo': photo,
       };
 
   static AccountTransfer fromDbRow(Map<String, dynamic> r) {
@@ -47,6 +85,15 @@ class AccountTransfer {
       reference: r['reference']?.toString(),
       recordedBy: r['recorded_by']?.toString() ?? 'Manager',
       recordedByRole: r['recorded_by_role']?.toString() ?? 'manager',
+      // Rows from before the confirmation step (no column yet) count as waiting.
+      confirmStatus: switch (r['confirm_status']?.toString()) {
+        received => received,
+        notReceived => notReceived,
+        _ => pending,
+      },
+      confirmedBy: r['confirmed_by']?.toString(),
+      confirmedAt: DateTime.tryParse(r['confirmed_at']?.toString() ?? '')?.toLocal(),
+      photo: r['proof_photo']?.toString(),
     );
   }
 }

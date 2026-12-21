@@ -3527,7 +3527,41 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   Future<void> insertAccountTransfer(AccountTransfer transfer) async {
     await _fallbackLocalRepo.insertAccountTransfer(transfer);
     if (!_isStaff) return;
-    await _post('account_transfers', transfer.toDbRow());
+    final row = transfer.toDbRow();
+    // One photo for the owner's and Brighten's transfer of the same send: uploaded once.
+    final photo = row['proof_photo'];
+    if (_isInlinePhoto(photo)) {
+      if (photo != _lastTransferPhoto) {
+        _lastTransferPhotoRef = await _uploadPhoto(photo as String, 'account_transfers');
+        _lastTransferPhoto = photo as String;
+      }
+      if (_lastTransferPhotoRef != null) row['proof_photo'] = _lastTransferPhotoRef;
+    }
+    await _post('account_transfers', row, prefer: 'return=minimal');
+  }
+
+  String? _lastTransferPhoto;
+  String? _lastTransferPhotoRef;
+
+  @override
+  Future<List<AccountTransfer>> getPendingAccountTransfers() async {
+    if (!_isStaff) return _fallbackLocalRepo.getPendingAccountTransfers();
+    final res = await _get('account_transfers?select=*&confirm_status=eq.pending&order=transfer_at.desc&limit=100');
+    if (res is List) {
+      return res.whereType<Map>().map((e) => AccountTransfer.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    }
+    return _fallbackLocalRepo.getPendingAccountTransfers();
+  }
+
+  @override
+  Future<void> confirmAccountTransfer(AccountTransfer confirmed) async {
+    await _fallbackLocalRepo.confirmAccountTransfer(confirmed);
+    if (!_isStaff) return;
+    await _patch('account_transfers?id=eq.${Uri.encodeComponent(confirmed.id)}', {
+      'confirm_status': confirmed.confirmStatus,
+      'confirmed_by': confirmed.confirmedBy,
+      'confirmed_at': confirmed.confirmedAt?.toUtc().toIso8601String(),
+    });
   }
 
   @override

@@ -255,6 +255,10 @@ abstract class IInventoryRepository {
   /// Money the Manager sent on from his account in [from, toExclusive).
   Future<List<AccountTransfer>> getAccountTransfersInRange(DateTime from, DateTime toExclusive);
   Future<void> insertAccountTransfer(AccountTransfer transfer);
+  /// Transfers the Admin has not confirmed yet (any month), newest first.
+  Future<List<AccountTransfer>> getPendingAccountTransfers();
+  /// The Admin marks a transfer received or not received.
+  Future<void> confirmAccountTransfer(AccountTransfer confirmed);
   /// The Admin's monthly expenses for the months fromMonth..toMonth (first days).
   Future<List<MonthlyExpense>> getMonthlyExpenses(DateTime fromMonth, DateTime toMonth);
   Future<void> upsertMonthlyExpense(MonthlyExpense expense);

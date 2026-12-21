@@ -1118,6 +1118,20 @@ class WashRepositoryImpl implements IWashRepository {
     _accountTransfers.add(transfer);
   }
 
+  @override
+  Future<List<AccountTransfer>> getPendingAccountTransfers() async =>
+      (_accountTransfers.where((t) => t.isPending).toList()..sort((a, b) => b.at.compareTo(a.at)));
+
+  @override
+  Future<void> confirmAccountTransfer(AccountTransfer confirmed) async {
+    final i = _accountTransfers.indexWhere((t) => t.id == confirmed.id);
+    if (i == -1) {
+      _accountTransfers.add(confirmed);
+    } else {
+      _accountTransfers[i] = confirmed;
+    }
+  }
+
   final List<MonthlyExpense> _monthlyExpenses = [];
   final List<TipPayoutSheet> _tipSheets = [];
   final List<HeldCash> _heldCash = [];

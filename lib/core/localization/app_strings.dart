@@ -639,6 +639,46 @@ class AppStrings {
       AppLanguage.om: 'gaaffiilee',
       AppLanguage.am: 'ጥያቄዎች',
     },
+    'trfNeedsConfirmation': {
+      AppLanguage.en: 'Needs confirmation',
+      AppLanguage.om: 'Mirkaneessa barbaada',
+      AppLanguage.am: 'ማረጋገጫ ይፈልጋል',
+    },
+    'trfReceived': {
+      AppLanguage.en: 'Received',
+      AppLanguage.om: 'Ga\'eera',
+      AppLanguage.am: 'ደርሷል',
+    },
+    'trfNotReceived': {
+      AppLanguage.en: 'Not received',
+      AppLanguage.om: 'Hin geenye',
+      AppLanguage.am: 'አልደረሰም',
+    },
+    'trfViewPhoto': {
+      AppLanguage.en: 'Photo',
+      AppLanguage.om: 'Suuraa',
+      AppLanguage.am: 'ፎቶ',
+    },
+    'trfUploadPhoto': {
+      AppLanguage.en: 'Upload photo (optional)',
+      AppLanguage.om: 'Suuraa olkaa\'i (yoo barbaachise)',
+      AppLanguage.am: 'ፎቶ ይጫኑ (ካስፈለገ)',
+    },
+    'trfPhotoAttached': {
+      AppLanguage.en: 'Photo attached',
+      AppLanguage.om: 'Suuraan maxxanfameera',
+      AppLanguage.am: 'ፎቶ ተያይዟል',
+    },
+    'trfToConfirmTitle': {
+      AppLanguage.en: 'Manager\'s transfers to confirm',
+      AppLanguage.om: 'Ergaa Hogganaa mirkaneessuu qabdu',
+      AppLanguage.am: 'የሚረጋገጡ የኃላፊው ዝውውሮች',
+    },
+    'trfToConfirmHint': {
+      AppLanguage.en: 'Money the Operational Manager says he sent to the owner\'s or Brighten\'s account. Check the account, then mark each one Received or Not received.',
+      AppLanguage.om: 'Maallaqa Hogganaan Hojii gara herrega abbaa qabeenyaa ykn Brighten ergeera jedhu. Herrega ilaaliitii tokkoon tokkoon isaa Ga\'eera ykn Hin geenye jedhii mallattoo godhi.',
+      AppLanguage.am: 'ኦፕሬሽን ኃላፊው ወደ ባለቤቱ ወይም ወደ ብራይተን ሂሳብ ላክሁ ያለው ገንዘብ። ሂሳቡን ፈትሸው እያንዳንዱን ደርሷል ወይም አልደረሰም ብለው ምልክት ያድርጉ።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

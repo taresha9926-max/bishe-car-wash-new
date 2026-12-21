@@ -642,7 +642,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     // Store items at or below their minimum (shown on their own; the Storekeeper can also ask).
     final lowStockCount = (state.lowStoreItems as List).length;
     final storeRequestsOpen = (state.openStoreRequests as List).length;
+    // The Manager's transfers to the owner / Brighten waiting for confirmation.
+    final transfersToConfirm = (state.transfersToConfirm as List).length;
     final actionCount = (lowStockCount > 0 || storeRequestsOpen > 0 ? 1 : 0) +
+        (transfersToConfirm > 0 ? 1 : 0) +
         (paymentsToConfirm > 0 ? 1 : 0) +
         (notReceivedCount > 0 ? 1 : 0) +
         (closingWarnings > 0 ? 1 : 0) +
@@ -887,6 +890,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_reviews'),
                   onTap: () => _openSectionNamed('customers'),
+                ),
+              ),
+            if (transfersToConfirm > 0)
+              FadeSlideIn(
+                index: 1,
+                child: GlanceActionRow(
+                  icon: PhosphorIconsRegular.paperPlaneTilt,
+                  color: AppColors.oromiaGold,
+                  title: '${state.tr('trfToConfirmTitle')} ($transfersToConfirm)',
+                  buttonLabel: state.tr('glanceOpen'),
+                  buttonKey: const ValueKey('admin_action_transfers'),
+                  onTap: () => showTransfersToConfirmSheet(context, state),
                 ),
               ),
             if (lowStockCount > 0 || storeRequestsOpen > 0)

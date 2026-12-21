@@ -4,6 +4,9 @@ import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
 import 'package:bishe_car_wash/core/utils/date_formatter.dart';
+import 'package:bishe_car_wash/core/utils/image_picker_helper.dart';
+import 'package:bishe_car_wash/core/utils/auto_care_assets.dart';
+import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 
 String _d(DateTime d) => DateFormatter.formatCompactDate(d);
 String _dt(DateTime d) => DateFormatter.formatShortDateTime(d);
@@ -23,37 +26,173 @@ Widget _row(String label, double value, {Color color = Colors.white, bool bold =
       ),
     );
 
-Widget _transfersList(dynamic state, List<AccountTransfer> transfers) {
+/// Status of a transfer: waiting for the Admin's confirmation, received, or not received.
+Widget transferStatusBadge(dynamic state, AccountTransfer t) {
+  final (String key, Color color) = t.isReceived
+      ? ('trfReceived', AppColors.statusCompleted)
+      : t.isNotReceived
+          ? ('trfNotReceived', Colors.redAccent)
+          : ('trfNeedsConfirmation', Colors.orangeAccent);
+  return Container(
+    key: Key('trf_status_${t.id}'),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.15),
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: color.withValues(alpha: 0.6)),
+    ),
+    child: Text(state.tr(key) as String, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color)),
+  );
+}
+
+void _showTransferPhoto(BuildContext context, String photo) {
+  showDialog(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: const Color(0xFF0F172A),
+      child: InkWell(
+        onTap: () => Navigator.pop(ctx),
+        child: AutoCareAssets.buildPhotoThumbnail(
+          imageUrl: photo,
+          width: 420,
+          height: 560,
+          fallbackIcon: PhosphorIconsRegular.image,
+        ),
+      ),
+    ),
+  );
+}
+
+/// One transfer: when, to whom, how, who sent it, the amount, its status, the photo, and
+/// (for the Admin, while it waits) the Received / Not received buttons.
+Widget transferTile(BuildContext context, dynamic state, AccountTransfer t) {
+  final isAdmin = state.currentRole == UserRole.admin;
+  final hasPhoto = (t.photo ?? '').isNotEmpty;
+  return Padding(
+    key: Key('trf_row_${t.id}'),
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              t.toAccount == AccountTransfer.toBrighten ? PhosphorIconsRegular.buildings : PhosphorIconsRegular.user,
+              size: 14,
+              color: t.toAccount == AccountTransfer.toBrighten ? const Color(0xFF60A5FA) : AppColors.oromiaGold,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${_dt(t.at)} • ${state.tr(t.toAccount == AccountTransfer.toBrighten ? 'acctToBrighten' : 'acctToOwner')}'
+                ' • ${t.method.toUpperCase()}${(t.reference ?? '').isNotEmpty ? ' • ${t.reference}' : ''} • ${t.recordedBy}',
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text(CurrencyFormatter.format(t.amount),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: t.isNotReceived ? Colors.redAccent : Colors.white,
+                  decoration: t.isNotReceived ? TextDecoration.lineThrough : null,
+                )),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            transferStatusBadge(state, t),
+            if (!t.isPending && (t.confirmedBy ?? '').isNotEmpty)
+              Text('${t.confirmedBy}${t.confirmedAt != null ? ' • ${_dt(t.confirmedAt!)}' : ''}',
+                  style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+            if (hasPhoto)
+              InkWell(
+                key: Key('trf_photo_${t.id}'),
+                onTap: () => _showTransferPhoto(context, t.photo!),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(PhosphorIconsRegular.image, size: 13, color: Color(0xFF60A5FA)),
+                  const SizedBox(width: 3),
+                  Text(state.tr('trfViewPhoto') as String,
+                      style: const TextStyle(fontSize: 10.5, color: Color(0xFF60A5FA), fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            if (isAdmin && t.isPending) ...[
+              TextButton.icon(
+                key: Key('trf_received_${t.id}'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.statusCompleted,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => state.confirmAccountTransfer(t.id, received: true),
+                icon: const Icon(PhosphorIconsRegular.checkCircle, size: 15),
+                label: Text(state.tr('dpReceived') as String, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ),
+              TextButton.icon(
+                key: Key('trf_not_received_${t.id}'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.redAccent,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: () => state.confirmAccountTransfer(t.id, received: false),
+                icon: const Icon(PhosphorIconsRegular.xCircle, size: 15),
+                label: Text(state.tr('dpNotReceived') as String, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _transfersList(BuildContext context, dynamic state, List<AccountTransfer> transfers) {
   if (transfers.isEmpty) {
     return Text(state.tr('acctTransfersNone') as String, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted));
   }
-  return Column(
-    children: [
-      for (final t in transfers)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Row(
+  return Column(children: [for (final t in transfers) transferTile(context, state, t)]);
+}
+
+/// Admin: the Manager's transfers still waiting for confirmation (any month).
+void showTransfersToConfirmSheet(BuildContext context, dynamic state) {
+  // A separate variable: casting [state] itself would narrow it to Listenable below.
+  final Listenable notifier = state;
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: const Color(0xFF111827),
+    builder: (ctx) => AnimatedBuilder(
+      animation: notifier,
+      builder: (ctx, _) {
+        final list = (state.transfersToConfirm as List).cast<AccountTransfer>();
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          builder: (ctx, scroll) => ListView(
+            key: const Key('trf_confirm_sheet'),
+            controller: scroll,
+            padding: const EdgeInsets.all(16),
             children: [
-              Icon(
-                t.toAccount == AccountTransfer.toBrighten ? PhosphorIconsRegular.buildings : PhosphorIconsRegular.user,
-                size: 14,
-                color: t.toAccount == AccountTransfer.toBrighten ? const Color(0xFF60A5FA) : AppColors.oromiaGold,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '${_dt(t.at)} • ${state.tr(t.toAccount == AccountTransfer.toBrighten ? 'acctToBrighten' : 'acctToOwner')}'
-                  ' • ${t.method.toUpperCase()}${(t.reference ?? '').isNotEmpty ? ' • ${t.reference}' : ''} • ${t.recordedBy}',
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Text(CurrencyFormatter.format(t.amount),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text('${state.tr('trfToConfirmTitle')} (${list.length})',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+              const SizedBox(height: 4),
+              Text(state.tr('trfToConfirmHint') as String, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+              const SizedBox(height: 10),
+              if (list.isEmpty)
+                Text(state.tr('allClearNothingWaiting') as String, style: const TextStyle(color: AppColors.textMuted)),
+              for (final t in list) ...[transferTile(ctx, state, t), const Divider(color: AppColors.cardBorder)],
             ],
           ),
-        ),
-    ],
+        );
+      },
+    ),
   );
 }
 
@@ -80,6 +219,9 @@ class _ManagerAccountCardState extends State<ManagerAccountCard> {
   final _ref = TextEditingController();
   String _method = 'telebirr';
   bool _saving = false;
+  /// Optional photo of the transfer (screenshot of the bank / Telebirr message).
+  String? _photo;
+  String? _photoName;
 
   @override
   void initState() {
@@ -132,10 +274,15 @@ class _ManagerAccountCardState extends State<ManagerAccountCard> {
         toBrighten: b,
         method: _method,
         reference: _ref.text.trim().isEmpty ? null : _ref.text.trim(),
+        photo: _photo,
       );
       _owner.clear();
       _brighten.clear();
       _ref.clear();
+      setState(() {
+        _photo = null;
+        _photoName = null;
+      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(state.tr('acctTransferSaved') as String), backgroundColor: AppColors.cashGreen),
@@ -236,6 +383,24 @@ class _ManagerAccountCardState extends State<ManagerAccountCard> {
                   decoration: _dec(state.tr('acctTransferRef') as String).copyWith(prefixText: ''),
                 ),
               ),
+              OutlinedButton.icon(
+                key: const Key('transfer_photo'),
+                onPressed: () => ImagePickerHelper.pickImage(
+                  onPicked: (img) => setState(() {
+                    _photo = img.base64Data;
+                    _photoName = img.name;
+                  }),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _photo != null ? AppColors.cashGreen : Colors.white70,
+                  side: BorderSide(color: _photo != null ? AppColors.cashGreen : AppColors.cardBorder),
+                ),
+                icon: Icon(_photo != null ? PhosphorIconsRegular.checkCircle : PhosphorIconsRegular.camera, size: 16),
+                label: Text(
+                  _photo != null ? (_photoName ?? (state.tr('trfPhotoAttached') as String)) : state.tr('trfUploadPhoto') as String,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               FilledButton.icon(
                 key: const Key('transfer_save'),
                 onPressed: _saving ? null : _save,
@@ -249,7 +414,7 @@ class _ManagerAccountCardState extends State<ManagerAccountCard> {
           Text(state.tr('acctTransfersThisMonth') as String,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
           const SizedBox(height: 4),
-          _transfersList(state, transfers),
+          _transfersList(context, state, transfers),
         ],
       ),
     );
@@ -337,7 +502,7 @@ class _AccountsVatCardState extends State<AccountsVatCard> {
           Text(state.tr('acctTransfersThisMonth') as String,
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
           const SizedBox(height: 4),
-          _transfersList(state, transfers),
+          _transfersList(context, state, transfers),
         ],
       ),
     );

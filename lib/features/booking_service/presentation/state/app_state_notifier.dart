@@ -2376,7 +2376,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   double _brightenExtraVatBase(bool Function(DateTime) inPeriod) {
     var base = 0.0;
     for (final t in _monthTransfers) {
-      if (t.toAccount == AccountTransfer.toBrighten && inPeriod(t.at)) base += t.amount;
+      if (t.toAccount == AccountTransfer.toBrighten && t.counts && inPeriod(t.at)) base += t.amount;
     }
     for (final h in _heldCash) {
       if (h.settled && h.settledHow == 'deposit' && h.settledTo == 'brighten' && h.settledAt != null && inPeriod(h.settledAt!)) {
@@ -3291,8 +3291,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       if (h.settledTo == 'brighten') br += h.amount;
       if (h.settledTo == 'manager') mgr += h.amount;
     }
-    final toOwner = _monthTransfers.where((t) => t.toAccount == AccountTransfer.toOwner).fold<double>(0, (s, t) => s + t.amount);
-    final toBrighten = _monthTransfers.where((t) => t.toAccount == AccountTransfer.toBrighten).fold<double>(0, (s, t) => s + t.amount);
+    // A transfer the Admin marked "not received" is left out; waiting ones count.
+    final toOwner = _monthTransfers.where((t) => t.toAccount == AccountTransfer.toOwner && t.counts).fold<double>(0, (s, t) => s + t.amount);
+    final toBrighten = _monthTransfers.where((t) => t.toAccount == AccountTransfer.toBrighten && t.counts).fold<double>(0, (s, t) => s + t.amount);
     return AccountMoneySummary(
       managerReceived: mgr,
       managerTips: mgrTips,
@@ -3309,6 +3310,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     required double toBrighten,
     required String method,
     String? reference,
+    String? photo,
   }) async {
     final by = activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Admin');
     final role = currentRole == UserRole.manager ? 'manager' : currentRole.name;
@@ -3317,12 +3319,12 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       if (toOwner > 0)
         AccountTransfer(
           id: 'TRF-${now.microsecondsSinceEpoch}-O', at: now, toAccount: AccountTransfer.toOwner, amount: toOwner,
-          method: method, reference: reference, recordedBy: by, recordedByRole: role,
+          method: method, reference: reference, recordedBy: by, recordedByRole: role, photo: photo,
         ),
       if (toBrighten > 0)
         AccountTransfer(
           id: 'TRF-${now.microsecondsSinceEpoch}-B', at: now, toAccount: AccountTransfer.toBrighten, amount: toBrighten,
-          method: method, reference: reference, recordedBy: by, recordedByRole: role,
+          method: method, reference: reference, recordedBy: by, recordedByRole: role, photo: photo,
         ),
     ];
     if (list.isEmpty) return;
@@ -3344,9 +3346,54 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         if (toBrighten > 0) 'To Brighten: ${toBrighten.toStringAsFixed(0)} ETB',
         'Method: $method',
         if (reference != null && reference.isNotEmpty) 'Reference: $reference',
+        if (photo != null && photo.isNotEmpty) 'Photo attached',
       ],
     );
+    if (_currentRole == UserRole.admin) {
+      _pendingTransfers = [...list, ..._pendingTransfers];
+    }
     notifyListeners();
+  }
+
+  // --- The Manager's transfers waiting for the Admin's (owner's) confirmation ---
+  List<AccountTransfer> _pendingTransfers = const [];
+  List<AccountTransfer> get transfersToConfirm => _pendingTransfers;
+
+  Future<void> loadPendingTransfers() async {
+    if (_currentRole != UserRole.admin) return;
+    try {
+      _pendingTransfers = await _repository.getPendingAccountTransfers();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Pending transfers load failed: $e');
+    }
+  }
+
+  /// The Admin confirms the money reached the owner's or Brighten's account
+  /// ([received] true) or did not ([received] false).
+  Future<bool> confirmAccountTransfer(String id, {required bool received}) async {
+    if (_currentRole != UserRole.admin) return false;
+    final t = [..._pendingTransfers, ..._monthTransfers].where((x) => x.id == id).firstOrNull;
+    if (t == null) return false;
+    final by = activeStaffFullName ?? 'Admin';
+    final done = t.confirm(received ? AccountTransfer.received : AccountTransfer.notReceived, by, DateTime.now());
+    _pendingTransfers = _pendingTransfers.where((x) => x.id != id).toList();
+    _monthTransfers = [for (final x in _monthTransfers) x.id == id ? done : x];
+    notifyListeners();
+    await _repository.confirmAccountTransfer(done);
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: received ? 'Manager transfer received' : 'Manager transfer NOT received',
+      stepTrail: [
+        '${t.toAccount == AccountTransfer.toBrighten ? 'To Brighten' : 'To the owner'}: ${t.amount.toStringAsFixed(0)} ETB',
+        'Sent by ${t.recordedBy} • ${t.method}${(t.reference ?? '').isNotEmpty ? ' • ${t.reference}' : ''}',
+      ],
+      relatedEntityId: id,
+      isPotentialMistake: !received,
+    );
+    return true;
   }
 
   /// Digital tips to pay in cash (new pay rules), one line per ticked washer, newest
@@ -6286,6 +6333,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       await _loadPettyCashExpenses();
       await _loadBankDeposits();
       await loadHeldCash();
+      await loadPendingTransfers();
       await loadTipSheets(force: true);
       await _refreshTodayDisbursements(); // commission payouts recorded on another phone
       // An open month card: refresh its small lists now (transfers, monthly expenses);
@@ -6481,6 +6529,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         if (await _loadPettyCashExpenses()) stateChanged = true;
         if (await _loadBankDeposits()) stateChanged = true;
         await loadHeldCash();
+        await loadPendingTransfers();
         await loadRetailDesk();
         // After this phone's own queue was sent (reconnect), put back confirmed returns now.
         if (_repository.pendingWriteCount == 0 &&
@@ -6723,6 +6772,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       // Cash kept by a desk after closing (open ones; no photos).
       if (_currentRole != UserRole.customer) {
         await loadHeldCash();
+        await loadPendingTransfers();
         await loadRetailDesk();
         await loadStockPurchases();
         await loadStoreRequests();
