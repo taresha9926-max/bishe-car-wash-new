@@ -93,7 +93,7 @@ class HealthChecker:
             # the Storekeeper's daily closing, cash kept at a desk, store items.
             "desk_cards": self.fetch(
                 "retail_desk_cards?select=id,desk,item_name,qty_taken,qty_sold,qty_returned,status,issued_at,"
-                f"signed_at,confirmed_at,shortage,unit_cost&or=(status.neq.confirmed,confirmed_at.gte.{since_3d})"
+                f"signed_at,confirmed_at,shortage,unit_cost,qty_kept,carried_from&or=(status.neq.confirmed,confirmed_at.gte.{since_3d})"
                 "&order=issued_at.desc&limit=200"),
             "shop": self.fetch("retail_items?select=id,name,current_stock,min_threshold,is_active&limit=200"),
             "purchases": self.fetch(
@@ -103,7 +103,7 @@ class HealthChecker:
                 "stock_write_offs?select=id,item_name,qty,unit,unit_cost,take_out_of_use,reason,requested_at,"
                 f"requested_by,status&or=(status.eq.pending,requested_at.gte.{since_7d})&order=requested_at.desc&limit=100"),
             "sk_closings": self.fetch(
-                f"storekeeper_closings?select=id,day,closed_at,closed_by,issues,has_sheet&closed_at=gte.{since_3d}"
+                f"storekeeper_closings?select=id,day,closed_at,closed_by,issues,has_sheet,summary&closed_at=gte.{since_3d}"
                 "&order=closed_at.desc&limit=10"),
             "held": self.fetch(
                 "held_cash?select=id,held_by,held_by_role,amount,held_since,status&status=eq.open&order=held_since.asc&limit=50"),
@@ -578,7 +578,9 @@ class HealthChecker:
             elif r.get("status") == "signed" and issued:
                 days = (today - issued.astimezone(app_meta.STATION_TZ).date()).days
                 # The Cashier confirms the same evening; the Manager (night) the next morning.
-                if days > (1 if r.get("desk") == "manager" else 0):
+                # Items a desk kept overnight (carried_from) are confirmed at the next closing.
+                allowed = (1 if r.get("desk") == "manager" else 0) + (1 if r.get("carried_from") else 0)
+                if days > allowed:
                     fail = True
                     items.append(f"Not confirmed at closing ({days} day(s) open): {what}, sold {r.get('qty_sold')}")
             if int(r.get("shortage") or 0) > 0:
@@ -719,6 +721,15 @@ class HealthChecker:
         for r in rows:
             for code in (r.get("issues") or []):
                 items.append(f"{r.get('day')}: {names.get(code, code)}")
+            summary = r.get("summary") or {}
+            # She reopened her closing (with her PIN) and has not closed again.
+            if summary.get("is_reopened") and str(r.get("day")) != local_now.date().isoformat():
+                items.append(f"{r.get('day')}: closing reopened and never closed again")
+            elif int(summary.get("reopen_count") or 0) > 0:
+                items.append(f"{r.get('day')}: closing reopened {summary.get('reopen_count')} time(s), closed again")
+            kept = int(summary.get("cashier_kept") or 0) + int(summary.get("manager_kept") or 0)
+            if kept:
+                items.append(f"{r.get('day')}: {kept} shop item(s) kept by the desks for the next day")
         return _result(
             cid, title, "warn" if items else "ok",
             f"{len(rows)} closing(s) in 3 days · {len(items)} to look at",

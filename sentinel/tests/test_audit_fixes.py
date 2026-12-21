@@ -64,6 +64,29 @@ class AuditFixTests(unittest.TestCase):
                                                  staff=[{"id": "w1", "commission_rate": 0.25}])
         self.assertEqual(report["commissions_total"], 250.0)  # 1,000 ETB car, one washer at 25%
 
+    def test_kept_overnight_line_is_not_an_alarm_the_next_morning(self):
+        # A Cashier line made yesterday evening from items she kept: open until today's closing.
+        data = {"desk_cards": [
+            {"id": "k1", "desk": "cashier", "item_name": "Cream", "qty_taken": 2, "qty_sold": 0, "qty_returned": 0,
+             "status": "signed", "issued_at": "2026-12-19T17:00:00Z", "shortage": 0, "unit_cost": 500,
+             "carried_from": "a1", "qty_kept": 0},
+        ]}
+        r = _checker().check_desk_cards(data, NOW)
+        self.assertNotEqual(r["status"], "fail")
+
+    def test_reopened_storekeeper_closing_is_reported(self):
+        data = {"sk_closings": [
+            {"id": "c1", "day": "2026-12-19", "closed_at": "2026-12-19T15:00:00Z", "issues": [],
+             "summary": {"is_reopened": True, "reopen_count": 1}},
+            {"id": "c0", "day": "2026-12-18", "closed_at": "2026-12-18T15:00:00Z", "issues": [],
+             "summary": {"reopen_count": 2, "cashier_kept": 2}},
+        ]}
+        r = _checker().check_storekeeper_closing(data, NOW)
+        text = " | ".join(r["items"])
+        self.assertIn("reopened and never closed again", text)
+        self.assertIn("reopened 2 time(s)", text)
+        self.assertIn("2 shop item(s) kept", text)
+
 
 if __name__ == "__main__":
     unittest.main()
