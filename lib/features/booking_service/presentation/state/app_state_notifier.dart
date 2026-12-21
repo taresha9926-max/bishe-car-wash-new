@@ -5132,12 +5132,24 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       digitalPaymentEntries.where((e) => e.isNotReceived).toList();
 
   /// Recent closings done with digital payments not balanced (last 3 days). The Admin is alerted.
+  /// Closings of the last 3 days that closed with a digital-payment gap and still have
+  /// one now: the note disappears once every digital payment of that desk and day is
+  /// confirmed received (checked again live, not only the note saved at closing).
   List<DailyFinancialClosing> get closingsWithDigitalWarnings {
     final since = DateTime.now().subtract(const Duration(days: 3));
     return _dailyFinancialClosings
         .where((c) => c.digitalCheckWarning != null && c.closedAt.isAfter(since))
+        .where((c) => !_digitalGapResolved(liveDigitalCheckFor(c)))
         .toList();
   }
+
+  /// The digital payments of a closing's desk and day as they stand now.
+  DigitalCheckSummary liveDigitalCheckFor(DailyFinancialClosing c) =>
+      digitalCheckForDesk(manager: c.closedByRole == 'manager', day: c.closedAt);
+
+  /// Resolved only when this phone has that day's payments and every one is confirmed
+  /// (with nothing loaded, the saved note stays).
+  bool _digitalGapResolved(DigitalCheckSummary live) => live.recordedDigital > 0 && !live.hasMismatch;
 
   /// Digital payments of one desk for one day, as checked at shift closing.
   DigitalCheckSummary digitalCheckForDesk({required bool manager, DateTime? day}) {

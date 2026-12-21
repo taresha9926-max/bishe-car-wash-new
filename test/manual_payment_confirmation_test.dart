@@ -338,6 +338,33 @@ void main() {
       expect(state.recentStaffActions.first.isPotentialMistake, isTrue);
     });
 
+    test('the closing note clears once the Owner confirms the payments, and turns red if not received', () async {
+      final state = await newState();
+      final a = await paidCar(state, 'AA-CLR1', method: PaymentMethod.telebirr, paidTo: 'brighten');
+      final b = await paidCar(state, 'AA-CLR2', method: PaymentMethod.cbeBirr, paidTo: 'owner');
+      final closing = await state.confirmDailyClosing(cashierName: 'Chaltu', shiftType: 'day', closedByRole: 'cashier');
+      expect(closing.digitalCheckWarning, contains('not yet confirmed'));
+      expect(state.closingsWithDigitalWarnings.map((c) => c.id), contains(closing.id));
+
+      state.switchRole(UserRole.admin);
+      final ea = state.adminDigitalPayments.firstWhere((x) => x.id == a);
+      expect(await state.setDigitalPaymentStatus(ea, PaymentConfirmStatus.confirmed), isTrue);
+      // One still waits: the note stays.
+      expect(state.closingsWithDigitalWarnings.map((c) => c.id), contains(closing.id));
+
+      // The other is marked not received: the note stays (shown red).
+      final eb = state.adminDigitalPayments.firstWhere((x) => x.id == b);
+      await state.setDigitalPaymentStatus(eb, PaymentConfirmStatus.notReceived);
+      final kept = state.closingsWithDigitalWarnings.firstWhere((c) => c.id == closing.id);
+      expect(state.liveDigitalCheckFor(kept).notReceivedCount, 1);
+
+      // Received after all: everything confirmed, the note disappears.
+      final eb2 = state.adminDigitalPayments.firstWhere((x) => x.id == b);
+      await state.setDigitalPaymentStatus(eb2, PaymentConfirmStatus.confirmed);
+      expect(state.closingsWithDigitalWarnings.map((c) => c.id), isNot(contains(closing.id)));
+      expect(closing.digitalCheckWarning, isNotNull); // the saved note itself is kept
+    });
+
     test('a digital payment with no account ticked is listed for the Owner once checks started', () async {
       AppStateNotifier.manualConfirmationStart = DateTime(2000);
       final state = await newState();

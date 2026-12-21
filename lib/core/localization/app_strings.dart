@@ -679,6 +679,16 @@ class AppStrings {
       AppLanguage.om: 'Maallaqa Hogganaan Hojii gara herrega abbaa qabeenyaa ykn Brighten ergeera jedhu. Herrega ilaaliitii tokkoon tokkoon isaa Ga\'eera ykn Hin geenye jedhii mallattoo godhi.',
       AppLanguage.am: 'ኦፕሬሽን ኃላፊው ወደ ባለቤቱ ወይም ወደ ብራይተን ሂሳብ ላክሁ ያለው ገንዘብ። ሂሳቡን ፈትሸው እያንዳንዱን ደርሷል ወይም አልደረሰም ብለው ምልክት ያድርጉ።',
     },
+    'dcwAtClosing': {
+      AppLanguage.en: 'At closing',
+      AppLanguage.om: 'Yeroo cufamu',
+      AppLanguage.am: 'ሲዘጋ',
+    },
+    'dcwNow': {
+      AppLanguage.en: 'Now',
+      AppLanguage.om: 'Amma',
+      AppLanguage.am: 'አሁን',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

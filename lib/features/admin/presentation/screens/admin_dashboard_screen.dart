@@ -368,13 +368,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   /// A shift closed with digital payments not all confirmed: what was wrong and the reason given.
   Widget _buildClosingDigitalWarning(dynamic state, dynamic closing) {
     final isNight = closing.shiftType == 'night';
+    // How it stands now (the note below is what it was at closing).
+    final live = state.liveDigitalCheckFor(closing);
+    final notReceived = (live.notReceivedCount as int) > 0;
     return Container(
+      key: ValueKey('closing_digital_warning_${closing.id}'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF451A03),
+        color: notReceived ? const Color(0xFF450A0A) : const Color(0xFF451A03),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF59E0B)),
+        border: Border.all(color: notReceived ? Colors.redAccent : const Color(0xFFF59E0B)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,9 +396,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  closing.digitalCheckWarning ?? '',
+                  '${state.tr('dcwAtClosing')}: ${closing.digitalCheckWarning ?? ''}',
                   style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 11.5, height: 1.35),
                 ),
+                if ((live.recordedDigital as double) > 0) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    '${state.tr('dcwNow')}: ${live.describe()}',
+                    key: ValueKey('closing_digital_now_${closing.id}'),
+                    style: TextStyle(
+                      color: notReceived ? Colors.redAccent : Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
