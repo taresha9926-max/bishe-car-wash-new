@@ -594,6 +594,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         }
         return response.body.isNotEmpty ? jsonDecode(response.body) : [];
       }
+      if (method == 'POST' && _alreadySaved(endpoint, response.statusCode)) return [];
       debugPrint('Supabase $method [$endpoint] error ${response.statusCode}: ${response.body}');
       if (method != 'GET' && queueIfOffline && _isStaff && _isRetryableStatus(response.statusCode)) {
         _enqueue(method, endpoint, data, prefer);
@@ -614,6 +615,15 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     }
   }
 
+  /// An activity-log line the server already has (sent twice): nothing to do.
+  bool _alreadySaved(String endpoint, int code) => code == 409 && endpoint.startsWith('staff_actions');
+
+  /// Log lines queued by older versions asked to "skip if it exists", which the server
+  /// refuses for every desk but the Admin's; they are sent as a plain insert instead.
+  PendingWrite _fixOldLogWrite(PendingWrite w) => w.endpoint == 'staff_actions?on_conflict=id'
+      ? PendingWrite(method: w.method, endpoint: 'staff_actions', body: w.body, prefer: 'return=minimal', queuedAt: w.queuedAt)
+      : w;
+
   bool _isRetryableStatus(int code) => code == 401 || code == 408 || code == 429 || code >= 500;
 
   /// Refusals worth showing: not a missing table / function (the app falls back by design),
@@ -631,12 +641,12 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   Future<bool> retryRefusedSave(int index) async {
     final list = PendingWriteQueue.failed;
     if (index < 0 || index >= list.length) return false;
-    final w = list[index];
+    final w = _fixOldLogWrite(list[index]);
     final body = w.body == null ? null : (Map<String, dynamic>.from(w.body!)..remove('__error'));
     try {
       final uri = Uri.parse('$supabaseUrl/rest/v1/${w.endpoint}');
       final r = await _send(w.method, uri, _headersFor(prefer: w.prefer), body == null ? null : jsonEncode(body));
-      if (r.statusCode >= 200 && r.statusCode < 300) {
+      if ((r.statusCode >= 200 && r.statusCode < 300) || _alreadySaved(w.endpoint, r.statusCode)) {
         PendingWriteQueue.removeFailedAt(index);
         return true;
       }
@@ -689,7 +699,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     var sent = 0;
     try {
       while (items.isNotEmpty) {
-        final w = items.first;
+        final w = _fixOldLogWrite(items.first);
         final current = _session;
         if (current == null) break; // signed out meanwhile
         final uri = Uri.parse('$supabaseUrl/rest/v1/${w.endpoint}');
@@ -705,7 +715,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           r = null;
         }
         if (r == null) break; // still offline
-        if (r.statusCode >= 200 && r.statusCode < 300) {
+        if ((r.statusCode >= 200 && r.statusCode < 300) || _alreadySaved(w.endpoint, r.statusCode)) {
           sent++;
         } else if (_isRetryableStatus(r.statusCode)) {
           break;
@@ -4185,7 +4195,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       for (final a in fresh.reversed) {
         _actionsSent.add(a.id);
         final event = Map<String, dynamic>.from(a.toMap())..remove('devStatePayload');
-        await _post('staff_actions?on_conflict=id', {
+        // A plain insert: "skip if it exists" (on_conflict) makes the server check that the
+        // sender may READ the log, and only the Admin and the Accountant may. A line sent
+        // twice comes back as a duplicate (409), which counts as saved.
+        await _post('staff_actions', {
           'id': a.id,
           'at': a.timestamp.toUtc().toIso8601String(),
           'staff_name': a.staffName,
@@ -4194,7 +4207,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
           'title': a.title,
           'is_potential_mistake': a.isPotentialMistake,
           'event': event,
-        }, prefer: 'resolution=ignore-duplicates,return=minimal');
+        }, prefer: 'return=minimal');
       }
       await _fallbackLocalRepo.saveStaffActions(actions);
       return;
