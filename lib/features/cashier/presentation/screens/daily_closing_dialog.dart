@@ -397,15 +397,30 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                       ),
                       Text(state.tr('closingTipsSheetSub'), style: const TextStyle(fontSize: 10.5, color: Colors.white70)),
                       const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('closing_tips_print'),
-                          onPressed: () => TipSheetHelpers.printTipsPayroll(state, desk),
-                          icon: const Icon(PhosphorIconsRegular.printer, size: 15, color: Colors.white),
-                          label: Text(state.tr('tipSheetPrint'), style: const TextStyle(color: Colors.white, fontSize: 12)),
-                          style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.cardBorder)),
-                        ),
+                      // Print the sheet, then upload the signed photo and pay (same as the Money tab).
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const ValueKey('closing_tips_print'),
+                            onPressed: () => TipSheetHelpers.printTipsPayroll(state, desk),
+                            icon: const Icon(PhosphorIconsRegular.printer, size: 15, color: Colors.white),
+                            label: Text(state.tr('tipSheetPrint'), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.cardBorder)),
+                          ),
+                          FilledButton.icon(
+                            key: const ValueKey('closing_tips_mark_paid'),
+                            onPressed: () async {
+                              await TipSheetHelpers.showMarkTipsPaidDialog(context, state, desk);
+                              if (mounted) setState(() {});
+                            },
+                            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFCD34D), foregroundColor: Colors.black),
+                            icon: const Icon(PhosphorIconsRegular.camera, size: 15),
+                            label: Text(state.tr('tipSheetMarkPaidButton'),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                        ],
                       ),
                     ],
                   ],
