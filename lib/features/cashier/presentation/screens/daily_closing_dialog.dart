@@ -12,6 +12,7 @@ import '../../../admin/domain/models/daily_financial_closing.dart';
 import '../../../auth_roles/domain/models/user_role.dart';
 import '../../domain/models/digital_payment_entry.dart';
 import 'package:bishe_car_wash/core/widgets/tip_sheet_helpers.dart';
+import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 import '../../../../core/utils/date_formatter.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/account_transfer.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/held_cash.dart';
@@ -253,13 +254,15 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
 
               // 4. Cash drawer check: expected vs counted, over/short with a reason.
               Builder(builder: (_) {
-                final floatAmount = widget.isManagerClosing ? 0.0 : (state.cashierFloatETB as double);
+                // The float this desk started with (kept at its last closing) and the full float.
+                final floatAmount = (state.floatStartFor(widget.isManagerClosing ? 'manager' : 'cashier') as double);
+                const floatTarget = AppStateNotifier.floatTargetETB;
                 final heldOpen = (state.openHeldCashFor(widget.isManagerClosing ? 'manager' : 'cashier') as List).cast<HeldCash>();
                 final heldTotal = heldOpen.fold<double>(0, (a, h) => a + h.amount);
                 final expected = remainingCash + floatAmount + (_includeHeld ? heldTotal : 0.0);
                 final counted = double.tryParse(_countedController.text.trim());
                 final diff = counted == null ? null : counted - expected;
-                final handover = counted == null ? null : (counted - (counted < floatAmount ? counted : floatAmount));
+                final handover = counted == null ? null : (counted - (counted < floatTarget ? counted : floatTarget));
                 final diffColor = diff == null || diff.abs() < 0.5
                     ? AppColors.statusCompleted
                     : (diff > 0 ? Colors.orangeAccent : Colors.redAccent);
@@ -267,8 +270,8 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                   state.tr('closingCashCheckTitle'),
                   PhosphorIconsRegular.money,
                   [
-                    if (!widget.isManagerClosing)
-                      _buildClosingRow(state.tr('closingOpeningFloat'), CurrencyFormatter.format(floatAmount)),
+                    _buildClosingRow(state.tr('closingOpeningFloat'), CurrencyFormatter.format(floatAmount),
+                        valueColor: floatAmount < floatTarget - 0.5 ? Colors.orangeAccent : null),
                     if (widget.isManagerClosing)
                       _buildClosingRow(state.tr('closingCarriedFromDay'), '+ ${CurrencyFormatter.format(state.managerCarriedCashETB)}',
                           valueColor: Colors.indigoAccent),
@@ -350,9 +353,12 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                           ),
                         ],
                         const SizedBox(height: 6),
-                        if (!widget.isManagerClosing)
-                          _buildClosingRow(state.tr('closingFloatKept'),
-                              CurrencyFormatter.format(counted! < floatAmount ? counted : floatAmount)),
+                        _buildClosingRow(state.tr('closingFloatKept'),
+                            CurrencyFormatter.format(counted! < floatTarget ? counted : floatTarget)),
+                        if (counted! < floatTarget - 0.5)
+                          Text(state.tr('floatShortTomorrow').replaceAll('{amount}', CurrencyFormatter.format(counted!)),
+                              key: const ValueKey('closing_float_short'),
+                              style: const TextStyle(fontSize: 10.5, color: Colors.orangeAccent)),
                         _buildClosingRow(state.tr('closingToHandOver'), CurrencyFormatter.format(handover ?? 0),
                             isBold: true, valueColor: AppColors.cashGreen),
                       ],
@@ -993,7 +999,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
       );
       return;
     }
-    final floatAmount = widget.isManagerClosing ? 0.0 : (state.cashierFloatETB as double);
+    final floatAmount = (state.floatStartFor(widget.isManagerClosing ? 'manager' : 'cashier') as double);
     final heldBack = _includeHeld
         ? (state.openHeldCashFor(widget.isManagerClosing ? 'manager' : 'cashier') as List)
             .cast<HeldCash>()

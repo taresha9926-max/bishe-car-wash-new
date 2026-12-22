@@ -6,6 +6,7 @@ import 'features/auth_roles/presentation/screens/role_shell_screen.dart';
 import 'features/booking_service/data/repositories/supabase_wash_repository_impl.dart';
 import 'features/booking_service/presentation/state/app_state_notifier.dart';
 import 'features/booking_service/presentation/state/app_state_provider.dart';
+import 'package:bishe_car_wash/core/widgets/auto_hide_snack_bars.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -165,6 +166,8 @@ class BisheCarWashApp extends StatelessWidget {
             title: 'BISHE Car Wash',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
+            // Messages at the bottom close by themselves (see AutoHideSnackBars).
+            builder: (context, child) => AutoHideSnackBars(child: child ?? const SizedBox.shrink()),
             home: const RoleShellScreen(),
           );
         },

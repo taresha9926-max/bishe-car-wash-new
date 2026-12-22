@@ -704,6 +704,51 @@ class AppStrings {
       AppLanguage.om: 'Gatii irratti waliigalaa, tajaajila mirkaneessaa, iddoo miicaa fi miicuu filadhaa, achiis raggaasisaa.',
       AppLanguage.am: 'ዋጋውን ተስማሙ፣ አገልግሎቶቹን ያረጋግጡ፣ ቤይና አጣቢዎችን ይምረጡ፣ ከዚያ ያጽድቁ።',
     },
+    'floatTitle': {
+      AppLanguage.en: 'Float (emergency cash)',
+      AppLanguage.om: 'Maallaqa qophaa (ariifachiisaa)',
+      AppLanguage.am: 'የመጠባበቂያ ገንዘብ (ለአስቸኳይ)',
+    },
+    'floatDeskCashier': {
+      AppLanguage.en: 'Cashier',
+      AppLanguage.om: 'Kaashiyeera',
+      AppLanguage.am: 'ገንዘብ ተቀባይ',
+    },
+    'floatDeskManager': {
+      AppLanguage.en: 'Manager',
+      AppLanguage.om: 'Hogganaa',
+      AppLanguage.am: 'ኃላፊ',
+    },
+    'floatStartToday': {
+      AppLanguage.en: 'At the start of today',
+      AppLanguage.om: 'Jalqaba har\'aa',
+      AppLanguage.am: 'የዛሬ መነሻ',
+    },
+    'floatInDrawerNow': {
+      AppLanguage.en: 'In the drawer now (float + cash in − paid out)',
+      AppLanguage.om: 'Amma sanduuqa keessa (qophaa + kan seene − kan kaffalame)',
+      AppLanguage.am: 'አሁን በመሳቢያ (መጠባበቂያ + የገባ − የወጣ)',
+    },
+    'floatKeptAtClosing': {
+      AppLanguage.en: 'Kept at closing (for tomorrow)',
+      AppLanguage.om: 'Yeroo cufamu kan hafe (boriif)',
+      AppLanguage.am: 'ሲዘጋ የቀረ (ለነገ)',
+    },
+    'floatShortNote': {
+      AppLanguage.en: '{short} short of the full {full}: refilled from the cash at closing.',
+      AppLanguage.om: '{full} guutuu irraa {short} hir\'ata: yeroo cufamu maallaqa callaa irraa guutama.',
+      AppLanguage.am: 'ከሙሉው {full} {short} ጎድሏል፦ ሲዘጋ ከጥሬ ገንዘቡ ይሞላል።',
+    },
+    'floatFullNote': {
+      AppLanguage.en: 'Full. Payments made before any cash comes in come out of it.',
+      AppLanguage.om: 'Guutuu dha. Kaffaltiin osoo maallaqni hin seenin taasifamu isa irraa ba\'a.',
+      AppLanguage.am: 'ሙሉ ነው። ገንዘብ ሳይገባ የሚከፈሉ ክፍያዎች ከዚህ ይወጣሉ።',
+    },
+    'floatShortTomorrow': {
+      AppLanguage.en: 'Not enough cash to refill the float: {amount} stays as tomorrow\'s float.',
+      AppLanguage.om: 'Qophaa guutuuf maallaqni gahaan hin jiru: {amount} qophaa boruu ta\'ee hafa.',
+      AppLanguage.am: 'መጠባበቂያውን ለመሙላት በቂ ጥሬ ገንዘብ የለም፦ {amount} የነገ መጠባበቂያ ሆኖ ይቀራል።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

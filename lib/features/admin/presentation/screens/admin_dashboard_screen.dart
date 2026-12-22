@@ -45,6 +45,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/supply_recipe.da
 import 'staff_management_screen.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/washer_shares_month_card.dart';
 import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
+import 'package:bishe_car_wash/core/widgets/desk_float_card.dart';
 import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
@@ -1137,6 +1138,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final c in state.closingsWithDigitalWarnings) _buildClosingDigitalWarning(state, c),
+            // The desks' floats (emergency cash): what each has now and what is missing.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: DeskFloatCard(state: state, desk: 'cashier', compact: true)),
+                  const SizedBox(width: 8),
+                  Expanded(child: DeskFloatCard(state: state, desk: 'manager', compact: true)),
+                ],
+              ),
+            ),
             // Money in Brighten's and the Manager's accounts, and the month's VAT.
             AccountsVatCard(state: state),
             const SizedBox(height: 14),

@@ -4525,10 +4525,57 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     return true;
   }
 
-  /// The Cashier's daily float: she starts each day with it and keeps it in her drawer
-  /// for emergencies; everything above it is handed over (or deposited) at closing.
+  /// The float (emergency cash the Admin gave) each desk keeps in its drawer: the Cashier
+  /// and the Manager. Payments made before any cash comes in come out of it; at closing
+  /// it is refilled from the shift's cash up to this amount and only the rest is handed
+  /// over. When the cash was not enough, the next shift starts with what was left.
   static const double defaultCashierFloatETB = 1000.0;
-  double get cashierFloatETB => defaultCashierFloatETB;
+  static const double floatTargetETB = 1000.0;
+  /// Closings from before the float was carried from shift to shift are not read (a
+  /// full float is assumed): the Manager had none before.
+  static DateTime floatCarryFrom = DateTime.utc(2026, 12, 22, 21); // 23 Dec 00:00 EAT
+
+  /// The Cashier's float at the start of today (see [floatStartFor]).
+  double get cashierFloatETB => floatStartFor('cashier');
+
+  bool _isDeskClosing(DailyFinancialClosing c, String desk) =>
+      c.closedByRole == desk || (desk == 'manager' && c.closedByRole == 'operationalManager');
+
+  /// This shift's closing of the desk (same station day, as for the drawer money).
+  DailyFinancialClosing? deskClosingToday(String desk) {
+    final now = DateTime.now();
+    final list = _dailyFinancialClosings
+        .where((c) => _isDeskClosing(c, desk) && c.isConfirmed && StationTime.isSameDay(c.closingDate, now))
+        .toList()
+      ..sort((a, b) => b.closedAt.compareTo(a.closedAt));
+    return list.firstOrNull;
+  }
+
+  /// The float the desk started today with: what it kept at its last closing before today
+  /// (full when there is none yet, or it was before the float was carried over).
+  double floatStartFor(String desk) {
+    final todayStart = StationTime.startOfDayUtc(StationTime.dayOf(DateTime.now()));
+    final earlier = _dailyFinancialClosings
+        .where((c) =>
+            _isDeskClosing(c, desk) &&
+            c.isConfirmed &&
+            c.closingDate.toUtc().isBefore(todayStart) &&
+            !c.closedAt.toUtc().isBefore(floatCarryFrom))
+        .toList()
+      ..sort((a, b) => b.closedAt.compareTo(a.closedAt));
+    final last = earlier.firstOrNull;
+    if (last == null || last.countedCash == null) return floatTargetETB;
+    return last.floatKept.clamp(0, floatTargetETB).toDouble();
+  }
+
+  /// The float in the desk's drawer now: after its closing, what it kept; before, the
+  /// start float plus the shift's cash in and out (can be below 0 when payouts exceed it).
+  double floatNowFor(String desk) {
+    final today = deskClosingToday(desk);
+    if (today != null) return today.floatKept;
+    final moved = desk == 'manager' ? managerCustodyCashETB : cashierDrawerBalanceETB;
+    return floatStartFor(desk) + moved;
+  }
 
   /// The day is closed when the night closing was handed to the Super Admin and accepted.
   /// True when cash is still held by a desk (the day is closed, but money is pending).
@@ -5330,14 +5377,16 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final carried = shiftType == 'night' ? managerCarriedCashETB : 0.0;
     // Cash count: the Cashier starts each day with a float (1000 ETB) and keeps it in her
     // drawer; she hands over (or deposits) everything above it. The Manager hands over all.
-    final floatKeep = isManager ? 0.0 : cashierFloatETB;
+    // Both desks keep a float now; it starts from what was kept at the last closing.
+    final floatKeep = floatStartFor(isManager ? 'manager' : 'cashier');
     // Cash the desk kept after an earlier closing and brings back now.
     final deskRole = isManager ? 'manager' : 'cashier';
     final heldBack = includeHeldCash ? openHeldCashFor(deskRole) : const <HeldCash>[];
     final heldBackTotal = heldBack.fold<double>(0, (a, h) => a + h.amount);
     final expectedCash = remainingCash + floatKeep + heldBackTotal;
     final counted = countedCash ?? expectedCash;
-    final keptFloat = counted < floatKeep ? counted : floatKeep;
+    // Refill the float from the shift's cash (up to the full amount); hand over the rest.
+    final keptFloat = counted < floatTargetETB ? counted : floatTargetETB;
     final handoverAmount = counted - keptFloat;
     final totalCashToHandover = handoverAmount;
 

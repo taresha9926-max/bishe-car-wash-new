@@ -47,7 +47,8 @@ void main() {
 
     final night = await s.confirmDailyClosing(
       cashierName: 'Manager', shiftType: 'night', closedByRole: 'operationalManager',
-      countedCash: s.managerCustodyCashETB,
+      // His drawer holds his float (1000) too; it stays, everything above is handed over.
+      countedCash: s.managerCustodyCashETB + s.floatStartFor('manager'),
     );
     expect(night.grossRevenue, closeTo(500, 0.01)); // his own money only
     expect(night.handoverCashAmount, closeTo(900, 0.01)); // everything he holds

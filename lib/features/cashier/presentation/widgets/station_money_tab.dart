@@ -18,6 +18,7 @@ import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../../../../core/utils/station_time.dart';
 import '../../domain/models/desk_money_row.dart';
 import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
+import 'package:bishe_car_wash/core/widgets/desk_float_card.dart';
 import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
 
 /// Shared Station Money & Shift Closing workbench used by both Cashier
@@ -188,6 +189,10 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+
+        // 1a. The desk's float (emergency cash): start of today, in the drawer now.
+        DeskFloatCard(state: state, desk: widget.isManager ? 'manager' : 'cashier'),
         const SizedBox(height: 12),
 
         // 1b. Manager: digital payments to check by hand (money sent to his account, and what he collected)
