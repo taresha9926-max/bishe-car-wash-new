@@ -124,7 +124,13 @@ void main() {
       await tester.ensureVisible(find.text(state.tr('approveAndArrivedAction')));
       await tester.tap(find.text(state.tr('approveAndArrivedAction')));
       await tester.pumpAndSettle();
-      expect(state.bookings.firstWhere((b) => b.id == onlineCar.id).status, WashStatus.confirmed);
+      // The New Vehicle Booking screen opens filled in from the online booking.
+      expect(find.byKey(const ValueKey('arrival_banner')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('walk_in_submit')));
+      await tester.tap(find.byKey(const ValueKey('walk_in_submit')));
+      await tester.pumpAndSettle();
+      expect(state.bookings.firstWhere((b) => b.id == onlineCar.id).status,
+          isIn([WashStatus.confirmed, WashStatus.assignedToBay]));
 
       // Switch to Arrived & Waiting (online booking now in arrived queue with Start Wash button)
       await tester.tap(find.text('${state.tr("cashierFilterWaiting")} (2)'));

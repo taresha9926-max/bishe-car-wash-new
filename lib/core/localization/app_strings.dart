@@ -689,6 +689,21 @@ class AppStrings {
       AppLanguage.om: 'Amma',
       AppLanguage.am: 'አሁን',
     },
+    'arrivalOnlineBooking': {
+      AppLanguage.en: 'Online booking arrived',
+      AppLanguage.om: 'Beellama toora interneetii ga\'eera',
+      AppLanguage.am: 'የኦንላይን ቀጠሮ ደርሷል',
+    },
+    'arrivalBookedPrice': {
+      AppLanguage.en: 'Booked price',
+      AppLanguage.om: 'Gatii beellamame',
+      AppLanguage.am: 'የተያዘው ዋጋ',
+    },
+    'arrivalHint': {
+      AppLanguage.en: 'Agree the price, check the services, pick the bay and washers, then approve.',
+      AppLanguage.om: 'Gatii irratti waliigalaa, tajaajila mirkaneessaa, iddoo miicaa fi miicuu filadhaa, achiis raggaasisaa.',
+      AppLanguage.am: 'ዋጋውን ተስማሙ፣ አገልግሎቶቹን ያረጋግጡ፣ ቤይና አጣቢዎችን ይምረጡ፣ ከዚያ ያጽድቁ።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

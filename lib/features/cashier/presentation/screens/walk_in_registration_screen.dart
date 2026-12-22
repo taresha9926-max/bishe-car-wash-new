@@ -14,6 +14,7 @@ import '../../../booking_service/domain/models/car_wash_service_item.dart';
 import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/service_type.dart';
 import '../../../booking_service/domain/models/wash_package.dart';
+import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
 import '../widgets/staff_intake_helpers.dart';
@@ -22,11 +23,16 @@ import 'phone_booking_dialog.dart';
 class WalkInRegistrationScreen extends StatefulWidget {
   final BayType? preselectedBay;
   final bool? initialCarpetMode;
+  /// An online booking whose car has arrived: the screen opens filled in from it (name,
+  /// phone, plate, car type, services, booked price) so the desk can agree the price,
+  /// pick the bay and washers; saving approves the arrival of that same booking.
+  final WashBooking? arrivingBooking;
 
   const WalkInRegistrationScreen({
     super.key,
     this.preselectedBay,
     this.initialCarpetMode,
+    this.arrivingBooking,
   });
 
   @override
@@ -62,6 +68,9 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
   PaymentMethod _paymentMethod = PaymentMethod.cash;
   bool _isSubmitting = false;
 
+  bool get _isArrival => widget.arrivingBooking != null;
+  bool _arrivalFilled = false;
+
   @override
   void initState() {
     super.initState();
@@ -70,6 +79,39 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
       _isCarpetMode = true;
       _plateController.text = 'CPT-${(DateTime.now().millisecondsSinceEpoch % 10000)}';
     }
+    final b = widget.arrivingBooking;
+    if (b != null) {
+      _nameController.text = b.customerName;
+      _plateController.text = b.licensePlate;
+      if (b.customerPhone.trim().isNotEmpty) _phoneController.text = b.customerPhone;
+      _carType = b.carType;
+      _bayType = b.assignedBay ?? _bayType;
+      _carpetDeliveryMethod = b.serviceType;
+      // The price the customer booked online; the desk may agree another one.
+      _negotiatedPriceController.text = b.totalPrice.toStringAsFixed(0);
+    }
+  }
+
+  /// Services and washers need the app state: filled once, on first build.
+  void _fillArrivalFromState(dynamic state) {
+    final b = widget.arrivingBooking;
+    if (b == null || _arrivalFilled) return;
+    _arrivalFilled = true;
+    final names = b.selectedServices ?? const <String>[];
+    final items = (state.activeServiceItems as List).cast<CarWashServiceItem>();
+    final ids = items.where((i) => names.contains(i.name)).map((i) => i.id).toSet();
+    if (ids.isNotEmpty) {
+      _useCustomChecklist = true;
+      _selectedServiceIds
+        ..clear()
+        ..addAll(ids);
+    } else {
+      _useCustomChecklist = false;
+      final packages = (state.packages as List).cast<WashPackage>();
+      _package = packages.where((p) => p.id == b.package.id).firstOrNull ?? b.package;
+    }
+    final washerIds = b.assignedWasherIds ?? (b.assignedWasherId != null ? [b.assignedWasherId!] : const <String>[]);
+    _selectedWashers = (state.availableWashers as List).cast<StaffMember>().where((w) => washerIds.contains(w.id)).toList();
   }
 
   @override
@@ -119,6 +161,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
+    _fillArrivalFromState(state);
     final packages = state.packages;
 
     if (_package == null && packages.isNotEmpty) {
@@ -139,6 +182,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
           _isCarpetMode
               ? state.tr('carpetIntakeRegister')
               : state.tr('newWalkIn'),
+          key: const ValueKey('walk_in_title'),
         ),
         actions: const [
           LanguageSwitcherAction(isDark: false),
@@ -182,7 +226,9 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
               ),
               const SizedBox(height: 12),
 
+              if (_isArrival) _arrivalBanner(state),
               // Relocated Phone Booking Entry inside New Vehicle / Carpet Booking
+              if (!_isArrival)
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -276,6 +322,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                 const SizedBox(height: 16),
 
                 // 2b. Car Wash Delivery Mode (At Station / VIP Driver / At Home)
+                if (!_isArrival)
                 StaffDeliveryModeSelector(
                   state: state,
                   selectedMode: _carpetDeliveryMethod,
@@ -844,10 +891,11 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
 
               // Submit Action
               CustomButton(
-                text: 'Book Now • ${CurrencyFormatter.format(_isCarpetMode ? _calculateCarpetPrice(_carpetType == "type_b" ? state.carpetTypeBPricePerSqM : state.carpetTypeAPricePerSqM, addonFee: carpetDeliveryFee) : price)}',
+                key: const ValueKey('walk_in_submit'),
+                text: '${_isArrival ? state.tr('approveAndArrivedAction') : 'Book Now'} • ${CurrencyFormatter.format(_isCarpetMode ? _calculateCarpetPrice(_carpetType == "type_b" ? state.carpetTypeBPricePerSqM : state.carpetTypeAPricePerSqM, addonFee: carpetDeliveryFee) : price)}',
                 icon: PhosphorIconsRegular.bookmarkSimple,
                 isLoading: _isSubmitting,
-                onPressed: () => _handleSubmitWalkIn(context),
+                onPressed: () => _isArrival ? _handleArrival(context) : _handleSubmitWalkIn(context),
               ),
               const SizedBox(height: 28),
             ],
@@ -855,6 +903,100 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         ),
       ),
     );
+  }
+
+  Widget _arrivalBanner(dynamic state) {
+    final b = widget.arrivingBooking!;
+    return Container(
+      key: const ValueKey('arrival_banner'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1B4B),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF818CF8)),
+      ),
+      child: Row(
+        children: [
+          const Icon(PhosphorIconsRegular.userCheck, color: Color(0xFFA5B4FC), size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${state.tr('arrivalOnlineBooking')} • ${b.licensePlate}',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                Text('${state.tr('arrivalBookedPrice')}: ${CurrencyFormatter.format(b.totalPrice)}',
+                    style: const TextStyle(color: Color(0xFFC7D2FE), fontSize: 12, fontWeight: FontWeight.w700)),
+                Text(state.tr('arrivalHint') as String, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Saves the details agreed at the station on the online booking and approves its arrival.
+  Future<void> _handleArrival(BuildContext context) async {
+    if (!_formKey.currentState!.validate()) return;
+    final state = AppStateProvider.read(context);
+    final b = widget.arrivingBooking!;
+    if (_useCustomChecklist && _selectedServiceIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(backgroundColor: Colors.orange.shade800, content: Text(state.tr('selectAtLeastOneService'))),
+      );
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    try {
+      final presetTotal = _baseCarWashSuggested(state) +
+          (state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false) as double);
+      final price = double.tryParse(_negotiatedPriceController.text.trim()) ?? presetTotal;
+      final services = _useCustomChecklist
+          ? (state.activeServiceItems as List)
+              .cast<CarWashServiceItem>()
+              .where((s) => _selectedServiceIds.contains(s.id))
+              .map((s) => s.name)
+              .toList()
+          : null;
+      final phoneText = _phoneController.text.trim();
+      final cleanPhone = (phoneText.isEmpty || phoneText == '+251 9' || phoneText == '+251') ? '' : phoneText;
+      await state.approveArrivalWithDetails(
+        bookingId: b.id,
+        customerName: _nameController.text.trim(),
+        customerPhone: cleanPhone,
+        licensePlate: _plateController.text.trim().toUpperCase(),
+        carType: _carType,
+        package: _package ?? b.package,
+        selectedServices: services,
+        standardPrice: presetTotal,
+        price: price,
+        bay: _bayType,
+        washers: _selectedWashers,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.statusCompleted,
+            content: Text(state.tr('gateEntryRegistered')
+                .replaceAll('{plate}', _plateController.text.trim().toUpperCase())
+                .replaceAll('{bay}', state.tr(_bayType.name))),
+          ),
+        );
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        final msg = e is StateError ? e.message : '${state.tr('bookingFailedPrefix')}: $e';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(backgroundColor: Colors.redAccent, duration: const Duration(seconds: 8), content: Text(msg)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   Future<void> _handleSubmitWalkIn(BuildContext context) async {

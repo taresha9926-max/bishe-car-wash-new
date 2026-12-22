@@ -7394,6 +7394,70 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
   }
 
+  /// An online booking's car arrived: the desk saves what was agreed at the station
+  /// (details, services, price, bay, washers) on the same booking and approves the
+  /// arrival. [standardPrice] is the preset price of the final services; [price] the
+  /// agreed one (the Admin sees both). A price that may not change any more is kept.
+  Future<WashBooking?> approveArrivalWithDetails({
+    required String bookingId,
+    required String customerName,
+    required String customerPhone,
+    required String licensePlate,
+    required CarType carType,
+    required WashPackage package,
+    List<String>? selectedServices,
+    required double standardPrice,
+    required double price,
+    required BayType bay,
+    List<StaffMember> washers = const [],
+  }) async {
+    final existing = _bookings.where((b) => b.id == bookingId).firstOrNull;
+    if (existing == null) return null;
+    final bookedPrice = FinancialTotalsService.bookingAmount(existing);
+    final finalPrice = isPriceLocked(existing) ? bookedPrice : price;
+    await updateBookingDetails(
+      bookingId: bookingId,
+      licensePlate: licensePlate,
+      customerName: customerName,
+      customerPhone: customerPhone,
+      carType: carType,
+      package: package,
+      customTotalPrice: finalPrice,
+    );
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i != -1) {
+      _bookings[i] = _bookings[i].copyWith(
+        standardPrice: standardPrice,
+        priceSetBy: _negotiatedBy(finalPrice, standardPrice) ?? '',
+        selectedServices: selectedServices ?? _bookings[i].selectedServices,
+      );
+      notifyListeners();
+      try {
+        await _repository.saveBookingTeam(_bookings[i]);
+      } catch (e) {
+        debugPrint('Arrival price save error: $e');
+      }
+    }
+    await approveOnlineBookingArrival(bookingId);
+    await assignBayAndWasher(bookingId: bookingId, bay: bay, washers: washers.isEmpty ? null : washers);
+    logStaffAction(
+      staffName: activeStaffFullName ?? currentRole.displayName,
+      role: currentRole,
+      category: StaffActionCategory.washStatusUpdate,
+      title: 'Online booking arrived • ${licensePlate.toUpperCase()}',
+      stepTrail: [
+        'Booked online: ${bookedPrice.toStringAsFixed(0)} ETB',
+        'Preset price of the final services: ${standardPrice.toStringAsFixed(0)} ETB',
+        'Agreed price: ${finalPrice.toStringAsFixed(0)} ETB',
+        if (selectedServices != null && selectedServices.isNotEmpty) 'Services: ${selectedServices.join(', ')}',
+        'Bay: ${bay.name}',
+        if (washers.isNotEmpty) 'Washers: ${washers.map((w) => w.name).join(', ')}',
+      ],
+      relatedEntityId: bookingId,
+    );
+    return _bookings.where((b) => b.id == bookingId).firstOrNull;
+  }
+
   /// Cashier hands over an unfinished arrived vehicle to Operational Manager for Night Shift continuation
   Future<void> handoverBookingToManager({
     required String bookingId,

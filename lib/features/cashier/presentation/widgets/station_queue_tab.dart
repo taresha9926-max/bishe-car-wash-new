@@ -951,7 +951,15 @@ class _StationQueueTabState extends State<StationQueueTab> {
         color: const Color(0xFF4F46E5),
         icon: PhosphorIconsRegular.userCheck,
         label: state.tr('approveAndArrivedAction'),
-        onPressed: () => _advanceBookingStatus(context, b, targetStatus: WashStatus.confirmed),
+        buttonKey: ValueKey('approve_arrived_${b.id}'),
+        // A car opens the New Vehicle Booking screen filled in from the online booking
+        // (agree the price, bay, washers); a carpet is approved straight away as before.
+        onPressed: b.isCarpet
+            ? () => _advanceBookingStatus(context, b, targetStatus: WashStatus.confirmed)
+            : () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => WalkInRegistrationScreen(arrivingBooking: b)),
+                ),
       );
     }
     if (_isWaiting(b)) {
@@ -1022,8 +1030,10 @@ class _StationQueueTabState extends State<StationQueueTab> {
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
+    Key? buttonKey,
   }) {
     return ElevatedButton.icon(
+      key: buttonKey,
       onPressed: onPressed,
       icon: Icon(icon, size: 16),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
