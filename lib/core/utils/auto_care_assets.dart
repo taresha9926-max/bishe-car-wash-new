@@ -504,7 +504,7 @@ class AutoCareAssets {
 
   static Widget _buildThumbnailFallback(Color color, IconData icon, double width) {
     return Container(
-      color: color.withOpacity(0.12),
+      color: color.withValues(alpha: 0.12),
       child: Center(
         child: Icon(icon, color: color, size: width * 0.45),
       ),
@@ -578,7 +578,7 @@ class AutoCareAssets {
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Colors.transparent, Colors.black.withOpacity(0.55)],
+                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),

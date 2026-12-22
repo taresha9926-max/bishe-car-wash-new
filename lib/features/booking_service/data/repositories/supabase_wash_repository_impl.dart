@@ -3533,7 +3533,7 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     if (_isInlinePhoto(photo)) {
       if (photo != _lastTransferPhoto) {
         _lastTransferPhotoRef = await _uploadPhoto(photo as String, 'account_transfers');
-        _lastTransferPhoto = photo as String;
+        _lastTransferPhoto = photo;
       }
       if (_lastTransferPhotoRef != null) row['proof_photo'] = _lastTransferPhotoRef;
     }

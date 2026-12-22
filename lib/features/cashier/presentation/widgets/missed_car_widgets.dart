@@ -27,9 +27,9 @@ Widget _statusChip(dynamic state, MissedCarRequest r) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: color.withOpacity(0.14),
+      color: color.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: color.withOpacity(0.6)),
+      border: Border.all(color: color.withValues(alpha: 0.6)),
     ),
     child: Text(label as String, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
   );
@@ -293,7 +293,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
-            color: selected ? color.withOpacity(0.20) : const Color(0xFF1E293B),
+            color: selected ? color.withValues(alpha: 0.20) : const Color(0xFF1E293B),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: selected ? color : AppColors.cardBorder, width: selected ? 1.8 : 1),
           ),
@@ -353,7 +353,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: isChecked ? AppColors.primary.withOpacity(0.18) : const Color(0xFF111827),
+        color: isChecked ? AppColors.primary.withValues(alpha: 0.18) : const Color(0xFF111827),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isChecked ? AppColors.liquidCyanNeon : AppColors.cardBorder, width: isChecked ? 1.5 : 1),
       ),
@@ -421,7 +421,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withOpacity(0.18) : const Color(0xFF111827),
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.18) : const Color(0xFF111827),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: isSelected ? AppColors.liquidCyanNeon : AppColors.cardBorder, width: isSelected ? 1.8 : 1),
         ),
@@ -494,7 +494,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: selected ? fill.withOpacity(0.20) : const Color(0xFF111827),
+            color: selected ? fill.withValues(alpha: 0.20) : const Color(0xFF111827),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? accent : AppColors.cardBorder, width: selected ? 2 : 1),
           ),
@@ -640,7 +640,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withOpacity(0.08),
+                color: const Color(0xFF6366F1).withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Wrap(
@@ -670,7 +670,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    final bool isAdmin = state.isAdminRole as bool;
+    final bool isAdmin = state.isAdminRole;
     final packages = (state.packages as List).cast<WashPackage>();
     _package ??= packages.isEmpty ? null : packages.first;
     _receivedBy ??= isAdmin
@@ -700,7 +700,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
             icon: const Icon(PhosphorIconsRegular.x),
             onPressed: _saving ? null : () => Navigator.pop(context),
           ),
-          title: Text(state.tr('missedCarRecord') as String,
+          title: Text(state.tr('missedCarRecord'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
         ),
         body: SafeArea(
@@ -710,20 +710,20 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
                 children: [
-                  Text(state.tr(isAdmin ? 'missedCarAdminHint' : 'missedCarDesc') as String,
+                  Text(state.tr(isAdmin ? 'missedCarAdminHint' : 'missedCarDesc'),
                       style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       _kindChip(state,
                           carpet: false,
-                          label: state.tr('missedCarKindCar') as String,
+                          label: state.tr('missedCarKindCar'),
                           icon: PhosphorIconsRegular.car,
                           color: AppColors.liquidCyanNeon),
                       const SizedBox(width: 8),
                       _kindChip(state,
                           carpet: true,
-                          label: state.tr('carpetCleaning') as String,
+                          label: state.tr('carpetCleaning'),
                           icon: PhosphorIconsRegular.stack,
                           color: const Color(0xFFA78BFA)),
                     ],
@@ -733,7 +733,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                     key: const ValueKey('missed-plate'),
                     controller: _plate,
                     textCapitalization: TextCapitalization.characters,
-                    decoration: deco(state.tr(_isCarpet ? 'carpetTrackingTag' : 'licensePlate') as String),
+                    decoration: deco(state.tr(_isCarpet ? 'carpetTrackingTag' : 'licensePlate')),
                   ),
                   const SizedBox(height: 14),
                   if (_isCarpet) ..._carpetSection(state) else ..._carSection(state, packages),
@@ -742,7 +742,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                     key: const ValueKey('missed-tip'),
                     controller: _tip,
                     keyboardType: TextInputType.number,
-                    decoration: deco(state.tr('missedCarTip') as String),
+                    decoration: deco(state.tr('missedCarTip')),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -754,27 +754,27 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                         key: const ValueKey('missed-pick-date'),
                         onPressed: () => _pickDateTime(),
                         icon: const Icon(PhosphorIconsRegular.clock, size: 16),
-                        label: Text(state.tr('missedCarDate') as String),
+                        label: Text(state.tr('missedCarDate')),
                       ),
                     ],
                   ),
-                  Text(state.tr('missedCarPaidHow') as String, style: label),
+                  Text(state.tr('missedCarPaidHow'), style: label),
                   DropdownButton<PaymentMethod>(
                     isExpanded: true,
                     value: _method,
                     items: PaymentMethod.values
-                        .map((m) => DropdownMenuItem(value: m, child: Text(m.localizedName(state.currentLang as String))))
+                        .map((m) => DropdownMenuItem(value: m, child: Text(m.localizedName(state.currentLang))))
                         .toList(),
                     onChanged: (m) => setState(() => _method = m ?? PaymentMethod.cash),
                   ),
-                  Text(state.tr('missedCarReceivedBy') as String, style: label),
+                  Text(state.tr('missedCarReceivedBy'), style: label),
                   DropdownButton<String>(
                     isExpanded: true,
                     value: _receivedBy,
                     items: [
-                      DropdownMenuItem(value: MissedCarRequest.toCashier, child: Text(state.tr('receivedCashier') as String)),
-                      DropdownMenuItem(value: MissedCarRequest.toManager, child: Text(state.tr('receivedManager') as String)),
-                      DropdownMenuItem(value: MissedCarRequest.toAdminBank, child: Text(state.tr('receivedAdminBank') as String)),
+                      DropdownMenuItem(value: MissedCarRequest.toCashier, child: Text(state.tr('receivedCashier'))),
+                      DropdownMenuItem(value: MissedCarRequest.toManager, child: Text(state.tr('receivedManager'))),
+                      DropdownMenuItem(value: MissedCarRequest.toAdminBank, child: Text(state.tr('receivedAdminBank'))),
                     ],
                     onChanged: (v) => setState(() => _receivedBy = v),
                   ),
@@ -786,10 +786,10 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                       selectedId: _paidToPhone,
                       onSelected: (id) => setState(() => _paidToPhone = id),
                     ),
-                    TextField(controller: _ref, decoration: deco(state.tr('missedCarRef') as String)),
+                    TextField(controller: _ref, decoration: deco(state.tr('missedCarRef'))),
                   ],
                   const SizedBox(height: 10),
-                  Text(state.tr('missedCarWashers') as String, style: label),
+                  Text(state.tr('missedCarWashers'), style: label),
                   const SizedBox(height: 4),
                   WasherTickList(
                     state: state,
@@ -802,7 +802,7 @@ class _MissedCarDialogState extends State<MissedCarDialog> {
                     key: const ValueKey('missed-reason'),
                     controller: _reason,
                     maxLines: 2,
-                    decoration: deco(state.tr('missedCarReason') as String),
+                    decoration: deco(state.tr('missedCarReason')),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 8),
@@ -858,13 +858,13 @@ class MissedCarsDeskCard extends StatelessWidget {
               const Icon(PhosphorIconsRegular.carProfile, color: AppColors.oromiaGold),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(state.tr('missedCarTitle') as String,
+                child: Text(state.tr('missedCarTitle'),
                     style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(state.tr('missedCarDesc') as String, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+          Text(state.tr('missedCarDesc'), style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
@@ -872,7 +872,7 @@ class MissedCarsDeskCard extends StatelessWidget {
               key: const ValueKey('missed-open'),
               onPressed: () => MissedCarDialog.show(context),
               icon: const Icon(PhosphorIconsRegular.plus, size: 16),
-              label: Text(state.tr('missedCarRecord') as String, overflow: TextOverflow.ellipsis),
+              label: Text(state.tr('missedCarRecord'), overflow: TextOverflow.ellipsis),
             ),
           ),
           const SizedBox(height: 10),
@@ -920,25 +920,25 @@ class MissedCarsAdminPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(state.tr('missedCarAdminHint') as String, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+        Text(state.tr('missedCarAdminHint'), style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
         const SizedBox(height: 8),
         ElevatedButton.icon(
           onPressed: () => MissedCarDialog.show(context),
           icon: const Icon(PhosphorIconsRegular.plus, size: 16),
-          label: Text(state.tr('missedCarRecord') as String),
+          label: Text(state.tr('missedCarRecord')),
         ),
         const SizedBox(height: 12),
         if (pending.isEmpty && decided.isEmpty)
-          Text(state.tr('missedCarNone') as String, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+          Text(state.tr('missedCarNone'), style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
         ...pending.map((r) => _requestTile(state, r, actions: [
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusReady),
                 onPressed: () => _decide(context, state, r, true),
-                child: Text(state.tr('missedCarApprove') as String),
+                child: Text(state.tr('missedCarApprove')),
               ),
               OutlinedButton(
                 onPressed: () => _decide(context, state, r, false),
-                child: Text(state.tr('missedCarReject') as String),
+                child: Text(state.tr('missedCarReject')),
               ),
             ])),
         ...decided.map((r) => _requestTile(state, r)),

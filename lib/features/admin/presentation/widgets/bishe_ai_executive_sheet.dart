@@ -184,14 +184,14 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
     SoundHelper.speak(
       text,
       onDone: () {
-        if (mounted) {
+        if (context.mounted) {
           setState(() {
             if (_speakingText == text) _speakingText = null;
           });
         }
       },
       onError: () {
-        if (mounted) {
+        if (context.mounted) {
           setState(() {
             if (_speakingText == text) _speakingText = null;
           });
@@ -219,21 +219,21 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
       });
       SoundHelper.startListening(
         onResult: (text) {
-          if (mounted) {
+          if (context.mounted) {
             setState(() {
               _inputController.text = text;
             });
           }
         },
         onDone: () {
-          if (mounted) {
+          if (context.mounted) {
             setState(() {
               _isListening = false;
             });
           }
         },
         onError: () {
-          if (mounted) {
+          if (context.mounted) {
             setState(() {
               _isListening = false;
             });
@@ -306,7 +306,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             ].join(', ');
 
             final confirmation = '✅ **Admin Correction Applied**: Successfully updated Booking `${b.id}` ($changes). All station balances, queues, and audits have been updated live.';
-            if (mounted) {
+            if (context.mounted) {
               setState(() {
                 _isLoading = false;
                 _messages.add(_ChatMessage(isUser: false, text: confirmation));
@@ -339,7 +339,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
       conversationHistory: history,
     );
 
-    if (mounted) {
+    if (context.mounted) {
       setState(() {
         _isLoading = false;
         _messages.add(_ChatMessage(isUser: false, text: response));
@@ -442,7 +442,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.6),
+                color: Colors.black.withValues(alpha: 0.6),
                 blurRadius: 25,
                 offset: const Offset(0, -4),
               ),
@@ -533,7 +533,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               borderRadius: BorderRadius.circular(10),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.liquidCyanNeon.withOpacity(0.3),
+                  color: AppColors.liquidCyanNeon.withValues(alpha: 0.3),
                   blurRadius: 8,
                 ),
               ],
@@ -562,10 +562,10 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
-                          color: (hasKey ? const Color(0xFF10B981) : AppColors.liquidCyanNeon).withOpacity(0.15),
+                          color: (hasKey ? const Color(0xFF10B981) : AppColors.liquidCyanNeon).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(5),
                           border: Border.all(
-                            color: (hasKey ? const Color(0xFF10B981) : AppColors.liquidCyanNeon).withOpacity(0.4),
+                            color: (hasKey ? const Color(0xFF10B981) : AppColors.liquidCyanNeon).withValues(alpha: 0.4),
                           ),
                         ),
                         child: Row(
@@ -633,7 +633,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             tooltip: state.tr('refresh'),
             onPressed: () async {
               await state.loadData();
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(state.tr('refresh')),
@@ -694,9 +694,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withOpacity(0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
@@ -720,9 +720,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.2),
+                color: color.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: color.withOpacity(0.5)),
+                border: Border.all(color: color.withValues(alpha: 0.5)),
               ),
               child: Text(
                 state.tr('aiWatchdogBannerAction'),
@@ -842,9 +842,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             Container(
               padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.2),
+                color: AppColors.primary.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.5)),
+                border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.5)),
               ),
               child: const Icon(PhosphorIconsRegular.sparkle, color: AppColors.liquidCyanNeon, size: 14),
             ),
@@ -860,7 +860,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   bottomRight: isUser ? Radius.zero : const Radius.circular(14),
                 ),
                 border: Border.all(
-                  color: isUser ? AppColors.primaryLight.withOpacity(0.4) : const Color(0xFF334155),
+                  color: isUser ? AppColors.primaryLight.withValues(alpha: 0.4) : const Color(0xFF334155),
                 ),
               ),
               child: Column(
@@ -902,13 +902,13 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                               color: (_speakingText == message.text
                                       ? Colors.redAccent
                                       : AppColors.liquidCyanNeon)
-                                  .withOpacity(0.12),
+                                  .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
                                 color: (_speakingText == message.text
                                         ? Colors.redAccent
                                         : AppColors.liquidCyanNeon)
-                                    .withOpacity(0.35),
+                                    .withValues(alpha: 0.35),
                               ),
                             ),
                             child: Row(
@@ -983,9 +983,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: AppColors.statusCompleted.withOpacity(0.12),
+                                color: AppColors.statusCompleted.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppColors.statusCompleted.withOpacity(0.4)),
+                                border: Border.all(color: AppColors.statusCompleted.withValues(alpha: 0.4)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -1052,7 +1052,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
             Container(
               padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
+                color: Colors.white.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: const Icon(PhosphorIconsRegular.user, color: Colors.white, size: 14),
@@ -1117,7 +1117,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.liquidCyanNeon.withOpacity(0.35),
+                  color: AppColors.liquidCyanNeon.withValues(alpha: 0.35),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -1353,7 +1353,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
         border: Border.all(color: const Color(0xFF334155), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -1390,9 +1390,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: AppColors.statusCompleted.withOpacity(0.15),
+                      color: AppColors.statusCompleted.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.statusCompleted.withOpacity(0.4)),
+                      border: Border.all(color: AppColors.statusCompleted.withValues(alpha: 0.4)),
                     ),
                     child: const Icon(PhosphorIconsRegular.downloadSimple, size: 13, color: AppColors.statusCompleted),
                   ),
@@ -1956,7 +1956,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.35)),
+        border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1964,7 +1964,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           Container(
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
-              color: AppColors.liquidCyanNeon.withOpacity(0.15),
+              color: AppColors.liquidCyanNeon.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(6),
             ),
             child: const Icon(PhosphorIconsRegular.brain, color: AppColors.liquidCyanNeon, size: 16),
@@ -1989,7 +1989,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withOpacity(0.2),
+                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: const Text(
@@ -2097,7 +2097,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
           decoration: BoxDecoration(
             color: const Color(0xFF1E293B),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.3)),
+            border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [
@@ -2221,7 +2221,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: event.isPotentialMistake ? Colors.redAccent.withOpacity(0.6) : AppColors.cardBorder,
+          color: event.isPotentialMistake ? Colors.redAccent.withValues(alpha: 0.6) : AppColors.cardBorder,
           width: event.isPotentialMistake ? 1.4 : 1.0,
         ),
       ),
@@ -2240,7 +2240,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   children: [
                     CircleAvatar(
                       radius: 14,
-                      backgroundColor: roleColor.withOpacity(0.18),
+                      backgroundColor: roleColor.withValues(alpha: 0.18),
                       child: Text(
                         event.staffName.isNotEmpty ? event.staffName[0].toUpperCase() : 'S',
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: roleColor),
@@ -2264,7 +2264,7 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: roleColor.withOpacity(0.14),
+                                  color: roleColor.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -2324,9 +2324,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   margin: const EdgeInsets.symmetric(horizontal: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withOpacity(0.12),
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFF59E0B).withOpacity(0.35)),
+                    border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -2349,9 +2349,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   margin: const EdgeInsets.symmetric(horizontal: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withOpacity(0.12),
+                    color: const Color(0xFF10B981).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF10B981).withOpacity(0.3)),
+                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -2374,9 +2374,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   margin: const EdgeInsets.symmetric(horizontal: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.liquidCyanNeon.withOpacity(0.08),
+                    color: AppColors.liquidCyanNeon.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.25)),
+                    border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     children: [
@@ -2402,9 +2402,9 @@ class _BisheAiExecutiveSheetState extends State<BisheAiExecutiveSheet> {
                   margin: const EdgeInsets.symmetric(horizontal: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.12),
+                    color: Colors.red.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.red.withOpacity(0.35)),
+                    border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     children: [
@@ -2957,9 +2957,9 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: AppColors.liquidCyanNeon.withOpacity(0.15),
+                    color: AppColors.liquidCyanNeon.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
+                    border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.4)),
                   ),
                   child: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.liquidCyanNeon, size: 20),
                 ),
@@ -3123,9 +3123,9 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.12),
+              color: Colors.red.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.red.withOpacity(0.4)),
+              border: Border.all(color: Colors.red.withValues(alpha: 0.4)),
             ),
             child: Row(
               children: [
@@ -3152,7 +3152,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: event.isNegotiatedPrice
-                    ? const Color(0xFFF59E0B).withOpacity(0.5)
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
                     : const Color(0xFF334155),
               ),
             ),
@@ -3274,7 +3274,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                         height: 20,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.liquidCyanNeon.withOpacity(0.15),
+                          color: AppColors.liquidCyanNeon.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Text(
@@ -3313,7 +3313,7 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
           decoration: BoxDecoration(
             color: const Color(0xFF1E293B),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
+            border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.4)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -3374,9 +3374,9 @@ class _DeepAuditInspectorSheetState extends State<_DeepAuditInspectorSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.2),
+                        color: AppColors.primary.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppColors.liquidCyanNeon.withOpacity(0.4)),
+                        border: Border.all(color: AppColors.liquidCyanNeon.withValues(alpha: 0.4)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

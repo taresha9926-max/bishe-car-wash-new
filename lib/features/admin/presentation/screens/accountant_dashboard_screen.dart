@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:bishe_car_wash/core/widgets/retail_stock_overview_card.dart';
 import 'package:bishe_car_wash/core/widgets/stock_purchases_card.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
@@ -17,7 +16,6 @@ import '../../../../core/widgets/desk_ui.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../domain/models/staff_member.dart';
-import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../domain/models/bank_deposit_record.dart';
@@ -233,7 +231,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                 gradient: const LinearGradient(colors: [Color(0xFF0F766E), Color(0xFF115E59)]),
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
-                  BoxShadow(color: Colors.teal.withOpacity(0.2), blurRadius: 6, offset: const Offset(0, 2)),
+                  BoxShadow(color: Colors.teal.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, 2)),
                 ],
               ),
               child: Row(
@@ -866,7 +864,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             subtitle: state.tr('acctSubmittedClosingsSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: Colors.blueAccent.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: Colors.blueAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Text('${filteredClosings.length} ${state.tr('glanceClosings')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.blueAccent)),
             ),
             initiallyExpanded: false,
@@ -884,7 +882,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             subtitle: state.tr('acctDigitalReceiptsSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: AppColors.telebirrBlue.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: AppColors.telebirrBlue.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Text('${filteredDigitalBookings.length} ${state.tr('acctReceipts')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.telebirrBlue)),
             ),
             initiallyExpanded: false,
@@ -902,7 +900,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             subtitle: state.tr('acctCashToBankSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: Colors.teal.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Text('${filteredDeposits.length} ${state.tr('acctDeposits')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.teal)),
             ),
             initiallyExpanded: false,
@@ -920,7 +918,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             subtitle: state.tr('acctPettySub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: Colors.deepOrangeAccent.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: Colors.deepOrangeAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Text('${filteredPetty.length} ${state.tr('acctLogs')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Colors.deepOrangeAccent)),
             ),
             initiallyExpanded: false,
@@ -961,10 +959,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF111827),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+                              border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.3),
+                                  color: Colors.black.withValues(alpha: 0.3),
                                   blurRadius: 8,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1291,10 +1289,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1332,10 +1330,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1371,10 +1369,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1390,7 +1388,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
               decoration: BoxDecoration(
-                color: method.color.withOpacity(0.12),
+                color: method.color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -1583,7 +1581,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
           // 2. Expandable Action Card for Weekly Commission Submission Reports
           ExpandableActionCard(
             icon: const Icon(PhosphorIconsRegular.clipboardText, color: Color(0xFF0D9488), size: 22),
-            iconBackgroundColor: const Color(0xFF0D9488).withOpacity(0.12),
+            iconBackgroundColor: const Color(0xFF0D9488).withValues(alpha: 0.12),
             borderColor: const Color(0xFF0D9488),
             title: state.tr('acctWeeklyReportsTitle'),
             subtitle: '${weeklyReports.length} ${state.tr('acctWeeklySubmitted')}',
@@ -1591,8 +1589,8 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
                 color: weeklyReports.any((r) => !r.isDisbursed)
-                    ? Colors.orange.withOpacity(0.15)
-                    : Colors.green.withOpacity(0.15),
+                    ? Colors.orange.withValues(alpha: 0.15)
+                    : Colors.green.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -1613,10 +1611,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                       decoration: BoxDecoration(
                         color: const Color(0xFF111827),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+                        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.35),
+                            color: Colors.black.withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -1809,13 +1807,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
           // 1. Daily Consumed Supplies (Empty-for-Full Exchanges)
           ExpandableActionCard(
             icon: const Icon(PhosphorIconsRegular.arrowsClockwise, color: Color(0xFF0D9488), size: 22),
-            iconBackgroundColor: const Color(0xFF0D9488).withOpacity(0.12),
+            iconBackgroundColor: const Color(0xFF0D9488).withValues(alpha: 0.12),
             borderColor: const Color(0xFF0D9488),
             title: state.tr('acctConsumedTitle'),
             subtitle: state.tr('acctConsumedSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: const Color(0xFF0D9488).withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: const Color(0xFF0D9488).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Text('${consumed.length} ${state.tr('acctConsumed')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0D9488))),
             ),
             initiallyExpanded: false,
@@ -1827,10 +1825,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                       decoration: BoxDecoration(
                         color: const Color(0xFF111827),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+                        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.35),
+                            color: Colors.black.withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -1862,13 +1860,13 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
           // 2. Inventory Goods Received Notes (GRN - Purchases)
           ExpandableActionCard(
             icon: const Icon(PhosphorIconsRegular.shoppingBag, color: AppColors.primary, size: 22),
-            iconBackgroundColor: AppColors.primary.withOpacity(0.12),
+            iconBackgroundColor: AppColors.primary.withValues(alpha: 0.12),
             borderColor: AppColors.primary,
             title: state.tr('acctGrnTitle'),
             subtitle: state.tr('acctGrnSub'),
             badge: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
               child: Text('${restocks.length} ${state.tr('acctInvoices')}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.primary)),
             ),
             initiallyExpanded: false,
@@ -1880,10 +1878,10 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                       decoration: BoxDecoration(
                         color: const Color(0xFF111827),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder.withOpacity(0.85)),
+                        border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.85)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.35),
+                            color: Colors.black.withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -2355,7 +2353,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: (netOperatingProfit >= 0 ? Colors.green : Colors.red).withOpacity(0.2),
+                    color: (netOperatingProfit >= 0 ? Colors.green : Colors.red).withValues(alpha: 0.2),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -2420,7 +2418,7 @@ class _AccountantDashboardScreenState extends State<AccountantDashboardScreen> {
                 Expanded(child: Text(state.tr('pnlSec1'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.liquidCyanNeon))),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.12), borderRadius: BorderRadius.circular(6)),
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
                   child: Text(state.tr('departmentalPnl'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 ),
               ],

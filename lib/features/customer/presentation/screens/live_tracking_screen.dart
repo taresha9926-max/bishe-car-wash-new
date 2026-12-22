@@ -2,16 +2,11 @@ import 'dart:async';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/auto_care_assets.dart';
-import '../../../../core/utils/currency_formatter.dart';
-import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/receipt_image_helper.dart';
 import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/language_switcher_action.dart';
-import '../../../../core/widgets/status_badge.dart';
-import '../../../../core/widgets/automotive_3d_car_view.dart';
 import '../../../booking_service/domain/models/service_type.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/domain/models/wash_status.dart';
@@ -161,9 +156,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       padding: const EdgeInsets.all(14),
                       margin: const EdgeInsets.only(bottom: 18),
                       decoration: BoxDecoration(
-                        color: AppColors.statusCompleted.withOpacity(0.12),
+                        color: AppColors.statusCompleted.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.statusCompleted.withOpacity(0.45)),
+                        border: Border.all(color: AppColors.statusCompleted.withValues(alpha: 0.45)),
                       ),
                       child: Row(
                         children: [
@@ -184,7 +179,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(PhosphorIconsRegular.target, size: 48, color: AppColors.primary),
@@ -328,7 +323,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
@@ -405,7 +400,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.12),
+                          color: AppColors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -518,7 +513,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   IconButton(
                     icon: const Icon(PhosphorIconsRegular.deviceMobile, color: AppColors.primary),
                     onPressed: () {
-                      final phone = state.customerPhoneBookingNumber as String;
+                      final phone = state.customerPhoneBookingNumber;
                       UrlLauncherHelper.openUrl('tel:$phone');
                     },
                   ),

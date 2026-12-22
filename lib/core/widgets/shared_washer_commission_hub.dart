@@ -125,7 +125,6 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
       state.tr('sunShort') as String,
     ];
 
-    final isWeeklyPaid = state.isWeeklyCommissionPaid(_selectedWeekOffset) as bool;
 
     return Container(
       decoration: BoxDecoration(
@@ -133,8 +132,8 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _isExpanded
-              ? AppColors.oromiaGold.withOpacity(0.55)
-              : AppColors.oromiaGold.withOpacity(0.35),
+              ? AppColors.oromiaGold.withValues(alpha: 0.55)
+              : AppColors.oromiaGold.withValues(alpha: 0.35),
           width: _isExpanded ? 1.4 : 1.0,
         ),
         boxShadow: [
@@ -144,7 +143,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             offset: const Offset(0, 4),
           ),
           BoxShadow(
-            color: AppColors.oromiaGold.withOpacity(_isExpanded ? 0.12 : 0.04),
+            color: AppColors.oromiaGold.withValues(alpha: _isExpanded ? 0.12 : 0.04),
             blurRadius: _isExpanded ? 14 : 6,
             offset: const Offset(0, 2),
           ),
@@ -170,14 +169,14 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [AppColors.oromiaGold, AppColors.oromiaGold.withOpacity(0.8)],
+                            colors: [AppColors.oromiaGold, AppColors.oromiaGold.withValues(alpha: 0.8)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.oromiaGold.withOpacity(0.3),
+                              color: AppColors.oromiaGold.withValues(alpha: 0.3),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -224,9 +223,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.oromiaGold.withOpacity(0.12),
+                          color: AppColors.oromiaGold.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.oromiaGold.withOpacity(0.3)),
+                          border: Border.all(color: AppColors.oromiaGold.withValues(alpha: 0.3)),
                         ),
                         child: Text(
                           CurrencyFormatter.format(isCashier ? pool : periodPool),
@@ -246,7 +245,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
                             color: _isExpanded
-                                ? AppColors.primary.withOpacity(0.1)
+                                ? AppColors.primary.withValues(alpha: 0.1)
                                 : AppColors.surfaceVariant,
                             shape: BoxShape.circle,
                           ),
@@ -276,9 +275,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                       key: const ValueKey('commission_auto_recorded_chip'),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
-                        color: AppColors.statusCompleted.withOpacity(0.12),
+                        color: AppColors.statusCompleted.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.statusCompleted.withOpacity(0.5)),
+                        border: Border.all(color: AppColors.statusCompleted.withValues(alpha: 0.5)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -420,9 +419,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                       decoration: BoxDecoration(
-                        color: AppColors.statusCompleted.withOpacity(0.08),
+                        color: AppColors.statusCompleted.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.statusCompleted.withOpacity(0.2)),
+                        border: Border.all(color: AppColors.statusCompleted.withValues(alpha: 0.2)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -445,9 +444,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                       decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.08),
+                        color: Colors.red.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red.withOpacity(0.2)),
+                        border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -567,9 +566,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
           padding: const EdgeInsets.all(8),
           margin: const EdgeInsets.only(bottom: 10),
           decoration: BoxDecoration(
-            color: Colors.blue.withOpacity(0.06),
+            color: Colors.blue.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.blue.withOpacity(0.15)),
+            border: Border.all(color: Colors.blue.withValues(alpha: 0.15)),
           ),
           child: Row(
             children: [
@@ -692,7 +691,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
               color: const Color(0xFF1E293B),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isPresent ? AppColors.statusCompleted.withOpacity(0.35) : Colors.red.withOpacity(0.25),
+                color: isPresent ? AppColors.statusCompleted.withValues(alpha: 0.35) : Colors.red.withValues(alpha: 0.25),
                 width: 1.1,
               ),
             ),
@@ -700,7 +699,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
               children: [
                 CircleAvatar(
                   radius: 16,
-                  backgroundColor: isPresent ? AppColors.statusCompleted.withOpacity(0.12) : Colors.red.withOpacity(0.12),
+                  backgroundColor: isPresent ? AppColors.statusCompleted.withValues(alpha: 0.12) : Colors.red.withValues(alpha: 0.12),
                   child: Text(
                     w.name.isNotEmpty ? w.name[0] : 'W',
                     style: TextStyle(
@@ -727,7 +726,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: isPresent ? AppColors.statusCompleted.withOpacity(0.12) : Colors.red.withOpacity(0.12),
+                              color: isPresent ? AppColors.statusCompleted.withValues(alpha: 0.12) : Colors.red.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
@@ -904,7 +903,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.08),
+                color: AppColors.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -966,7 +965,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                           children: [
                             CircleAvatar(
                               radius: 12,
-                              backgroundColor: AppColors.primary.withOpacity(0.1),
+                              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                               child: Text(w.name.isNotEmpty ? w.name[0] : 'W', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary)),
                             ),
                             const SizedBox(width: 8),
@@ -1081,7 +1080,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                         children: [
                           CircleAvatar(
                             radius: 11,
-                            backgroundColor: AppColors.primary.withOpacity(0.1),
+                            backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                             child: Text(w.name.isNotEmpty ? w.name[0] : 'W', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary)),
                           ),
                           const SizedBox(width: 6),
@@ -1249,9 +1248,9 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.oromiaGold.withOpacity(0.12),
+                    color: AppColors.oromiaGold.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.oromiaGold.withOpacity(0.35)),
+                    border: Border.all(color: AppColors.oromiaGold.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1340,6 +1339,7 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
                 periodLabel: periodLabel,
                 adminName: state.activeStaffFullName ?? 'Admin',
               );
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.tr('monthlyCommissionPaidSuccess')),
@@ -1415,44 +1415,5 @@ class _SharedWasherCommissionHubState extends State<SharedWasherCommissionHub>
     );
   }
 
-  void _showConfirmWeeklyPaidDialog(BuildContext context, dynamic state, double pool, int washerCount) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            const Icon(PhosphorIconsRegular.sealCheck, color: AppColors.statusCompleted, size: 24),
-            const SizedBox(width: 8),
-            const Text('Confirm Weekly Payout', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          ],
-        ),
-        content: Text(
-          'Confirm payout of ${CurrencyFormatter.format(pool)} in total weekly washer commissions across $washerCount washers? This will confirm and lock the weekly payout ledger.',
-          style: const TextStyle(fontSize: 12.5, height: 1.4),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusCompleted,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await state.confirmWeeklyCommissionPaid(_selectedWeekOffset);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.tr('weeklyCommissionPaidSuccess')),
-                  backgroundColor: AppColors.statusCompleted,
-                ),
-              );
-            },
-            child: const Text('Mark Paid & Confirmed', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
-    );
-  }
+
 }

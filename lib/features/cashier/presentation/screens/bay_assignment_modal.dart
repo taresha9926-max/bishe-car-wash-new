@@ -134,7 +134,7 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
                     margin: EdgeInsets.only(right: bayType != BayType.values.last ? 8 : 0),
                     padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                     decoration: BoxDecoration(
-                      color: isSelected ? bayType.color.withOpacity(0.20) : const Color(0xFF1E293B),
+                      color: isSelected ? bayType.color.withValues(alpha: 0.20) : const Color(0xFF1E293B),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSelected ? bayType.color : AppColors.cardBorder,
@@ -205,7 +205,7 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
     try {
       final state = AppStateProvider.read(context);
 
-      final picked = (state.availableWashers as List<StaffMember>)
+      final picked = (state.availableWashers)
           .where((w) => _selectedWasherIds.contains(w.id))
           .toList();
       await state.assignBayAndWasher(
@@ -214,11 +214,11 @@ class _BayAssignmentModalState extends State<BayAssignmentModal> {
         washers: picked.isEmpty ? null : picked,
       );
 
-      if (mounted) {
+      if (context.mounted) {
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         setState(() {
           _isSaving = false;
         });

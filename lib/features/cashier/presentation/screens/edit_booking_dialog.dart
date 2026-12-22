@@ -649,7 +649,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
       ),
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmed == true && context.mounted) {
       setState(() => _isSaving = true);
       try {
         final bookingId = widget.booking.id;
@@ -673,7 +673,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
           relatedEntityId: bookingId,
         );
 
-        if (mounted) {
+        if (context.mounted) {
           Navigator.of(context, rootNavigator: true).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -684,7 +684,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
           );
         }
       } catch (e) {
-        if (mounted) {
+        if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('${AppStateProvider.read(context).tr('bookingDeleteError')}: ${e is StateError ? e.message : e}'),
@@ -693,7 +693,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
           );
         }
       } finally {
-        if (mounted) {
+        if (context.mounted) {
           setState(() => _isSaving = false);
         }
       }
@@ -846,11 +846,11 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
       }
       adminReason = await _askReason(context, state.tr('editReasonRequired'));
       if (adminReason == null || adminReason.trim().isEmpty) {
-        if (mounted) setState(() => _isSaving = false);
+        if (context.mounted) setState(() => _isSaving = false);
         return;
       }
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
 
     try {
       // Order changed during the wash: apply the service change and its agreed price first.
@@ -889,7 +889,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         await state.updateAssignedWashers(widget.booking.id, _washerIds.toList());
       }
 
-      if (mounted) {
+      if (context.mounted) {
         Navigator.of(context, rootNavigator: true).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -900,7 +900,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         );
       }
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${AppStateProvider.read(context).tr('bookingUpdateError')}: ${e is StateError ? e.message : e}'),
@@ -909,7 +909,7 @@ class _EditBookingDialogState extends State<EditBookingDialog> {
         );
       }
     } finally {
-      if (mounted) {
+      if (context.mounted) {
         setState(() => _isSaving = false);
       }
     }

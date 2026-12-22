@@ -67,7 +67,7 @@ class StationTypeCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? primaryAccent.withOpacity(0.18) : const Color(0xFF111827),
+          color: isSelected ? primaryAccent.withValues(alpha: 0.18) : const Color(0xFF111827),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? primaryAccent : AppColors.cardBorder,
@@ -75,7 +75,7 @@ class StationTypeCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.4),
+              color: Colors.black.withValues(alpha: 0.4),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -117,7 +117,7 @@ class StationTypeCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: (availableCapacity > 0 ? AppColors.statusReady : AppColors.statusCancelled)
-                              .withOpacity(0.12),
+                              .withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -140,17 +140,17 @@ class StationTypeCard extends StatelessWidget {
                       height: 1.35,
                     ),
                   ),
-                  if ((state.getDeliveryAddonFee(serviceType, isCarpet: isCarpet) as double) > 0) ...[
+                  if ((state.getDeliveryAddonFee(serviceType, isCarpet: isCarpet)) > 0) ...[
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: primaryAccent.withOpacity(0.1),
+                        color: primaryAccent.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: primaryAccent.withOpacity(0.28)),
+                        border: Border.all(color: primaryAccent.withValues(alpha: 0.28)),
                       ),
                       child: Text(
-                        '+ ${CurrencyFormatter.format(state.getDeliveryAddonFee(serviceType, isCarpet: isCarpet) as double)} (${state.tr("deliveryAddonFeeLabel")})',
+                        '+ ${CurrencyFormatter.format(state.getDeliveryAddonFee(serviceType, isCarpet: isCarpet))} (${state.tr("deliveryAddonFeeLabel")})',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,

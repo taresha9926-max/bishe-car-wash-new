@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -118,7 +117,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     });
 
     // Auto-scan reference number if not manually entered
-    if (_refCodeController.text.trim().isEmpty && img.base64Data != null && mounted) {
+    if (_refCodeController.text.trim().isEmpty && img.base64Data != null && context.mounted) {
       final state = AppStateProvider.read(context);
       setState(() {
         _isScanningReceipt = true;
@@ -128,7 +127,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
           base64Image: img.base64Data!,
           askAiServer: state.askAiServer,
         );
-        if (mounted && scannedRef != null && scannedRef.isNotEmpty) {
+        if (context.mounted && scannedRef != null && scannedRef.isNotEmpty) {
           setState(() {
             _refCodeController.text = scannedRef;
           });
@@ -143,7 +142,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
           } catch (_) {}
         }
       } finally {
-        if (mounted) {
+        if (context.mounted) {
           setState(() {
             _isScanningReceipt = false;
           });
@@ -165,7 +164,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
     final state = AppStateProvider.of(context);
     final liveBooking = state.bookings.where((b) => b.id == widget.booking.id).firstOrNull ?? widget.booking;
     final isAlreadyPaid = liveBooking.payment.isPaid;
-    final needsWasher = !isAlreadyPaid && (state.needsWasherBeforePayment(liveBooking) as bool);
+    final needsWasher = !isAlreadyPaid && (state.needsWasherBeforePayment(liveBooking));
     // The price agreed at booking is final here: standard price, or the price the desk negotiated.
     final amountDue = liveBooking.totalPrice;
     final standardPrice = state.standardPriceFor(liveBooking);
@@ -246,9 +245,9 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.08),
+                  color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                 ),
                 child: Column(
                   children: [
@@ -929,7 +928,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: AppColors.cashGreen.withOpacity(0.08),
+                      color: AppColors.cashGreen.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: AppColors.cashGreen, width: 1.2),
                     ),
@@ -970,7 +969,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                       children: [
                         const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                         const SizedBox(width: 8),
-                        Text(state.tr('aiScanningReceipt') as String, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                        Text(state.tr('aiScanningReceipt'), style: const TextStyle(fontSize: 11, color: Colors.white70)),
                       ],
                     ),
                   ),
@@ -995,9 +994,9 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.redAccent.withOpacity(0.12),
+                      color: Colors.redAccent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.redAccent.withOpacity(0.6)),
+                      border: Border.all(color: Colors.redAccent.withValues(alpha: 0.6)),
                     ),
                     child: Row(
                       children: [
@@ -1120,7 +1119,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
           backgroundColor: Colors.orange.shade900,
         ),
       );
-      if (mounted && navigator.canPop()) {
+      if (context.mounted && navigator.canPop()) {
         navigator.pop();
       }
       return;
@@ -1178,6 +1177,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
 
     // Check against live incoming bank transactions (an older SMS is looked up on the server).
     if ((refCode ?? '').trim().isNotEmpty) await state.lookupBankSms(refCode!.trim());
+    if (!context.mounted) return;
     final cleanRef = (refCode ?? '').trim().toLowerCase();
 
     // Strict Double Receipt Reference Protection (Bookings, Retail, and Shower)
@@ -1280,12 +1280,12 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         splitDigitalMethod: _isSplitPayment && splitDigital > 0 ? _selectedMethod : null,
       );
 
-      if (mounted && navigator.canPop()) {
+      if (context.mounted && navigator.canPop()) {
         navigator.pop();
       }
 
       final totalText = _tipAmount > 0
-          ? '${CurrencyFormatter.format(amount + _tipAmount)} (${(state.tr('paymentTipIncluded') as String).replaceAll('{tip}', 'ETB ${_tipAmount.toStringAsFixed(0)}')})'
+          ? '${CurrencyFormatter.format(amount + _tipAmount)} (${(state.tr('paymentTipIncluded')).replaceAll('{tip}', 'ETB ${_tipAmount.toStringAsFixed(0)}')})'
           : CurrencyFormatter.format(amount);
       try {
         messenger.showSnackBar(
@@ -1294,7 +1294,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
               children: [
                 const Icon(PhosphorIconsFill.checkCircle, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
-                Flexible(child: Text((state.tr('paymentRecordedOk') as String).replaceAll('{amount}', totalText))),
+                Flexible(child: Text((state.tr('paymentRecordedOk')).replaceAll('{amount}', totalText))),
               ],
             ),
             backgroundColor: AppColors.statusCompleted,
@@ -1302,7 +1302,7 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
         );
       } catch (_) {}
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         setState(() {
           _isProcessing = false;
         });

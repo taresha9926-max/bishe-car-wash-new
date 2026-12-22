@@ -54,7 +54,7 @@ class RoleShellScreen extends StatelessWidget {
     }
 
     // Staff only: changes the server refused are shown, never lost silently.
-    if (currentRole != UserRole.customer && (state.refusedSaveCount as int) > 0) {
+    if (currentRole != UserRole.customer && (state.refusedSaveCount) > 0) {
       body = Column(children: [NotSavedBanner(state: state), Expanded(child: body)]);
     }
 

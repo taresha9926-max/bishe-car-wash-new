@@ -80,7 +80,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                           color: !_isCarpetTab ? AppColors.primary : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
                           boxShadow: !_isCarpetTab
-                              ? [BoxShadow(color: AppColors.primary.withOpacity(0.3), blurRadius: 4)]
+                              ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 4)]
                               : null,
                         ),
                         child: Row(
@@ -88,12 +88,15 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                           children: [
                             Icon(PhosphorIconsRegular.car, size: 16, color: !_isCarpetTab ? Colors.white : AppColors.textSecondary),
                             const SizedBox(width: 6),
-                            Text(
-                              state.tr('myCarWashes'),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: !_isCarpetTab ? Colors.white : AppColors.textSecondary,
+                            Flexible(
+                              child: Text(
+                                state.tr('myCarWashes'),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: !_isCarpetTab ? Colors.white : AppColors.textSecondary,
+                                ),
                               ),
                             ),
                           ],
@@ -112,7 +115,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                           color: _isCarpetTab ? const Color(0xFF7C3AED) : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
                           boxShadow: _isCarpetTab
-                              ? [BoxShadow(color: const Color(0xFF7C3AED).withOpacity(0.3), blurRadius: 4)]
+                              ? [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.3), blurRadius: 4)]
                               : null,
                         ),
                         child: Row(
@@ -120,12 +123,15 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                           children: [
                             Icon(PhosphorIconsRegular.rug, size: 16, color: _isCarpetTab ? Colors.white : AppColors.textSecondary),
                             const SizedBox(width: 6),
-                            Text(
-                              state.tr('myCarpetCleanings'),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: _isCarpetTab ? Colors.white : AppColors.textSecondary,
+                            Flexible(
+                              child: Text(
+                                state.tr('myCarpetCleanings'),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _isCarpetTab ? Colors.white : AppColors.textSecondary,
+                                ),
                               ),
                             ),
                           ],
@@ -214,7 +220,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(
-                                                color: isCarpet ? const Color(0xFF7C3AED).withOpacity(0.12) : AppColors.surfaceVariant,
+                                                color: isCarpet ? const Color(0xFF7C3AED).withValues(alpha: 0.12) : AppColors.surfaceVariant,
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
                                               child: Text(

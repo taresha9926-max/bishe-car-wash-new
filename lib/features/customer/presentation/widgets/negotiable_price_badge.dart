@@ -16,13 +16,13 @@ class NegotiablePriceBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: onDark
-            ? AppColors.statusReady.withOpacity(0.18)
-            : AppColors.statusReady.withOpacity(0.10),
+            ? AppColors.statusReady.withValues(alpha: 0.18)
+            : AppColors.statusReady.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: onDark
-              ? AppColors.statusReady.withOpacity(0.55)
-              : AppColors.statusReady.withOpacity(0.35),
+              ? AppColors.statusReady.withValues(alpha: 0.55)
+              : AppColors.statusReady.withValues(alpha: 0.35),
         ),
       ),
       child: Row(

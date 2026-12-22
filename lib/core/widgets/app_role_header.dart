@@ -261,14 +261,14 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(PhosphorIconsRegular.lock, size: 13, color: Colors.white.withOpacity(0.35)),
+                    Icon(PhosphorIconsRegular.lock, size: 13, color: Colors.white.withValues(alpha: 0.35)),
                     const SizedBox(width: 4),
                     Text(
                       'Staff',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white.withOpacity(0.40),
+                        color: Colors.white.withValues(alpha: 0.40),
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -420,7 +420,7 @@ class AppRoleHeader extends StatelessWidget implements PreferredSizeWidget {
       leading: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.15),
+          color: color.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, color: color, size: 20),

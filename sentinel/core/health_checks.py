@@ -87,7 +87,7 @@ class HealthChecker:
                 f"&match_status=eq.unmatched&received_at=gte.{since_3d}&order=received_at.desc&limit=50"),
             "closings": self.fetch(
                 "daily_closings?select=id,closed_at,shift_type,cashier_name,cash_revenue,petty_cash_expenses,"
-                f"cash_deposited,cash_remaining,notes&closed_at=gte.{since_7d}&order=closed_at.asc&limit=30"),
+                f"cash_deposited,cash_remaining,gross_revenue,digital_revenue,notes&closed_at=gte.{since_7d}&order=closed_at.asc&limit=30"),
             "staff": self.fetch("staff_members?select=name,role,commission_rate,is_active&is_active=eq.true"),
             # Store and shop (Dec 2026): desk stock cards, shop stock, purchases, write-offs,
             # the Storekeeper's daily closing, cash kept at a desk, store items.
@@ -126,6 +126,8 @@ class HealthChecker:
             # Store accountability (Dec 2026).
             self.check_desk_cards, self.check_shop_stock, self.check_store_stock, self.check_purchases,
             self.check_write_offs, self.check_storekeeper_closing, self.check_held_cash,
+            # Every closing against the day's own records (the phone computes the closing).
+            self.check_closing_vs_records,
         ]
         results = []
         for check in checks:
@@ -757,3 +759,64 @@ class HealthChecker:
             why="Cash kept after closing is out of the bank and out of the drawer count until it is settled.",
             fix_hint="Settle it with a deposit slip photo or a transfer the next working day.",
             keywords=["keepCashWithMe", "settleHeldCash", "held_cash"])
+
+
+    # ------------------------------------------------------------------ closing vs records
+    def check_closing_vs_records(self, data, now):
+        """A closing is worked out on the desk's phone. Compare its cash and sales with the
+        day's records on the server (cars and carpets paid that day by that desk, showers,
+        shop sales). A phone that missed a change, or held deleted records, shows here."""
+        cid, title = "closing_vs_records", "Shift closing matches the day's records"
+        if self._missing(data, "closings", "paid"):
+            return _result(cid, title, "error", "Could not read closings or paid cars.")
+        import re
+        from sentinel.core.station_time import STATION_TZ
+        oldest = (now - timedelta(days=2)).astimezone(STATION_TZ).date()
+        bad, checked = [], 0
+        for c in data["closings"] or []:
+            m = re.search(r"(\d{4})-(\d{2})-(\d{2})-(day|night)$", str(c.get("id") or ""))
+            if not m:
+                continue
+            day = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3))).date()
+            if day < oldest:
+                continue  # older than the records read (3 days)
+            meta = app_meta.closing_meta(c)
+            desk = app_meta.desk_of(meta.get("closedByRole") or ("manager" if m.group(4) == "night" else "cashier"))
+            cash = gross = 0.0
+            for b in data["paid"] or []:
+                if b.get("status") == "cancelled":
+                    continue
+                bm = app_meta.booking_meta(b)
+                at = app_meta.revenue_moment(b, bm)
+                if at is None or at.astimezone(STATION_TZ).date() != day or app_meta.booking_desk(b, bm) != desk:
+                    continue
+                c_part, _ = app_meta.cash_and_digital(b, bm)
+                cash += c_part
+                gross += app_meta.booking_amount(b)
+            for key in ("showers", "retail"):
+                for r in data.get(key) or []:
+                    at = parse_ts(r.get("recorded_at"))
+                    if at is None or at.astimezone(STATION_TZ).date() != day or app_meta.desk_of(r.get("recorded_by_role")) != desk:
+                        continue
+                    amt = float(r.get("total_amount") or 0)
+                    gross += amt
+                    if not app_meta.is_digital_method(r.get("payment_method")):
+                        cash += amt
+            checked += 1
+            saved_cash = float(c.get("cash_revenue") or 0)
+            saved_gross = float(c.get("gross_revenue") or 0)
+            diffs = []
+            if abs(saved_cash - cash) > 1:
+                diffs.append(f"cash saved {_money(saved_cash)}, records {_money(cash)}")
+            if saved_gross and abs(saved_gross - gross) > 1:
+                diffs.append(f"sales saved {_money(saved_gross)}, records {_money(gross)}")
+            if diffs:
+                bad.append(f"{c.get('id')} ({c.get('cashier_name')}): " + "; ".join(diffs))
+        return _result(
+            cid, title, "fail" if bad else "ok",
+            f"{len(bad)} closing(s) differ from the day's records" if bad
+            else f"{checked} recent closing(s) match the day's records.",
+            bad,
+            why="The closing is computed on the desk's phone; the Admin and the Accountant rely on its figures.",
+            fix_hint="Check the phone that closed was reloaded; correct the closing figures if the records are right.",
+            keywords=["confirmDailyClosing", "refreshBeforeClosing", "cash_revenue", "gross_revenue"])

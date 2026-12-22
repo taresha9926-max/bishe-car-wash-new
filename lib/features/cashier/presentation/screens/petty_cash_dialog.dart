@@ -136,10 +136,14 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      state.tr('cashAwaitingDeposit'),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                    Expanded(
+                      child: Text(
+                        state.tr('cashAwaitingDeposit'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       CurrencyFormatter.format(availableCash),
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.cashGreen),
@@ -209,9 +213,11 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
               // Mandatory Voucher Proof
               Row(
                 children: [
-                  Text(
-                    state.tr('uploadReceipt'),
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  Flexible(
+                    child: Text(
+                      state.tr('uploadReceipt'),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    ),
                   ),
                   const Text(' *', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
                 ],
@@ -288,7 +294,7 @@ class _PettyCashDialogState extends State<PettyCashDialog> {
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppStateProvider.read(context).tr('invalidExpenseAmount') as String),
+          content: Text(AppStateProvider.read(context).tr('invalidExpenseAmount')),
           backgroundColor: Colors.redAccent,
         ),
       );

@@ -39,7 +39,7 @@ class LanguageSwitcherAction extends StatelessWidget {
         children: [
           // One click: Ethiopian (ዓ.ም) <-> Gregorian (G.C.) calendar for the whole app.
           Tooltip(
-            message: state.tr('calendarSwitchTip') as String,
+            message: state.tr('calendarSwitchTip'),
             child: InkWell(
               key: const Key('calendar_switch'),
               borderRadius: BorderRadius.circular(6),

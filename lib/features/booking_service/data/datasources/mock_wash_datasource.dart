@@ -4,11 +4,8 @@ import 'package:bishe_car_wash/features/admin/domain/models/staff_member.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
-import 'package:bishe_car_wash/features/booking_service/domain/models/payment_info.dart';
-import 'package:bishe_car_wash/features/booking_service/domain/models/service_type.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_booking.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_package.dart';
-import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
 
 class MockWashDataSource {
   static List<StaffCredential> getInitialCredentials() {

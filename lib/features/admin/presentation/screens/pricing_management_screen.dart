@@ -77,7 +77,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
           // Super Admin Notice Banner
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: AppColors.primary.withOpacity(0.08),
+            color: AppColors.primary.withValues(alpha: 0.08),
             child: Row(
               children: [
                 const Icon(PhosphorIconsRegular.shieldCheck, color: AppColors.primary, size: 20),
@@ -184,7 +184,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 )
               : null,
           filled: true,
-          fillColor: AppColors.surfaceVariant.withOpacity(0.5),
+          fillColor: AppColors.surfaceVariant.withValues(alpha: 0.5),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
           border: OutlineInputBorder(
@@ -372,7 +372,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         border: Border.all(color: item.isActive ? AppColors.cardBorder : Colors.white24, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -390,7 +390,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: _getCategoryColor(item.category).withOpacity(0.12),
+                    color: _getCategoryColor(item.category).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -419,7 +419,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: _getCategoryColor(item.category).withOpacity(0.1),
+                              color: _getCategoryColor(item.category).withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -467,7 +467,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                       margin: EdgeInsets.only(right: carType != CarType.values.last ? 6 : 0),
                       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant.withOpacity(0.5),
+                        color: AppColors.surfaceVariant.withValues(alpha: 0.5),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Column(
@@ -937,7 +937,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 3)),
+              BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 3)),
             ],
           ),
           child: Column(
@@ -976,7 +976,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF6366F1).withOpacity(0.08),
+                  color: const Color(0xFF6366F1).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -1007,7 +1007,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDC2626).withOpacity(0.08),
+                  color: const Color(0xFFDC2626).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -1047,7 +1047,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+              BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
             ],
           ),
           child: Row(
@@ -1105,7 +1105,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.cardBorder, width: 1.2),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 8, offset: const Offset(0, 2)),
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 2)),
                 ],
               ),
               child: Row(
@@ -1113,7 +1113,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4338CA).withOpacity(0.1),
+                      color: const Color(0xFF4338CA).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(PhosphorIconsRegular.magicWand, size: 18, color: Color(0xFF4338CA)),
@@ -1298,7 +1298,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+              BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
             ],
           ),
           child: Row(
@@ -1368,7 +1368,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
           width: item.isLowStock ? 1.4 : 1.2,
         ),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -1380,7 +1380,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F766E).withOpacity(0.1),
+                  color: const Color(0xFF0F766E).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(PhosphorIconsRegular.flask, size: 20, color: Color(0xFF0F766E)),
@@ -1410,7 +1410,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: item.isLowStock ? Colors.orange.withOpacity(0.15) : Colors.green.withOpacity(0.15),
+                      color: item.isLowStock ? Colors.orange.withValues(alpha: 0.15) : Colors.green.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -1717,7 +1717,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+              BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
             ],
           ),
           child: Row(
@@ -1784,7 +1784,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder, width: 1.2),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -1796,7 +1796,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFC2410C).withOpacity(0.1),
+                  color: const Color(0xFFC2410C).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(PhosphorIconsRegular.factory, size: 20, color: Color(0xFFC2410C)),
@@ -1823,7 +1823,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: _getConditionColor(asset.condition).withOpacity(0.15),
+                  color: _getConditionColor(asset.condition).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -2296,7 +2296,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.35), width: 1.2),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -2482,7 +2482,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: isSelected ? AppColors.liquidCyanNeon.withValues(alpha: 0.25) : Colors.black.withOpacity(0.35),
+            color: isSelected ? AppColors.liquidCyanNeon.withValues(alpha: 0.25) : Colors.black.withValues(alpha: 0.35),
             blurRadius: isSelected ? 16 : 10,
             offset: const Offset(0, 3),
           ),
@@ -2521,7 +2521,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
                             margin: EdgeInsets.only(right: type != CarType.values.last ? 6 : 0),
                             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceVariant.withOpacity(0.6),
+                              color: AppColors.surfaceVariant.withValues(alpha: 0.6),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(

@@ -5,7 +5,6 @@ import '../../features/booking_service/domain/models/bay_station.dart';
 import '../../features/booking_service/domain/models/car_type.dart';
 import '../../features/booking_service/domain/models/payment_info.dart';
 import '../../features/booking_service/domain/models/service_type.dart';
-import '../../features/booking_service/domain/models/wash_booking.dart';
 import '../../features/booking_service/domain/models/wash_package.dart';
 import '../../features/booking_service/domain/models/wash_status.dart';
 import '../../features/booking_service/presentation/state/app_state_notifier.dart';

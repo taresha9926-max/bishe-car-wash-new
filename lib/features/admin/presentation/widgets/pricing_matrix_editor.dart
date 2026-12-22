@@ -143,7 +143,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                 children: [
                   isMobile
                       ? Container(
-                          color: isSelected ? AppColors.primary.withOpacity(0.05) : Colors.transparent,
+                          color: isSelected ? AppColors.primary.withValues(alpha: 0.05) : Colors.transparent,
                           padding: const EdgeInsets.all(12),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,9 +201,9 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceVariant.withOpacity(0.6),
+                                          color: AppColors.surfaceVariant.withValues(alpha: 0.6),
                                           borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: AppColors.cardBorder.withOpacity(0.6)),
+                                          border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.6)),
                                         ),
                                         child: Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -237,7 +237,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                             });
                           },
                           child: Container(
-                            color: isSelected ? AppColors.primary.withOpacity(0.05) : Colors.transparent,
+                            color: isSelected ? AppColors.primary.withValues(alpha: 0.05) : Colors.transparent,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             child: Row(
                               children: [
@@ -287,9 +287,9 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceVariant.withOpacity(0.5),
+                                          color: AppColors.surfaceVariant.withValues(alpha: 0.5),
                                           borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: AppColors.cardBorder.withOpacity(0.5)),
+                                          border: Border.all(color: AppColors.cardBorder.withValues(alpha: 0.5)),
                                         ),
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
@@ -326,7 +326,7 @@ class _PricingMatrixEditorState extends State<PricingMatrixEditor> {
                       decoration: BoxDecoration(
                         color: AppColors.background,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.primary.withOpacity(0.25)),
+                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

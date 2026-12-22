@@ -111,7 +111,7 @@ class _SuperAdminDeleteDialogState extends State<SuperAdminDeleteDialog> {
                     _error = null;
                   });
                   final err = await widget.onDelete(_reason.text.trim());
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   if (err == null) {
                     Navigator.pop(context, true);
                   } else {

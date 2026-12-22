@@ -2394,7 +2394,34 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   FinancialTotals get todayTotals => totalsForDay();
   FinancialTotals get cashierTodayTotals => totalsForDay(scope: MoneyScope.cashier);
-  FinancialTotals get managerTodayTotals => totalsForDay(scope: MoneyScope.manager);
+  FinancialTotals get managerTodayTotals => totalsForDay(day: managerShiftDay, scope: MoneyScope.manager);
+
+  /// The Manager works until midnight, never after. Until he closes, his shift is the day
+  /// it started on: after midnight (until noon) an unclosed night shift of yesterday is
+  /// still his shift, and its closing counts for yesterday. Otherwise: today.
+  DateTime get managerShiftDay {
+    final now = DateTime.now();
+    if (StationTime.now().hour >= 12) return now;
+    final y = now.subtract(const Duration(days: 1));
+    if (isDateClosed(y, shiftType: 'night')) return now;
+    // Only when there is something of yesterday to close (his money, or cash the
+    // Cashier handed him yesterday).
+    final hisMoney = totalsForDay(day: y, scope: MoneyScope.manager).grossRevenue;
+    final handedToHim = _dailyFinancialClosings.any((c) =>
+        c.shiftType == 'day' &&
+        c.handoverMethod == 'manager_otp' &&
+        c.isHandoverAccepted &&
+        c.cashRemaining > 0 &&
+        StationTime.isSameDay(c.closingDate, y));
+    return (hisMoney > 0 || handedToHim) ? y : now;
+  }
+
+  /// True after midnight while yesterday's night shift is still open (see [managerShiftDay]).
+  bool get managerYesterdayShiftOpen => !StationTime.isSameDay(managerShiftDay, DateTime.now());
+
+  /// From 23:00 until the night shift is closed: the Manager is reminded to close.
+  bool get managerCloseBeforeMidnightWarning =>
+      StationTime.now().hour >= 23 && !isTodayNightShiftClosed;
 
   /// Shares of the washers on duty today, in % as set by the admin (seniority tiers).
   /// When this is not 100, the admin sees a warning and the shares are scaled to 100%.
@@ -2569,11 +2596,6 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   /// The month's house rent entered by the Admin (0 until entered).
   double get monthlyFacilityRentETB => monthExpenseAmount(MonthlyExpense.rent) / payrollMonthsInRange;
 
-  bool _isCashierBooking(WashBooking b) {
-    final role = (b.payment.collectedByRole ?? '').toLowerCase();
-    if (role == 'operationalmanager' || role == 'manager') return false;
-    return true;
-  }
 
   bool _isManagerBooking(WashBooking b) {
     final role = (b.payment.collectedByRole ?? '').toLowerCase();
@@ -2585,9 +2607,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     return role == 'operationalmanager' || role == 'manager';
   }
 
-  bool _isCashierShower(ShowerRecord s) => !_isManagerRoleStr(s.recordedByRole);
 
-  bool _isManagerShower(ShowerRecord s) => _isManagerRoleStr(s.recordedByRole);
 
   bool _isSameDay(DateTime a, DateTime b) => StationTime.isSameDay(a, b);
 
@@ -4392,7 +4412,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   bool get isTodayClosed => isDateClosed(DateTime.now());
   bool get isTodayDayShiftClosed => isDateClosed(DateTime.now(), shiftType: 'day');
-  bool get isTodayNightShiftClosed => isDateClosed(DateTime.now(), shiftType: 'night');
+  bool get isTodayNightShiftClosed => isDateClosed(managerShiftDay, shiftType: 'night');
 
   DailyFinancialClosing? get pendingCashierHandover {
     final now = DateTime.now();
@@ -4590,7 +4610,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   }
 
   double get managerCarriedCashETB {
-    final now = DateTime.now();
+    final now = managerShiftDay;
     for (final c in _dailyFinancialClosings) {
       if (c.shiftType == 'day' &&
           c.handoverMethod == 'manager_otp' &&
@@ -4645,7 +4665,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   /// Role-specific physical cash in Operational Manager custody.
   double get managerCustodyCashETB {
-    final now = DateTime.now();
+    final now = managerShiftDay;
     final dayClosing = latestDayClosing;
     for (final c in _dailyFinancialClosings) {
       if (c.shiftType == 'night' &&
@@ -5200,7 +5220,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   /// Digital payments of one desk for one day, as checked at shift closing.
   DigitalCheckSummary digitalCheckForDesk({required bool manager, DateTime? day}) {
-    final target = day ?? DateTime.now();
+    final target = day ?? (manager ? managerShiftDay : DateTime.now());
     final scope = manager ? MoneyScope.manager : MoneyScope.cashier;
     final entries = digitalPaymentEntries.where((e) =>
         FinancialTotalsService.inScope(scope, e.collectedByRole) && StationTime.isSameDay(e.at, target));
@@ -5304,7 +5324,6 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     bool includeHeldCash = false,
   }) async {
     final now = DateTime.now();
-    final paidToday = _bookings.where((b) => _isBookingPaidOnDate(b, now)).toList();
 
     final openArrivedSnapshot = List<WashBooking>.from(openArrivedQueueBookings);
     final isEndOfBusinessDay = shiftType == 'night' || handoverMethod != 'manager_otp';
@@ -5340,7 +5359,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     // Record any commission not yet recorded (e.g. a price edited after payment).
     autoRecordDeskCommission(isManager ? managerDesk : cashierDesk, by: cashierName);
     // Same numbers as every screen: FinancialTotalsService for this shift's role, today.
-    final t = totalsForDay(scope: isManager ? MoneyScope.manager : MoneyScope.cashier);
+    // The Manager's shift day: yesterday when he closes after midnight (counts for yesterday).
+    final shiftDay = isManager ? managerShiftDay : now;
+    final lateClosing = !StationTime.isSameDay(shiftDay, now);
+    final t = totalsForDay(day: shiftDay, scope: isManager ? MoneyScope.manager : MoneyScope.cashier);
 
     final carpetRev = t.carpetRevenue;
     final showerRev = t.showerRevenue;
@@ -5463,7 +5485,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
     // Digital payments must be confirmed by the account owners. Closing is still allowed,
     // but any gap is written on the closing (with the reason) and the Admin is alerted.
-    final digitalCheck = digitalCheckForDesk(manager: isManager, day: now);
+    final digitalCheck = digitalCheckForDesk(manager: isManager, day: shiftDay);
     String? digitalWarning;
     if (digitalCheck.hasMismatch) {
       final reason = digitalCheckReason?.trim();
@@ -5477,8 +5499,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     ].join(' • ');
 
     final closing = DailyFinancialClosing(
-      id: 'closing-${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}-$shiftType',
-      closingDate: now,
+      id: 'closing-${shiftDay.year}-${shiftDay.month.toString().padLeft(2, '0')}-${shiftDay.day.toString().padLeft(2, '0')}-$shiftType',
+      // A night closing done after midnight is yesterday's closing.
+      closingDate: lateClosing ? DateTime(shiftDay.year, shiftDay.month, shiftDay.day, 23, 59) : now,
       closedAt: now,
       cashierName: cashierName,
       grossRevenue: gross,
@@ -5521,9 +5544,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     );
 
     _dailyFinancialClosings.removeWhere((c) =>
-        c.closingDate.year == now.year &&
-        c.closingDate.month == now.month &&
-        c.closingDate.day == now.day &&
+        c.closingDate.year == shiftDay.year &&
+        c.closingDate.month == shiftDay.month &&
+        c.closingDate.day == shiftDay.day &&
         c.shiftType == shiftType);
     _dailyFinancialClosings.insert(0, closing);
 
@@ -6469,6 +6492,13 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
           _bays = await _repository.getBays();
           notifyListeners();
         }
+      }
+
+      // Once a station day: cars left unfinished before midnight move to this morning.
+      final stationToday = StationTime.dayOf(DateTime.now());
+      if (_lastMidnightSweepDay != stationToday && _bookings.isNotEmpty && _repository.currentStaffSession != null && !_isTestEnvironment()) {
+        _lastMidnightSweepDay = stationToday;
+        if (await postponeUnfinishedFromEarlierDays() > 0) notifyListeners();
       }
 
       bool needRefreshClosings = force;
@@ -7505,6 +7535,70 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       relatedEntityId: bookingId,
     );
     return _bookings.where((b) => b.id == bookingId).firstOrNull;
+  }
+
+  /// Cars of an earlier station day that were not finished and paid by midnight move to
+  /// this morning's queue (postponed, reason "Not finished before midnight"). Runs once a
+  /// day on any desk or Admin device that is open (the first one does it; it is safe to
+  /// run twice). Not-yet-arrived online bookings are left to their own no-show rule.
+  /// Returns how many cars were moved.
+  Future<int> postponeUnfinishedFromEarlierDays() async {
+    if (_currentRole != UserRole.cashier && _currentRole != UserRole.manager && _currentRole != UserRole.admin) {
+      return 0;
+    }
+    final now = DateTime.now();
+    final today = StationTime.dayOf(now);
+    final morning = StationTime.startOfDayUtc(today).add(const Duration(hours: 8)).toLocal();
+    final moving = _bookings.where((b) {
+      if (b.status == WashStatus.cancelled) return false;
+      final done = b.status == WashStatus.completed || b.status == WashStatus.readyForPickup;
+      if (done && b.payment.isPaid) return false;
+      if (b.isOnlineBooking && b.status == WashStatus.pending) return false; // not arrived yet
+      // Booked for later (a future time): not a car of an earlier day.
+      if (b.scheduledTime != null && !b.isPostponed && b.scheduledTime!.isAfter(now)) return false;
+      final since = b.isPostponed ? (b.postponedAt ?? b.createdAt) : b.createdAt;
+      return StationTime.dayOf(since).isBefore(today);
+    }).toList();
+    var moved = 0;
+    for (final b in moving) {
+      try {
+        await _repository.postponeBooking(
+          bookingId: b.id,
+          nextScheduledTime: morning,
+          reason: tr('postponedMidnightReason'),
+          postponedByRole: 'Station (midnight)',
+        );
+        moved++;
+      } catch (e) {
+        debugPrint('Midnight postpone failed for ${b.id}: $e');
+      }
+    }
+    if (moved > 0) {
+      logStaffAction(
+        staffName: activeStaffFullName ?? currentRole.displayName,
+        role: currentRole,
+        category: StaffActionCategory.washStatusUpdate,
+        title: 'Not finished before midnight: $moved car(s) moved to this morning',
+        stepTrail: [for (final b in moving.take(10)) '${b.licensePlate} • ${b.status.name}${b.payment.isPaid ? ' • paid' : ''}'],
+      );
+      await _refreshBookingsAndBays();
+    }
+    return moved;
+  }
+
+  DateTime? _lastMidnightSweepDay;
+
+  /// Before a closing: read this day's cars and money again from the server, so a phone
+  /// that missed a change (or still holds deleted records) cannot save wrong totals.
+  Future<void> refreshBeforeClosing() async {
+    if (_repository.currentStaffSession == null) return;
+    try {
+      await _loadBookings();
+      await _reloadChangedAreas({'money', 'desk_cards'});
+    } catch (e) {
+      debugPrint('Refresh before closing failed: $e');
+    }
+    notifyListeners();
   }
 
   /// Cashier hands over an unfinished arrived vehicle to Operational Manager for Night Shift continuation

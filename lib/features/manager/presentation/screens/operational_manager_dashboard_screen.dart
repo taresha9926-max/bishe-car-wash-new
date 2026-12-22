@@ -120,6 +120,14 @@ class _OperationalManagerDashboardScreenState
                         ),
                         _buildHandoverStatusBanners(context, state, isMobile),
                         const ClosingSyncWarningBanner(),
+                        // The Manager never works after midnight: reminder from 23:00, and
+                        // after midnight an open night shift of yesterday to close.
+                        if (state.managerYesterdayShiftOpen == true)
+                          _midnightBanner(state.tr('managerCloseYesterdayBanner'), Colors.redAccent,
+                              const ValueKey('manager_close_yesterday'))
+                        else if (state.managerCloseBeforeMidnightWarning == true)
+                          _midnightBanner(state.tr('managerCloseBeforeMidnightBanner'), Colors.orangeAccent,
+                              const ValueKey('manager_close_before_midnight')),
                         SoftSwitcher(
                           childKey: '$_selectedTabIndex-${state.stationDeskDivision}',
                           child: SizedBox(
@@ -200,6 +208,23 @@ class _OperationalManagerDashboardScreenState
   // ===========================================================================
   // TOP BANNERS: INDEPENDENT CASHIER OTP VERIFICATION & ADMIN NIGHT OTP
   // ===========================================================================
+
+  Widget _midnightBanner(String text, Color color, Key key) => Container(
+        key: key,
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: color.withValues(alpha: 0.7)),
+        ),
+        child: Row(children: [
+          Icon(Icons.nightlight_round, color: color, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12.5))),
+        ]),
+      );
 
   Widget _buildHandoverStatusBanners(BuildContext context, dynamic state, bool isMobile) {
     final pendingCashier = state.pendingCashierHandover;

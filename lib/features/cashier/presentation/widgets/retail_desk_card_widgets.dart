@@ -13,9 +13,9 @@ class RetailDeskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    String t(String k) => state.tr(k) as String;
-    final desk = (state.currentRole as UserRole) == UserRole.manager ? 'manager' : 'cashier';
-    final lines = (state.retailDeskLinesOf(desk) as List<RetailDeskLine>).where((l) => !l.isConfirmed).toList();
+    String t(String k) => state.tr(k);
+    final desk = (state.currentRole) == UserRole.manager ? 'manager' : 'cashier';
+    final lines = (state.retailDeskLinesOf(desk)).where((l) => !l.isConfirmed).toList();
     if (lines.isEmpty) return const SizedBox.shrink();
     final waiting = lines.where((l) => l.status == RetailDeskLine.issued).toList();
     final onCard = lines.where((l) => l.isSigned).toList();
@@ -48,7 +48,7 @@ class RetailDeskCard extends StatelessWidget {
                     FilledButton(
                       key: Key('retail_sign_${l.id}'),
                       onPressed: () async {
-                        final ok = await state.signRetailLine(l.id) as bool;
+                        final ok = await state.signRetailLine(l.id);
                         if (ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                             content: Text(t('rdSigned')),
@@ -124,8 +124,8 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    String t(String k) => state.tr(k) as String;
-    final desk = (state.currentRole as UserRole) == UserRole.manager ? 'manager' : 'cashier';
+    String t(String k) => state.tr(k);
+    final desk = (state.currentRole) == UserRole.manager ? 'manager' : 'cashier';
     final open = (state.retailLinesToCount(desk) as List).cast<RetailDeskLine>();
     if (open.isEmpty) return const SizedBox.shrink();
     // The Storekeeper counts what comes back when she makes the code; until then there is nothing to confirm.
@@ -193,8 +193,8 @@ class _RetailCardConfirmSectionState extends State<RetailCardConfirmSection> {
                 onPressed: !counted
                     ? null
                     : () async {
-                  final ok = await state.confirmRetailCard(enteredOtp: _otp.text) as bool;
-                  if (!mounted) return;
+                  final ok = await state.confirmRetailCard(enteredOtp: _otp.text);
+                  if (!context.mounted) return;
                   setState(() => _wrong = !ok);
                   widget.onConfirmedChanged?.call(ok);
                   if (ok) {

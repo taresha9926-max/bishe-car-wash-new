@@ -198,7 +198,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
         const SizedBox(height: 12),
         // Leaving: give all my unpaid cars to the other desk at once.
         Builder(builder: (_) {
-          final mine = state.myDesk as String?;
+          final mine = state.myDesk;
           if (mine == null) return const SizedBox.shrink();
           final count = (state.unpaidCarsOfDesk(mine) as List).length;
           if (count == 0) return const SizedBox.shrink();
@@ -217,13 +217,13 @@ class _StationQueueTabState extends State<StationQueueTab> {
                       style: const TextStyle(color: Colors.white),
                     ),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(state.tr('cancel') as String)),
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(state.tr('cancel'))),
                       FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('✓')),
                     ],
                   ),
                 );
                 if (ok != true) return;
-                final n = await state.transferMyUnpaidCarsToOtherDesk() as int;
+                final n = await state.transferMyUnpaidCarsToOtherDesk();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text('$n • ${state.tr(mine == 'cashier' ? 'carTransferredToManager' : 'carTransferredToCashier')}'),
@@ -346,7 +346,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                         ]).toList(),
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(AppStateProvider.read(context).tr('queueExportedCsv') as String), duration: Duration(seconds: 2)),
+                        SnackBar(content: Text(AppStateProvider.read(context).tr('queueExportedCsv')), duration: Duration(seconds: 2)),
                       );
                     },
             ),
@@ -417,7 +417,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: isCarpet ? const Color(0xFF7C3AED) : AppColors.primary,
                           side: BorderSide(
-                            color: (isCarpet ? const Color(0xFF7C3AED) : AppColors.primary).withOpacity(0.5),
+                            color: (isCarpet ? const Color(0xFF7C3AED) : AppColors.primary).withValues(alpha: 0.5),
                           ),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -562,7 +562,6 @@ class _StationQueueTabState extends State<StationQueueTab> {
     final langCode = state.currentLang as String;
     final bayLabel = b.assignedBay != null ? b.assignedBay!.localizedName(langCode) : state.tr('unassignedBay');
     final washerLabel = b.assignedWasherName != null && b.assignedWasherName!.isNotEmpty ? ' • ${b.assignedWasherName}' : '';
-    final isExpanded = !widget.isMobile || _expandedOrderIds.contains(b.id) || _isPayReady(b);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -571,18 +570,18 @@ class _StationQueueTabState extends State<StationQueueTab> {
         color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _isPayReady(b) ? AppColors.cashGreen.withOpacity(0.65) : AppColors.cardBorder,
+          color: _isPayReady(b) ? AppColors.cashGreen.withValues(alpha: 0.65) : AppColors.cardBorder,
           width: _isPayReady(b) ? 1.6 : 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
           if (_isPayReady(b))
             BoxShadow(
-              color: AppColors.cashGreen.withOpacity(0.18),
+              color: AppColors.cashGreen.withValues(alpha: 0.18),
               blurRadius: 12,
               offset: const Offset(0, 2),
             ),
@@ -704,7 +703,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: b.status.color.withOpacity(0.12),
+                          color: b.status.color.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -882,7 +881,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: Colors.redAccent),
                   ),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.redAccent.withOpacity(0.6)),
+                    side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.6)),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -921,7 +920,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.08),
+                      color: AppColors.primary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
@@ -1015,7 +1014,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.statusCompleted.withOpacity(0.1),
+        color: AppColors.statusCompleted.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -1051,7 +1050,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: neutral ? AppColors.surfaceVariant : color.withOpacity(0.11),
+        color: neutral ? AppColors.surfaceVariant : color.withValues(alpha: 0.11),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(

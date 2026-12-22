@@ -13,7 +13,6 @@ import '../../../../core/widgets/language_switcher_action.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../admin/domain/models/bank_deposit_record.dart';
 import '../../../admin/domain/models/daily_financial_closing.dart';
-import '../../domain/models/payment_info.dart';
 import '../state/app_state_provider.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 import 'package:bishe_car_wash/core/utils/date_formatter.dart';
@@ -153,7 +152,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     final retailRevenue = totals.retailRevenue;
     final retailCount = totals.retailItems;
     final retailCogs = totals.retailCost;
-    final directBankCredits = (_periodFilter == FinancialReportFilter.today) ? (state.todayDirectBankCreditsETB as double) : 0.0;
+    final directBankCredits = (_periodFilter == FinancialReportFilter.today) ? (state.todayDirectBankCreditsETB) : 0.0;
 
     // Sales only: tips belong to the washers (listed on their own line).
     final grossRevenue = totals.grossRevenue - totals.tips;
@@ -163,8 +162,8 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
     // Commission only (tips are already left out of the sales above).
     final commissionDeducted = totals.commissionPool;
     final netStationProfit = (grossRevenue - vatDeducted) - commissionDeducted - retailCogs;
-    final vatLabel = state.tr('vatDeduction15Label') as String;
-    final washersLabel = state.tr('kpiWasherCommission') as String;
+    final vatLabel = state.tr('vatDeduction15Label');
+    final washersLabel = state.tr('kpiWasherCommission');
 
     final periodPettyCash = totals.pettyCash;
     final periodSupplies = state.stockTransactions
@@ -685,7 +684,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant.withOpacity(0.4),
+                        color: AppColors.surfaceVariant.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.cardBorder, width: 0.8),
                       ),
@@ -699,7 +698,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary.withOpacity(0.12),
+                                  color: AppColors.primary.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text('${c.shiftType.toUpperCase()} • ${c.cashierName}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary)),
@@ -813,7 +812,7 @@ class _FinancialReportsViewState extends State<FinancialReportsView> {
                       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant.withOpacity(0.4),
+                        color: AppColors.surfaceVariant.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.cardBorder, width: 0.8),
                       ),

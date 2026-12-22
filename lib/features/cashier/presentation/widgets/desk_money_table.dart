@@ -20,7 +20,7 @@ class DeskMoneyTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    final lang = state.currentLang as String;
+    final lang = state.currentLang;
     final list = rows.where((r) => r.isCash != digital).toList();
     final total = list.fold<double>(0, (s, r) => s + r.amount);
 

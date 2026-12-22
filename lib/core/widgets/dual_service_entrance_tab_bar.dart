@@ -32,7 +32,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         duoIcon: PhosphorIconsDuotone.car,
         accent: const Color(0xFF22D3EE),
         // Like showers and shop sales: what this desk did today (paid cars).
-        badgeCount: state.myDeskTodayTotals.carsWashed as int,
+        badgeCount: state.myDeskTodayTotals.carsWashed,
         // Cars still open (in the queue, washing, or waiting for payment): a small second badge.
         waitingCount: state.bookings
             .where((b) => !b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
@@ -46,7 +46,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.rug,
         duoIcon: PhosphorIconsDuotone.rug,
         accent: const Color(0xFF7C3AED),
-        badgeCount: state.myDeskTodayTotals.carpetsCleaned as int,
+        badgeCount: state.myDeskTodayTotals.carpetsCleaned,
         waitingCount: state.bookings
             .where((b) => b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
             .length,
@@ -59,7 +59,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.shower,
         duoIcon: PhosphorIconsDuotone.shower,
         accent: const Color(0xFF0EA5E9),
-        badgeCount: state.myDeskTodayTotals.showerUsers as int,
+        badgeCount: state.myDeskTodayTotals.showerUsers,
       ),
       _ServiceCardConfig(
         key: const ValueKey('desk_service_card_retail'),
@@ -69,7 +69,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.shoppingBag,
         duoIcon: PhosphorIconsDuotone.shoppingBag,
         accent: const Color(0xFFD97706),
-        badgeCount: state.myDeskTodayTotals.retailItems as int,
+        badgeCount: state.myDeskTodayTotals.retailItems,
       ),
     ];
 

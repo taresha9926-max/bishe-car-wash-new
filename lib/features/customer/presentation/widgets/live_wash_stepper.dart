@@ -147,10 +147,10 @@ class LiveWashStepper extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                   decoration: BoxDecoration(
                     color: isDone
-                        ? AppColors.statusCompleted.withOpacity(0.15)
+                        ? AppColors.statusCompleted.withValues(alpha: 0.15)
                         : (isCurrent
-                            ? AppColors.liquidCyanNeon.withOpacity(0.15)
-                            : Colors.white.withOpacity(0.06)),
+                            ? AppColors.liquidCyanNeon.withValues(alpha: 0.15)
+                            : Colors.white.withValues(alpha: 0.06)),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(

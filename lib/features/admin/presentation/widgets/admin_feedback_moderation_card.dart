@@ -58,7 +58,7 @@ class _AdminFeedbackModerationCardState extends State<AdminFeedbackModerationCar
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withOpacity(0.14),
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(PhosphorIconsRegular.chatCircleText, color: Color(0xFFD97706), size: 20),
@@ -109,7 +109,7 @@ class _AdminFeedbackModerationCardState extends State<AdminFeedbackModerationCar
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.primary : AppColors.surfaceVariant.withOpacity(0.6),
+                        color: selected ? AppColors.primary : AppColors.surfaceVariant.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(9),
                       ),
                       alignment: Alignment.center,
@@ -136,7 +136,7 @@ class _AdminFeedbackModerationCardState extends State<AdminFeedbackModerationCar
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceVariant.withOpacity(0.4),
+                color: AppColors.surfaceVariant.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -150,7 +150,7 @@ class _AdminFeedbackModerationCardState extends State<AdminFeedbackModerationCar
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant.withOpacity(0.45),
+                    color: AppColors.surfaceVariant.withValues(alpha: 0.45),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.cardBorder),
                   ),

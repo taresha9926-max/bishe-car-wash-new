@@ -10,7 +10,6 @@ import '../../../auth_roles/presentation/widgets/role_auth_dialog.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../widgets/ad_video_showcase_card.dart';
 import '../widgets/customer_feedback_sheet.dart';
-import '../widgets/welcome_service_carousel_banner.dart';
 
 class WelcomeScreen extends StatefulWidget {
   final VoidCallback? onEnterCustomer;
@@ -163,7 +162,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
       leading: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.15),
+          color: color.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, color: color, size: 20),
@@ -269,14 +268,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(PhosphorIconsRegular.lock, size: 14, color: Colors.white.withOpacity(0.40)),
+                                Icon(PhosphorIconsRegular.lock, size: 14, color: Colors.white.withValues(alpha: 0.40)),
                                 const SizedBox(width: 5),
                                 Text(
                                   'Staff',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white.withOpacity(0.45),
+                                    color: Colors.white.withValues(alpha: 0.45),
                                     letterSpacing: 0.2,
                                   ),
                                 ),
@@ -360,7 +359,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                                       Container(
                                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                                         decoration: BoxDecoration(
-                                                          color: const Color(0xFF2563EB).withOpacity(0.12),
+                                                          color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                                                           borderRadius: BorderRadius.circular(6),
                                                         ),
                                                         child: Text(
@@ -474,7 +473,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                                     decoration: BoxDecoration(
-                                                      color: const Color(0xFF2563EB).withOpacity(0.12),
+                                                      color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                                                       borderRadius: BorderRadius.circular(6),
                                                     ),
                                                     child: Text(
@@ -593,7 +592,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                       Container(
                                         padding: const EdgeInsets.all(9),
                                         decoration: BoxDecoration(
-                                          color: AppColors.statusPending.withOpacity(0.12),
+                                          color: AppColors.statusPending.withValues(alpha: 0.12),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: const Icon(PhosphorIconsRegular.mapPin, size: 22, color: AppColors.statusPending),
@@ -619,7 +618,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.green.withOpacity(0.1),
+                                                    color: Colors.green.withValues(alpha: 0.1),
                                                     borderRadius: BorderRadius.circular(6),
                                                   ),
                                                   child: Text(
@@ -662,7 +661,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                   Container(
                                     padding: const EdgeInsets.all(9),
                                     decoration: BoxDecoration(
-                                      color: AppColors.statusPending.withOpacity(0.12),
+                                      color: AppColors.statusPending.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: const Icon(PhosphorIconsRegular.mapPin, size: 22, color: AppColors.statusPending),
@@ -690,7 +689,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                               decoration: BoxDecoration(
-                                                color: Colors.green.withOpacity(0.1),
+                                                color: Colors.green.withValues(alpha: 0.1),
                                                 borderRadius: BorderRadius.circular(6),
                                               ),
                                               child: Text(
@@ -763,7 +762,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
         style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 12 : 13, color: const Color(0xFF92400E)),
       ),
       style: OutlinedButton.styleFrom(
-        backgroundColor: const Color(0xFFFEF3C7).withOpacity(0.55),
+        backgroundColor: const Color(0xFFFEF3C7).withValues(alpha: 0.55),
         side: const BorderSide(color: Color(0xFFF59E0B), width: 1.2),
         padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 14, vertical: compact ? 12 : 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

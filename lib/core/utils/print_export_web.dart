@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:html' as html;
+// Web only (the app is built for the web); the test VM has no dart:js_util.
+// ignore: uri_does_not_exist
 import 'dart:js_util' as js_util;
 
 void downloadFile(String filename, String content, String mimeType) {

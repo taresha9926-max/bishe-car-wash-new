@@ -85,7 +85,7 @@ class _ServicePromoBannerState extends State<ServicePromoBanner> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: promo.gradient.first.withOpacity(0.25),
+                      color: promo.gradient.first.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -103,7 +103,7 @@ class _ServicePromoBannerState extends State<ServicePromoBanner> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
@@ -133,7 +133,7 @@ class _ServicePromoBannerState extends State<ServicePromoBanner> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.9),
+                                color: Colors.white.withValues(alpha: 0.9),
                                 fontSize: 12,
                               ),
                             ),
@@ -144,7 +144,7 @@ class _ServicePromoBannerState extends State<ServicePromoBanner> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
+                          color: Colors.white.withValues(alpha: 0.18),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(promo.icon, color: Colors.white, size: 28),

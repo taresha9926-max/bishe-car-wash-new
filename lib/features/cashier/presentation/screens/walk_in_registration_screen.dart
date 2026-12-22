@@ -64,8 +64,6 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
   final _negotiatedPriceController = TextEditingController();
   List<StaffMember> _selectedWashers = [];
 
-  bool _isPaidNow = false;
-  PaymentMethod _paymentMethod = PaymentMethod.cash;
   bool _isSubmitting = false;
 
   bool get _isArrival => widget.arrivingBooking != null;
@@ -169,8 +167,8 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
     }
 
     final baseWashSuggested = _baseCarWashSuggested(state);
-    final carDeliveryFee = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false) as double;
-    final carpetDeliveryFee = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: true) as double;
+    final carDeliveryFee = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false);
+    final carpetDeliveryFee = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: true);
     final suggestedServicesTotal = baseWashSuggested + carDeliveryFee;
     final enteredNegotiated = double.tryParse(_negotiatedPriceController.text.trim());
     final effectiveWashPrice = enteredNegotiated ?? suggestedServicesTotal;
@@ -441,7 +439,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 6),
                       decoration: BoxDecoration(
-                        color: isChecked ? AppColors.primary.withOpacity(0.18) : const Color(0xFF111827),
+                        color: isChecked ? AppColors.primary.withValues(alpha: 0.18) : const Color(0xFF111827),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: isChecked ? AppColors.liquidCyanNeon : AppColors.cardBorder,
@@ -531,7 +529,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primary.withOpacity(0.18) : const Color(0xFF111827),
+                          color: isSelected ? AppColors.primary.withValues(alpha: 0.18) : const Color(0xFF111827),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isSelected ? AppColors.liquidCyanNeon : AppColors.cardBorder,
@@ -633,7 +631,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: _carpetType == 'type_a' ? const Color(0xFF6366F1).withOpacity(0.20) : const Color(0xFF111827),
+                            color: _carpetType == 'type_a' ? const Color(0xFF6366F1).withValues(alpha: 0.20) : const Color(0xFF111827),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _carpetType == 'type_a' ? const Color(0xFF818CF8) : AppColors.cardBorder,
@@ -683,7 +681,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: _carpetType == 'type_b' ? const Color(0xFFDC2626).withOpacity(0.20) : const Color(0xFF111827),
+                            color: _carpetType == 'type_b' ? const Color(0xFFDC2626).withValues(alpha: 0.20) : const Color(0xFF111827),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _carpetType == 'type_b' ? const Color(0xFFF87171) : AppColors.cardBorder,
@@ -789,7 +787,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF6366F1).withOpacity(0.08),
+                          color: const Color(0xFF6366F1).withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -843,7 +841,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                           margin: EdgeInsets.only(right: bay != BayType.values.last ? 8 : 0),
                           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                           decoration: BoxDecoration(
-                            color: isSelected ? bay.color.withOpacity(0.20) : const Color(0xFF111827),
+                            color: isSelected ? bay.color.withValues(alpha: 0.20) : const Color(0xFF111827),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: isSelected ? bay.color : AppColors.cardBorder,
@@ -952,7 +950,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
     setState(() => _isSubmitting = true);
     try {
       final presetTotal = _baseCarWashSuggested(state) +
-          (state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false) as double);
+          (state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false));
       final price = double.tryParse(_negotiatedPriceController.text.trim()) ?? presetTotal;
       final services = _useCustomChecklist
           ? (state.activeServiceItems as List)
@@ -976,7 +974,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         bay: _bayType,
         washers: _selectedWashers,
       );
-      if (mounted) {
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: AppColors.statusCompleted,
@@ -988,14 +986,14 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         Navigator.pop(context, true);
       }
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         final msg = e is StateError ? e.message : '${state.tr('bookingFailedPrefix')}: $e';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(backgroundColor: Colors.redAccent, duration: const Duration(seconds: 8), content: Text(msg)),
         );
       }
     } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      if (context.mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -1009,7 +1007,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
     try {
       final effectivePackage = _package ?? (state.packages.isNotEmpty ? state.packages.first : null);
       if (effectivePackage == null) return;
-      final carpetAddon = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: true) as double;
+      final carpetAddon = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: true);
       final calculatedCarpetPrice = _calculateCarpetPrice(
         _carpetType == 'type_b' ? state.carpetTypeBPricePerSqM : state.carpetTypeAPricePerSqM,
         addonFee: carpetAddon,
@@ -1026,7 +1024,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
       }
 
       final baseSuggested = _baseCarWashSuggested(state);
-      final carAddon = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false) as double;
+      final carAddon = state.getDeliveryAddonFee(_carpetDeliveryMethod, isCarpet: false);
       final suggestedServicesTotal = baseSuggested + carAddon;
       final negotiatedPrice = double.tryParse(_negotiatedPriceController.text.trim()) ?? suggestedServicesTotal;
       final selectedServiceNames = _useCustomChecklist
@@ -1066,7 +1064,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         await state.sendCarpetRegistrationSms(booking);
       }
 
-      if (mounted) {
+      if (context.mounted) {
         final label = _isCarpetMode
             ? state.tr('carpetOrderRegistered').replaceAll('{tag}', booking.licensePlate)
             : state.tr('gateEntryRegistered')
@@ -1090,7 +1088,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      if (mounted) {
+      if (context.mounted) {
         // A refused booking is reported clearly (trilingual), never silently kept.
         final msg = (e is StateError && e.message == 'bookingNotSavedServer')
             ? state.tr('bookingNotSavedServer')
@@ -1100,7 +1098,7 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      if (context.mounted) setState(() => _isSubmitting = false);
     }
   }
 }

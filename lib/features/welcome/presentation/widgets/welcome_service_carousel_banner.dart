@@ -219,7 +219,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.22),
+            color: AppColors.primary.withValues(alpha: 0.22),
             blurRadius: 14,
             offset: const Offset(0, 5),
           ),
@@ -289,9 +289,9 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: slide.badgeColor.withOpacity(0.2),
+                                      color: slide.badgeColor.withValues(alpha: 0.2),
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: slide.badgeColor.withOpacity(0.55), width: 1),
+                                      border: Border.all(color: slide.badgeColor.withValues(alpha: 0.55), width: 1),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -319,7 +319,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.12),
+                                    color: Colors.white.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(5),
                                   ),
                                   child: Text(
@@ -361,7 +361,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: isMobile ? 10.5 : 11.5,
-                                color: Colors.white.withOpacity(0.92),
+                                color: Colors.white.withValues(alpha: 0.92),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -381,7 +381,7 @@ class _WelcomeServiceCarouselBannerState extends State<WelcomeServiceCarouselBan
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.35),
+                  color: Colors.black.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(

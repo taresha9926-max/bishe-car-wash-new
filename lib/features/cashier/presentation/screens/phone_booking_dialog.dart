@@ -119,8 +119,8 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
     }
 
     final carpetRate = state.getCarpetPricePerSqM(_carpetType, _serviceType);
-    final carpetAddonFee = state.getDeliveryAddonFee(_serviceType, isCarpet: true) as double;
-    final carAddonFee = state.getDeliveryAddonFee(_serviceType, isCarpet: false) as double;
+    final carpetAddonFee = state.getDeliveryAddonFee(_serviceType, isCarpet: true);
+    final carAddonFee = state.getDeliveryAddonFee(_serviceType, isCarpet: false);
     final carpetPrice = (_carpetArea * carpetRate) + carpetAddonFee;
     final baseWashSuggested = _baseWashSuggested(state);
     final suggestedServicesTotal = baseWashSuggested + carAddonFee;
@@ -146,7 +146,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: (_isCarpetMode ? const Color(0xFF7C3AED) : AppColors.primary).withOpacity(0.1),
+                      color: (_isCarpetMode ? const Color(0xFF7C3AED) : AppColors.primary).withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -240,7 +240,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                 child: Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: _carpetType == 'type_a' ? const Color(0xFF7C3AED).withOpacity(0.18) : const Color(0xFF1E293B),
+                                    color: _carpetType == 'type_a' ? const Color(0xFF7C3AED).withValues(alpha: 0.18) : const Color(0xFF1E293B),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: _carpetType == 'type_a' ? const Color(0xFFA78BFA) : AppColors.cardBorder,
@@ -272,7 +272,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                                 child: Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: _carpetType == 'type_b' ? const Color(0xFF7C3AED).withOpacity(0.18) : const Color(0xFF1E293B),
+                                    color: _carpetType == 'type_b' ? const Color(0xFF7C3AED).withValues(alpha: 0.18) : const Color(0xFF1E293B),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: _carpetType == 'type_b' ? const Color(0xFFA78BFA) : AppColors.cardBorder,
@@ -343,7 +343,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF7C3AED).withOpacity(0.08),
+                            color: const Color(0xFF7C3AED).withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
@@ -710,7 +710,7 @@ class _PhoneBookingDialogState extends State<PhoneBookingDialog> {
   }) {
     final selected = _serviceType == type;
     final state = AppStateProvider.of(context);
-    final addonFee = state.getDeliveryAddonFee(type, isCarpet: _isCarpetMode) as double;
+    final addonFee = state.getDeliveryAddonFee(type, isCarpet: _isCarpetMode);
     return InkWell(
       onTap: () => setState(() {
         _serviceType = type;

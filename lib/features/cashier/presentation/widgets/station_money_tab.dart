@@ -50,9 +50,8 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    final undepositedCash = state.undepositedCashTodayETB;
-    final cashierDrawerCash = state.cashierDrawerBalanceETB as double;
-    final managerCustodyCash = state.managerCustodyCashETB as double;
+    final cashierDrawerCash = state.cashierDrawerBalanceETB;
+    final managerCustodyCash = state.managerCustodyCashETB;
     final activeDrawerCash = widget.isManager
         ? managerCustodyCash
         : cashierDrawerCash;
@@ -391,7 +390,6 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
     final deskTotals = widget.isManager ? state.managerTodayTotals : state.cashierTodayTotals;
     final methodRevenue = deskTotals.byMethod as Map<PaymentMethod, double>;
     final methodCounts = deskTotals.countByMethod as Map<PaymentMethod, int>;
-    final undepositedCash = state.undepositedCashTodayETB as double;
     // The Manager also holds the cash the day cashier handed over with the OTP.
     final handoverCash = widget.isManager ? (state.managerCarriedCashETB as double) : 0.0;
     final cashRevenue = (methodRevenue[PaymentMethod.cash] ?? 0.0) + handoverCash;

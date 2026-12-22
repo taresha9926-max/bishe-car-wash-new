@@ -1,5 +1,4 @@
 import 'package:bishe_car_wash/core/widgets/super_admin_delete_dialog.dart';
-import 'dart:math' as math;
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -9,11 +8,8 @@ import '../../../../core/utils/station_time.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/print_export_helper.dart';
-import '../../../../core/utils/url_launcher_helper.dart';
 import '../../../../core/widgets/language_switcher_action.dart';
 import '../../../../core/widgets/responsive_layout.dart';
-import '../../../../core/widgets/status_badge.dart';
-import '../../domain/models/payment_info.dart';
 import '../../domain/models/wash_booking.dart';
 import '../../domain/models/wash_status.dart';
 import '../state/app_state_provider.dart';
@@ -133,7 +129,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
       _viewCarpetMode = widget.isCarpetFilter!;
     }
 
-    _myDesk = state.myDesk as String?;
+    _myDesk = state.myDesk;
     final historyList = _filterBookings(state.bookings);
 
     final totalCount = historyList.length;
@@ -186,7 +182,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                       decoration: BoxDecoration(
                         color: !_viewCarpetMode ? AppColors.primary : Colors.transparent,
                         borderRadius: BorderRadius.circular(9),
-                        boxShadow: !_viewCarpetMode ? [BoxShadow(color: AppColors.primary.withOpacity(0.3), blurRadius: 4)] : null,
+                        boxShadow: !_viewCarpetMode ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 4)] : null,
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -219,7 +215,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                       decoration: BoxDecoration(
                         color: _viewCarpetMode ? const Color(0xFF7C3AED) : Colors.transparent,
                         borderRadius: BorderRadius.circular(9),
-                        boxShadow: _viewCarpetMode ? [BoxShadow(color: const Color(0xFF7C3AED).withOpacity(0.3), blurRadius: 4)] : null,
+                        boxShadow: _viewCarpetMode ? [BoxShadow(color: const Color(0xFF7C3AED).withValues(alpha: 0.3), blurRadius: 4)] : null,
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -330,7 +326,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
             border: Border.all(color: AppColors.cardBorder, width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.35),
+                color: Colors.black.withValues(alpha: 0.35),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -509,7 +505,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.statusReady.withOpacity(0.1),
+                    color: AppColors.statusReady.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -662,7 +658,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
         border: Border.all(color: AppColors.cardBorder, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -700,7 +696,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: isCarpet ? const Color(0xFF7C3AED).withOpacity(0.12) : AppColors.surfaceVariant,
+                          color: isCarpet ? const Color(0xFF7C3AED).withValues(alpha: 0.12) : AppColors.surfaceVariant,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -776,7 +772,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: isDigital ? AppColors.telebirrBlue.withOpacity(0.1) : Colors.green.withOpacity(0.1),
+                      color: isDigital ? AppColors.telebirrBlue.withValues(alpha: 0.1) : Colors.green.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -794,7 +790,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF059669).withOpacity(0.12),
+                        color: const Color(0xFF059669).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -810,7 +806,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD97706).withOpacity(0.12),
+                        color: const Color(0xFFD97706).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(

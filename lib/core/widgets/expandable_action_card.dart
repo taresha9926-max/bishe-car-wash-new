@@ -192,7 +192,7 @@ class _ExpandableActionCardState extends State<ExpandableActionCard>
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
                             color: _isExpanded
-                                ? AppColors.primary.withOpacity(0.1)
+                                ? AppColors.primary.withValues(alpha: 0.1)
                                 : AppColors.surfaceVariant,
                             shape: BoxShape.circle,
                           ),

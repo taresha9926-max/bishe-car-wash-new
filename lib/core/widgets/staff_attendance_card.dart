@@ -59,7 +59,7 @@ class StaffAttendanceCard extends StatelessWidget {
                   color: const Color(0xFF1E293B),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: present ? AppColors.statusCompleted.withOpacity(0.35) : Colors.red.withOpacity(0.25),
+                    color: present ? AppColors.statusCompleted.withValues(alpha: 0.35) : Colors.red.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Row(

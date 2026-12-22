@@ -136,7 +136,7 @@ class WasherTickList extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 6),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: ticked ? AppColors.liquidCyanNeon.withOpacity(0.10) : const Color(0xFF1E293B),
+              color: ticked ? AppColors.liquidCyanNeon.withValues(alpha: 0.10) : const Color(0xFF1E293B),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: ticked ? AppColors.liquidCyanNeon : AppColors.cardBorder),
             ),

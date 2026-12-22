@@ -34,7 +34,7 @@ class CarTypeSelector extends StatelessWidget {
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primary.withOpacity(0.22) : const Color(0xFF111827),
+                    color: isSelected ? AppColors.primary.withValues(alpha: 0.22) : const Color(0xFF111827),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isSelected ? AppColors.liquidCyanNeon : AppColors.cardBorder,
@@ -43,7 +43,7 @@ class CarTypeSelector extends StatelessWidget {
                     boxShadow: isSelected
                         ? [
                             BoxShadow(
-                              color: AppColors.primary.withOpacity(0.35),
+                              color: AppColors.primary.withValues(alpha: 0.35),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),

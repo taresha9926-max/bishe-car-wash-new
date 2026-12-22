@@ -662,7 +662,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(0.1),
+                  color: accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(PhosphorIconsRegular.magnifyingGlass, color: AppColors.primary, size: 18),
@@ -833,9 +833,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.cashGreen.withOpacity(0.08),
+        color: AppColors.cashGreen.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cashGreen.withOpacity(0.35)),
+        border: Border.all(color: AppColors.cashGreen.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [

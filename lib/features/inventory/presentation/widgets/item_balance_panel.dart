@@ -81,9 +81,9 @@ class _ItemBalancePanelState extends State<ItemBalancePanel> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
+    if (ok != true || !context.mounted) return;
     final r = await state.sendStoreRequest(ids, note: note.text);
-    if (!mounted) return;
+    if (!context.mounted) return;
     setState(() {
       _selecting = false;
       _picked.clear();
@@ -401,14 +401,14 @@ class _ItemBalancePanelState extends State<ItemBalancePanel> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
+    if (ok != true || !context.mounted) return;
     final q = double.tryParse(qty.text.trim()) ?? 0;
     if (who.text.trim().isEmpty || q <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('ibAuditedByNeeded'))));
       return;
     }
     final done = await state.clearEmpties(itemId: b.item.id, quantity: q, auditedBy: who.text.trim(), note: note.text);
-    if (!mounted) return;
+    if (!context.mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done == true ? tr('ibClearedOk') : tr('ibClearFailed'))));
   }

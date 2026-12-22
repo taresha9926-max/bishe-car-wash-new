@@ -84,7 +84,7 @@ class _ShowerRetailHistoryCardState extends State<ShowerRetailHistoryCard> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    final lang = state.currentLang as String;
+    final lang = state.currentLang;
     final canDelete = state.isSuperAdmin == true;
     final retail = (state.retailSales as List).cast<RetailSaleRecord>().where((r) => widget.inPeriod(r.recordedAt)).toList();
     final showers = (state.showerRecords as List).cast<ShowerRecord>().where((r) => widget.inPeriod(r.recordedAt)).toList();
@@ -149,8 +149,8 @@ class _ShowerRetailHistoryCardState extends State<ShowerRetailHistoryCard> {
                                   if (r.isRetail) state.tr('deleteRetailStockNote'),
                                 ],
                                 onDelete: (reason) async => r.isRetail
-                                    ? await state.superAdminDeleteRetailSale(r.id, reason: reason) as String?
-                                    : await state.superAdminDeleteShower(r.id, reason: reason) as String?,
+                                    ? await state.superAdminDeleteRetailSale(r.id, reason: reason)
+                                    : await state.superAdminDeleteShower(r.id, reason: reason),
                               );
                               if (done && context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(

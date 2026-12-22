@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -95,8 +94,8 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
     final availableCash = widget.isManager
-        ? (state.managerCustodyCashETB as double)
-        : (state.cashierDrawerBalanceETB as double);
+        ? (state.managerCustodyCashETB)
+        : (state.cashierDrawerBalanceETB);
     final isClosed = widget.isManager ? state.isTodayNightShiftClosed : state.isTodayDayShiftClosed;
     final hasPendingHandover = widget.isManager
         ? state.pendingAdminNightHandover != null
@@ -201,23 +200,29 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.cashGreen.withOpacity(0.08),
+                  color: AppColors.cashGreen.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cashGreen.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.cashGreen.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(PhosphorIconsRegular.cashRegister, color: AppColors.cashGreen, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          state.tr('cashAwaitingDeposit'),
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                        ),
-                      ],
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Icon(PhosphorIconsRegular.cashRegister, color: AppColors.cashGreen, size: 20),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              state.tr('cashAwaitingDeposit'),
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       CurrencyFormatter.format(availableCash),
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.cashGreen),
@@ -328,9 +333,11 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
               // Receipt Screenshot Upload
               Row(
                 children: [
-                  Text(
-                    state.tr('uploadDepositSlip'),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  Flexible(
+                    child: Text(
+                      state.tr('uploadDepositSlip'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    ),
                   ),
                   const Text(' *', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
                 ],
@@ -343,7 +350,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
                   decoration: BoxDecoration(
-                    color: _uploadedReceiptName != null ? AppColors.cashGreen.withOpacity(0.06) : Colors.red.withOpacity(0.04),
+                    color: _uploadedReceiptName != null ? AppColors.cashGreen.withValues(alpha: 0.06) : Colors.red.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _uploadedReceiptName != null ? AppColors.cashGreen : Colors.red.shade300,
@@ -455,7 +462,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.15),
+                  color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, color: color, size: 20),
@@ -502,7 +509,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppStateProvider.read(context).tr('invalidDepositAmount') as String),
+          content: Text(AppStateProvider.read(context).tr('invalidDepositAmount')),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -521,12 +528,12 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
     }
 
     final availableCash = widget.isManager
-        ? (state.managerCustodyCashETB as double)
-        : (state.cashierDrawerBalanceETB as double);
+        ? (state.managerCustodyCashETB)
+        : (state.cashierDrawerBalanceETB);
     if (amount > availableCash + 0.01) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text((AppStateProvider.read(context).tr('depositExceedsCash') as String).replaceAll('{amount}', CurrencyFormatter.format(availableCash))),
+          content: Text((AppStateProvider.read(context).tr('depositExceedsCash')).replaceAll('{amount}', CurrencyFormatter.format(availableCash))),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -564,7 +571,7 @@ class _BankDepositDialogState extends State<BankDepositDialog> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text((AppStateProvider.read(context).tr('depositRecordedOk') as String).replaceAll('{amount}', CurrencyFormatter.format(amount)).replaceAll('{account}', _selectedAccountKey == "account_b" ? "Account B" : "Account A")),
+            content: Text((AppStateProvider.read(context).tr('depositRecordedOk')).replaceAll('{amount}', CurrencyFormatter.format(amount)).replaceAll('{account}', _selectedAccountKey == "account_b" ? "Account B" : "Account A")),
             backgroundColor: AppColors.statusReady,
             behavior: SnackBarBehavior.floating,
           ),

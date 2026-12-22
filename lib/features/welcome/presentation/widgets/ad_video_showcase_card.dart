@@ -126,15 +126,15 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
       decoration: BoxDecoration(
         color: const Color(0xFF0B132B), // Luxury deep obsidian navy
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFFE2C55).withOpacity(0.35), width: 1.4),
+        border: Border.all(color: const Color(0xFFFE2C55).withValues(alpha: 0.35), width: 1.4),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFE2C55).withOpacity(0.12),
+            color: const Color(0xFFFE2C55).withValues(alpha: 0.12),
             blurRadius: 20,
             offset: const Offset(0, 6),
           ),
           BoxShadow(
-            color: const Color(0xFF00F2FE).withOpacity(0.08),
+            color: const Color(0xFF00F2FE).withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 3),
           ),
@@ -201,9 +201,9 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.1),
+                        color: Colors.white.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.white.withOpacity(0.15)),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -306,7 +306,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                           width: isActive ? 18 : 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: isActive ? const Color(0xFFFE2C55) : Colors.white.withOpacity(0.25),
+                            color: isActive ? const Color(0xFFFE2C55) : Colors.white.withValues(alpha: 0.25),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -382,8 +382,8 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Colors.black.withOpacity(0.35),
-                  Colors.black.withOpacity(0.75),
+                  Colors.black.withValues(alpha: 0.35),
+                  Colors.black.withValues(alpha: 0.75),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -410,7 +410,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFE2C55).withOpacity(0.45),
+                          color: const Color(0xFFFE2C55).withValues(alpha: 0.45),
                           blurRadius: 16,
                           spreadRadius: 2,
                         ),
@@ -432,9 +432,9 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.72),
+                color: Colors.black.withValues(alpha: 0.72),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withOpacity(0.2)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [
@@ -479,7 +479,7 @@ class _AdVideoShowcaseCardState extends State<AdVideoShowcaseCard> with SingleTi
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10.5,
-                          color: Colors.white.withOpacity(0.82),
+                          color: Colors.white.withValues(alpha: 0.82),
                           fontWeight: FontWeight.w500,
                         ),
                       ),

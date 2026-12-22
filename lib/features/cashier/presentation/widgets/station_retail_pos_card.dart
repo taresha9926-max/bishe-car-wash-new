@@ -67,8 +67,8 @@ class _StationRetailPosCardState extends State<StationRetailPosCard> {
     final List<RetailItem> items = state.retailItems;
     // This desk's own sales today (older ones: Admin / Accountant).
     final List<RetailSaleRecord> sales = state.myDeskRetailSalesToday;
-    final double todayTotal = state.myDeskTodayTotals.retailRevenue as double;
-    final int todayCount = state.myDeskTodayTotals.retailItems as int;
+    final double todayTotal = state.myDeskTodayTotals.retailRevenue;
+    final int todayCount = state.myDeskTodayTotals.retailItems;
 
     const accent = Color(0xFFF59E0B);
 

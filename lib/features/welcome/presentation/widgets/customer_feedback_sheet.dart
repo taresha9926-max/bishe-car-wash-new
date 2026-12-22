@@ -138,8 +138,8 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFFF59E0B).withOpacity(0.10)
-                                      : AppColors.surfaceVariant.withOpacity(0.55),
+                                      ? const Color(0xFFF59E0B).withValues(alpha: 0.10)
+                                      : AppColors.surfaceVariant.withValues(alpha: 0.55),
                                   borderRadius: BorderRadius.circular(11),
                                   border: Border.all(
                                     color: isSelected ? const Color(0xFFF59E0B) : AppColors.cardBorder,
@@ -183,7 +183,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                             counterText: '',
                             isDense: true,
                             filled: true,
-                            fillColor: AppColors.surfaceVariant.withOpacity(0.4),
+                            fillColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                         ),
@@ -198,7 +198,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                             labelText: state.tr('feedbackOpinionHint'),
                             alignLabelWithHint: true,
                             filled: true,
-                            fillColor: AppColors.surfaceVariant.withOpacity(0.4),
+                            fillColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                         ),
@@ -286,7 +286,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               margin: const EdgeInsets.only(right: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF59E0B).withOpacity(0.14),
+                                color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
@@ -357,7 +357,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF59E0B).withOpacity(0.12),
+                                        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -459,7 +459,7 @@ class _CustomerFeedbackSheetState extends State<CustomerFeedbackSheet> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withOpacity(0.14),
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(PhosphorIconsFill.star, color: Color(0xFFD97706), size: 22),

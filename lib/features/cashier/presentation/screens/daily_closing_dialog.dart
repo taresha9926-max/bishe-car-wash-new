@@ -57,6 +57,10 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     } else {
       _cashierNameController.text = widget.isManagerClosing ? 'Dawit Manager' : 'Cashier On Duty';
     }
+    // Read the day's cars and money again from the server before anything is counted.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppStateProvider.read(context).refreshBeforeClosing();
+    });
     // Manager: his account money of the month (for "not yet sent").
     if (widget.isManagerClosing) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -121,7 +125,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
     // Same service as every screen; this shift's own cash only.
     final shift = widget.isManagerClosing ? state.managerTodayTotals : state.cashierTodayTotals;
     // Washers' commission without tips (tips have their own lines), as the saved closing.
-    final comm = shift.commissionPool as double;
+    final comm = shift.commissionPool;
     final deposited = shift.bankDeposits;
     final petty = shift.pettyCash;
     final remainingCash = widget.isManagerClosing ? state.managerCustodyCashETB : state.cashierDrawerBalanceETB;
@@ -205,15 +209,15 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 state.tr('closingSalesTitle'),
                 PhosphorIconsRegular.receipt,
                 [
-                  _salesRow(state.tr('closingSalesCars'), shift.carsWashed as int, shift.carWashRevenue as double),
-                  _salesRow(state.tr('closingSalesCarpets'), shift.carpetsCleaned as int, shift.carpetRevenue as double),
-                  _salesRow(state.tr('closingSalesShowers'), shift.showerUsers as int, shift.showerRevenue as double),
-                  _salesRow(state.tr('closingSalesShop'), shift.retailItems as int, shift.retailRevenue as double),
+                  _salesRow(state.tr('closingSalesCars'), shift.carsWashed, shift.carWashRevenue),
+                  _salesRow(state.tr('closingSalesCarpets'), shift.carpetsCleaned, shift.carpetRevenue),
+                  _salesRow(state.tr('closingSalesShowers'), shift.showerUsers, shift.showerRevenue),
+                  _salesRow(state.tr('closingSalesShop'), shift.retailItems, shift.retailRevenue),
                   const Divider(height: 14, color: AppColors.cardBorder),
                   // Sales only: the washers' tips are shown on their own line below.
-                  _buildClosingRow(state.tr('closingSalesTotal'), CurrencyFormatter.format(gross - (shift.tips as double)),
+                  _buildClosingRow(state.tr('closingSalesTotal'), CurrencyFormatter.format(gross - (shift.tips)),
                       isBold: true, valueColor: AppColors.primary),
-                  if ((shift.tips as double) > 0)
+                  if ((shift.tips) > 0)
                     _buildClosingRow(state.tr('closingTipsReceived'), CurrencyFormatter.format(shift.tips),
                         valueColor: const Color(0xFFFCD34D)),
                 ],
@@ -223,7 +227,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
 
               // 2. Where the money went: cash, Manager's account, Brighten's account.
               Builder(builder: (_) {
-                final check = state.digitalCheckForDesk(manager: widget.isManagerClosing) as DigitalCheckSummary;
+                final check = state.digitalCheckForDesk(manager: widget.isManagerClosing);
                 final byAccount = check.amountByAccount;
                 final toManager = byAccount['manager'] ?? 0.0;
                 final toBrighten = byAccount['brighten'] ?? 0.0;
@@ -255,7 +259,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
               // 4. Cash drawer check: expected vs counted, over/short with a reason.
               Builder(builder: (_) {
                 // The float this desk started with (kept at its last closing) and the full float.
-                final floatAmount = (state.floatStartFor(widget.isManagerClosing ? 'manager' : 'cashier') as double);
+                final floatAmount = (state.floatStartFor(widget.isManagerClosing ? 'manager' : 'cashier'));
                 const floatTarget = AppStateNotifier.floatTargetETB;
                 final heldOpen = (state.openHeldCashFor(widget.isManagerClosing ? 'manager' : 'cashier') as List).cast<HeldCash>();
                 final heldTotal = heldOpen.fold<double>(0, (a, h) => a + h.amount);
@@ -278,7 +282,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     _buildClosingRow(state.tr('closingCashCollected'), '+ ${CurrencyFormatter.format(shift.cash)}',
                         valueColor: AppColors.cashGreen),
                     _buildClosingRow(state.tr('closingLessPetty'), '- ${CurrencyFormatter.format(petty)}', valueColor: Colors.deepOrange),
-                    if ((shift.tipsPaidOut as double) > 0)
+                    if ((shift.tipsPaidOut) > 0)
                       _buildClosingRow(state.tr('closingLessTipsPaid'), '- ${CurrencyFormatter.format(shift.tipsPaidOut)}',
                           valueColor: Colors.deepOrange),
                     _buildClosingRow(state.tr('closingLessDeposits'), '- ${CurrencyFormatter.format(deposited)}', valueColor: Colors.deepOrange),
@@ -441,7 +445,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
               if (widget.isManagerClosing) ...[
                 const SizedBox(height: 12),
                 Builder(builder: (_) {
-                  final notSent = (state.monthAccountSummary as AccountMoneySummary).managerNotSent;
+                  final notSent = (state.monthAccountSummary).managerNotSent;
                   return _section(
                     state.tr('acctManagerAccountTitle'),
                     PhosphorIconsRegular.bank,
@@ -987,6 +991,10 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
       return;
     }
 
+    // Once more just before saving: the closing must hold the server's numbers.
+    await state.refreshBeforeClosing();
+    if (!mounted) return;
+
     final staffName = _cashierNameController.text.trim().isNotEmpty
         ? _cashierNameController.text.trim()
         : (widget.isManagerClosing ? 'Dawit Manager' : 'Cashier On Duty');
@@ -999,7 +1007,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
       );
       return;
     }
-    final floatAmount = (state.floatStartFor(widget.isManagerClosing ? 'manager' : 'cashier') as double);
+    final floatAmount = (state.floatStartFor(widget.isManagerClosing ? 'manager' : 'cashier'));
     final heldBack = _includeHeld
         ? (state.openHeldCashFor(widget.isManagerClosing ? 'manager' : 'cashier') as List)
             .cast<HeldCash>()
@@ -1273,7 +1281,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(PhosphorIconsRegular.password, color: AppColors.primary, size: 30),
@@ -1295,9 +1303,9 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.08),
+                  color: AppColors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 1.5),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 1.5),
                 ),
                 child: Text(
                   closing.handoverOtp ?? '',
@@ -1319,7 +1327,7 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(AppStateProvider.read(context).tr('physicalHandoverCash') as String, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    Text(AppStateProvider.read(context).tr('physicalHandoverCash'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                     Text(
                       CurrencyFormatter.format(closing.handoverCashAmount),
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppColors.cashGreen),

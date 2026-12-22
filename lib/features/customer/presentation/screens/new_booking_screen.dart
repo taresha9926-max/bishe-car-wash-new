@@ -133,7 +133,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
     final effectivePackage = _selectedPackage ?? (state.packages.isNotEmpty ? state.packages.first : null);
-    final deliveryAddonFee = state.getDeliveryAddonFee(_selectedServiceType, isCarpet: _isCarpet) as double;
+    final deliveryAddonFee = state.getDeliveryAddonFee(_selectedServiceType, isCarpet: _isCarpet);
     final carpetPrice = (_carpetArea * state.getCarpetPricePerSqM(_carpetType, _selectedServiceType)) + deliveryAddonFee;
     final carPrice = (_useCustomChecklist
         ? _calculateCustomTotal(state)
@@ -532,7 +532,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: isActiveMode ? AppColors.primary.withOpacity(0.12) : const Color(0xFF111827),
+        color: isActiveMode ? AppColors.primary.withValues(alpha: 0.12) : const Color(0xFF111827),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isActiveMode ? AppColors.liquidCyanNeon : AppColors.cardBorder,
@@ -628,7 +628,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: isChecked ? AppColors.primary.withOpacity(0.18) : const Color(0xFF111827),
+        color: isChecked ? AppColors.primary.withValues(alpha: 0.18) : const Color(0xFF111827),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isChecked ? AppColors.liquidCyanNeon : AppColors.cardBorder,
@@ -696,7 +696,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withOpacity(0.18) : const Color(0xFF111827),
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.18) : const Color(0xFF111827),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? AppColors.liquidCyanNeon : AppColors.cardBorder,
@@ -808,7 +808,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected ? accent.withOpacity(0.20) : const Color(0xFF111827),
+            color: selected ? accent.withValues(alpha: 0.20) : const Color(0xFF111827),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? accent : AppColors.cardBorder, width: selected ? 2 : 1),
           ),
@@ -905,7 +905,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFF6366F1).withOpacity(0.08),
+              color: const Color(0xFF6366F1).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -979,7 +979,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
           ? _gpsController.text.trim()
           : null;
 
-      final deliveryAddonFee = state.getDeliveryAddonFee(_selectedServiceType, isCarpet: _isCarpet) as double;
+      final deliveryAddonFee = state.getDeliveryAddonFee(_selectedServiceType, isCarpet: _isCarpet);
       final carpetPrice = (_carpetArea * state.getCarpetPricePerSqM(_carpetType, _selectedServiceType)) + deliveryAddonFee;
       final carPrice = (_useCustomChecklist
           ? _calculateCustomTotal(state)

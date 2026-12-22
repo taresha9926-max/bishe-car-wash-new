@@ -88,5 +88,33 @@ class AuditFixTests(unittest.TestCase):
         self.assertIn("2 shop item(s) kept", text)
 
 
+    def _paid_car(self, cid, amount, method, role, paid_at):
+        meta = {"paidAt": paid_at, "collectedByRole": role}
+        return {"id": cid, "license_plate": cid, "status": "completed", "is_paid": True, "is_carpet": False,
+                "payment_method": method, "total_amount": amount, "custom_total_price": amount,
+                "created_at": paid_at, "completed_at": paid_at,
+                "delivery_location": "[BOOKING_META:" + json.dumps(meta) + "]"}
+
+    def test_closing_is_compared_with_the_days_records(self):
+        at = "2026-12-20T09:00:00Z"
+        data = {
+            "paid": [self._paid_car("A1", 2500, "cash", "cashier", at), self._paid_car("A2", 4100, "telebirr", "cashier", at),
+                     self._paid_car("M1", 999, "cash", "operationalManager", at)],
+            "showers": [{"total_amount": 500, "payment_method": "cash", "recorded_at": at, "recorded_by_role": "cashier"}],
+            "retail": [{"total_amount": 2000, "payment_method": "cash", "recorded_at": at, "recorded_by_role": "cashier"}],
+            "closings": [
+                {"id": "closing-2026-12-20-day", "cashier_name": "Cashier", "cash_revenue": 5000, "gross_revenue": 9100,
+                 "notes": "[HANDOVER_META:" + json.dumps({"closedByRole": "cashier"}) + "]"},
+            ],
+        }
+        r = _checker().check_closing_vs_records(data, NOW)
+        self.assertEqual(r["status"], "ok", r)
+        # A phone that still held a deleted 500 ETB cash car: saved 5,500 / 9,600.
+        data["closings"][0]["cash_revenue"] = 5500
+        data["closings"][0]["gross_revenue"] = 9600
+        r = _checker().check_closing_vs_records(data, NOW)
+        self.assertEqual(r["status"], "fail")
+        self.assertIn("cash saved", r["items"][0])
+
 if __name__ == "__main__":
     unittest.main()

@@ -49,7 +49,7 @@ class _PettyCashListCardState extends State<PettyCashListCard> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    String roleOf(PettyCashExpense e) => state.pettyRoleOf(e) as String;
+    String roleOf(PettyCashExpense e) => state.pettyRoleOf(e);
     final only = widget.onlyRole;
     final all = (state.pettyCashExpenses as List)
         .cast<PettyCashExpense>()
@@ -138,9 +138,9 @@ class _PettyCashListCardState extends State<PettyCashListCard> {
                     spacing: 6,
                     children: [
                       for (final (id, label) in [
-                        ('all', state.tr('dpAll') as String),
-                        ('cashier', state.tr('byDeskCashier') as String),
-                        ('manager', state.tr('byDeskManager') as String),
+                        ('all', state.tr('dpAll')),
+                        ('cashier', state.tr('byDeskCashier')),
+                        ('manager', state.tr('byDeskManager')),
                       ])
                         ChoiceChip(
                           key: Key('petty_filter_$id'),

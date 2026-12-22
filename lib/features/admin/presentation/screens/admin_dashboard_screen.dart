@@ -20,7 +20,6 @@ import '../../../../core/widgets/responsive_layout.dart';
 import '../../../../core/widgets/shared_washer_commission_hub.dart';
 import '../../../../core/widgets/staff_attendance_card.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
-import '../../../booking_service/domain/models/payment_info.dart';
 import '../../../booking_service/domain/models/wash_status.dart';
 import '../../../booking_service/presentation/screens/financial_reports_view.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
@@ -231,8 +230,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final retailItemsCount = totals.retailItems;
     final retailRevenue = totals.retailRevenue;
     final retailCogs = totals.retailCost;
-    final serviceRevenue = totals.serviceRevenue;
-    final tipsRevenue = totals.tips;
     // Sales only: tips belong to the washers (they are not station revenue).
     final totalRevenue = totals.grossRevenue - totals.tips;
     final totalCashRevenue = totals.cash;
@@ -248,7 +245,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final carpetWashRev = totals.carpetRevenue;
     // VAT: 15% of the station money paid into Brighten's accounts (new rules).
     final vatDeducted = totals.vat;
-    final netServiceRevenue = totals.netServiceRevenue;
     // Commission only: tips are not station revenue, so they are not subtracted either.
     final commissionPool = totals.commissionPool;
 
@@ -2428,154 +2424,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // CUSTOMERS & ADS SECTION: DIGITAL RECEIPTS, HOTLINE/SMS & TIKTOK REELS
   // ===========================================================================
 
-  Widget _buildDigitalReceiptsSection(
-    BuildContext context,
-    dynamic state,
-    List<WashBooking> bookings,
-    bool isMobile,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF111827),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.all(isMobile ? 14 : 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.telebirrBlue.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(PhosphorIconsRegular.receipt, color: AppColors.telebirrBlue, size: 19),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  state.tr('digitalReceiptsTitle'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: Text(
-                  '${bookings.length} ${state.tr("digitalPay")}',
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (bookings.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              alignment: Alignment.center,
-              child: Text(state.tr('noDigitalReceipts'), style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: bookings.take(10).length,
-              separatorBuilder: (_, __) => const Divider(height: 14, color: AppColors.cardBorder),
-              itemBuilder: (context, index) {
-                final b = bookings[index];
-                final hasScreenshot = b.payment.receiptScreenshot != null && b.payment.receiptScreenshot!.trim().isNotEmpty;
-                return Row(
-                  children: [
-                    GestureDetector(
-                      onTap: hasScreenshot ? () => _showScreenshotDialog(context, state, b) : null,
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          color: b.payment.method.color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                          border: hasScreenshot ? Border.all(color: AppColors.telebirrBlue.withValues(alpha: 0.45)) : null,
-                        ),
-                        child: hasScreenshot
-                            ? ReceiptImageHelper.buildImage(
-                                b.payment.receiptScreenshot,
-                                width: 42,
-                                height: 42,
-                                fit: BoxFit.cover,
-                                bookingContext: b,
-                                fallback: Icon(b.payment.method.icon, color: b.payment.method.color, size: 19),
-                              )
-                            : Icon(b.payment.method.icon, color: b.payment.method.color, size: 19),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${b.licensePlate} • ${b.payment.method.localizedName(state.currentLang)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                          ),
-                          Text(
-                            'Ref: ${b.payment.transactionRef ?? 'N/A'} • ${CurrencyFormatter.format(b.payment.amount)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    if (hasScreenshot)
-                      ElevatedButton.icon(
-                        onPressed: () => _showScreenshotDialog(context, state, b),
-                        icon: const Icon(PhosphorIconsRegular.image, size: 13),
-                        label: Text(state.tr('viewReceipt'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.telebirrBlue,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          elevation: 0,
-                        ),
-                      )
-                    else
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
-                        decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: BorderRadius.circular(6)),
-                        child: Text(state.tr('noReceipt'), style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
-                      ),
-                  ],
-                );
-              },
-            ),
-        ],
-      ),
-    );
-  }
 
   void _showScreenshotDialog(BuildContext context, dynamic state, WashBooking booking) {
     final screenshot = booking.payment.receiptScreenshot;

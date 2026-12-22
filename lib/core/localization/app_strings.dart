@@ -749,6 +749,21 @@ class AppStrings {
       AppLanguage.om: 'Qophaa guutuuf maallaqni gahaan hin jiru: {amount} qophaa boruu ta\'ee hafa.',
       AppLanguage.am: 'መጠባበቂያውን ለመሙላት በቂ ጥሬ ገንዘብ የለም፦ {amount} የነገ መጠባበቂያ ሆኖ ይቀራል።',
     },
+    'postponedMidnightReason': {
+      AppLanguage.en: 'Not finished before midnight',
+      AppLanguage.om: 'Halkan walakkaa dura hin xumuramne',
+      AppLanguage.am: 'ከእኩለ ሌሊት በፊት አልተጠናቀቀም',
+    },
+    'managerCloseBeforeMidnightBanner': {
+      AppLanguage.en: 'Close the night shift before midnight. Unfinished cars will move to tomorrow.',
+      AppLanguage.om: 'Halkan walakkaa dura sagantaa halkanii cufi. Konkolaattonni hin xumuramne gara boruutti ce\'u.',
+      AppLanguage.am: 'ከእኩለ ሌሊት በፊት የማታ ፈረቃውን ይዝጉ። ያልተጠናቀቁ መኪኖች ወደ ነገ ይዛወራሉ።',
+    },
+    'managerCloseYesterdayBanner': {
+      AppLanguage.en: 'Yesterday\'s night shift is still open: close it now (it counts for yesterday).',
+      AppLanguage.om: 'Sagantaan halkan kalee ammallee banaa dha: amma cufi (kan kaleessaatti lakkaa\'ama).',
+      AppLanguage.am: 'የትናንት የማታ ፈረቃ አሁንም ክፍት ነው፦ አሁን ይዝጉት (ለትናንት ይቆጠራል)።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

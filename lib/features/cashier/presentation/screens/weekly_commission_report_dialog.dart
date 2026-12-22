@@ -72,7 +72,7 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.oromiaGold.withOpacity(0.12),
+                            color: AppColors.oromiaGold.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(PhosphorIconsRegular.starFour, color: AppColors.oromiaGold, size: 24),
@@ -108,9 +108,9 @@ class _WeeklyCommissionReportDialogState extends State<WeeklyCommissionReportDia
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.oromiaGold.withOpacity(0.08),
+                  color: AppColors.oromiaGold.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.oromiaGold.withOpacity(0.3)),
+                  border: Border.all(color: AppColors.oromiaGold.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,

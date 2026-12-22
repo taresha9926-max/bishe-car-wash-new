@@ -217,14 +217,14 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                   fullName: newName.isEmpty ? cred.fullName : newName,
                 );
                 if (error != null) {
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(error), backgroundColor: AppColors.statusCancelled),
                     );
                   }
                   return;
                 }
-                if (mounted) {
+                if (context.mounted) {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -275,7 +275,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
               try {
                 await state.deleteStaffCredential(cred.id);
               } catch (e) {
-                if (mounted) {
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(state.tr('saveFailedTryAgain')), backgroundColor: Colors.redAccent),
                   );
@@ -283,7 +283,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 return;
               }
               if (dialogCtx.mounted) Navigator.pop(dialogCtx);
-              if (mounted) {
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('${state.tr('staffDeletedToast')}: @${cred.username}'),
@@ -405,14 +405,14 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 );
 
                 if (message != null) {
-                  if (mounted) {
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
                     );
                   }
                   return;
                 }
-                if (mounted) {
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
@@ -513,9 +513,9 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.08),
+                    color: AppColors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.primary.withOpacity(0.2)),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     children: [
@@ -544,7 +544,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.12),
+                            color: AppColors.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(PhosphorIconsRegular.phoneOutgoing, color: AppColors.primary, size: 24),
@@ -593,7 +593,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.12),
+                            color: AppColors.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(PhosphorIconsRegular.chatText, color: AppColors.primary, size: 24),
@@ -644,7 +644,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: color.withOpacity(0.12),
+                              color: color.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(cred.role.icon, color: color, size: 24),
@@ -664,7 +664,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: color.withOpacity(0.1),
+                                        color: color.withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -696,7 +696,7 @@ class _CredentialsManagementScreenState extends State<CredentialsManagementScree
                                   label: Text(state.tr('changePin')),
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: color,
-                                    side: BorderSide(color: color.withOpacity(0.4)),
+                                    side: BorderSide(color: color.withValues(alpha: 0.4)),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                   ),
                                 ),

@@ -63,7 +63,7 @@ class _CommissionLogsScreenState extends State<CommissionLogsScreen> {
                 borderRadius: BorderRadius.circular(18),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
+                    color: Colors.black.withValues(alpha: 0.15),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -74,7 +74,7 @@ class _CommissionLogsScreenState extends State<CommissionLogsScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.oromiaGold.withOpacity(0.15),
+                      color: AppColors.oromiaGold.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(PhosphorIconsRegular.handshake, color: AppColors.oromiaGold, size: 28),

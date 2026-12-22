@@ -35,12 +35,12 @@ Widget createPlatformVideoPlayer({required String videoUrl, required VoidCallbac
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.25),
+                  color: AppColors.primary.withValues(alpha: 0.25),
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primary.withOpacity(0.6), width: 2),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.6), width: 2),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 16,
                       spreadRadius: 2,
                     ),
@@ -56,7 +56,7 @@ Widget createPlatformVideoPlayer({required String videoUrl, required VoidCallbac
               const SizedBox(height: 4),
               Text(
                 'Tap to Play in Full HD • Official Video Reel',
-                style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 12, fontWeight: FontWeight.w500),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12, fontWeight: FontWeight.w500),
               ),
             ],
           ),
