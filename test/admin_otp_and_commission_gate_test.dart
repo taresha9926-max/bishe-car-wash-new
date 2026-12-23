@@ -452,6 +452,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(tile);
         await tester.pumpAndSettle();
+        // First tap shows what is inside the tile; the second tap opens it.
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
       }
 
       Future<void> backToOverview() async {
@@ -483,11 +486,27 @@ void main() {
       expect(find.text(state.tr('clearAllBookings')), findsNothing);
       await backToOverview();
 
-      // Customers & media
+      Future<void> openTab(String section, String tab) async {
+        final t = find.byKey(ValueKey('admin_tab_${section}_$tab'));
+        await tester.ensureVisible(t);
+        await tester.pumpAndSettle();
+        await tester.tap(t);
+        await tester.pumpAndSettle();
+      }
+
+      // Customers & credit: credit accounts first, then hotline & SMS and TikTok reels tabs
       await openSection('customers');
-      expect(find.text(state.tr('digitalReceiptsTitle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('admin_credit_summary')), findsOneWidget);
+      await openTab('customers', 'hotline');
       expect(find.text(state.tr('smsAndHotlineTitle')), findsOneWidget);
+      await openTab('customers', 'reels');
       expect(find.text(state.tr('tiktokReelsCardTitle')), findsOneWidget);
+      await backToOverview();
+
+      // Money → Digital payments holds the bank SMS & receipts check
+      await openSection('money');
+      await openTab('money', 'payments');
+      expect(find.text(state.tr('digitalReceiptsTitle')), findsOneWidget);
     });
 
     test('All new trilingual localization keys exist and are distinct in EN, OM, AM', () {

@@ -31,9 +31,9 @@ import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../widgets/shower_retail_history_card.dart';
 import '../widgets/staff_payroll_card.dart';
 import '../../domain/models/pending_approval_request.dart';
-import '../widgets/records_section_tiles.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
+import '../widgets/section_preview_tile.dart';
 import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
 import '../../../cashier/presentation/widgets/digital_payments_confirm_card.dart';
 import 'accountant_dashboard_screen.dart';
@@ -111,6 +111,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   /// null = the "at a glance" home; otherwise the open detail section
   /// ('money', 'team', 'catalog', 'customers', 'history').
   String? _openSection;
+  /// The tab open inside that section (null = its first tab).
+  String? _openTab;
   final ScrollController _scrollController = ScrollController();
   AdminTimeFilter _selectedFilter = AdminTimeFilter.today;
   DateTimeRange? _selectedCustomRange;
@@ -376,9 +378,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // The old tabs are now the "Open details" tiles (nothing removed).
   // ===========================================================================
 
-  /// Opens a detail section (or the overview when [id] is null) from the top.
-  void _openSectionNamed(String? id) {
-    setState(() => _openSection = id);
+  /// Opens a detail section (or the overview when [id] is null) from the top. The old
+  /// section names open their tab inside the merged sections (e.g. 'payments' → Money).
+  void _openSectionNamed(String? id, {String? tab}) {
+    final (String? section, String? t) = switch (id) {
+      'payments' => ('money', 'payments'),
+      'petty' => ('money', 'petty'),
+      'deleted' => ('money', 'deleted'),
+      'payrollAll' => ('team', 'payroll'),
+      'showerRetail' => ('history', 'shop'),
+      'credit' => ('customers', 'credit'),
+      _ => (id, tab),
+    };
+    setState(() {
+      _openSection = section;
+      _openTab = t;
+    });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
 

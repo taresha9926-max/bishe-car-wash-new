@@ -133,7 +133,8 @@ extension _AdminDashboardTabs on _AdminDashboardScreenState {
         ),
 
         // Collapsible Accordion 2: Live Sentinel Bank SMS & Receipts Reconciler
-        _buildExpandableAccordionCard(
+        // (in section mode it lives in Money → Digital payments)
+        if (!sectionMode) _buildExpandableAccordionCard(
           title: state.tr('sentinelCardTitle'),
           subtitle: state.tr('sentinelCardSub'),
           icon: PhosphorIconsRegular.deviceMobileSpeaker,
@@ -295,26 +296,6 @@ extension _AdminDashboardTabs on _AdminDashboardScreenState {
         // Daily attendance of the other staff (the Admin keeps it; washers are paid by car shares).
         StaffAttendanceCard(state: state),
         ],
-      ],
-    );
-  }
-
-  Widget _buildCustomersAndAdsTab(
-    BuildContext context,
-    dynamic state,
-    bool isMobile,
-    List<WashBooking> digitalBookings,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AdminFeedbackModerationCard(),
-        const SizedBox(height: 14),
-        SentinelCrossRefCard(digitalBookings: digitalBookings, isMobile: isMobile),
-        const SizedBox(height: 14),
-        _buildCashierSmsConfigCard(context, state, isMobile),
-        const SizedBox(height: 14),
-        _buildTikTokCommercialReelsManagerCard(context, state, isMobile),
       ],
     );
   }

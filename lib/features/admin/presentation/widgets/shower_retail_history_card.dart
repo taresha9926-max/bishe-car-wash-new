@@ -69,10 +69,19 @@ Widget _collapsibleShell({
 
 /// Admin: every shower entry and retail sale of the period, with who recorded it.
 /// The Super Admin can delete one recorded by mistake (stock returned, note kept).
+/// Which entries the history card lists: both (default), shop sales only or showers only.
+enum ShowerRetailKind { both, retail, shower }
+
 class ShowerRetailHistoryCard extends StatefulWidget {
   final bool Function(DateTime moment) inPeriod;
   final bool initiallyExpanded;
-  const ShowerRetailHistoryCard({super.key, required this.inPeriod, this.initiallyExpanded = false});
+  final ShowerRetailKind kind;
+  const ShowerRetailHistoryCard({
+    super.key,
+    required this.inPeriod,
+    this.initiallyExpanded = false,
+    this.kind = ShowerRetailKind.both,
+  });
 
   @override
   State<ShowerRetailHistoryCard> createState() => _ShowerRetailHistoryCardState();
@@ -86,8 +95,13 @@ class _ShowerRetailHistoryCardState extends State<ShowerRetailHistoryCard> {
     final state = AppStateProvider.of(context);
     final lang = state.currentLang;
     final canDelete = state.isSuperAdmin == true;
-    final retail = (state.retailSales as List).cast<RetailSaleRecord>().where((r) => widget.inPeriod(r.recordedAt)).toList();
-    final showers = (state.showerRecords as List).cast<ShowerRecord>().where((r) => widget.inPeriod(r.recordedAt)).toList();
+    final kind = widget.kind;
+    final retail = kind == ShowerRetailKind.shower
+        ? <RetailSaleRecord>[]
+        : (state.retailSales as List).cast<RetailSaleRecord>().where((r) => widget.inPeriod(r.recordedAt)).toList();
+    final showers = kind == ShowerRetailKind.retail
+        ? <ShowerRecord>[]
+        : (state.showerRecords as List).cast<ShowerRecord>().where((r) => widget.inPeriod(r.recordedAt)).toList();
     final rows = <({String id, bool isRetail, DateTime at, String label, double amount, String method, String by, bool manager})>[
       for (final r in retail)
         (id: r.id, isRetail: true, at: r.recordedAt, label: r.quantity > 1 ? '${r.itemName} ×${r.quantity}' : r.itemName,
@@ -97,15 +111,26 @@ class _ShowerRetailHistoryCardState extends State<ShowerRetailHistoryCard> {
          amount: s.totalAmount, method: s.paymentMethod.localizedName(lang), by: s.recordedBy, manager: _isManagerRole(s.recordedByRole)),
     ]..sort((a, b) => b.at.compareTo(a.at));
     final total = rows.fold<double>(0, (s, r) => s + r.amount);
+    final String titleText = state.tr(switch (kind) {
+      ShowerRetailKind.retail => 'shopHistoryTitle',
+      ShowerRetailKind.shower => 'showerHistoryTitle',
+      ShowerRetailKind.both => 'showerRetailHistoryTitle',
+    });
+    final retailCount = '${retail.length} ${state.tr('moneyKindRetail')}';
+    final showerCount = '${showers.length} ${state.tr('moneyKindShower')}';
+    final countsText = switch (kind) {
+      ShowerRetailKind.retail => retailCount,
+      ShowerRetailKind.shower => showerCount,
+      ShowerRetailKind.both => '$retailCount • $showerCount',
+    };
 
     return _collapsibleShell(
       key: const Key('shower_retail_history_card'),
       toggleKey: const Key('shower_retail_history_toggle'),
       icon: PhosphorIconsRegular.receipt,
       color: const Color(0xFFF59E0B),
-      title: '${state.tr('showerRetailHistoryTitle')} (${rows.length})',
-      subtitle: '${retail.length} ${state.tr('moneyKindRetail')} • ${showers.length} ${state.tr('moneyKindShower')} • '
-          '${state.tr('moneyGrandTotal')}: ${CurrencyFormatter.format(total)}',
+      title: '$titleText (${rows.length})',
+      subtitle: '$countsText • ${state.tr('moneyGrandTotal')}: ${CurrencyFormatter.format(total)}',
       open: _open,
       onToggle: () => setState(() => _open = !_open),
       body: rows.isEmpty

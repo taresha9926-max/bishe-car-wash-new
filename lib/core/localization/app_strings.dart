@@ -1449,6 +1449,201 @@ class AppStrings {
       AppLanguage.om: 'Konkolaattonni liqii buufata qofatti dhiqamu (Iddoo 1 ykn Iddoo 2).',
       AppLanguage.am: 'የዱቤ መኪኖች የሚታጠቡት በጣቢያው ብቻ ነው (ቤይ 1 ወይም ቤይ 2)።',
     },
+    'sectionMoney': {
+      AppLanguage.en: 'Money',
+      AppLanguage.om: 'Maallaqa',
+      AppLanguage.am: 'ገንዘብ',
+    },
+    'sectionStaff': {
+      AppLanguage.en: 'Staff',
+      AppLanguage.om: 'Hojjettoota',
+      AppLanguage.am: 'ሰራተኞች',
+    },
+    'sectionStockPrices': {
+      AppLanguage.en: 'Stock & prices',
+      AppLanguage.om: 'Kuusaa fi gatii',
+      AppLanguage.am: 'ክምችት እና ዋጋ',
+    },
+    'sectionCustomersCredit': {
+      AppLanguage.en: 'Customers & credit',
+      AppLanguage.om: 'Maamiltoota fi liqii',
+      AppLanguage.am: 'ደንበኞች እና ዱቤ',
+    },
+    'sectionHistory': {
+      AppLanguage.en: 'History',
+      AppLanguage.om: 'Seenaa',
+      AppLanguage.am: 'ታሪክ',
+    },
+    'historyKindsHint': {
+      AppLanguage.en: 'Cars, carpets, shop, shower, credit',
+      AppLanguage.om: 'Konkolaataa, kaarpeetii, suuqii, shaawarii, liqii',
+      AppLanguage.am: 'መኪና፣ ምንጣፍ፣ ሱቅ፣ ሻወር፣ ዱቤ',
+    },
+    'tabReports': {
+      AppLanguage.en: 'Reports',
+      AppLanguage.om: 'Gabaasa',
+      AppLanguage.am: 'ሪፖርቶች',
+    },
+    'tabPettyCash': {
+      AppLanguage.en: 'Petty cash',
+      AppLanguage.om: 'Baasii xixiqqaa',
+      AppLanguage.am: 'አነስተኛ ወጪ',
+    },
+    'tabStaffCommission': {
+      AppLanguage.en: 'Staff & commission',
+      AppLanguage.om: 'Hojjettoota fi komishinii',
+      AppLanguage.am: 'ሰራተኞች እና ኮሚሽን',
+    },
+    'tabMonthlyPayroll': {
+      AppLanguage.en: 'Monthly payroll',
+      AppLanguage.om: 'Mindaa ji\'aa',
+      AppLanguage.am: 'ወርሃዊ ደመወዝ',
+    },
+    'tabPricesRecipes': {
+      AppLanguage.en: 'Prices & recipes',
+      AppLanguage.om: 'Gatii fi hammaa fayyadamaa',
+      AppLanguage.am: 'ዋጋ እና የአቅርቦት አጠቃቀም',
+    },
+    'tabStore': {
+      AppLanguage.en: 'Store',
+      AppLanguage.om: 'Kuusaa',
+      AppLanguage.am: 'መጋዘን',
+    },
+    'tabShowerShop': {
+      AppLanguage.en: 'Shower & shop',
+      AppLanguage.om: 'Shaawarii fi suuqii',
+      AppLanguage.am: 'ሻወር እና ሱቅ',
+    },
+    'tabReviews': {
+      AppLanguage.en: 'Reviews',
+      AppLanguage.om: 'Yaada maamiltootaa',
+      AppLanguage.am: 'የደንበኛ አስተያየቶች',
+    },
+    'tabHotlineSms': {
+      AppLanguage.en: 'Hotline & SMS',
+      AppLanguage.om: 'Bilbila fi SMS',
+      AppLanguage.am: 'የስልክ መስመር እና ኤስኤምኤስ',
+    },
+    'tabTiktokReels': {
+      AppLanguage.en: 'TikTok reels',
+      AppLanguage.om: 'Viidiyoo TikTok',
+      AppLanguage.am: 'የቲክቶክ ቪዲዮዎች',
+    },
+    'creditOpenAccounts': {
+      AppLanguage.en: 'Open credit accounts',
+      AppLanguage.om: 'Herrega liqii bani',
+      AppLanguage.am: 'የዱቤ ሂሳቦችን ክፈት',
+    },
+    'creditWaitingCoupon': {
+      AppLanguage.en: 'Waiting for coupon',
+      AppLanguage.om: 'Kuupoonii eeggachaa',
+      AppLanguage.am: 'ኩፖን በመጠበቅ ላይ',
+    },
+    'shopHistoryTitle': {
+      AppLanguage.en: 'Shop sales history',
+      AppLanguage.om: 'Seenaa gurgurtaa suuqii',
+      AppLanguage.am: 'የሱቅ ሽያጭ ታሪክ',
+    },
+    'showerHistoryTitle': {
+      AppLanguage.en: 'Shower history',
+      AppLanguage.om: 'Seenaa shaawarii',
+      AppLanguage.am: 'የሻወር ታሪክ',
+    },
+    'previewOpenHint': {
+      AppLanguage.en: 'Pick a line to open it, or tap the tile again.',
+      AppLanguage.om: 'Sarara tokko filadhu banuuf, ykn kaardii irra deebiin tuqi.',
+      AppLanguage.am: 'ለመክፈት አንዱን መስመር ይምረጡ፣ ወይም ካርዱን እንደገና ይንኩ።',
+    },
+    'pvMoneyReports': {
+      AppLanguage.en: 'Closing & financial reports, Accountant hub, refund a car, P&L statement, missed cars',
+      AppLanguage.om: 'Gabaasa cufiinsaa fi faayinaansii, giddugala Herregaa, maallaqa konkolaataa deebisuu, ibsa bu\'aa fi kasaaraa, konkolaattota irraanfataman',
+      AppLanguage.am: 'የመዝጊያ እና የፋይናንስ ሪፖርቶች፣ የሂሳብ ሹም ማዕከል፣ የመኪና ገንዘብ ተመላሽ፣ የትርፍ እና ኪሳራ መግለጫ፣ ያመለጡ መኪኖች',
+    },
+    'pvMoneyPayments': {
+      AppLanguage.en: 'Desk floats, bank accounts & VAT, payments to confirm, bank SMS & receipts check',
+      AppLanguage.om: 'Maallaqa qophii deeskii, herrega baankii fi VAT, kaffaltii mirkaneessuu, SMS baankii fi ragaa kaffaltii',
+      AppLanguage.am: 'የዴስክ መጠባበቂያ ገንዘብ፣ የባንክ ሂሳቦች እና ቫት፣ የሚረጋገጡ ክፍያዎች፣ የባንክ ኤስኤምኤስ እና ደረሰኝ ማረጋገጫ',
+    },
+    'pvMoneyPetty': {
+      AppLanguage.en: 'Petty cash expenses of the chosen period',
+      AppLanguage.om: 'Baasii xixiqqaa yeroo filatame',
+      AppLanguage.am: 'የተመረጠው ጊዜ አነስተኛ ወጪዎች',
+    },
+    'pvMoneyDeleted': {
+      AppLanguage.en: 'Records the Super Admin deleted, with the reason',
+      AppLanguage.om: 'Galmeewwan Super Admin haqe, sababa isaanii waliin',
+      AppLanguage.am: 'ሱፐር አድሚን የሰረዛቸው መዝገቦች ከምክንያታቸው ጋር',
+    },
+    'pvTeamStaff': {
+      AppLanguage.en: 'Staff payroll, staff PINs, washer commission hub, staff attendance',
+      AppLanguage.om: 'Mindaa hojjettootaa, PIN hojjettootaa, giddugala komishinii dhiqaatotaa, argama hojjettootaa',
+      AppLanguage.am: 'የሰራተኞች ደመወዝ፣ የሰራተኞች ፒን፣ የአጣቢዎች ኮሚሽን ማዕከል፣ የሰራተኞች መገኘት',
+    },
+    'pvTeamPayroll': {
+      AppLanguage.en: 'Monthly expenses, washer shares, payroll of all staff',
+      AppLanguage.om: 'Baasii ji\'aa, qooda dhiqaatotaa, mindaa hojjettoota hundaa',
+      AppLanguage.am: 'ወርሃዊ ወጪዎች፣ የአጣቢዎች ድርሻ፣ የሁሉም ሰራተኞች ደመወዝ',
+    },
+    'pvCatalogPrices': {
+      AppLanguage.en: 'Pricing & inventory editor, shop items & prices, supplies used per service',
+      AppLanguage.om: 'Gulaalaa gatii fi kuusaa, meeshaalee suuqii fi gatii, meeshaa tajaajila tokkoon fayyadamu',
+      AppLanguage.am: 'የዋጋ እና የክምችት ማስተካከያ፣ የሱቅ እቃዎች እና ዋጋ፣ በአገልግሎት የሚውሉ አቅርቦቶች',
+    },
+    'pvCatalogStore': {
+      AppLanguage.en: 'Stock purchases, write-off requests, storekeeper closings',
+      AppLanguage.om: 'Bittaa kuusaa, gaaffii haquu, cufiinsa kuusaa eegduu',
+      AppLanguage.am: 'የክምችት ግዢዎች፣ የመሰረዝ ጥያቄዎች፣ የመጋዘን ሰራተኛ መዝጊያዎች',
+    },
+    'pvCatalogShowerShop': {
+      AppLanguage.en: 'Shower batches, shop stock',
+      AppLanguage.om: 'Garee shaawarii, kuusaa suuqii',
+      AppLanguage.am: 'የሻወር ጥቅሎች፣ የሱቅ ክምችት',
+    },
+    'pvCustomersCredit': {
+      AppLanguage.en: 'Institutions, amount owed, new credit cars, bills & payments',
+      AppLanguage.om: 'Dhaabbilee, maallaqa liqii, konkolaattota liqii haaraa, biilii fi kaffaltii',
+      AppLanguage.am: 'ተቋማት፣ ያለባቸው ዕዳ፣ አዲስ የዱቤ መኪኖች፣ ደረሰኞች እና ክፍያዎች',
+    },
+    'pvCustomersReviews': {
+      AppLanguage.en: 'Customer reviews waiting for approval',
+      AppLanguage.om: 'Yaada maamiltootaa mirkaneessa eeggatu',
+      AppLanguage.am: 'ማረጋገጫ የሚጠብቁ የደንበኛ አስተያየቶች',
+    },
+    'pvCustomersHotline': {
+      AppLanguage.en: 'Hotline and SMS numbers',
+      AppLanguage.om: 'Lakkoofsa bilbilaa fi SMS',
+      AppLanguage.am: 'የስልክ መስመር እና የኤስኤምኤስ ቁጥሮች',
+    },
+    'pvCustomersReels': {
+      AppLanguage.en: 'TikTok videos on the welcome screen',
+      AppLanguage.om: 'Viidiyoo TikTok fuula simannaa irratti',
+      AppLanguage.am: 'በእንኳን ደህና መጡ ገጽ ላይ ያሉ የቲክቶክ ቪዲዮዎች',
+    },
+    'pvHistoryCars': {
+      AppLanguage.en: 'All car washes, search by plate',
+      AppLanguage.om: 'Dhiqaa konkolaataa hunda, lakkoofsa gabateetiin barbaadi',
+      AppLanguage.am: 'ሁሉም የመኪና እጥበቶች፣ በሰሌዳ ቁጥር ይፈልጉ',
+    },
+    'pvHistoryCarpets': {
+      AppLanguage.en: 'All carpet washes',
+      AppLanguage.om: 'Dhiqaa kaarpeetii hunda',
+      AppLanguage.am: 'ሁሉም የምንጣፍ እጥበቶች',
+    },
+    'pvHistoryShop': {
+      AppLanguage.en: 'Shop sales of the chosen period',
+      AppLanguage.om: 'Gurgurtaa suuqii yeroo filatame',
+      AppLanguage.am: 'የተመረጠው ጊዜ የሱቅ ሽያጮች',
+    },
+    'pvHistoryShower': {
+      AppLanguage.en: 'Shower entries of the chosen period',
+      AppLanguage.om: 'Galmee shaawarii yeroo filatame',
+      AppLanguage.am: 'የተመረጠው ጊዜ የሻወር መዝገቦች',
+    },
+    'pvHistoryCredit': {
+      AppLanguage.en: 'Institution cars with coupon and amount',
+      AppLanguage.om: 'Konkolaattota dhaabbilee kuupoonii fi maallaqa waliin',
+      AppLanguage.am: 'የተቋማት መኪኖች ከኩፖን እና ከገንዘብ መጠን ጋር',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

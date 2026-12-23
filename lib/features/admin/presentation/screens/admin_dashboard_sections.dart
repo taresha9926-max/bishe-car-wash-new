@@ -310,16 +310,6 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
         ? '${state.tr('batteryLevel')} $sentinelBattery%'
         : state.tr('payGuardNeverReported');
 
-    // Live queue (same stages as the desks' queue board).
-    final active = (state.bookings as List<WashBooking>).where((b) => b.status != WashStatus.cancelled);
-    final waiting = active
-        .where((b) => b.status == WashStatus.pending || b.status == WashStatus.confirmed || b.status == WashStatus.assignedToBay)
-        .length;
-    final washing = active.where((b) => b.status == WashStatus.washing || b.status == WashStatus.drying).length;
-    final readyToPay = active
-        .where((b) => (b.status == WashStatus.completed || b.status == WashStatus.readyForPickup) && !b.payment.isPaid)
-        .length;
-
     final bookingsInPeriod = (state.bookings as List<WashBooking>)
         .where((b) => _matchesFilter(FinancialTotalsService.revenueMoment(b)))
         .length;
@@ -388,84 +378,84 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
           ),
         ];
 
-        final stationNow = GlanceStationNow(
-          title: state.tr('glanceStationNow'),
-          queue: [
-            (state.tr('cashierFilterWaiting') as String, waiting, const Color(0xFFF59E0B)),
-            (state.tr('cashierFilterInProgress') as String, washing, const Color(0xFF06B6D4)),
-            (state.tr('cashierFilterPayReady') as String, readyToPay, AppColors.cashGreen),
-          ],
-          desks: [
-            (state.tr('glanceCashierDrawer') as String, (state.cashierDrawerBalanceETB as num).toDouble()),
-            (state.tr('glanceManagerCash') as String, (state.managerCustodyCashETB as num).toDouble()),
-          ],
-        );
-
+        final unseenCredit = (state.unseenCreditWashes as List).length;
         final sections = <Widget>[
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_payments'),
-            icon: PhosphorIconsRegular.sealCheck,
-            color: AppColors.accent,
-            label: state.tr('sectionDigitalPayments'),
-            fact1: '${state.tr('dpWaiting')}: $paymentsToConfirm',
-            fact2: '${state.tr('dpStatusNotReceived')}: $notReceivedCount',
-            onTap: () => _openSectionNamed('payments'),
+          _previewTile(
+            state,
+            'money',
+            state.tr('sectionMoney') as String,
+            AppColors.liquidCyanNeon,
+            (onTap) => GlanceSectionTile(
+              key: const ValueKey('admin_section_money'),
+              icon: PhosphorIconsDuotone.wallet,
+              color: AppColors.liquidCyanNeon,
+              label: state.tr('sectionMoney'),
+              fact1: '${state.tr('dpWaiting')}: $paymentsToConfirm • ${state.tr('dpStatusNotReceived')}: $notReceivedCount',
+              fact2: '${state.tr('glanceClosings')}: ${(state.dailyFinancialClosings as List).length}',
+              onTap: onTap,
+            ),
           ),
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_money'),
-            icon: PhosphorIconsDuotone.wallet,
-            color: AppColors.liquidCyanNeon,
-            label: state.tr('sectionMoneyReports'),
-            fact1: '${state.tr('glanceClosings')}: ${(state.dailyFinancialClosings as List).length}',
-            fact2: '${state.tr('glanceDigitalPayments')}: ${digitalBookings.length}',
-            onTap: () => _openSectionNamed('money'),
+          _previewTile(
+            state,
+            'team',
+            state.tr('sectionStaff') as String,
+            const Color(0xFFFCD34D),
+            (onTap) => GlanceSectionTile(
+              key: const ValueKey('admin_section_team'),
+              icon: PhosphorIconsDuotone.usersThree,
+              color: const Color(0xFFFCD34D),
+              label: state.tr('sectionStaff'),
+              fact1: '${state.tr('glanceStaff')}: ${(state.staff as List).length}',
+              fact2: '${state.tr('kpiWasherCommission')}: ${CurrencyFormatter.format(commissionPool)}',
+              onTap: onTap,
+            ),
           ),
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_team'),
-            icon: PhosphorIconsDuotone.usersThree,
-            color: const Color(0xFFFCD34D),
-            label: state.tr('sectionTeamPayroll'),
-            fact1: '${state.tr('glanceStaff')}: ${(state.staff as List).length}',
-            fact2: '${state.tr('kpiWasherCommission')}: ${CurrencyFormatter.format(commissionPool)}',
-            onTap: () => _openSectionNamed('team'),
+          _previewTile(
+            state,
+            'catalog',
+            state.tr('sectionStockPrices') as String,
+            const Color(0xFFD8B4FE),
+            (onTap) => GlanceSectionTile(
+              key: const ValueKey('admin_section_catalog'),
+              icon: PhosphorIconsDuotone.shoppingBag,
+              color: const Color(0xFFD8B4FE),
+              label: state.tr('sectionStockPrices'),
+              fact1: '${state.tr('glancePrices')}: ${(state.serviceItems as List).length}',
+              fact2: '${state.tr('glanceShopItems')}: ${(state.allRetailItems as List).length}',
+              onTap: onTap,
+            ),
           ),
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_catalog'),
-            icon: PhosphorIconsDuotone.shoppingBag,
-            color: const Color(0xFFD8B4FE),
-            label: state.tr('sectionPricesStock'),
-            fact1: '${state.tr('glancePrices')}: ${(state.serviceItems as List).length}',
-            fact2: '${state.tr('glanceShopItems')}: ${(state.allRetailItems as List).length}',
-            onTap: () => _openSectionNamed('catalog'),
+          _previewTile(
+            state,
+            'customers',
+            state.tr('sectionCustomersCredit') as String,
+            const Color(0xFF6EE7B7),
+            (onTap) => GlanceSectionTile(
+              key: const ValueKey('admin_section_customers'),
+              icon: PhosphorIconsRegular.handshake,
+              color: const Color(0xFF6EE7B7),
+              label: unseenCredit == 0
+                  ? state.tr('sectionCustomersCredit') as String
+                  : '${state.tr('sectionCustomersCredit')} ($unseenCredit ${state.tr('creditNewShort')})',
+              fact1: '${state.tr('creditTotalOwed')}: ${CurrencyFormatter.format(state.totalCreditOwed as double)}',
+              fact2: '${state.tr('glanceReviewsWaiting')}: $reviewsPending',
+              onTap: onTap,
+            ),
           ),
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_customers'),
-            icon: PhosphorIconsRegular.megaphone,
-            color: const Color(0xFF6EE7B7),
-            label: state.tr('sectionCustomersMedia'),
-            fact1: '${state.tr('glanceReviewsWaiting')}: $reviewsPending',
-            fact2: '${state.tr('glanceDigitalPayments')}: ${digitalBookings.length}',
-            onTap: () => _openSectionNamed('customers'),
-          ),
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_credit'),
-            icon: PhosphorIconsRegular.handshake,
-            color: const Color(0xFF5EEAD4),
-            label: (state.unseenCreditWashes as List).isEmpty
-                ? state.tr('creditCarWashService') as String
-                : '${state.tr('creditCarWashService')} (${(state.unseenCreditWashes as List).length} ${state.tr('creditNewShort')})',
-            fact1: '${state.tr('creditInstitutions')}: ${(state.creditCustomers as List).length}',
-            fact2: '${state.tr('creditTotalOwed')}: ${CurrencyFormatter.format(state.totalCreditOwed as double)}',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditWashAccountsScreen())),
-          ),
-          GlanceSectionTile(
-            key: const ValueKey('admin_section_history'),
-            icon: PhosphorIconsDuotone.clockCounterClockwise,
-            color: const Color(0xFF94A3B8),
-            label: state.tr('cashierTabHistory'),
-            fact1: '${state.tr('glanceBookings')}: $bookingsInPeriod',
-            fact2: state.tr('glanceSearchHint'),
-            onTap: () => _openSectionNamed('history'),
+          _previewTile(
+            state,
+            'history',
+            state.tr('sectionHistory') as String,
+            const Color(0xFF94A3B8),
+            (onTap) => GlanceSectionTile(
+              key: const ValueKey('admin_section_history'),
+              icon: PhosphorIconsDuotone.clockCounterClockwise,
+              color: const Color(0xFF94A3B8),
+              label: state.tr('sectionHistory'),
+              fact1: '${state.tr('glanceBookings')}: $bookingsInPeriod',
+              fact2: state.tr('historyKindsHint'),
+              onTap: onTap,
+            ),
           ),
         ];
 
@@ -546,7 +536,7 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   title: '${state.tr('glanceReviewsWaiting')} ($reviewsPending)',
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_reviews'),
-                  onTap: () => _openSectionNamed('customers'),
+                  onTap: () => _openSectionNamed('customers', tab: 'reviews'),
                 ),
               ),
             if (transfersToConfirm > 0)
@@ -634,24 +624,6 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
               ),
             ),
             const SizedBox(height: 12),
-            // 2c. Lists & records as tiles (like Open details): payroll of all staff, petty cash,
-            // shower & retail entries (Super Admin can delete a mistake) and deletion notes.
-            GlanceHeading(title: state.tr('glanceRecordsHeading')),
-            GlanceGrid(
-              columns: wide ? 4 : 2,
-              children: recordsSectionTiles(
-                state: state,
-                inPeriod: _matchesFilter,
-                onOpen: _openSectionNamed,
-                keyPrefix: 'admin',
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // 3. Station right now
-            FadeSlideIn(index: 3, child: stationNow),
-            const SizedBox(height: 20),
-
             // 4. Details (the old tabs)
             GlanceHeading(title: state.tr('glanceOpenDetails')),
             GlanceGrid(columns: wide ? 5 : (medium ? 3 : 2), children: sections),
@@ -686,21 +658,19 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
   }) {
     final id = _openSection!;
     final (String title, IconData icon, Color color) = switch (id) {
-      'money' => (state.tr('sectionMoneyReports') as String, PhosphorIconsDuotone.wallet, AppColors.liquidCyanNeon),
-      'team' => (state.tr('sectionTeamPayroll') as String, PhosphorIconsDuotone.usersThree, const Color(0xFFFCD34D)),
-      'catalog' => (state.tr('sectionPricesStock') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFFD8B4FE)),
-      'customers' => (state.tr('sectionCustomersMedia') as String, PhosphorIconsRegular.megaphone, const Color(0xFF6EE7B7)),
-      'payments' => (state.tr('sectionDigitalPayments') as String, PhosphorIconsRegular.sealCheck, AppColors.accent),
-      'payrollAll' => (state.tr('payrollAllStaffTitle') as String, PhosphorIconsRegular.wallet, const Color(0xFFFCD34D)),
-      'petty' => (state.tr('pettyListTitle') as String, PhosphorIconsRegular.receipt, const Color(0xFFF87171)),
-      'showerRetail' => (state.tr('showerRetailHistoryTitle') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFF34D399)),
-      'deleted' => (state.tr('deletedRecordsTitle') as String, PhosphorIconsRegular.trashSimple, const Color(0xFF94A3B8)),
-      _ => (state.tr('cashierTabHistory') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
+      'money' => (state.tr('sectionMoney') as String, PhosphorIconsDuotone.wallet, AppColors.liquidCyanNeon),
+      'team' => (state.tr('sectionStaff') as String, PhosphorIconsDuotone.usersThree, const Color(0xFFFCD34D)),
+      'catalog' => (state.tr('sectionStockPrices') as String, PhosphorIconsDuotone.shoppingBag, const Color(0xFFD8B4FE)),
+      'customers' => (state.tr('sectionCustomersCredit') as String, PhosphorIconsRegular.handshake, const Color(0xFF6EE7B7)),
+      _ => (state.tr('sectionHistory') as String, PhosphorIconsDuotone.clockCounterClockwise, const Color(0xFF94A3B8)),
     };
 
+    final tabs = _tabsFor(state, id);
+    final tab = tabs.any((t) => t.$1 == _openTab) ? _openTab! : tabs.first.$1;
+
     Widget content;
-    switch (id) {
-      case 'money':
+    switch ('$id/$tab') {
+      case 'money/reports':
         content = _buildOverviewAndCashTab(
           context,
           state,
@@ -724,55 +694,7 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
           sectionMode: true,
         );
         break;
-      case 'team':
-        content = _buildPricingAndTeamTab(context, state, isMobile, group: 'team');
-        break;
-      case 'catalog':
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Purchases the Storekeeper signs for, and her write-off requests (Super Admin decides).
-            StockPurchasesCard(state: state),
-            StockWriteOffsCard(state: state),
-            StorekeeperClosingsCard(state: state),
-            _buildPricingAndTeamTab(context, state, isMobile, group: 'catalog'),
-          ],
-        );
-        break;
-      case 'customers':
-        content = _buildCustomersAndAdsTab(context, state, isMobile, digitalBookings);
-        break;
-      case 'payrollAll':
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // The month's expenses (washers carry 25%), then the washers' shares and payroll.
-            MonthlyExpensesCard(state: state),
-            const SizedBox(height: 14),
-            // New pay rules: washer shares of the month, same range as payroll.
-            WasherSharesMonthCard(state: state, initiallyExpanded: true),
-            const SizedBox(height: 14),
-            StaffPayrollCard(state: state),
-          ],
-        );
-        break;
-      case 'petty':
-        content = PettyCashListCard(inPeriod: _matchesFilter, initiallyExpanded: true);
-        break;
-      case 'showerRetail':
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ShowerBatchesAdminCard(state: state),
-            RetailStockOverviewCard(state: state, initiallyExpanded: true),
-            ShowerRetailHistoryCard(inPeriod: _matchesFilter, initiallyExpanded: true),
-          ],
-        );
-        break;
-      case 'deleted':
-        content = DeletedRecordsCard(inPeriod: _matchesFilter, initiallyExpanded: true);
-        break;
-      case 'payments':
+      case 'money/payments':
         content = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -793,10 +715,119 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
             AccountsVatCard(state: state),
             const SizedBox(height: 14),
             DigitalPaymentsConfirmCard(forAdmin: true, isMobile: isMobile),
+            const SizedBox(height: 14),
+            // Bank SMS & receipts check (here only; it was also under Customers & media).
+            SentinelCrossRefCard(digitalBookings: digitalBookings, isMobile: isMobile),
           ],
         );
         break;
-      default:
+      case 'money/petty':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTimeFilterBar(state),
+            const SizedBox(height: 12),
+            PettyCashListCard(inPeriod: _matchesFilter, initiallyExpanded: true),
+          ],
+        );
+        break;
+      case 'money/deleted':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTimeFilterBar(state),
+            const SizedBox(height: 12),
+            DeletedRecordsCard(inPeriod: _matchesFilter, initiallyExpanded: true),
+          ],
+        );
+        break;
+      case 'team/payroll':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The month's expenses (washers carry 25%), then the washers' shares and payroll.
+            MonthlyExpensesCard(state: state),
+            const SizedBox(height: 14),
+            // New pay rules: washer shares of the month, same range as payroll.
+            WasherSharesMonthCard(state: state, initiallyExpanded: true),
+            const SizedBox(height: 14),
+            StaffPayrollCard(state: state),
+          ],
+        );
+        break;
+      case 'team/staff':
+        content = _buildPricingAndTeamTab(context, state, isMobile, group: 'team');
+        break;
+      case 'catalog/store':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Purchases the Storekeeper signs for, and her write-off requests (Super Admin decides).
+            StockPurchasesCard(state: state),
+            StockWriteOffsCard(state: state),
+            StorekeeperClosingsCard(state: state),
+          ],
+        );
+        break;
+      case 'catalog/showerShop':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShowerBatchesAdminCard(state: state),
+            RetailStockOverviewCard(state: state, initiallyExpanded: true),
+          ],
+        );
+        break;
+      case 'catalog/prices':
+        content = _buildPricingAndTeamTab(context, state, isMobile, group: 'catalog');
+        break;
+      case 'customers/reviews':
+        content = const AdminFeedbackModerationCard();
+        break;
+      case 'customers/hotline':
+        content = _buildCashierSmsConfigCard(context, state, isMobile);
+        break;
+      case 'customers/reels':
+        content = _buildTikTokCommercialReelsManagerCard(context, state, isMobile);
+        break;
+      case 'customers/credit':
+        content = _buildCreditAccountsSummary(context, state);
+        break;
+      case 'history/carpets':
+        content = const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            VehicleHistoryScreen(key: ValueKey('admin_history_carpets'), isEmbedded: true, isCarpetFilter: true, allowClearAll: false),
+          ],
+        );
+        break;
+      case 'history/shop':
+      case 'history/shower':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTimeFilterBar(state),
+            const SizedBox(height: 12),
+            ShowerRetailHistoryCard(
+              key: ValueKey('admin_history_$tab'),
+              inPeriod: _matchesFilter,
+              initiallyExpanded: true,
+              kind: tab == 'shop' ? ShowerRetailKind.retail : ShowerRetailKind.shower,
+            ),
+          ],
+        );
+        break;
+      case 'history/credit':
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildTimeFilterBar(state),
+            const SizedBox(height: 12),
+            _buildCreditHistory(context, state),
+          ],
+        );
+        break;
+      default: // history/cars
         content = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -816,12 +847,23 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                 ], isMobile),
               ),
             const VehicleHistoryScreen(
+              key: ValueKey('admin_history_cars'),
               isEmbedded: true,
+              isCarpetFilter: false,
               allowClearAll: false,
             ),
           ],
         );
     }
+
+    content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTabs(id, tabs, tab, color),
+        const SizedBox(height: 14),
+        content,
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -865,6 +907,261 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
         const SizedBox(height: 14),
         content,
       ],
+    );
+  }
+
+  /// The tabs inside each front-page section (id, label, icon).
+  List<(String, String, IconData)> _tabsFor(dynamic state, String id) => switch (id) {
+      'money' => [
+          ('reports', state.tr('tabReports') as String, PhosphorIconsRegular.listChecks),
+          ('payments', state.tr('sectionDigitalPayments') as String, PhosphorIconsRegular.sealCheck),
+          ('petty', state.tr('tabPettyCash') as String, PhosphorIconsRegular.receipt),
+          ('deleted', state.tr('deletedRecordsTitle') as String, PhosphorIconsRegular.trashSimple),
+        ],
+      'team' => [
+          ('staff', state.tr('tabStaffCommission') as String, PhosphorIconsRegular.usersThree),
+          ('payroll', state.tr('tabMonthlyPayroll') as String, PhosphorIconsRegular.wallet),
+        ],
+      'catalog' => [
+          ('prices', state.tr('tabPricesRecipes') as String, PhosphorIconsRegular.tag),
+          ('store', state.tr('tabStore') as String, PhosphorIconsRegular.package),
+          ('showerShop', state.tr('tabShowerShop') as String, PhosphorIconsRegular.shower),
+        ],
+      'customers' => [
+          ('credit', state.tr('creditCarWashService') as String, PhosphorIconsRegular.handshake),
+          ('reviews', state.tr('tabReviews') as String, PhosphorIconsRegular.chatCircleText),
+          ('hotline', state.tr('tabHotlineSms') as String, PhosphorIconsRegular.phone),
+          ('reels', state.tr('tabTiktokReels') as String, PhosphorIconsRegular.filmStrip),
+        ],
+      _ => [
+          ('cars', state.tr('glanceCarWash') as String, PhosphorIconsRegular.car),
+          ('carpets', state.tr('glanceCarpet') as String, PhosphorIconsRegular.rug),
+          ('shop', state.tr('glanceShop') as String, PhosphorIconsRegular.shoppingBag),
+          ('shower', state.tr('glanceShower') as String, PhosphorIconsRegular.shower),
+          ('credit', state.tr('creditCarWashService') as String, PhosphorIconsRegular.handshake),
+        ],
+      };
+
+  /// What each tab holds, shown in the tile's preview (desktop: mouse over; mobile: first tap).
+  static const Map<String, String> _tabDetailKeys = {
+    'money/reports': 'pvMoneyReports',
+    'money/payments': 'pvMoneyPayments',
+    'money/petty': 'pvMoneyPetty',
+    'money/deleted': 'pvMoneyDeleted',
+    'team/staff': 'pvTeamStaff',
+    'team/payroll': 'pvTeamPayroll',
+    'catalog/prices': 'pvCatalogPrices',
+    'catalog/store': 'pvCatalogStore',
+    'catalog/showerShop': 'pvCatalogShowerShop',
+    'customers/credit': 'pvCustomersCredit',
+    'customers/reviews': 'pvCustomersReviews',
+    'customers/hotline': 'pvCustomersHotline',
+    'customers/reels': 'pvCustomersReels',
+    'history/cars': 'pvHistoryCars',
+    'history/carpets': 'pvHistoryCarpets',
+    'history/shop': 'pvHistoryShop',
+    'history/shower': 'pvHistoryShower',
+    'history/credit': 'pvHistoryCredit',
+  };
+
+  /// A front-page tile with the list of what is inside it; each line opens that tab.
+  Widget _previewTile(dynamic state, String id, String title, Color color, Widget Function(VoidCallback onTap) tile) {
+    return SectionPreviewTile(
+      title: title,
+      color: color,
+      hint: state.tr('previewOpenHint') as String,
+      onOpen: () => _openSectionNamed(id),
+      items: [
+        for (final (tabId, label, _) in _tabsFor(state, id))
+          SectionPreviewItem(
+            label: label,
+            details: state.tr(_tabDetailKeys['$id/$tabId'] ?? '') as String,
+            onTap: () => _openSectionNamed(id, tab: tabId),
+          ),
+      ],
+      builder: tile,
+    );
+  }
+
+  /// The tab buttons at the top of a section (e.g. Money: Reports · Digital payments · …).
+  Widget _buildSectionTabs(String sectionId, List<(String, String, IconData)> tabs, String selected, Color color) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (tabId, label, icon) in tabs)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: PressScale(
+                child: GestureDetector(
+                  key: ValueKey('admin_tab_${sectionId}_$tabId'),
+                  onTap: () => setState(() => _openTab = tabId),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: tabId == selected ? color.withValues(alpha: 0.18) : AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: tabId == selected ? color : AppColors.cardBorder, width: tabId == selected ? 1.5 : 1),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: 16, color: tabId == selected ? color : AppColors.textSecondary),
+                        const SizedBox(width: 6),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: tabId == selected ? Colors.white : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Customers & credit → Credit car wash: the totals, and the button to the institutions'
+  /// accounts (bills, payments, export).
+  Widget _buildCreditAccountsSummary(BuildContext context, dynamic state) {
+    final unseen = (state.unseenCreditWashes as List).length;
+    Widget fact(String label, String value, Color c) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(value, style: TextStyle(fontSize: 16, color: c, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        );
+    return Container(
+      key: const ValueKey('admin_credit_summary'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              fact(state.tr('creditInstitutions') as String, '${(state.creditCustomers as List).length}', const Color(0xFF5EEAD4)),
+              const SizedBox(width: 8),
+              fact(state.tr('creditTotalOwed') as String, CurrencyFormatter.format(state.totalCreditOwed as double),
+                  const Color(0xFFFCD34D)),
+              const SizedBox(width: 8),
+              fact(state.tr('creditNewWashes') as String, '$unseen', AppColors.liquidCyanNeon),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              key: const ValueKey('admin_open_credit_accounts'),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditWashAccountsScreen())),
+              icon: const Icon(PhosphorIconsRegular.arrowSquareOut, size: 18),
+              label: Text(state.tr('creditOpenAccounts'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// History → Credit car wash: the institutions' cars in the chosen period (from the cars
+  /// already on this device; no extra download), newest first.
+  Widget _buildCreditHistory(BuildContext context, dynamic state) {
+    final lang = state.currentLang as String;
+    final cars = (state.bookings as List<WashBooking>)
+        .where((b) => b.payment.isCredit && b.status != WashStatus.cancelled && _matchesFilter(FinancialTotalsService.revenueMoment(b)))
+        .toList()
+      ..sort((a, b) => FinancialTotalsService.revenueMoment(b).compareTo(FinancialTotalsService.revenueMoment(a)));
+    final total = cars.fold<double>(0, (sum, b) => sum + b.totalPrice);
+    return Container(
+      key: const ValueKey('admin_credit_history'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${state.tr('creditCarsInPeriod')}: ${cars.length} • ${state.tr('glanceTotalWord')}: ${CurrencyFormatter.format(total)}',
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          if (cars.isEmpty)
+            Text(state.tr('creditNoCarsInPeriod'), style: const TextStyle(fontSize: 12, color: AppColors.textMuted))
+          else
+            for (final b in cars)
+              Container(
+                key: ValueKey('credit_history_${b.id}'),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.cardBorder))),
+                child: Row(
+                  children: [
+                    Icon(PhosphorIconsRegular.car, size: 18, color: b.payment.isOnAccount ? AppColors.statusCompleted : const Color(0xFFF59E0B)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${b.licensePlate} • ${b.payment.creditCustomerName ?? ''}',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                          Text(
+                            '${DateFormatter.formatDateTime(FinancialTotalsService.revenueMoment(b))} • '
+                            '${b.localizedServiceDisplayName(lang)} • '
+                            '${b.payment.isOnAccount ? b.payment.localizedMethodName(lang) : '${state.tr('creditWaitingCoupon')} (${b.status.localizedName(lang)})'}',
+                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(CurrencyFormatter.format(b.totalPrice),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditWashAccountsScreen())),
+              icon: const Icon(PhosphorIconsRegular.arrowSquareOut, size: 16),
+              label: Text(state.tr('creditOpenAccounts')),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

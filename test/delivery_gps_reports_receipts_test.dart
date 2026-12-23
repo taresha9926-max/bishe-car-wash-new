@@ -542,14 +542,19 @@ void main() {
       expect(find.text(state.tr('filterCustomRange')), findsOneWidget);
       expect(find.text(state.tr('cashierHandoverTitle')), findsNothing);
 
-      // Open "Customers & media" (was Tab 2: Customers & Ads)
-      final customersTile = find.byKey(const ValueKey('admin_section_customers'));
-      await tester.ensureVisible(customersTile);
+      // Bank SMS & receipts check now lives in Money → Digital payments.
+      final moneyTile = find.byKey(const ValueKey('admin_section_money'));
+      await tester.ensureVisible(moneyTile);
       await tester.pumpAndSettle();
-      await tester.tap(customersTile);
+      await tester.tap(moneyTile);
+      await tester.pumpAndSettle();
+      // First tap shows what is inside the tile; the second tap opens it.
+      await tester.tap(moneyTile);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('admin_tab_money_payments')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('RCP-909'), findsOneWidget);
+      expect(find.textContaining('RCP-909'), findsAtLeastNWidgets(1));
       // Inline receipt thumbnail should render an Image.memory widget
       expect(
         find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),

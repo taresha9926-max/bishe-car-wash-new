@@ -210,6 +210,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(catalogTile);
       await tester.pumpAndSettle();
+      // First tap shows what is inside the tile; the second tap opens it.
+      await tester.tap(catalogTile);
+      await tester.pumpAndSettle();
       expect(find.text(state.tr('manageRetailItemsCard')), findsOneWidget);
 
       const customItem = RetailItem(

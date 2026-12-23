@@ -201,6 +201,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(tile);
         await tester.pumpAndSettle();
+        // First tap shows what is inside the tile; the second tap opens it.
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('admin_back_to_overview')), findsOneWidget);
         await tester.ensureVisible(find.byKey(const ValueKey('admin_back_to_overview')));
         await tester.tap(find.byKey(const ValueKey('admin_back_to_overview')));

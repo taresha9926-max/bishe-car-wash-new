@@ -414,10 +414,16 @@ void main() {
     // "Needs your action" lists the payment waiting for the Owner.
     expect(find.byKey(const ValueKey('admin_action_payments_to_confirm')), findsOneWidget);
 
-    final tile = find.byKey(const ValueKey('admin_section_payments'));
+    // Digital payments is a tab inside Money.
+    final tile = find.byKey(const ValueKey('admin_section_money'));
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);
+    await tester.pumpAndSettle();
+    // First tap shows what is inside the tile; the second tap opens it.
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin_tab_money_payments')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('admin_digital_payments_card')), findsOneWidget);
     expect(find.byKey(ValueKey('dp_row_$id')), findsOneWidget);
