@@ -1839,7 +1839,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final items = pkg != null ? const <CarWashServiceItem>[] : activeServiceItems.where((s) => serviceIds.contains(s.id)).toList();
     final normal = pkg != null ? pkg.getPriceFor(carType) : items.fold<double>(0, (sum, s) => sum + s.getPriceFor(carType));
     if (packages.isEmpty) throw StateError(tr('bookingFailedPrefix'));
+    // Credit cars are always washed at the station: a station bay, never the van.
+    if (bay == BayType.mobileVan) throw StateError(tr('creditStationOnly'));
     return registerWalkInGate(
+      serviceType: ServiceType.walkInStation,
       customerName: c.name,
       licensePlate: plate,
       customerPhone: driverPhone.trim(),

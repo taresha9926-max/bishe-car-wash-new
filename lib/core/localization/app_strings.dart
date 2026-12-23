@@ -1444,6 +1444,11 @@ class AppStrings {
       AppLanguage.om: 'Dhaabbanni kun gosa konkolaataa kanaaf gatii liqii paakeejii hin qabu. Admin ni kaa\'a.',
       AppLanguage.am: 'ይህ ተቋም ለዚህ የመኪና አይነት የፓኬጅ የዱቤ ዋጋ የለውም። አስተዳዳሪው ያስቀምጣል።',
     },
+    'creditStationOnly': {
+      AppLanguage.en: 'Credit cars are washed at the station only (Bay 1 or Bay 2).',
+      AppLanguage.om: 'Konkolaattonni liqii buufata qofatti dhiqamu (Iddoo 1 ykn Iddoo 2).',
+      AppLanguage.am: 'የዱቤ መኪኖች የሚታጠቡት በጣቢያው ብቻ ነው (ቤይ 1 ወይም ቤይ 2)።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

@@ -4,8 +4,10 @@ import 'package:bishe_car_wash/features/admin/domain/models/credit_customer.dart
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/supabase_wash_repository_impl.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_repository_impl.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/bay_station.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/payment_info.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/service_type.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_booking.dart';
 import 'package:bishe_car_wash/features/booking_service/domain/models/wash_status.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
@@ -119,6 +121,29 @@ void main() {
       s.registerCreditWash(customerId: c.id, licensePlate: 'ET3B12345', carType: CarType.minibus, serviceIds: [s.activeServiceItems.first.id]),
       throwsStateError,
     );
+  });
+
+  test('credit cars are washed at the station only (no mobile van)', () async {
+    final s = await newState();
+    final c = await addInstitution(s);
+    s.switchRole(UserRole.cashier);
+    await expectLater(
+      s.registerCreditWash(
+          customerId: c.id,
+          licensePlate: 'VAN-1',
+          carType: CarType.automobile,
+          serviceIds: [s.activeServiceItems.first.id],
+          bay: BayType.mobileVan),
+      throwsStateError,
+    );
+    final b = await s.registerCreditWash(
+        customerId: c.id,
+        licensePlate: 'BAY-2',
+        carType: CarType.automobile,
+        serviceIds: [s.activeServiceItems.first.id],
+        bay: BayType.bay2);
+    expect(b.serviceType, ServiceType.walkInStation);
+    expect(b.assignedBay, BayType.bay2);
   });
 
   test('settling needs a finished wash, a coupon from the book, the driver and the photo', () async {

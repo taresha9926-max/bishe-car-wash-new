@@ -14,6 +14,7 @@ import '../../../booking_service/domain/models/wash_package.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
 import '../widgets/staff_intake_helpers.dart';
+import '../widgets/service_choice_widgets.dart';
 
 /// "New credit car" (Cashier and Manager alike): an institution's car is booked with the
 /// institution's own credit price, which the desk can not change. The car then goes
@@ -49,7 +50,6 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
   @override
   Widget build(BuildContext context) {
     final state = AppStateProvider.of(context);
-    final lang = state.currentLang;
     final customers = state.activeCreditCustomers;
     final c = customers.where((x) => x.id == _customerId).firstOrNull;
     final services = c == null ? const <CarWashServiceItem>[] : state.creditServicesFor(c, _carType);
@@ -92,7 +92,8 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
                           : (_) => setState(() {
                                 _customerId = x.id;
                                 _pickedPlate = null;
-                                _serviceIds.clear();
+                                _packageId = null;
+                                _preselect(x);
                               }),
                     ),
                 ],
@@ -137,72 +138,50 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
                 selectedType: _carType,
                 onSelected: (t) => setState(() {
                   _carType = t;
-                  _serviceIds.clear();
                   _packageId = null;
+                  _preselect(c);
                 }),
               ),
               const SizedBox(height: 16),
-              _sectionTitle(state.tr('creditServices')),
-              // Single services or a preset package, as on the normal booking screen.
-              Wrap(
-                spacing: 6,
-                children: [
-                  ChoiceChip(
-                    key: const ValueKey('credit_use_services'),
-                    avatar: const Icon(PhosphorIconsRegular.listChecks, size: 15),
-                    label: Text(state.tr('customDetailingTab')),
-                    selected: !_usePackage,
-                    onSelected: _saving ? null : (_) => setState(() => _usePackage = false),
-                  ),
-                  ChoiceChip(
-                    key: const ValueKey('credit_use_package'),
-                    avatar: const Icon(PhosphorIconsRegular.package, size: 15),
-                    label: Text(state.tr('presetPackagesTab')),
-                    selected: _usePackage,
-                    onSelected: _saving ? null : (_) => setState(() => _usePackage = true),
-                  ),
-                ],
+              _sectionTitle(state.tr('servicePackages')),
+              // Same as the New vehicle booking: single services or a preset package, with the
+              // institution's credit price shown in place of the normal price.
+              ServiceModeToggle(
+                state: state,
+                useChecklist: !_usePackage,
+                enabled: !_saving,
+                onChanged: (checklist) => setState(() {
+                  _usePackage = !checklist;
+                  if (_usePackage && _packageId == null && pkgs.isNotEmpty) _packageId = pkgs.first.id;
+                }),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               if (_usePackage) ...[
                 if (pkgs.isEmpty)
                   Text(state.tr('creditNoPackagesForType'), style: const TextStyle(color: AppColors.textSecondary))
                 else
                   for (final p in pkgs)
-                    ListTile(
+                    PackageChoiceCard(
                       key: ValueKey('credit_package_${p.id}'),
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
+                      state: state,
+                      pkg: p,
+                      price: c.priceFor(CreditCustomer.packageKey(p.id), _carType) ?? 0,
                       selected: _packageId == p.id,
-                      leading: Icon(
-                        _packageId == p.id ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.circle,
-                        color: _packageId == p.id ? const Color(0xFF14B8A6) : AppColors.textSecondary,
-                        size: 20,
-                      ),
                       onTap: _saving ? null : () => setState(() => _packageId = p.id),
-                      title: Text(p.localizedName(lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                      trailing: Text(
-                        CurrencyFormatter.format(c.priceFor(CreditCustomer.packageKey(p.id), _carType) ?? 0),
-                        style: const TextStyle(color: Color(0xFF5EEAD4), fontWeight: FontWeight.w900),
-                      ),
                     ),
               ] else if (services.isEmpty)
                 Text(state.tr('creditNoServicesForType'), style: const TextStyle(color: AppColors.textSecondary))
               else
                 for (final s in services)
-                  CheckboxListTile(
+                  ServiceChecklistTile(
                     key: ValueKey('credit_service_${s.id}'),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    value: _serviceIds.contains(s.id),
+                    state: state,
+                    item: s,
+                    price: c.priceFor(s.id, _carType) ?? 0,
+                    checked: _serviceIds.contains(s.id),
                     onChanged: _saving
                         ? null
-                        : (v) => setState(() => v == true ? _serviceIds.add(s.id) : _serviceIds.remove(s.id)),
-                    title: Text(s.localizedName(lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    secondary: Text(
-                      CurrencyFormatter.format(c.priceFor(s.id, _carType) ?? 0),
-                      style: const TextStyle(color: Color(0xFF5EEAD4), fontWeight: FontWeight.w900),
-                    ),
+                        : (v) => setState(() => v ? _serviceIds.add(s.id) : _serviceIds.remove(s.id)),
                   ),
               const SizedBox(height: 10),
               Container(
@@ -229,19 +208,14 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
               ),
               const SizedBox(height: 16),
               _sectionTitle(state.tr('assignVehicle')),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final bay in BayType.values)
-                    ChoiceChip(
-                      label: Text(bay.shortName),
-                      avatar: Icon(bay.icon, size: 15, color: bay.color),
-                      selected: _bay == bay,
-                      onSelected: _saving ? null : (_) => setState(() => _bay = bay),
-                    ),
-                ],
+              // Credit cars are always washed at the station (no van, no delivery fee).
+              StationBayPicker(
+                state: state,
+                stationOnly: true,
+                selected: _bay,
+                onChanged: _saving ? null : (b) => setState(() => _bay = b),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               StaffWasherPickerCard(
                 state: state,
                 washers: state.availableWashers,
@@ -263,6 +237,14 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
         ),
       ),
     );
+  }
+
+  /// As on the New vehicle booking: body wash and tyre cleaning ticked to start with
+  /// (when the institution has a credit price for them).
+  void _preselect(CreditCustomer c) {
+    _serviceIds
+      ..clear()
+      ..addAll(const ['srv_body_wash', 'srv_tire_clean'].where((id) => c.priceFor(id, _carType) != null));
   }
 
   Widget _sectionTitle(String text) => Padding(
