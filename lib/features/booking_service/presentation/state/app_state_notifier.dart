@@ -1808,13 +1808,19 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   List<CarWashServiceItem> creditServicesFor(CreditCustomer c, CarType carType) =>
       activeServiceItems.where((s) => c.priceFor(s.id, carType) != null).toList();
 
+  /// Preset packages this institution has a credit price for, for [carType].
+  List<WashPackage> creditPackagesFor(CreditCustomer c, CarType carType) =>
+      packages.where((p) => c.priceFor(CreditCustomer.packageKey(p.id), carType) != null).toList();
+
   /// A desk books an institution's car (price from the institution's credit prices; the
   /// desk can not change it). The car then goes through the normal queue.
   Future<WashBooking> registerCreditWash({
     required String customerId,
     required String licensePlate,
     required CarType carType,
-    required List<String> serviceIds,
+    List<String> serviceIds = const [],
+    /// A preset package instead of single services (its own credit price).
+    String? packageId,
     String driverPhone = '',
     BayType? bay,
     List<StaffMember> washers = const [],
@@ -1824,17 +1830,21 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final plate = licensePlate.trim().toUpperCase();
     if (plate.isEmpty) throw StateError(tr('enterPlate'));
     if (!c.allowsPlate(plate)) throw StateError(tr('creditPlateNotListed'));
-    final total = c.totalFor(serviceIds, carType);
+    final pkg = packageId == null ? null : packages.where((p) => p.id == packageId).firstOrNull;
+    if (packageId != null && pkg == null) throw StateError(tr('creditNoPriceForService'));
+    final total = pkg != null
+        ? c.priceFor(CreditCustomer.packageKey(pkg.id), carType)
+        : c.totalFor(serviceIds, carType);
     if (total == null) throw StateError(tr('creditNoPriceForService'));
-    final items = activeServiceItems.where((s) => serviceIds.contains(s.id)).toList();
-    final normal = items.fold<double>(0, (sum, s) => sum + s.getPriceFor(carType));
+    final items = pkg != null ? const <CarWashServiceItem>[] : activeServiceItems.where((s) => serviceIds.contains(s.id)).toList();
+    final normal = pkg != null ? pkg.getPriceFor(carType) : items.fold<double>(0, (sum, s) => sum + s.getPriceFor(carType));
     if (packages.isEmpty) throw StateError(tr('bookingFailedPrefix'));
     return registerWalkInGate(
       customerName: c.name,
       licensePlate: plate,
       customerPhone: driverPhone.trim(),
       carType: carType,
-      package: packages.first,
+      package: pkg ?? packages.first,
       assignedBay: bay,
       washerId: washers.isEmpty ? null : washers.first.id,
       washerName: washers.isEmpty ? null : washers.map((w) => w.name).join(', '),
@@ -1842,7 +1852,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       paymentMethod: PaymentMethod.cash,
       customTotalPrice: total,
       standardPrice: normal,
-      selectedServices: items.map((s) => s.name).toList(),
+      selectedServices: pkg != null ? null : items.map((s) => s.name).toList(),
       creditCustomerId: c.id,
       creditCustomerName: c.name,
     );

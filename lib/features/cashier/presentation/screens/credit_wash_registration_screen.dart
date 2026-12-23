@@ -10,6 +10,7 @@ import '../../../admin/domain/models/staff_member.dart';
 import '../../../booking_service/domain/models/bay_station.dart';
 import '../../../booking_service/domain/models/car_type.dart';
 import '../../../booking_service/domain/models/car_wash_service_item.dart';
+import '../../../booking_service/domain/models/wash_package.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
 import '../widgets/staff_intake_helpers.dart';
@@ -32,6 +33,9 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
   CarType _carType = CarType.automobile;
   BayType _bay = BayType.bay1;
   final Set<String> _serviceIds = {};
+  /// Preset package instead of single services (null: single services).
+  String? _packageId;
+  bool _usePackage = false;
   List<StaffMember> _washers = [];
   bool _saving = false;
 
@@ -50,7 +54,13 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
     final c = customers.where((x) => x.id == _customerId).firstOrNull;
     final services = c == null ? const <CarWashServiceItem>[] : state.creditServicesFor(c, _carType);
     _serviceIds.removeWhere((id) => !services.any((s) => s.id == id));
-    final total = c?.totalFor(_serviceIds, _carType);
+    final pkgs = c == null ? const <WashPackage>[] : state.creditPackagesFor(c, _carType);
+    if (_packageId != null && !pkgs.any((p) => p.id == _packageId)) _packageId = null;
+    final total = c == null
+        ? null
+        : (_usePackage
+            ? (_packageId == null ? null : c.priceFor(CreditCustomer.packageKey(_packageId!), _carType))
+            : c.totalFor(_serviceIds, _carType));
     final plate = (c != null && c.plates.isNotEmpty) ? (_pickedPlate ?? '') : _plateController.text.trim();
 
     return Scaffold(
@@ -128,11 +138,55 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
                 onSelected: (t) => setState(() {
                   _carType = t;
                   _serviceIds.clear();
+                  _packageId = null;
                 }),
               ),
               const SizedBox(height: 16),
               _sectionTitle(state.tr('creditServices')),
-              if (services.isEmpty)
+              // Single services or a preset package, as on the normal booking screen.
+              Wrap(
+                spacing: 6,
+                children: [
+                  ChoiceChip(
+                    key: const ValueKey('credit_use_services'),
+                    avatar: const Icon(PhosphorIconsRegular.listChecks, size: 15),
+                    label: Text(state.tr('customDetailingTab')),
+                    selected: !_usePackage,
+                    onSelected: _saving ? null : (_) => setState(() => _usePackage = false),
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('credit_use_package'),
+                    avatar: const Icon(PhosphorIconsRegular.package, size: 15),
+                    label: Text(state.tr('presetPackagesTab')),
+                    selected: _usePackage,
+                    onSelected: _saving ? null : (_) => setState(() => _usePackage = true),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_usePackage) ...[
+                if (pkgs.isEmpty)
+                  Text(state.tr('creditNoPackagesForType'), style: const TextStyle(color: AppColors.textSecondary))
+                else
+                  for (final p in pkgs)
+                    ListTile(
+                      key: ValueKey('credit_package_${p.id}'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      selected: _packageId == p.id,
+                      leading: Icon(
+                        _packageId == p.id ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.circle,
+                        color: _packageId == p.id ? const Color(0xFF14B8A6) : AppColors.textSecondary,
+                        size: 20,
+                      ),
+                      onTap: _saving ? null : () => setState(() => _packageId = p.id),
+                      title: Text(p.localizedName(lang), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                      trailing: Text(
+                        CurrencyFormatter.format(c.priceFor(CreditCustomer.packageKey(p.id), _carType) ?? 0),
+                        style: const TextStyle(color: Color(0xFF5EEAD4), fontWeight: FontWeight.w900),
+                      ),
+                    ),
+              ] else if (services.isEmpty)
                 Text(state.tr('creditNoServicesForType'), style: const TextStyle(color: AppColors.textSecondary))
               else
                 for (final s in services)
@@ -227,7 +281,8 @@ class _CreditWashRegistrationScreenState extends State<CreditWashRegistrationScr
         customerId: c.id,
         licensePlate: plate,
         carType: _carType,
-        serviceIds: _serviceIds.toList(),
+        serviceIds: _usePackage ? const [] : _serviceIds.toList(),
+        packageId: _usePackage ? _packageId : null,
         driverPhone: phone,
         bay: _bay,
         washers: _washers,

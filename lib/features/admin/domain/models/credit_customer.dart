@@ -37,8 +37,12 @@ class CreditCustomer {
   /// Plates allowed on credit. Empty: any car of the institution.
   final List<String> plates;
   final List<CreditCouponRange> couponRanges;
-  /// Credit price per service (car wash detailing item id) and car type.
+  /// Credit price per car type, for each car wash detailing service (its id) and each
+  /// preset package (key [packageKey], e.g. "pkg:gold").
   final Map<String, Map<CarType, double>> prices;
+
+  /// Key of a preset package in [prices].
+  static String packageKey(String packageId) => 'pkg:$packageId';
   final bool isActive;
   final DateTime createdAt;
 

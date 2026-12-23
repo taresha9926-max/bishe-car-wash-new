@@ -78,6 +78,30 @@ void main() {
     expect(car.payment.isPaid, isFalse);
   });
 
+  test('a preset package can be booked on credit at its own credit price', () async {
+    final s = await newState();
+    final c = await addInstitution(s);
+    final pkg = s.packages.first;
+    final withPackage = c.copyWith(prices: {
+      ...c.prices,
+      CreditCustomer.packageKey(pkg.id): {CarType.automobile: 900},
+    });
+    await s.saveCreditCustomer(withPackage);
+    expect(s.creditPackagesFor(s.creditCustomerById(c.id)!, CarType.automobile).map((p) => p.id), [pkg.id]);
+    expect(s.creditPackagesFor(s.creditCustomerById(c.id)!, CarType.truck), isEmpty);
+    s.switchRole(UserRole.cashier);
+    final b = await s.registerCreditWash(
+        customerId: c.id, licensePlate: 'PK-1', carType: CarType.automobile, packageId: pkg.id);
+    expect(b.totalPrice, 900);
+    expect(b.package.id, pkg.id);
+    expect(b.payment.isCredit, isTrue);
+    // No credit price for that package on a truck.
+    await expectLater(
+      s.registerCreditWash(customerId: c.id, licensePlate: 'PK-2', carType: CarType.truck, packageId: pkg.id),
+      throwsStateError,
+    );
+  });
+
   test('plates outside the institution list, and services without a credit price, are refused', () async {
     final s = await newState();
     final c = await addInstitution(s, plates: ['ET 3-B12345']);

@@ -3,7 +3,6 @@ import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../booking_service/domain/models/car_type.dart';
-import '../../../booking_service/domain/models/car_wash_service_item.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../domain/models/credit_customer.dart';
 import 'credit_accounts_widgets.dart';
@@ -22,6 +21,7 @@ class CreditWashPricingTab extends StatefulWidget {
 
 class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
   String? _selectedId;
+  bool _showPackages = false;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +32,7 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
     final services = state.serviceItems
         .where((i) => q.isEmpty || i.name.toLowerCase().contains(q) || i.category.toLowerCase().contains(q))
         .toList();
+    final packages = state.packages.where((p) => q.isEmpty || p.name.toLowerCase().contains(q)).toList();
 
     return Column(
       key: const ValueKey('credit_pricing_tab'),
@@ -104,7 +105,49 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
             Text(state.tr('creditPricesHelp'), style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
             const SizedBox(height: 8),
-            for (final item in services) _priceCard(context, state, selected, item),
+            // Same two lists as Car wash detailing: single services, or preset packages.
+            Wrap(
+              spacing: 6,
+              children: [
+                ChoiceChip(
+                  key: const ValueKey('credit_prices_services'),
+                  avatar: const Icon(PhosphorIconsRegular.listChecks, size: 15),
+                  label: Text('${state.tr('customDetailingTab')} (${services.length})'),
+                  selected: !_showPackages,
+                  onSelected: (_) => setState(() => _showPackages = false),
+                ),
+                ChoiceChip(
+                  key: const ValueKey('credit_prices_packages'),
+                  avatar: const Icon(PhosphorIconsRegular.package, size: 15),
+                  label: Text('${state.tr('presetPackagesTab')} (${packages.length})'),
+                  selected: _showPackages,
+                  onSelected: (_) => setState(() => _showPackages = true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_showPackages)
+              for (final pkg in packages)
+                _priceCard(
+                  context,
+                  state,
+                  selected,
+                  key: CreditCustomer.packageKey(pkg.id),
+                  title: pkg.localizedName(state.currentLang),
+                  subtitle: state.tr('creditPackageLabel'),
+                  normalPrice: pkg.getPriceFor,
+                )
+            else
+              for (final item in services)
+                _priceCard(
+                  context,
+                  state,
+                  selected,
+                  key: item.id,
+                  title: item.localizedName(state.currentLang),
+                  subtitle: item.localizedCategory(state.currentLang).toUpperCase(),
+                  normalPrice: item.getPriceFor,
+                ),
           ],
         ],
         const SizedBox(height: 24),
@@ -194,10 +237,21 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
     );
   }
 
-  Widget _priceCard(BuildContext context, dynamic state, CreditCustomer c, CarWashServiceItem item) {
-    final offered = CarType.values.any((t) => c.priceFor(item.id, t) != null);
+  /// One service or package: the institution's credit price per car type ("—" = not
+  /// offered on credit) with the normal price below it. Tap to set the prices.
+  Widget _priceCard(
+    BuildContext context,
+    dynamic state,
+    CreditCustomer c, {
+    required String key,
+    required String title,
+    required String subtitle,
+    required double Function(CarType) normalPrice,
+  }) {
+    final offered = CarType.values.any((t) => c.priceFor(key, t) != null);
+    void edit() => _editPrices(context, c, key: key, title: title, normalPrice: normalPrice);
     return Container(
-      key: ValueKey('credit_price_card_${item.id}'),
+      key: ValueKey('credit_price_card_$key'),
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -211,15 +265,14 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
           Row(
             children: [
               Expanded(
-                child: Text(item.localizedName(state.currentLang),
+                child: Text(title,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: offered ? AppColors.textPrimary : AppColors.textMuted,
                     )),
               ),
-              Text(item.localizedCategory(state.currentLang).toUpperCase(),
-                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+              Text(subtitle, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
             ],
           ),
           const Divider(height: 16),
@@ -228,7 +281,7 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
               for (final t in CarType.values)
                 Expanded(
                   child: InkWell(
-                    onTap: () => _editPrices(context, c, item),
+                    onTap: edit,
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       margin: EdgeInsets.only(right: t != CarType.values.last ? 6 : 0),
@@ -243,10 +296,10 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                           const SizedBox(height: 2),
                           Text(
-                            c.priceFor(item.id, t) == null ? '—' : CurrencyFormatter.format(c.priceFor(item.id, t)!),
+                            c.priceFor(key, t) == null ? '—' : CurrencyFormatter.format(c.priceFor(key, t)!),
                             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF5EEAD4)),
                           ),
-                          Text('${state.tr('creditNormalShort')} ${CurrencyFormatter.formatShort(item.getPriceFor(t))}',
+                          Text('${state.tr('creditNormalShort')} ${CurrencyFormatter.formatShort(normalPrice(t))}',
                               style: const TextStyle(fontSize: 9.5, color: AppColors.textMuted)),
                         ],
                       ),
@@ -258,8 +311,8 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              key: ValueKey('credit_edit_price_${item.id}'),
-              onPressed: () => _editPrices(context, c, item),
+              key: ValueKey('credit_edit_price_$key'),
+              onPressed: edit,
               icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 14, color: Color(0xFF5EEAD4)),
               label: Text(state.tr('creditSetPrice'),
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF5EEAD4))),
@@ -284,18 +337,24 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
   }
 
   /// Credit price of one service for the three car types (empty = not offered on credit).
-  Future<void> _editPrices(BuildContext context, CreditCustomer c, CarWashServiceItem item) async {
+  Future<void> _editPrices(
+    BuildContext context,
+    CreditCustomer c, {
+    required String key,
+    required String title,
+    required double Function(CarType) normalPrice,
+  }) async {
     final state = AppStateProvider.read(context);
     final ctrls = {
       for (final t in CarType.values)
-        t: TextEditingController(text: c.priceFor(item.id, t)?.toStringAsFixed(0) ?? ''),
+        t: TextEditingController(text: c.priceFor(key, t)?.toStringAsFixed(0) ?? ''),
     };
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           key: const Key('credit_price_dialog'),
-          title: Text('${item.localizedName(state.currentLang)} • ${c.name}'),
+          title: Text('$title • ${c.name}'),
           content: SizedBox(
             width: 380,
             child: Column(
@@ -312,7 +371,7 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
                     decoration: InputDecoration(
                       isDense: true,
                       labelText: '${t.localizedName(state.currentLang)} (ETB)',
-                      helperText: '${state.tr('creditNormalPrice')}: ${CurrencyFormatter.format(item.getPriceFor(t))}',
+                      helperText: '${state.tr('creditNormalPrice')}: ${CurrencyFormatter.format(normalPrice(t))}',
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -320,7 +379,7 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
                 TextButton(
                   onPressed: () => setD(() {
                     for (final t in CarType.values) {
-                      ctrls[t]!.text = item.getPriceFor(t).toStringAsFixed(0);
+                      ctrls[t]!.text = normalPrice(t).toStringAsFixed(0);
                     }
                   }),
                   child: Text(state.tr('creditCopyNormalPrices')),
@@ -347,9 +406,9 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
       if (v != null && v > 0) m[t] = v;
     }
     if (m.isEmpty) {
-      prices.remove(item.id);
+      prices.remove(key);
     } else {
-      prices[item.id] = m;
+      prices[key] = m;
     }
     await _save(context, c.copyWith(prices: prices));
   }

@@ -1434,6 +1434,16 @@ class AppStrings {
       AppLanguage.om: 'haaraa',
       AppLanguage.am: 'አዲስ',
     },
+    'creditPackageLabel': {
+      AppLanguage.en: 'PACKAGE',
+      AppLanguage.om: 'PAAKEEJII',
+      AppLanguage.am: 'ፓኬጅ',
+    },
+    'creditNoPackagesForType': {
+      AppLanguage.en: 'This institution has no credit price for a package on this car type. The Admin sets it.',
+      AppLanguage.om: 'Dhaabbanni kun gosa konkolaataa kanaaf gatii liqii paakeejii hin qabu. Admin ni kaa\'a.',
+      AppLanguage.am: 'ይህ ተቋም ለዚህ የመኪና አይነት የፓኬጅ የዱቤ ዋጋ የለውም። አስተዳዳሪው ያስቀምጣል።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',
