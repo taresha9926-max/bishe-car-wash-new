@@ -448,6 +448,17 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
             onTap: () => _openSectionNamed('customers'),
           ),
           GlanceSectionTile(
+            key: const ValueKey('admin_section_credit'),
+            icon: PhosphorIconsRegular.handshake,
+            color: const Color(0xFF5EEAD4),
+            label: (state.unseenCreditWashes as List).isEmpty
+                ? state.tr('creditCarWashService') as String
+                : '${state.tr('creditCarWashService')} (${(state.unseenCreditWashes as List).length} ${state.tr('creditNewShort')})',
+            fact1: '${state.tr('creditInstitutions')}: ${(state.creditCustomers as List).length}',
+            fact2: '${state.tr('creditTotalOwed')}: ${CurrencyFormatter.format(state.totalCreditOwed as double)}',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditWashAccountsScreen())),
+          ),
+          GlanceSectionTile(
             key: const ValueKey('admin_section_history'),
             icon: PhosphorIconsDuotone.clockCounterClockwise,
             color: const Color(0xFF94A3B8),

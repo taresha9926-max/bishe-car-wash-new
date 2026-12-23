@@ -42,7 +42,7 @@ import 'package:bishe_car_wash/core/widgets/account_money_cards.dart';
 import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
-import '../widgets/credit_accounts_widgets.dart';
+import 'credit_wash_accounts_screen.dart';
 
 part 'accountant_dashboard_sections.dart';
 part 'accountant_dashboard_reports.dart';

@@ -459,7 +459,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white),
                           ),
                           Text(
-                            '${booking.payment.method.displayName} • ${state.tr('paymentVerifiedBadge')}',
+                            '${booking.payment.localizedMethodName(state.currentLang)} • ${state.tr('paymentVerifiedBadge')}',
                             style: const TextStyle(fontSize: 11, color: Color(0xFF10B981), fontWeight: FontWeight.w600),
                           ),
                         ],

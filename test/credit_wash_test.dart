@@ -191,6 +191,23 @@ void main() {
     expect(pays.single.amount, 250);
   });
 
+  test('the Credit car wash screen data: every institution, washes and payments of the period', () async {
+    final s = await newState();
+    final c = await addInstitution(s);
+    final car = await washedCreditCar(s, c);
+    await s.settleCreditWash(bookingId: car.id, couponText: '21', driverName: 'Abebe', couponPhoto: photo);
+    s.switchRole(UserRole.admin);
+    await s.recordCreditPayment(customerId: c.id, amount: 100, paidAt: DateTime.now(), account: 'owner');
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final (washes, pays) = await s.creditActivity(today, today.add(const Duration(days: 1)));
+    expect(washes.single.plate, 'AA-1-11111');
+    expect(washes.single.amount, 400);
+    expect(pays.single.amount, 100);
+    final (none, _) = await s.creditActivity(today.subtract(const Duration(days: 3)), today);
+    expect(none, isEmpty, reason: 'nothing before today');
+  });
+
   test('a credit car on account can not get a method fix or a refund', () async {
     final s = await newState();
     final c = await addInstitution(s);
@@ -222,6 +239,19 @@ void main() {
     );
     expect(settled, contains('"onAcct":true'));
     expect(settled, contains('"coupon":"0007"'));
+  });
+
+  test('a credit car on account shows as "On account • Coupon", never as cash', () async {
+    final s = await newState();
+    final c = await addInstitution(s);
+    final car = await washedCreditCar(s, c);
+    await s.settleCreditWash(bookingId: car.id, couponText: '8', driverName: 'Abebe', couponPhoto: photo);
+    final p = s.bookings.firstWhere((b) => b.id == car.id).payment;
+    expect(p.methodLabelEn, 'ON ACCOUNT (COUPON 0008)');
+    expect(p.localizedMethodName('EN'), contains('0008'));
+    expect(p.localizedMethodName('EN'), isNot(contains(PaymentMethod.cash.localizedName('EN'))));
+    // A normal cash car keeps its usual name.
+    expect(const PaymentInfo(isPaid: true, amount: 300).localizedMethodName('EN'), PaymentMethod.cash.localizedName('EN'));
   });
 
   test('institution rules: plates compared loosely, coupon books, totals', () {

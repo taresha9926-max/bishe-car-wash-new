@@ -451,7 +451,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                                 b.customerName,
                                 b.customerPhone,
                                 b.isCarpet ? 'Carpet Detailing' : b.localizedServiceDisplayName(state.currentLanguage),
-                                b.payment.method.name.toUpperCase(),
+                                b.payment.methodLabelEn,
                                 b.totalPrice.toStringAsFixed(2),
                                 DateFormatter.formatDate(b.createdAt),
                               ]).toList(),
@@ -479,7 +479,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                                 b.customerPhone,
                                 b.isCarpet ? 'Carpet' : b.localizedServiceDisplayName(state.currentLanguage),
                                 b.carType.name,
-                                b.payment.method.name,
+                                b.payment.isOnAccount ? 'onAccount' : b.payment.method.name,
                                 b.totalPrice,
                                 b.payment.transactionRef ?? '',
                                 b.createdAt.toIso8601String(),
@@ -772,17 +772,24 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: isDigital ? AppColors.telebirrBlue.withValues(alpha: 0.1) : Colors.green.withValues(alpha: 0.1),
+                      color: b.payment.isOnAccount
+                          ? const Color(0xFF14B8A6).withValues(alpha: 0.12)
+                          : (isDigital ? AppColors.telebirrBlue.withValues(alpha: 0.1) : Colors.green.withValues(alpha: 0.1)),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       b.payment.isSplit
                           ? '${state.tr('splitPayment').toUpperCase()} • ${method.localizedName(state.currentLanguage).toUpperCase()}'
-                          : '${state.tr('statusPaid').toUpperCase()} • ${method.localizedName(state.currentLanguage).toUpperCase()}',
+                          : b.payment.isOnAccount
+                              // Credit car: on account with the signed coupon, never cash.
+                              ? '${state.tr('creditBadge').toUpperCase()} • ${b.payment.localizedMethodName(state.currentLanguage).toUpperCase()}'
+                              : '${state.tr('statusPaid').toUpperCase()} • ${method.localizedName(state.currentLanguage).toUpperCase()}',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        color: isDigital ? AppColors.telebirrBlue : Colors.green.shade800,
+                        color: b.payment.isOnAccount
+                            ? const Color(0xFF0F766E)
+                            : (isDigital ? AppColors.telebirrBlue : Colors.green.shade800),
                       ),
                     ),
                   ),
@@ -893,7 +900,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                       lines: [
                         '${b.licensePlate} • ${b.localizedServiceDisplayName(state.currentLang)}',
                         '${CurrencyFormatter.format(b.payment.isPaid ? b.payment.amount + b.payment.tipAmount : b.totalPrice)}'
-                            ' • ${b.payment.isPaid ? b.payment.method.localizedName(state.currentLang) : state.tr('dpStatusPending')}',
+                            ' • ${b.payment.isPaid ? b.payment.localizedMethodName(state.currentLang) : state.tr('dpStatusPending')}',
                         if (b.payment.collectedByName != null) '${state.tr('dpCollectedBy')}: ${b.payment.collectedByName}',
                       ],
                       onDelete: (reason) async => await state.superAdminDeleteBooking(b.id, reason: reason) as String?,
@@ -930,7 +937,7 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                   vatAmount: (isCarpet || FinancialTotalsService.usesPayRulesV2(b)) ? 0.0 : (b.totalPrice * 0.15),
                   tipAmount: b.payment.tipAmount,
                   totalAmount: (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount,
-                  paymentMethod: b.payment.method.name.toUpperCase(),
+                  paymentMethod: b.payment.methodLabelEn,
                   transactionRef: b.payment.transactionRef,
                   cashierName: b.assignedWasherName ?? 'Bishe Station Desk',
                   timestamp: b.createdAt,

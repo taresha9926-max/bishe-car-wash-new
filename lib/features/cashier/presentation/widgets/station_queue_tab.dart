@@ -815,7 +815,7 @@ class _StationQueueTabState extends State<StationQueueTab> {
                       vatAmount: (b.isCarpet || FinancialTotalsService.usesPayRulesV2(b)) ? 0.0 : (b.totalPrice * 0.15),
                       tipAmount: b.payment.tipAmount,
                       totalAmount: (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount,
-                      paymentMethod: b.payment.method.name.toUpperCase(),
+                      paymentMethod: b.payment.methodLabelEn,
                       transactionRef: b.payment.transactionRef,
                       cashierName: b.assignedWasherName ?? (widget.isManager ? 'Operational Manager' : 'Station Cashier'),
                       timestamp: b.createdAt,

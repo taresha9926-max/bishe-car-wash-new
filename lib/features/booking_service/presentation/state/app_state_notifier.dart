@@ -2010,6 +2010,18 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     return (washes, pays);
   }
 
+  /// Every institution's credit washes and payments in [from]..[to) (the Credit car wash
+  /// screen of the Admin and the Accountant).
+  Future<(List<CreditWash>, List<CreditPayment>)> creditActivity(DateTime from, DateTime to) async {
+    final washes = await _repository.getCreditWashes(from: from, to: to, limit: 2000);
+    final pays = _seesCreditAccounts
+        ? (await _repository.getCreditPayments(limit: 1000))
+            .where((p) => !p.paidAt.isBefore(from) && p.paidAt.isBefore(to))
+            .toList()
+        : <CreditPayment>[];
+    return (washes, pays);
+  }
+
   // New credit washes for the Admin / Accountant badge ("seen" kept in this browser).
   static const String _creditSeenKey = 'bishe_credit_washes_seen_at';
   DateTime? get _creditSeenAt => DateTime.tryParse(LocalStorageHelper.getString(_creditSeenKey) ?? '');
@@ -5560,7 +5572,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   List<DigitalPaymentEntry> get digitalPaymentEntries {
     final since = DateTime.now().subtract(digitalPaymentWindow);
     final out = <DigitalPaymentEntry>[];
-    for (final b in _bookings) {
+    // The same cars the money totals count (the working window plus the pay month an Admin
+    // or Accountant screen loaded), so a closing's live check never calls a payment of an
+    // older day "no account ticked" just because that car is outside the working window.
+    for (final b in _moneyBookings) {
       final p = b.payment;
       final paidTo = p.paidToPhone;
       if (!p.isPaid || b.status == WashStatus.cancelled) continue;
@@ -5699,6 +5714,17 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
             payment: b.payment.copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at),
           );
           _bookings = list;
+          notifyListeners();
+        }
+        // An older car of a loaded pay month (Admin / Accountant): update that copy too.
+        final mIdx = _monthBookings.indexWhere((b) => b.id == entry.id);
+        if (mIdx != -1) {
+          final b = _monthBookings[mIdx];
+          final list = List<WashBooking>.from(_monthBookings);
+          list[mIdx] = b.copyWith(
+            payment: b.payment.copyWith(confirmStatus: status.key, confirmedBy: by, confirmedAt: at),
+          );
+          _monthBookings = list;
           notifyListeners();
         }
         await _repository.setBookingPaymentConfirmation(

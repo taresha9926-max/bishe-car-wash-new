@@ -146,7 +146,7 @@ class _CreditWashPricingTabState extends State<CreditWashPricingTab> {
               ),
               Switch(
                 value: c.isActive,
-                activeColor: const Color(0xFF14B8A6),
+                activeThumbColor: const Color(0xFF14B8A6),
                 onChanged: (v) => _save(context, c.copyWith(isActive: v)),
               ),
             ],

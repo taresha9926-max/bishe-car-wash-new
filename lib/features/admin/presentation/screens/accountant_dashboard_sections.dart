@@ -172,6 +172,17 @@ extension _AccountantSections on _AccountantDashboardScreenState {
             onTap: () => _open('supplies'),
           ),
           GlanceSectionTile(
+            key: const ValueKey('acct_section_credit'),
+            icon: PhosphorIconsRegular.handshake,
+            color: const Color(0xFF5EEAD4),
+            label: (state.unseenCreditWashes as List).isEmpty
+                ? state.tr('creditCarWashService') as String
+                : '${state.tr('creditCarWashService')} (${(state.unseenCreditWashes as List).length} ${state.tr('creditNewShort')})',
+            fact1: '${state.tr('creditInstitutions')}: ${(state.creditCustomers as List).length}',
+            fact2: '${state.tr('creditTotalOwed')}: ${money(state.totalCreditOwed as double)}',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CreditWashAccountsScreen())),
+          ),
+          GlanceSectionTile(
             key: const ValueKey('acct_section_history'),
             icon: PhosphorIconsDuotone.clockCounterClockwise,
             color: const Color(0xFF94A3B8),
@@ -209,11 +220,6 @@ extension _AccountantSections on _AccountantDashboardScreenState {
                     )
                   else
                     GlanceAllClear(label: state.tr('allClearNothingWaiting')),
-                  // Credit car wash: institutions' balances, new credit cars, payments.
-                  if ((state.creditCustomers as List).isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const CreditAccountsCard(),
-                  ],
                   const SizedBox(height: 18),
                   _buildHomeRangeBar(context, state),
                   const SizedBox(height: 12),

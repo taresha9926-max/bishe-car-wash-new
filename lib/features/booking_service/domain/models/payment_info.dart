@@ -165,6 +165,23 @@ class PaymentInfo {
 
   bool get isRefunded => refundedAt != null;
 
+  /// How it was paid, for screens: "On account • Coupon 0007" for a credit car settled
+  /// with a signed coupon (never "Cash"), otherwise the method's name.
+  String localizedMethodName(String langCode) {
+    if (isOnAccount) {
+      final lang = AppLanguage.fromCode(langCode);
+      final coupon = (couponNo != null && couponNo!.isNotEmpty)
+          ? ' • ${AppStrings.get('creditCouponShort', lang)} $couponNo'
+          : '';
+      return '${AppStrings.get('creditOnAccountShort', lang)}$coupon';
+    }
+    return method.localizedName(langCode);
+  }
+
+  /// Same, for receipts, printed lists and exports ("ON ACCOUNT (COUPON 0007)", "CASH"...).
+  String get methodLabelEn =>
+      isOnAccount ? 'ON ACCOUNT${couponNo != null ? ' (COUPON $couponNo)' : ''}' : method.name.toUpperCase();
+
   double get totalPaid => amount + tipAmount;
   bool get isSplit => splitCashAmount > 0 && splitDigitalAmount > 0;
   bool get isBankVerified => verificationStatus == 'verified';

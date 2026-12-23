@@ -1364,6 +1364,76 @@ class AppStrings {
       AppLanguage.om: 'Dhaabbilee liqii kan jijjiiru Admin qofa.',
       AppLanguage.am: 'የዱቤ ተቋማትን የሚቀይረው አስተዳዳሪው ብቻ ነው።',
     },
+    'creditCarsInPeriod': {
+      AppLanguage.en: 'Credit cars',
+      AppLanguage.om: 'Konkolaattota liqii',
+      AppLanguage.am: 'የዱቤ መኪኖች',
+    },
+    'creditTotalOwedAll': {
+      AppLanguage.en: 'Total owed (all institutions)',
+      AppLanguage.om: 'Waliigala kan irra jiru (dhaabbilee hunda)',
+      AppLanguage.am: 'ጠቅላላ እዳ (ሁሉም ተቋማት)',
+    },
+    'creditExportAll': {
+      AppLanguage.en: 'Export all',
+      AppLanguage.om: 'Hunda baasi',
+      AppLanguage.am: 'ሁሉንም ላክ',
+    },
+    'creditExport': {
+      AppLanguage.en: 'Export',
+      AppLanguage.om: 'Baasi',
+      AppLanguage.am: 'ላክ',
+    },
+    'creditPrintBill': {
+      AppLanguage.en: 'Print bill',
+      AppLanguage.om: 'Bilii maxxansi',
+      AppLanguage.am: 'ደረሰኝ አትም',
+    },
+    'creditBillTitle': {
+      AppLanguage.en: 'Bill – credit car wash',
+      AppLanguage.om: 'Bilii – dhiqannaa konkolaataa liqii',
+      AppLanguage.am: 'ደረሰኝ – የዱቤ መኪና እጥበት',
+    },
+    'creditPeriodToday': {
+      AppLanguage.en: 'Today',
+      AppLanguage.om: 'Har\'a',
+      AppLanguage.am: 'ዛሬ',
+    },
+    'creditPeriodThisMonth': {
+      AppLanguage.en: 'This month',
+      AppLanguage.om: 'Ji\'a kana',
+      AppLanguage.am: 'ይህ ወር',
+    },
+    'creditPeriodLastMonth': {
+      AppLanguage.en: 'Last month',
+      AppLanguage.om: 'Ji\'a darbe',
+      AppLanguage.am: 'ያለፈው ወር',
+    },
+    'creditPeriodCustom': {
+      AppLanguage.en: 'Pick dates',
+      AppLanguage.om: 'Guyyaa filadhu',
+      AppLanguage.am: 'ቀናት ምረጥ',
+    },
+    'creditNoCarsInPeriod': {
+      AppLanguage.en: 'No credit cars in this period.',
+      AppLanguage.om: 'Yeroo kana keessa konkolaataan liqii hin jiru.',
+      AppLanguage.am: 'በዚህ ጊዜ ውስጥ የዱቤ መኪና የለም።',
+    },
+    'creditDesk': {
+      AppLanguage.en: 'Desk',
+      AppLanguage.om: 'Deeskii',
+      AppLanguage.am: 'ዴስክ',
+    },
+    'creditPaymentsInPeriod': {
+      AppLanguage.en: 'Payments in this period',
+      AppLanguage.om: 'Kaffaltii yeroo kanaa',
+      AppLanguage.am: 'በዚህ ጊዜ የተከፈሉ',
+    },
+    'creditNewShort': {
+      AppLanguage.en: 'new',
+      AppLanguage.om: 'haaraa',
+      AppLanguage.am: 'አዲስ',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',
