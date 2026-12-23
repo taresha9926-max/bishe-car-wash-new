@@ -2233,8 +2233,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       debugPrint('Shop stock save failed: $e');
     }
     if (n == null) {
-      // No shop items table (SQL not run yet, or not signed in): save the list as before.
-      await _persistPricingConfig();
+      // No answer from the server (offline: the change waits in the send queue and goes
+      // later). The prices record is never re-saved from here: only the Admin changes prices.
       return;
     }
     final i = _retailItems.indexWhere((r) => r.id == itemId);
