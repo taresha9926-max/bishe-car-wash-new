@@ -116,6 +116,11 @@ class PaymentInfo {
   final String? confirmStatus;
   final String? confirmedBy;
   final DateTime? confirmedAt;
+  /// Refund by the Admin (rule: Admin only). The money went back to the customer from a
+  /// desk drawer (a 'Refund' cash-out that day) and the car gives no washer commission.
+  final DateTime? refundedAt;
+  final String? refundedBy;
+  final String? refundReason;
 
   const PaymentInfo({
     this.isPaid = false,
@@ -136,7 +141,12 @@ class PaymentInfo {
     this.confirmStatus,
     this.confirmedBy,
     this.confirmedAt,
+    this.refundedAt,
+    this.refundedBy,
+    this.refundReason,
   });
+
+  bool get isRefunded => refundedAt != null;
 
   double get totalPaid => amount + tipAmount;
   bool get isSplit => splitCashAmount > 0 && splitDigitalAmount > 0;
@@ -163,6 +173,9 @@ class PaymentInfo {
     String? confirmStatus,
     String? confirmedBy,
     DateTime? confirmedAt,
+    DateTime? refundedAt,
+    String? refundedBy,
+    String? refundReason,
   }) {
     return PaymentInfo(
       isPaid: isPaid ?? this.isPaid,
@@ -183,6 +196,9 @@ class PaymentInfo {
       confirmStatus: confirmStatus ?? this.confirmStatus,
       confirmedBy: confirmedBy ?? this.confirmedBy,
       confirmedAt: confirmedAt ?? this.confirmedAt,
+      refundedAt: refundedAt ?? this.refundedAt,
+      refundedBy: refundedBy ?? this.refundedBy,
+      refundReason: refundReason ?? this.refundReason,
     );
   }
 }

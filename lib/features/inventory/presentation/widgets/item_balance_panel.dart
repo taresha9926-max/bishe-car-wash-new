@@ -471,7 +471,10 @@ void showLowStockSheet(BuildContext context, dynamic state) {
                       Text('${r.requestedBy} • ${DateFormatter.formatShortDateTime(r.requestedAt)}',
                           style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                       for (final i in r.items)
-                        Text('• ${i['name']}: ${i['stock']} ${i['unit']} (${tr('ibMin')} ${i['min']})',
+                        Text(
+                            i['kind'] == StoreRequest.repairKind
+                                ? '• ${i['name']}: ${tr('assetNeedsRepairRequest')}'
+                                : '• ${i['name']}: ${i['stock']} ${i['unit']} (${tr('ibMin')} ${i['min']})',
                             style: const TextStyle(color: Colors.white, fontSize: 12.5)),
                       if (r.note.isNotEmpty)
                         Text(r.note, style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic, color: AppColors.textSecondary)),

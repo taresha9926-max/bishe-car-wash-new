@@ -186,6 +186,10 @@ abstract class IStaffRepository {
   /// Saves a car's assigned washers and its Start Wash crew (who share its commission).
   Future<void> saveBookingTeam(WashBooking booking);
 
+  /// Saves a correction to a paid car's payment record (method / paid-to account, or the
+  /// Admin's refund); the amount stays as it is.
+  Future<void> savePaymentCorrection(WashBooking booking);
+
   /// Washer attendance for one station day.
   Future<List<WasherShiftAttendance>> getWasherShiftAttendance(DateTime day);
   Future<void> saveWasherShiftAttendance(List<WasherShiftAttendance> records);

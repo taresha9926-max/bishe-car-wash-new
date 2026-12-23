@@ -194,6 +194,34 @@ mixin _ItemBalancePart on _StateCore, _RetailDeskPart, _StorePart {
     return r;
   }
 
+  /// The Storekeeper reports an asset that needs repair. Only the Admin changes the asset
+  /// list, so this goes to the Admin as a request; he updates the asset when it is handled.
+  Future<StoreRequest?> sendAssetRepairRequest(FixedAsset asset, {String note = ''}) async {
+    if (_currentRole != UserRole.storekeeper && _currentRole != UserRole.admin) return null;
+    if (requestedItemIds.contains(StoreRequest.assetRepairId(asset.id))) return null;
+    final r = StoreRequest(
+      id: _uid('SRQ'),
+      requestedAt: DateTime.now(),
+      requestedBy: activeStaffFullName ?? 'Storekeeper',
+      items: [
+        {'id': StoreRequest.assetRepairId(asset.id), 'name': asset.name, 'kind': StoreRequest.repairKind},
+      ],
+      note: note.trim(),
+    );
+    _storeRequests.insert(0, r);
+    notifyListeners();
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Storekeeper',
+      role: currentRole,
+      category: StaffActionCategory.shiftHandover,
+      title: 'Repair request to the Admin • ${asset.name}',
+      stepTrail: [if (note.trim().isNotEmpty) note.trim()],
+      relatedEntityId: r.id,
+    );
+    await _repository.saveStoreRequest(r);
+    return r;
+  }
+
   /// The Admin marks a request as handled (bought, or not needed).
   Future<void> closeStoreRequest(String id) async {
     if (_currentRole != UserRole.admin) return;

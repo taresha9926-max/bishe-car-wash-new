@@ -48,3 +48,8 @@ __pycache__/
 
 *.apk
 
+
+# Browser checks (Playwright)
+e2e/node_modules/
+e2e/report/
+e2e/test-results/

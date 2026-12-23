@@ -3,6 +3,9 @@
 class StoreRequest {
   static const String open = 'open';
   static const String done = 'done';
+  /// An item of kind [repairKind] is an asset the Storekeeper reports as needing repair.
+  static const String repairKind = 'repair';
+  static String assetRepairId(String assetId) => 'asset:$assetId';
 
   final String id;
   final DateTime requestedAt;

@@ -1486,8 +1486,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final idx = _showerRecords.indexWhere((s) => s.id == id);
     if (idx != -1) {
       final existing = _showerRecords[idx];
-      _guardDeskEdit(existing.recordedAt, existing.recordedByRole);
       final newCount = userCount ?? existing.userCount;
+      // After closing only the payment method may change (rule: the amount needs the Admin).
+      if (newCount != existing.userCount) _guardDeskEdit(existing.recordedAt, existing.recordedByRole);
       final newMethod = paymentMethod ?? existing.paymentMethod;
       if (newCount != existing.userCount) await _adjustShowerSoap(existing.userCount - newCount, id);
       // The account it was paid to goes with the method: kept/changed for digital, none for cash
@@ -1571,6 +1572,157 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       }
     }
     await loadShowerBatches();
+  }
+
+  /// The desk role saved on a payment ('cashier' / 'operationalManager') for the signed-in desk.
+  String? get _myDeskPaymentRole => switch (_currentRole) {
+        UserRole.cashier => 'cashier',
+        UserRole.manager => 'operationalManager',
+        _ => null,
+      };
+
+  bool _isMyDeskPayment(String? collectedByRole) {
+    if (_currentRole == UserRole.admin) return true;
+    final mine = _myDeskPaymentRole;
+    if (mine == null) return false;
+    final r = (collectedByRole ?? '').toLowerCase();
+    if (mine == 'cashier') return r == 'cashier';
+    return r == 'operationalmanager' || r == 'manager';
+  }
+
+  /// Paid cars and carpets whose payment method this desk may correct: its own payments of
+  /// today and yesterday (the Admin: everyone's), one method only (not split).
+  List<WashBooking> paymentMethodFixCandidates() {
+    final now = DateTime.now();
+    final yesterday = now.subtract(const Duration(days: 1));
+    final list = _bookings.where((b) {
+      final p = b.payment;
+      if (!p.isPaid || p.isSplit || b.status == WashStatus.cancelled) return false;
+      if (!_isMyDeskPayment(p.collectedByRole)) return false;
+      final at = FinancialTotalsService.revenueMoment(b);
+      return StationTime.isSameDay(at, now) || StationTime.isSameDay(at, yesterday);
+    }).toList()
+      ..sort((a, b) => FinancialTotalsService.revenueMoment(b).compareTo(FinancialTotalsService.revenueMoment(a)));
+    return list;
+  }
+
+  /// Corrects the payment method of a paid car (rule: the desk that saved it, even after its
+  /// closing; the amount never changes here, that needs the Admin). A digital method needs
+  /// the account it was paid to. The owner's check starts again (pending).
+  Future<void> correctPaymentMethod(String bookingId, PaymentMethod method, {String? paidToPhone}) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) throw StateError(tr('methodFixNotFound'));
+    final b = _bookings[i];
+    final p = b.payment;
+    if (!p.isPaid || p.isSplit) throw StateError(tr('methodFixNotAllowed'));
+    if (!_isMyDeskPayment(p.collectedByRole)) throw StateError(tr('methodFixOtherDesk'));
+    if (method == p.method && (method == PaymentMethod.cash || paidToPhone == p.paidToPhone)) return;
+    if (method.isDigital && (paidToPhone == null || paidToPhone.isEmpty)) {
+      throw StateError(tr('methodFixPickAccount'));
+    }
+    final afterClosing = isMomentInClosedShift(FinancialTotalsService.revenueMoment(b), p.collectedByRole);
+    final fixed = b.copyWith(
+      payment: PaymentInfo(
+        isPaid: true,
+        method: method,
+        amount: p.amount,
+        tipAmount: p.tipAmount,
+        transactionRef: p.transactionRef,
+        receiptScreenshot: p.receiptScreenshot,
+        paidAt: p.paidAt,
+        overpaymentAction: p.overpaymentAction,
+        verificationStatus: 'unverified',
+        collectedByRole: p.collectedByRole,
+        collectedByName: p.collectedByName,
+        paidToPhone: method.isDigital ? paidToPhone : null,
+      ),
+    );
+    final list = List<WashBooking>.from(_bookings);
+    list[i] = fixed;
+    _bookings = list;
+    notifyListeners();
+    await _repository.savePaymentCorrection(fixed);
+    logStaffAction(
+      staffName: activeStaffFullName ?? currentRole.name,
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: 'Payment method corrected • ${b.licensePlate}',
+      stepTrail: [
+        'Amount: ${p.amount.toStringAsFixed(0)} ETB (unchanged)',
+        'Before: ${p.method.name}${p.paidToPhone != null ? ' → ${p.paidToPhone}' : ''}',
+        'After: ${method.name}${method.isDigital ? ' → $paidToPhone' : ''}',
+        if (afterClosing) 'Corrected after the shift was closed',
+      ],
+      relatedEntityId: b.id,
+    );
+  }
+
+  /// Paid cars of the last 7 days the Admin may refund (not refunded yet).
+  List<WashBooking> refundCandidates() {
+    final from = StationTime.now().subtract(const Duration(days: 7));
+    return _bookings
+        .where((b) =>
+            b.payment.isPaid &&
+            !b.payment.isRefunded &&
+            b.status != WashStatus.cancelled &&
+            FinancialTotalsService.revenueMoment(b).isAfter(from))
+        .toList()
+      ..sort((a, b) => FinancialTotalsService.revenueMoment(b).compareTo(FinancialTotalsService.revenueMoment(a)));
+  }
+
+  /// The Admin refunds a paid car (rule: Admin only). The car's price goes back to the
+  /// customer in cash from [desk]'s drawer today ('cashier' or 'manager'; a 'Refund'
+  /// cash-out), and the car gives its washers no commission (taken out of that day's
+  /// payout). The tip stays with the washers. The car stays in that day's sales.
+  Future<void> refundCarPayment(String bookingId, {required String reason, required String desk}) async {
+    if (_currentRole != UserRole.admin) throw StateError(tr('refundAdminOnly'));
+    if (reason.trim().isEmpty) throw StateError(tr('refundNeedsReason'));
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) throw StateError(tr('methodFixNotFound'));
+    final b = _bookings[i];
+    if (!b.payment.isPaid || b.payment.isRefunded) throw StateError(tr('refundNotAllowed'));
+    final by = activeStaffFullName ?? 'Admin';
+    final refunded = b.copyWith(
+      payment: b.payment.copyWith(refundedAt: DateTime.now(), refundedBy: by, refundReason: reason.trim()),
+    );
+    final list = List<WashBooking>.from(_bookings);
+    list[i] = refunded;
+    _bookings = list;
+    notifyListeners();
+    await _repository.savePaymentCorrection(refunded);
+
+    final amount = FinancialTotalsService.bookingAmount(b);
+    final plate = b.licensePlate.trim().isNotEmpty ? b.licensePlate : b.customerName;
+    await recordPettyCashExpense(
+      amount: amount,
+      category: 'Refund',
+      reason: 'Refund • $plate • ${reason.trim()}',
+      cashierName: by,
+      deskRole: desk == 'manager' ? 'manager' : 'cashier',
+    );
+
+    // Washer commission: out of the payout of the day the car was paid (that desk).
+    final payDesk = _deskForRole(b.payment.collectedByRole);
+    final paidDay = FinancialTotalsService.revenueMoment(b);
+    if (StationTime.isSameDay(paidDay, DateTime.now())) {
+      autoRecordDeskCommission(payDesk, by: by);
+    } else {
+      await _removeFromDayPayout(b, paidDay, payDesk, keepTips: true);
+    }
+
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.adminCorrection,
+      title: 'Refund • $plate • ${amount.toStringAsFixed(0)} ETB',
+      stepTrail: [
+        'Reason: ${reason.trim()}',
+        'Paid on ${DateFormatter.formatShortDateTime(paidDay)} (${b.payment.method.name}) to the ${b.payment.collectedByRole ?? '-'} desk',
+        'Cash given back from the $desk drawer today',
+        'Washer commission on this car removed; tip kept',
+      ],
+      relatedEntityId: b.id,
+    );
   }
 
   /// True when the desk that recorded at [at] ([role]) has already closed that shift.
@@ -1809,8 +1961,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final idx = _retailSales.indexWhere((s) => s.id == id);
     if (idx == -1) return;
     final existing = _retailSales[idx];
-    _guardDeskEdit(existing.recordedAt, existing.recordedByRole);
     final newQty = (quantity ?? existing.quantity) < 1 ? 1 : (quantity ?? existing.quantity);
+    // After closing only the payment method may change (rule: the amount needs the Admin).
+    if (newQty != existing.quantity) _guardDeskEdit(existing.recordedAt, existing.recordedByRole);
     final newMethod = paymentMethod ?? existing.paymentMethod;
     _retailSales[idx] = existing.copyWith(
       quantity: newQty,
@@ -3037,6 +3190,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   /// 15% VAT for cars, x full price for carpets (VAT exempt). Adds up to the totals'
   /// commission pool.
   double bookingCommissionETB(WashBooking b) {
+    if (b.payment.isRefunded) return 0.0; // refunded by the Admin: no commission
     if (FinancialTotalsService.usesPayRulesV2(b)) {
       return FinancialTotalsService.commissionByWasherV2(b, washerOwnRate).values.fold<double>(0.0, (s, v) => s + v);
     }
@@ -3709,6 +3863,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
     for (final b in bookings) {
       if (!b.payment.isPaid || b.status == WashStatus.cancelled) continue;
+      if (b.payment.isRefunded) continue; // refunded by the Admin: no share, no commission
       if (FinancialTotalsService.usesPayRulesV2(b)) {
         // New rules: the price is shared by the assigned washers (commission estimate =
         // share × own rate); the tip goes to the washers ticked for it, shared equally.
@@ -4108,7 +4263,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   }
 
   /// Takes a deleted car out of the payout record of the day it was paid (that desk).
-  Future<void> _removeFromDayPayout(WashBooking b, DateTime day, String desk) async {
+  Future<void> _removeFromDayPayout(WashBooking b, DateTime day, String desk, {bool keepTips = false}) async {
     try {
       final records = await _repository.getCommissionDisbursements(day);
       final rec = records.where((r) => r.desk == desk).firstOrNull;
@@ -4123,12 +4278,12 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         });
       }
       final tips = Map<String, double>.from(rec.washerTips);
-      final tipTo = b.payment.tipAmount > 0 ? b.tipRecipientIds : const <String>[];
+      final tipTo = (b.payment.tipAmount > 0 && !keepTips) ? b.tipRecipientIds : const <String>[];
       for (final id in tipTo) {
         final left = (tips[id] ?? 0.0) - b.payment.tipAmount / tipTo.length;
         tips[id] = left > 0.005 ? left : 0.0;
       }
-      final pool = rec.poolAmount - bookingCommissionETB(b) - b.payment.tipAmount;
+      final pool = rec.poolAmount - bookingCommissionETB(b) - (keepTips ? 0.0 : b.payment.tipAmount);
       await _repository.saveCommissionDisbursement(CommissionDisbursement(
         id: rec.id,
         shiftDate: rec.shiftDate,
@@ -4259,6 +4414,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     String? receiptScreenshot,
     String? voucherScreenshot,
     required String cashierName,
+    String? deskRole,
   }) async {
     final screenshot = voucherScreenshot ?? receiptScreenshot;
     final expense = PettyCashExpense(
@@ -4270,7 +4426,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       receiptScreenshot: screenshot,
       loggedByCashier: cashierName,
       loggedAt: DateTime.now(),
-      loggedByRole: _currentRole == UserRole.manager ? 'manager' : 'cashier',
+      loggedByRole: deskRole ?? (_currentRole == UserRole.manager ? 'manager' : 'cashier'),
     );
     _pettyCashExpenses.insert(0, expense);
     notifyListeners();
@@ -9200,7 +9356,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   // --- Inventory & Stock Management (Option B Audited) ---
 
+  /// Only the Admin changes the asset list (the Storekeeper sends a repair request).
   Future<void> saveFixedAsset(FixedAsset asset) async {
+    if (_currentRole != UserRole.admin && !_isSuperAdmin) return;
     final idx = _fixedAssets.indexWhere((a) => a.id == asset.id);
     if (idx != -1) {
       _fixedAssets[idx] = asset;
@@ -9212,6 +9370,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   }
 
   Future<void> decommissionFixedAsset(String id, String reason) async {
+    if (_currentRole != UserRole.admin && !_isSuperAdmin) return;
     final idx = _fixedAssets.indexWhere((a) => a.id == id);
     if (idx != -1) {
       final updated = _fixedAssets[idx].copyWith(

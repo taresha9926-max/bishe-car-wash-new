@@ -689,6 +689,13 @@ class WashRepositoryImpl implements IWashRepository {
     );
   }
 
+  @override
+  Future<void> savePaymentCorrection(WashBooking booking) async {
+    final i = _bookings.indexWhere((b) => b.id == booking.id);
+    if (i == -1 || !_bookings[i].payment.isPaid) return;
+    _bookings[i] = _bookings[i].copyWith(payment: booking.payment.copyWith(amount: _bookings[i].payment.amount));
+  }
+
   final List<MissedCarRequest> _missedCars = [];
 
   @override

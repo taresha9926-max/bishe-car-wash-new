@@ -14,6 +14,7 @@ import '../screens/petty_cash_dialog.dart';
 import 'missed_car_widgets.dart';
 import 'digital_payments_confirm_card.dart';
 import 'desk_money_table.dart';
+import 'payment_method_fix_dialog.dart';
 import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../../../../core/utils/station_time.dart';
 import '../../domain/models/desk_money_row.dart';
@@ -586,6 +587,16 @@ class _StationMoneyTabState extends State<StationMoneyTab> {
             const SizedBox(height: 8),
             DeskMoneyTable(rows: moneyRows.cast<DeskMoneyRow>(), digital: true),
           ],
+          // A payment saved with the wrong method: the desk fixes it (also after closing).
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const Key('desk_fix_method'),
+              onPressed: () => showPaymentMethodFixDialog(context),
+              icon: const Icon(PhosphorIconsRegular.arrowsLeftRight, size: 15),
+              label: Text(state.tr('methodFixButton'), style: const TextStyle(fontSize: 12)),
+            ),
+          ),
         ],
       ),
     );

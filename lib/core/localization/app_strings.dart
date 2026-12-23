@@ -764,6 +764,146 @@ class AppStrings {
       AppLanguage.om: 'Sagantaan halkan kalee ammallee banaa dha: amma cufi (kan kaleessaatti lakkaa\'ama).',
       AppLanguage.am: 'የትናንት የማታ ፈረቃ አሁንም ክፍት ነው፦ አሁን ይዝጉት (ለትናንት ይቆጠራል)።',
     },
+    'assetNeedsRepairRequest': {
+      AppLanguage.en: 'needs repair (reported by the Storekeeper)',
+      AppLanguage.om: 'suphaa barbaada (Kuusaan gabaase)',
+      AppLanguage.am: 'ጥገና ያስፈልገዋል (በመጋዘን ኃላፊ የተዘገበ)',
+    },
+    'assetRepairRequestSent': {
+      AppLanguage.en: 'repair request sent to the Admin',
+      AppLanguage.om: 'gaaffiin suphaa Adminiif ergameera',
+      AppLanguage.am: 'የጥገና ጥያቄ ለአስተዳዳሪው ተልኳል',
+    },
+    'assetRepairRequested': {
+      AppLanguage.en: 'Repair requested',
+      AppLanguage.om: 'Suphaan gaafatameera',
+      AppLanguage.am: 'ጥገና ተጠይቋል',
+    },
+    'methodFixButton': {
+      AppLanguage.en: 'Fix a payment method',
+      AppLanguage.om: 'Mala kaffaltii sirreessi',
+      AppLanguage.am: 'የክፍያ ዘዴ አስተካክል',
+    },
+    'methodFixTitle': {
+      AppLanguage.en: 'Fix a payment method',
+      AppLanguage.om: 'Mala kaffaltii sirreessi',
+      AppLanguage.am: 'የክፍያ ዘዴ አስተካክል',
+    },
+    'methodFixHelp': {
+      AppLanguage.en: 'Pick a car your desk was paid for (today or yesterday) and the method it was really paid with. The amount stays the same; only the Admin can change an amount.',
+      AppLanguage.om: 'Konkolaataa deeskiin kee kaffaltii fudhate (har\'a ykn kaleessa) fi mala dhugaan itti kaffalame filadhu. Hanqinni hin jijjiiramu; hanga jijjiiruu kan danda\'u Admin qofa.',
+      AppLanguage.am: 'ዴስክዎ ክፍያ የተቀበለበትን መኪና (ዛሬ ወይም ትናንት) እና በእውነት የተከፈለበትን ዘዴ ይምረጡ። መጠኑ አይቀየርም፤ መጠን መቀየር የሚችለው አስተዳዳሪው ብቻ ነው።',
+    },
+    'methodFixNone': {
+      AppLanguage.en: 'No paid cars of your desk today or yesterday.',
+      AppLanguage.om: 'Har\'a ykn kaleessa konkolaataan deeskii keetiin kaffalame hin jiru.',
+      AppLanguage.am: 'ዛሬ ወይም ትናንት በዴስክዎ የተከፈለ መኪና የለም።',
+    },
+    'methodFixNewMethod': {
+      AppLanguage.en: 'Really paid with',
+      AppLanguage.om: 'Dhugaan kan itti kaffalame',
+      AppLanguage.am: 'በእውነት የተከፈለበት',
+    },
+    'methodFixSave': {
+      AppLanguage.en: 'Save the method',
+      AppLanguage.om: 'Mala olkaa\'i',
+      AppLanguage.am: 'ዘዴውን አስቀምጥ',
+    },
+    'methodFixSaved': {
+      AppLanguage.en: 'Payment method corrected',
+      AppLanguage.om: 'Malli kaffaltii sirreeffameera',
+      AppLanguage.am: 'የክፍያ ዘዴው ተስተካክሏል',
+    },
+    'methodFixNotFound': {
+      AppLanguage.en: 'This car was not found.',
+      AppLanguage.om: 'Konkolaataan kun hin argamne.',
+      AppLanguage.am: 'ይህ መኪና አልተገኘም።',
+    },
+    'methodFixNotAllowed': {
+      AppLanguage.en: 'Only a paid car with one payment method can be corrected.',
+      AppLanguage.om: 'Konkolaataa kaffalame mala tokkoon qofa sirreessuun ni danda\'ama.',
+      AppLanguage.am: 'ማስተካከል የሚቻለው በአንድ ዘዴ የተከፈለ መኪና ብቻ ነው።',
+    },
+    'methodFixOtherDesk': {
+      AppLanguage.en: 'Only the desk that took this payment can correct it.',
+      AppLanguage.om: 'Deeskii kaffaltii kana fudhate qofatu sirreessuu danda\'a.',
+      AppLanguage.am: 'ይህን ክፍያ የተቀበለው ዴስክ ብቻ ነው ማስተካከል የሚችለው።',
+    },
+    'methodFixPickAccount': {
+      AppLanguage.en: 'Tick the account it was paid to.',
+      AppLanguage.om: 'Herrega itti kaffalame mallattoo godhi.',
+      AppLanguage.am: 'የተከፈለበትን አካውንት ምልክት ያድርጉ።',
+    },
+    'refundButton': {
+      AppLanguage.en: 'Refund a car',
+      AppLanguage.om: 'Konkolaataaf maallaqa deebisi',
+      AppLanguage.am: 'ለመኪና ገንዘብ መልስ',
+    },
+    'refundTitle': {
+      AppLanguage.en: 'Refund a car',
+      AppLanguage.om: 'Konkolaataaf maallaqa deebisi',
+      AppLanguage.am: 'ለመኪና ገንዘብ መልስ',
+    },
+    'refundHelp': {
+      AppLanguage.en: 'The price goes back to the customer in cash from the desk drawer you choose (today). The washers get no commission on this car; the tip stays with them.',
+      AppLanguage.om: 'Gatiin qarshii callaan sanduuqa deeskii ati filattu irraa (har\'a) maamilaaf deebi\'a. Dhiqxonni konkolaataa kana irraa komishinii hin argatan; tiippiin isaanuma waliin tura.',
+      AppLanguage.am: 'ዋጋው ከመረጡት ዴስክ መሳቢያ (ዛሬ) በጥሬ ገንዘብ ለደንበኛው ይመለሳል። አጣቢዎቹ በዚህ መኪና ኮሚሽን አያገኙም፤ ቲፑ ከእነሱ ጋር ይቆያል።',
+    },
+    'refundSearchHint': {
+      AppLanguage.en: 'Search plate or name',
+      AppLanguage.om: 'Lakkoofsa gabatee ykn maqaa barbaadi',
+      AppLanguage.am: 'ሰሌዳ ወይም ስም ይፈልጉ',
+    },
+    'refundNone': {
+      AppLanguage.en: 'No paid cars in the last 7 days.',
+      AppLanguage.om: 'Guyyoota 7n darban keessa konkolaataan kaffalame hin jiru.',
+      AppLanguage.am: 'ባለፉት 7 ቀናት የተከፈለ መኪና የለም።',
+    },
+    'refundReasonLabel': {
+      AppLanguage.en: 'Reason (required)',
+      AppLanguage.om: 'Sababa (dirqama)',
+      AppLanguage.am: 'ምክንያት (ግዴታ)',
+    },
+    'refundFromDrawer': {
+      AppLanguage.en: 'Cash comes from the drawer of',
+      AppLanguage.om: 'Qarshiin sanduuqa kanarraa ba\'a',
+      AppLanguage.am: 'ገንዘቡ የሚወጣው ከዚህ መሳቢያ ነው',
+    },
+    'refundDeskCashier': {
+      AppLanguage.en: 'Cashier',
+      AppLanguage.om: 'Kaashiyeera',
+      AppLanguage.am: 'ገንዘብ ተቀባይ',
+    },
+    'refundDeskManager': {
+      AppLanguage.en: 'Operational Manager',
+      AppLanguage.om: 'Hoji Gaggeessaa',
+      AppLanguage.am: 'ኦፕሬሽን ማኔጀር',
+    },
+    'refundSave': {
+      AppLanguage.en: 'Refund',
+      AppLanguage.om: 'Deebisi',
+      AppLanguage.am: 'መልስ',
+    },
+    'refundSaved': {
+      AppLanguage.en: 'Refund saved',
+      AppLanguage.om: 'Deebiin olkaa\'ameera',
+      AppLanguage.am: 'ተመላሹ ተቀምጧል',
+    },
+    'refundAdminOnly': {
+      AppLanguage.en: 'Only the Admin can refund.',
+      AppLanguage.om: 'Admin qofatu deebisuu danda\'a.',
+      AppLanguage.am: 'ገንዘብ መመለስ የሚችለው አስተዳዳሪው ብቻ ነው።',
+    },
+    'refundNeedsReason': {
+      AppLanguage.en: 'Write the reason for the refund.',
+      AppLanguage.om: 'Sababa deebii barreessi.',
+      AppLanguage.am: 'የተመላሹን ምክንያት ይጻፉ።',
+    },
+    'refundNotAllowed': {
+      AppLanguage.en: 'This car is not paid or was already refunded.',
+      AppLanguage.om: 'Konkolaataan kun hin kaffalamne ykn duraan deebi\'eera.',
+      AppLanguage.am: 'ይህ መኪና አልተከፈለም ወይም ቀደም ብሎ ተመልሷል።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

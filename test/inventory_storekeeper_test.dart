@@ -63,11 +63,18 @@ void main() {
       expect(latestTx.totalCostEtb, 20.0 * 220.0);
     });
 
-    test('Option B Safeguard: Non-super-admin cannot delete, but can decommission', () async {
+    test('Option B Safeguard: only the Admin decommissions; only the super admin deletes', () async {
       // By default, not super admin
       expect(notifier.isSuperAdmin, isFalse);
 
-      // 1. Decommissioning is permitted
+      // 1. The Storekeeper can't change the asset list (rule S4: Admin only)
+      notifier.switchRole(UserRole.storekeeper);
+      await notifier.decommissionFixedAsset('FA-005', 'Motor damaged beyond repair');
+      expect(notifier.fixedAssets.firstWhere((a) => a.id == 'FA-005').condition,
+          isNot(AssetCondition.decommissioned));
+
+      // The Admin can decommission
+      notifier.switchRole(UserRole.admin);
       await notifier.decommissionFixedAsset('FA-005', 'Motor damaged beyond repair');
       final asset = notifier.fixedAssets.firstWhere((a) => a.id == 'FA-005');
       expect(asset.condition, AssetCondition.decommissioned);

@@ -242,6 +242,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     List<String>? services,
     List<String>? addOnServices,
     List<String>? orderChanges,
+    DateTime? refundedAt,
+    String? refundedBy,
+    String? refundReason,
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
     final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || (tipIds != null && tipIds.isNotEmpty) || tipAmount > 0 || (tipPaidIds != null && tipPaidIds.isNotEmpty) || (ownerDesk != null && ownerDesk.isNotEmpty) || washStartedAt != null || lateDay != null || lateNote != null;
@@ -295,6 +298,10 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (orderChanges != null && orderChanges.isNotEmpty && services != null) 'svc': services,
       if (addOnServices != null && addOnServices.isNotEmpty) 'addOns': addOnServices,
       if (orderChanges != null && orderChanges.isNotEmpty) 'orderLog': orderChanges,
+      // Refunded by the Admin: no washer commission on this car.
+      if (refundedAt != null) 'rfAt': refundedAt.toIso8601String(),
+      if (refundedAt != null && refundedBy != null) 'rfBy': refundedBy,
+      if (refundedAt != null && refundReason != null) 'rfWhy': refundReason,
     };
     final tag = '$_bookingMetaPrefix${jsonEncode(meta)}]';
     return (clean == null || clean.isEmpty) ? tag : '$clean\n$tag';
@@ -343,6 +350,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       services: b.selectedServices,
       addOnServices: b.addOnServices,
       orderChanges: b.orderChanges,
+      refundedAt: b.payment.refundedAt,
+      refundedBy: b.payment.refundedBy,
+      refundReason: b.payment.refundReason,
     );
   }
 
@@ -1551,6 +1561,9 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         confirmStatus: bookingMeta['confStatus']?.toString(),
         confirmedBy: bookingMeta['confBy']?.toString(),
         confirmedAt: bookingMeta['confAt'] != null ? DateTime.tryParse(bookingMeta['confAt'].toString())?.toLocal() : null,
+        refundedAt: bookingMeta['rfAt'] != null ? DateTime.tryParse(bookingMeta['rfAt'].toString())?.toLocal() : null,
+        refundedBy: bookingMeta['rfBy']?.toString(),
+        refundReason: bookingMeta['rfWhy']?.toString(),
       ),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       scheduledTime: json['scheduled_time'] != null ? DateTime.tryParse(json['scheduled_time'].toString())?.toLocal() : null,
@@ -2875,6 +2888,29 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       'delivery_location': _encodeMetaFromBooking(merged),
       'assigned_washer_id': _isUuid(merged.assignedWasherId) ? merged.assignedWasherId : null,
       'washer_1_name': merged.assignedWasherName,
+    });
+  }
+
+  @override
+  Future<void> savePaymentCorrection(WashBooking booking) async {
+    await _fallbackLocalRepo.savePaymentCorrection(booking);
+    if (!_isStaff || !_isUuid(booking.id)) return;
+    // Start from the server copy so its other details are kept; only the payment record changes.
+    WashBooking? fresh;
+    try {
+      final rows = await _get('wash_bookings?id=eq.${booking.id}&select=*&limit=1');
+      if (rows is List && rows.isNotEmpty) fresh = _mapBookingFromJson(rows.first, await getPackages());
+    } catch (_) {}
+    final base = fresh ?? booking;
+    if (!base.payment.isPaid) return;
+    // The record as corrected on the desk; the amount is always the server's.
+    final payment = booking.payment.copyWith(amount: base.payment.amount, isPaid: true);
+    final toSave = base.copyWith(payment: payment);
+    _bookingCache[booking.id] = toSave;
+    // Only a paid car: the amount column is not sent, so it can't change here.
+    await _patch('wash_bookings?id=eq.${booking.id}&is_paid=eq.true', {
+      'payment_method': toSave.payment.method.name,
+      'delivery_location': _encodeMetaFromBooking(toSave),
     });
   }
 
