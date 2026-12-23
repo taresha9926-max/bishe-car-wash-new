@@ -16,6 +16,7 @@ import '../../../inventory/domain/models/consumable_item.dart';
 import '../../../inventory/domain/models/fixed_asset.dart';
 import '../../../inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
+import '../widgets/credit_wash_pricing_tab.dart';
 
 /// Centralized Super Admin Hub to manage, edit prices, add new entries,
 /// and delete items across 5 separated operational divisions:
@@ -45,7 +46,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
   @override
   void initState() {
     super.initState();
-    _activeTab = widget.initialTabIndex.clamp(0, 5);
+    _activeTab = widget.initialTabIndex.clamp(0, 6);
   }
 
   @override
@@ -120,6 +121,7 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
       {'label': state.tr('fixedAssetsValuation'), 'icon': PhosphorIconsRegular.factory, 'count': state.fixedAssets.length},
       {'label': state.tr('expensesTitle'), 'icon': PhosphorIconsRegular.wallet, 'count': state.monthlyOverheads.length},
       {'label': state.tr('retailSalesTab'), 'icon': PhosphorIconsRegular.shoppingBag, 'count': state.allRetailItems.length},
+      {'label': state.tr('creditCarWashDetailing'), 'icon': PhosphorIconsRegular.handshake, 'count': state.creditCustomers.length},
     ];
 
     return Container(
@@ -211,6 +213,8 @@ class _PricingManagementScreenState extends State<PricingManagementScreen> {
         return _buildMonthlyOverheadsTab(context, state);
       case 5:
         return _buildRetailItemsTab(context, state);
+      case 6:
+        return CreditWashPricingTab(searchQuery: _searchQuery);
       default:
         return const SizedBox.shrink();
     }

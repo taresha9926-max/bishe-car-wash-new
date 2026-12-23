@@ -243,8 +243,13 @@ class _DailyClosingDialogState extends State<DailyClosingDialog> {
                     _buildClosingRow(state.tr('tipFromBrightenAccount'), CurrencyFormatter.format(toBrighten), valueColor: AppColors.telebirrBlue),
                     if (other > 0)
                       _buildClosingRow(state.tr('closingMoneyNoAccount'), CurrencyFormatter.format(other), valueColor: Colors.orangeAccent),
+                    // Credit cars settled on account: sales, but no money yet (institutions pay later).
+                    if (shift.creditCars > 0)
+                      _buildClosingRow('${state.tr('closingCreditOnAccount')} (${shift.creditCars})',
+                          CurrencyFormatter.format(shift.creditSales),
+                          valueColor: const Color(0xFF5EEAD4)),
                     const Divider(height: 14, color: AppColors.cardBorder),
-                    _buildClosingRow(state.tr('closingMoneyTotal'), CurrencyFormatter.format(cash + digital),
+                    _buildClosingRow(state.tr('closingMoneyTotal'), CurrencyFormatter.format(cash + digital + shift.creditSales),
                         isBold: true, valueColor: AppColors.primary),
                   ],
                   key: const ValueKey('closing_money_where'),

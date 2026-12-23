@@ -62,6 +62,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/stock_purchase.d
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/credit_customer.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart';
 import 'package:bishe_car_wash/features/welcome/domain/models/customer_feedback.dart';
 import 'package:bishe_car_wash/features/welcome/domain/models/tiktok_ad_video.dart';
@@ -89,6 +90,8 @@ enum StationDeskDivision {
   carpetWash,
   shower,
   retail,
+  /// Credit car wash: institutions' cars, settled on account with a signed coupon.
+  creditWash,
 }
 
 /// A sale was refused: the desk's stock card has fewer of the item than the sale needs.
@@ -155,7 +158,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       _stationDeskDivision = division;
       changed = true;
     }
-    if (division == StationDeskDivision.carWash &&
+    if ((division == StationDeskDivision.carWash || division == StationDeskDivision.creditWash) &&
         _activeServiceDivision != ActiveServiceDivision.carWash) {
       _activeServiceDivision = ActiveServiceDivision.carWash;
       changed = true;
@@ -1597,7 +1600,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final yesterday = now.subtract(const Duration(days: 1));
     final list = _bookings.where((b) {
       final p = b.payment;
-      if (!p.isPaid || p.isSplit || b.status == WashStatus.cancelled) return false;
+      if (!p.isPaid || p.isSplit || p.isOnAccount || b.status == WashStatus.cancelled) return false;
       if (!_isMyDeskPayment(p.collectedByRole)) return false;
       final at = FinancialTotalsService.revenueMoment(b);
       return StationTime.isSameDay(at, now) || StationTime.isSameDay(at, yesterday);
@@ -1614,7 +1617,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     if (i == -1) throw StateError(tr('methodFixNotFound'));
     final b = _bookings[i];
     final p = b.payment;
-    if (!p.isPaid || p.isSplit) throw StateError(tr('methodFixNotAllowed'));
+    if (!p.isPaid || p.isSplit || p.isOnAccount) throw StateError(tr('methodFixNotAllowed'));
     if (!_isMyDeskPayment(p.collectedByRole)) throw StateError(tr('methodFixOtherDesk'));
     if (method == p.method && (method == PaymentMethod.cash || paidToPhone == p.paidToPhone)) return;
     if (method.isDigital && (paidToPhone == null || paidToPhone.isEmpty)) {
@@ -1664,6 +1667,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         .where((b) =>
             b.payment.isPaid &&
             !b.payment.isRefunded &&
+            !b.payment.isOnAccount &&
             b.status != WashStatus.cancelled &&
             FinancialTotalsService.revenueMoment(b).isAfter(from))
         .toList()
@@ -1680,7 +1684,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final i = _bookings.indexWhere((b) => b.id == bookingId);
     if (i == -1) throw StateError(tr('methodFixNotFound'));
     final b = _bookings[i];
-    if (!b.payment.isPaid || b.payment.isRefunded) throw StateError(tr('refundNotAllowed'));
+    if (!b.payment.isPaid || b.payment.isRefunded || b.payment.isOnAccount) throw StateError(tr('refundNotAllowed'));
     final by = activeStaffFullName ?? 'Admin';
     final refunded = b.copyWith(
       payment: b.payment.copyWith(refundedAt: DateTime.now(), refundedBy: by, refundReason: reason.trim()),
@@ -1723,6 +1727,300 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       ],
       relatedEntityId: b.id,
     );
+  }
+
+  // ===================================================================================
+  // CREDIT CAR WASH: institutions (government offices, companies) that pay later.
+  // The Admin keeps the institutions, their coupon books and credit prices; the desks book
+  // their cars and settle them "on account" with a signed coupon; the Admin and the
+  // Accountant see the balances and record the institutions' payments.
+  // ===================================================================================
+
+  List<CreditCustomer> _creditCustomers = [];
+  Map<String, CreditBalance> _creditBalances = {};
+  List<CreditWash> _recentCreditWashes = [];
+  List<CreditPayment> _recentCreditPayments = [];
+
+  List<CreditCustomer> get creditCustomers => List.unmodifiable(_creditCustomers);
+  List<CreditCustomer> get activeCreditCustomers => _creditCustomers.where((c) => c.isActive).toList();
+  CreditCustomer? creditCustomerById(String? id) =>
+      id == null ? null : _creditCustomers.where((c) => c.id == id).firstOrNull;
+  CreditBalance creditBalanceOf(String customerId) => _creditBalances[customerId] ?? const CreditBalance();
+  double get totalCreditOwed => _creditBalances.values.fold<double>(0, (s, b) => s + b.balance);
+  /// Credit washes of the last 30 days (Admin and Accountant), newest first.
+  List<CreditWash> get recentCreditWashes => List.unmodifiable(_recentCreditWashes);
+  List<CreditPayment> get recentCreditPayments => List.unmodifiable(_recentCreditPayments);
+
+  bool get _seesCreditAccounts => _currentRole == UserRole.admin || _currentRole == UserRole.accountant;
+
+  /// Institutions for every staff role; balances, recent washes and payments for the Admin
+  /// and the Accountant. Small reads (one row per institution, last 30 days of washes).
+  Future<void> loadCreditData() async {
+    if (_currentRole == UserRole.customer) return;
+    try {
+      _creditCustomers = List.from(await _repository.getCreditCustomers());
+      if (_seesCreditAccounts) {
+        final balances = await _repository.getCreditBalances();
+        if (balances != null) _creditBalances = balances;
+        _recentCreditWashes = List.from(await _repository.getCreditWashes(
+            from: DateTime.now().subtract(const Duration(days: 30)), limit: 300));
+        _recentCreditPayments = List.from(await _repository.getCreditPayments(limit: 100));
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Credit data load failed: $e');
+    }
+  }
+
+  /// The Admin adds or changes an institution (name, contact, plates, coupon books, prices).
+  Future<void> saveCreditCustomer(CreditCustomer c) async {
+    if (_currentRole != UserRole.admin && !_isSuperAdmin) throw StateError(tr('creditAdminOnly'));
+    if (c.name.trim().isEmpty) throw StateError(tr('creditNeedsName'));
+    final i = _creditCustomers.indexWhere((x) => x.id == c.id);
+    final isNew = i == -1;
+    if (isNew) {
+      _creditCustomers.add(c);
+    } else {
+      _creditCustomers[i] = c;
+    }
+    _creditCustomers.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    notifyListeners();
+    await _repository.saveCreditCustomer(c);
+    logStaffAction(
+      staffName: activeStaffFullName ?? 'Admin',
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: '${isNew ? 'Credit institution added' : 'Credit institution changed'} • ${c.name}',
+      stepTrail: [
+        if (c.plates.isNotEmpty) 'Plates: ${c.plates.join(', ')}',
+        if (c.couponRanges.isNotEmpty) 'Coupons: ${c.couponRanges.join(', ')}',
+        'Services with a credit price: ${c.prices.length}',
+        if (!c.isActive) 'Not active',
+      ],
+      relatedEntityId: c.id,
+    );
+  }
+
+  /// New institution id.
+  String newCreditCustomerId() => _uid('CRC');
+
+  /// Car wash detailing services this institution has a credit price for, for [carType].
+  List<CarWashServiceItem> creditServicesFor(CreditCustomer c, CarType carType) =>
+      activeServiceItems.where((s) => c.priceFor(s.id, carType) != null).toList();
+
+  /// A desk books an institution's car (price from the institution's credit prices; the
+  /// desk can not change it). The car then goes through the normal queue.
+  Future<WashBooking> registerCreditWash({
+    required String customerId,
+    required String licensePlate,
+    required CarType carType,
+    required List<String> serviceIds,
+    String driverPhone = '',
+    BayType? bay,
+    List<StaffMember> washers = const [],
+  }) async {
+    final c = creditCustomerById(customerId);
+    if (c == null || !c.isActive) throw StateError(tr('creditPickInstitution'));
+    final plate = licensePlate.trim().toUpperCase();
+    if (plate.isEmpty) throw StateError(tr('enterPlate'));
+    if (!c.allowsPlate(plate)) throw StateError(tr('creditPlateNotListed'));
+    final total = c.totalFor(serviceIds, carType);
+    if (total == null) throw StateError(tr('creditNoPriceForService'));
+    final items = activeServiceItems.where((s) => serviceIds.contains(s.id)).toList();
+    final normal = items.fold<double>(0, (sum, s) => sum + s.getPriceFor(carType));
+    if (packages.isEmpty) throw StateError(tr('bookingFailedPrefix'));
+    return registerWalkInGate(
+      customerName: c.name,
+      licensePlate: plate,
+      customerPhone: driverPhone.trim(),
+      carType: carType,
+      package: packages.first,
+      assignedBay: bay,
+      washerId: washers.isEmpty ? null : washers.first.id,
+      washerName: washers.isEmpty ? null : washers.map((w) => w.name).join(', '),
+      washerIds: washers.isEmpty ? null : washers.map((w) => w.id).toList(),
+      paymentMethod: PaymentMethod.cash,
+      customTotalPrice: total,
+      standardPrice: normal,
+      selectedServices: items.map((s) => s.name).toList(),
+      creditCustomerId: c.id,
+      creditCustomerName: c.name,
+    );
+  }
+
+  /// Why a coupon number can not be used (null when it can): not a number, not in the
+  /// institution's coupon books, or already used. Checks this device first, then the server.
+  Future<String?> creditCouponProblem(String customerId, String couponText, {String? bookingId}) async {
+    final c = creditCustomerById(customerId);
+    final n = int.tryParse(couponText.trim());
+    if (c == null) return tr('creditPickInstitution');
+    if (n == null || n <= 0) return tr('creditCouponNumberInvalid');
+    if (!c.couponInRange(n)) return tr('creditCouponNotInBook');
+    final used = await _repository.creditCouponUsedBy(customerId, n);
+    if (used != null && used != bookingId) return tr('creditCouponAlreadyUsed');
+    return null;
+  }
+
+  /// Settles a finished credit car on account: the signed coupon (number, driver, photo)
+  /// replaces the payment. No cash or digital money; the institution owes the price.
+  Future<void> settleCreditWash({
+    required String bookingId,
+    required String couponText,
+    required String driverName,
+    required String couponPhoto,
+  }) async {
+    final i = _bookings.indexWhere((b) => b.id == bookingId);
+    if (i == -1) throw StateError(tr('methodFixNotFound'));
+    final b = _bookings[i];
+    if (!b.payment.isCredit) throw StateError(tr('creditNotCreditCar'));
+    if (b.payment.isPaid) throw StateError(tr('paymentAlreadyRecordedElsewhere'));
+    // A car is paid only after its wash is finished (rules sheet).
+    if (b.status != WashStatus.completed && b.status != WashStatus.readyForPickup) {
+      throw StateError(tr('creditFinishWashFirst'));
+    }
+    if (driverName.trim().isEmpty) throw StateError(tr('creditNeedsDriver'));
+    if (couponPhoto.trim().isEmpty) throw StateError(tr('creditNeedsPhoto'));
+    final problem = await creditCouponProblem(b.payment.creditCustomerId!, couponText, bookingId: b.id);
+    if (problem != null) throw StateError(problem);
+    final coupon = int.parse(couponText.trim());
+    final role = currentRole == UserRole.manager ? 'operationalManager' : (currentRole == UserRole.admin ? 'admin' : 'cashier');
+    final by = activeStaffFullName ?? currentRole.displayName;
+    final now = DateTime.now();
+    final settled = b.copyWith(
+      payment: b.payment.copyWith(
+        isPaid: true,
+        method: PaymentMethod.cash,
+        amount: b.totalPrice,
+        paidAt: now,
+        onAccount: true,
+        couponNo: coupon.toString().padLeft(4, '0'),
+        driverName: driverName.trim(),
+        receiptScreenshot: couponPhoto,
+        collectedByRole: role,
+        collectedByName: by,
+      ),
+    );
+    final list = List<WashBooking>.from(_bookings);
+    list[i] = settled;
+    _bookings = list;
+    notifyListeners();
+
+    final wash = CreditWash(
+      customerId: b.payment.creditCustomerId!,
+      customerName: b.payment.creditCustomerName ?? b.customerName,
+      couponNo: coupon,
+      bookingId: b.id,
+      plate: b.licensePlate,
+      carType: b.carType,
+      services: b.selectedServices ?? [b.package.name],
+      amount: b.totalPrice,
+      driverName: driverName.trim(),
+      couponPhoto: couponPhoto,
+      desk: role == 'operationalManager' ? 'manager' : role,
+      recordedBy: by,
+      washedAt: now,
+    );
+    final storedPhoto = await _repository.saveCreditWash(wash);
+    var toSave = settled;
+    if (storedPhoto != null && storedPhoto != couponPhoto) {
+      toSave = settled.copyWith(payment: settled.payment.copyWith(receiptScreenshot: storedPhoto));
+      final j = _bookings.indexWhere((x) => x.id == b.id);
+      if (j != -1) {
+        final l2 = List<WashBooking>.from(_bookings);
+        l2[j] = toSave;
+        _bookings = l2;
+      }
+    }
+    await _repository.saveOnAccountPayment(toSave);
+    if (_seesCreditAccounts) {
+      _recentCreditWashes.insert(0, wash);
+      final old = creditBalanceOf(wash.customerId);
+      _creditBalances[wash.customerId] = CreditBalance(washed: old.washed + wash.amount, cars: old.cars + 1, paid: old.paid);
+    }
+    // Washers earn on a credit car the day it is washed, like any other car.
+    autoRecordDeskCommission(_deskForRole(role), by: by);
+    notifyListeners();
+
+    logStaffAction(
+      staffName: by,
+      role: currentRole,
+      category: StaffActionCategory.paymentProcessing,
+      title: 'Credit car on account • ${wash.customerName} • ${b.licensePlate}',
+      stepTrail: [
+        'Coupon: ${wash.couponLabel}',
+        'Driver: ${wash.driverName}',
+        'Services: ${wash.services.join(', ')}',
+        'Amount owed: ${wash.amount.toStringAsFixed(0)} ETB',
+        'Signed coupon photo attached',
+      ],
+      relatedEntityId: b.id,
+    );
+  }
+
+  /// The Admin or the Accountant records money an institution paid.
+  Future<void> recordCreditPayment({
+    required String customerId,
+    required double amount,
+    required DateTime paidAt,
+    required String account,
+    String reference = '',
+    String note = '',
+  }) async {
+    if (!_seesCreditAccounts) throw StateError(tr('creditPaymentAdminAccountant'));
+    final c = creditCustomerById(customerId);
+    if (c == null) throw StateError(tr('creditPickInstitution'));
+    if (amount <= 0) throw StateError(tr('creditPaymentAmountInvalid'));
+    final p = CreditPayment(
+      id: _uid('CRP'),
+      customerId: customerId,
+      amount: amount,
+      paidAt: paidAt,
+      account: account,
+      reference: reference.trim(),
+      note: note.trim(),
+      recordedBy: activeStaffFullName ?? currentRole.displayName,
+      recordedByRole: _currentRole == UserRole.accountant ? 'accountant' : 'admin',
+    );
+    _recentCreditPayments.insert(0, p);
+    final old = creditBalanceOf(customerId);
+    _creditBalances[customerId] = CreditBalance(washed: old.washed, cars: old.cars, paid: old.paid + amount);
+    notifyListeners();
+    await _repository.saveCreditPayment(p);
+    logStaffAction(
+      staffName: p.recordedBy,
+      role: currentRole,
+      category: StaffActionCategory.adminGovernance,
+      title: 'Credit payment received • ${c.name} • ${amount.toStringAsFixed(0)} ETB',
+      stepTrail: [
+        'Paid on ${DateFormatter.formatShortDate(paidAt)} into $account',
+        if (p.reference.isNotEmpty) 'Reference: ${p.reference}',
+        if (p.note.isNotEmpty) 'Note: ${p.note}',
+        'Balance left: ${creditBalanceOf(customerId).balance.toStringAsFixed(0)} ETB',
+      ],
+      relatedEntityId: p.id,
+    );
+  }
+
+  /// One institution's credit washes and payments in [from]..[to) (for its statement).
+  Future<(List<CreditWash>, List<CreditPayment>)> creditStatement(String customerId, DateTime from, DateTime to) async {
+    final washes = await _repository.getCreditWashes(customerId: customerId, from: from, to: to, limit: 500);
+    final pays = (await _repository.getCreditPayments(customerId: customerId, limit: 500))
+        .where((p) => !p.paidAt.isBefore(from) && p.paidAt.isBefore(to))
+        .toList();
+    return (washes, pays);
+  }
+
+  // New credit washes for the Admin / Accountant badge ("seen" kept in this browser).
+  static const String _creditSeenKey = 'bishe_credit_washes_seen_at';
+  DateTime? get _creditSeenAt => DateTime.tryParse(LocalStorageHelper.getString(_creditSeenKey) ?? '');
+  List<CreditWash> get unseenCreditWashes {
+    final seen = _creditSeenAt;
+    return _recentCreditWashes.where((w) => seen == null || w.washedAt.isAfter(seen)).toList();
+  }
+
+  void markCreditWashesSeen() {
+    LocalStorageHelper.setString(_creditSeenKey, DateTime.now().toIso8601String());
+    notifyListeners();
   }
 
   /// True when the desk that recorded at [at] ([role]) has already closed that shift.
@@ -2769,8 +3067,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   double get cashierTodayDigitalETB => cashierTodayTotals.digital;
   double get managerTodayDigitalETB => managerTodayTotals.digital;
 
-  double get cashierTodayRevenueETB => cashierTodayCashETB + cashierTodayDigitalETB;
-  double get managerTodayRevenueETB => managerTodayCashETB + managerTodayDigitalETB;
+  // Sales of the shift: money taken (cash + digital) plus credit cars settled on account.
+  double get cashierTodayRevenueETB => cashierTodayCashETB + cashierTodayDigitalETB + cashierTodayTotals.creditSales;
+  double get managerTodayRevenueETB => managerTodayCashETB + managerTodayDigitalETB + managerTodayTotals.creditSales;
 
   /// The total revenue during a working day is strictly the sum of money collected
   /// by the cashier plus by the operational manager
@@ -6535,6 +6834,10 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         (_currentRole == UserRole.admin || _currentRole == UserRole.accountant)) {
       if (await _reloadStaffActions()) read = true;
     }
+    if (areas.contains('credit')) {
+      await loadCreditData();
+      read = true;
+    }
     if (areas.contains('store')) {
       await loadStockPurchases();
       await loadStoreRequests();
@@ -6666,7 +6969,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       if (changed != null) {
         if (changed.contains('bookings')) needRefreshBookings = true;
         if (changed.contains('closings')) needRefreshClosings = true;
-        if (changed.any((a) => const ['desk_cards', 'store', 'money', 'settings', 'approvals'].contains(a))) {
+        if (changed.any((a) => const ['desk_cards', 'store', 'money', 'settings', 'approvals', 'credit'].contains(a))) {
           needRefreshOthers = true;
         }
       } else if (!force) {
@@ -6786,6 +7089,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         await loadStockPurchases();
         await loadStoreRequests();
         await loadShowerBatches();
+        await loadCreditData();
         if (_currentRole == UserRole.admin || _currentRole == UserRole.accountant) {
           await _loadDeletedRecords();
           await _loadPendingApprovals();
@@ -7024,6 +7328,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         await loadStockPurchases();
         await loadStoreRequests();
         await loadShowerBatches();
+        await loadCreditData();
         await loadTipSheets();
         await _loadTippedBookings();
       }
@@ -7293,6 +7598,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     double tipAmount = 0.0,
     ServiceType? serviceType,
     double? standardPrice,
+    String? creditCustomerId,
+    String? creditCustomerName,
   }) async {
     final bookingId = isCarpet
         ? 'CPT-${(100 + _bookings.length + 1)}'
@@ -7327,6 +7634,8 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         transactionRef: transactionRef,
         receiptScreenshot: receiptScreenshot,
         paidAt: markPaid ? DateTime.now() : null,
+        creditCustomerId: creditCustomerId,
+        creditCustomerName: creditCustomerName,
       ),
       createdAt: DateTime.now(),
       isPhoneBooking: isPhoneBooking,
@@ -7338,7 +7647,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       selectedServices: selectedServices,
       isOnlineBooking: false,
       standardPrice: standardPrice,
-      priceSetBy: _negotiatedBy(customTotalPrice, standardPrice),
+      priceSetBy: creditCustomerId != null
+          ? 'Credit price • ${creditCustomerName ?? ''}'
+          : _negotiatedBy(customTotalPrice, standardPrice),
     );
 
     final created = await _repository.createBooking(newBooking);

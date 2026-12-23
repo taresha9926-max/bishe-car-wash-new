@@ -7,6 +7,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/credit_customer.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/retail_desk_line.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -245,9 +246,14 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     DateTime? refundedAt,
     String? refundedBy,
     String? refundReason,
+    String? creditCustomerId,
+    String? creditCustomerName,
+    bool onAccount = false,
+    String? couponNo,
+    String? driverName,
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
-    final hasTeam = (washerIds != null && washerIds.length > 1) || crewIds != null || (tipIds != null && tipIds.isNotEmpty) || tipAmount > 0 || (tipPaidIds != null && tipPaidIds.isNotEmpty) || (ownerDesk != null && ownerDesk.isNotEmpty) || washStartedAt != null || lateDay != null || lateNote != null;
+    final hasTeam = (creditCustomerId != null && creditCustomerId.isNotEmpty) || (washerIds != null && washerIds.length > 1) || crewIds != null || (tipIds != null && tipIds.isNotEmpty) || tipAmount > 0 || (tipPaidIds != null && tipPaidIds.isNotEmpty) || (ownerDesk != null && ownerDesk.isNotEmpty) || washStartedAt != null || lateDay != null || lateNote != null;
     if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty) && confirmStatus == null && standardPrice == null && priceSetBy == null && (orderChanges == null || orderChanges.isEmpty) && (addOnServices == null || addOnServices.isEmpty)) {
       return clean;
     }
@@ -302,6 +308,12 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (refundedAt != null) 'rfAt': refundedAt.toIso8601String(),
       if (refundedAt != null && refundedBy != null) 'rfBy': refundedBy,
       if (refundedAt != null && refundReason != null) 'rfWhy': refundReason,
+      // Credit car wash: the institution, and once settled the signed coupon.
+      if (creditCustomerId != null && creditCustomerId.isNotEmpty) 'crId': creditCustomerId,
+      if (creditCustomerId != null && creditCustomerName != null) 'crName': creditCustomerName,
+      if (onAccount) 'onAcct': true,
+      if (couponNo != null && couponNo.isNotEmpty) 'coupon': couponNo,
+      if (driverName != null && driverName.isNotEmpty) 'driver': driverName,
     };
     final tag = '$_bookingMetaPrefix${jsonEncode(meta)}]';
     return (clean == null || clean.isEmpty) ? tag : '$clean\n$tag';
@@ -353,6 +365,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       refundedAt: b.payment.refundedAt,
       refundedBy: b.payment.refundedBy,
       refundReason: b.payment.refundReason,
+      creditCustomerId: b.payment.creditCustomerId,
+      creditCustomerName: b.payment.creditCustomerName,
+      onAccount: b.payment.onAccount,
+      couponNo: b.payment.couponNo,
+      driverName: b.payment.driverName,
     );
   }
 
@@ -1564,6 +1581,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
         refundedAt: bookingMeta['rfAt'] != null ? DateTime.tryParse(bookingMeta['rfAt'].toString())?.toLocal() : null,
         refundedBy: bookingMeta['rfBy']?.toString(),
         refundReason: bookingMeta['rfWhy']?.toString(),
+        creditCustomerId: bookingMeta['crId']?.toString(),
+        creditCustomerName: bookingMeta['crName']?.toString(),
+        onAccount: bookingMeta['onAcct'] == true,
+        couponNo: bookingMeta['coupon']?.toString(),
+        driverName: bookingMeta['driver']?.toString(),
       ),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
       scheduledTime: json['scheduled_time'] != null ? DateTime.tryParse(json['scheduled_time'].toString())?.toLocal() : null,
@@ -3824,6 +3846,108 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       await _patch('store_requests?id=eq.${Uri.encodeComponent(r.id)}',
           {'status': r.status, 'done_by': r.doneBy, 'done_at': r.doneAt?.toUtc().toIso8601String()});
     }
+  }
+
+  // --- Credit car wash ---------------------------------------------------------------
+
+  @override
+  Future<List<CreditCustomer>> getCreditCustomers() async {
+    if (!_isStaff) return _fallbackLocalRepo.getCreditCustomers();
+    final res = await _get('credit_customers?select=*&order=name.asc&limit=300');
+    if (res is! List) return _fallbackLocalRepo.getCreditCustomers(); // table not there yet / offline
+    final list = res.whereType<Map>().map((e) => CreditCustomer.fromDbRow(Map<String, dynamic>.from(e))).toList();
+    for (final c in list) {
+      await _fallbackLocalRepo.saveCreditCustomer(c);
+    }
+    return list;
+  }
+
+  @override
+  Future<void> saveCreditCustomer(CreditCustomer c) async {
+    await _fallbackLocalRepo.saveCreditCustomer(c);
+    if (!_isStaff) return;
+    await _post('credit_customers?on_conflict=id', c.toDbRow(), prefer: 'resolution=merge-duplicates,return=minimal');
+  }
+
+  @override
+  Future<String?> creditCouponUsedBy(String customerId, int couponNo) async {
+    final local = await _fallbackLocalRepo.creditCouponUsedBy(customerId, couponNo);
+    if (local != null || !_isStaff) return local;
+    final res = await _get('credit_washes?select=booking_id&customer_id=eq.${Uri.encodeComponent(customerId)}'
+        '&coupon_no=eq.$couponNo&limit=1');
+    if (res is List && res.isNotEmpty && res.first is Map) return (res.first as Map)['booking_id']?.toString();
+    return null;
+  }
+
+  @override
+  Future<String?> saveCreditWash(CreditWash w) async {
+    await _fallbackLocalRepo.saveCreditWash(w);
+    if (!_isStaff) return w.couponPhoto;
+    // The coupon photo is uploaded once; the booking then points to the same picture.
+    var photo = w.couponPhoto;
+    if (_isInlinePhoto(photo)) photo = await _uploadPhoto(photo!, 'credit_washes') ?? photo;
+    final row = Map<String, dynamic>.from(w.toDbRow())..['coupon_photo'] = photo;
+    await _post('credit_washes', row, prefer: 'return=minimal');
+    return photo;
+  }
+
+  @override
+  Future<List<CreditWash>> getCreditWashes({String? customerId, DateTime? from, DateTime? to, int limit = 200}) async {
+    if (!_isStaff) return _fallbackLocalRepo.getCreditWashes(customerId: customerId, from: from, to: to, limit: limit);
+    final q = StringBuffer('credit_washes?select=*');
+    if (customerId != null) q.write('&customer_id=eq.${Uri.encodeComponent(customerId)}');
+    if (from != null) q.write('&washed_at=gte.${Uri.encodeComponent(from.toUtc().toIso8601String())}');
+    if (to != null) q.write('&washed_at=lt.${Uri.encodeComponent(to.toUtc().toIso8601String())}');
+    q.write('&order=washed_at.desc&limit=$limit');
+    final res = await _get(q.toString());
+    if (res is! List) return _fallbackLocalRepo.getCreditWashes(customerId: customerId, from: from, to: to, limit: limit);
+    return res.whereType<Map>().map((e) => CreditWash.fromDbRow(Map<String, dynamic>.from(e))).toList();
+  }
+
+  @override
+  Future<void> saveCreditPayment(CreditPayment p) async {
+    await _fallbackLocalRepo.saveCreditPayment(p);
+    if (!_isStaff) return;
+    await _post('credit_payments', p.toDbRow(), prefer: 'return=minimal');
+  }
+
+  @override
+  Future<List<CreditPayment>> getCreditPayments({String? customerId, int limit = 200}) async {
+    if (!_isStaff) return _fallbackLocalRepo.getCreditPayments(customerId: customerId, limit: limit);
+    final who = customerId == null ? '' : '&customer_id=eq.${Uri.encodeComponent(customerId)}';
+    final res = await _get('credit_payments?select=*$who&order=paid_at.desc&limit=$limit');
+    if (res is! List) return _fallbackLocalRepo.getCreditPayments(customerId: customerId, limit: limit);
+    return res.whereType<Map>().map((e) => CreditPayment.fromDbRow(Map<String, dynamic>.from(e))).toList();
+  }
+
+  @override
+  Future<Map<String, CreditBalance>?> getCreditBalances() async {
+    if (!_isStaff) return _fallbackLocalRepo.getCreditBalances();
+    final res = await _get('credit_balances?select=customer_id,washed,cars,paid&limit=300');
+    if (res is! List) return null;
+    return {
+      for (final r in res.whereType<Map>())
+        r['customer_id'].toString(): CreditBalance(
+          washed: double.tryParse(r['washed']?.toString() ?? '') ?? 0,
+          cars: int.tryParse(r['cars']?.toString() ?? '') ?? 0,
+          paid: double.tryParse(r['paid']?.toString() ?? '') ?? 0,
+        ),
+    };
+  }
+
+  @override
+  Future<void> saveOnAccountPayment(WashBooking booking) async {
+    await _fallbackLocalRepo.saveOnAccountPayment(booking);
+    if (!_isStaff || !_isUuid(booking.id)) return;
+    _bookingCache[booking.id] = booking;
+    // Saved only while the car is still unpaid on the server (two phones at once).
+    await _patch('wash_bookings?id=eq.${booking.id}&is_paid=not.is.true', {
+      'is_paid': true,
+      'payment_method': booking.payment.method.name,
+      'total_amount': booking.payment.amount,
+      if (booking.payment.receiptScreenshot != null) 'receipt_url': booking.payment.receiptScreenshot,
+      'delivery_location': _encodeMetaFromBooking(booking),
+    });
   }
 
   @override

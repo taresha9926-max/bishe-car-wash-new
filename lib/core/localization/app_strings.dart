@@ -904,6 +904,466 @@ class AppStrings {
       AppLanguage.om: 'Konkolaataan kun hin kaffalamne ykn duraan deebi\'eera.',
       AppLanguage.am: 'ይህ መኪና አልተከፈለም ወይም ቀደም ብሎ ተመልሷል።',
     },
+    'creditCarWashService': {
+      AppLanguage.en: 'Credit car wash',
+      AppLanguage.om: 'Dhiqannaa konkolaataa liqii',
+      AppLanguage.am: 'የዱቤ መኪና እጥበት',
+    },
+    'creditCarWashDetailing': {
+      AppLanguage.en: 'Credit car wash detailing',
+      AppLanguage.om: 'Tajaajila dhiqannaa konkolaataa liqii',
+      AppLanguage.am: 'የዱቤ መኪና እጥበት አገልግሎቶች',
+    },
+    'creditBadge': {
+      AppLanguage.en: 'Credit',
+      AppLanguage.om: 'Liqii',
+      AppLanguage.am: 'ዱቤ',
+    },
+    'creditNewCar': {
+      AppLanguage.en: 'New credit car',
+      AppLanguage.om: 'Konkolaataa liqii haaraa',
+      AppLanguage.am: 'አዲስ የዱቤ መኪና',
+    },
+    'creditDeskHelp': {
+      AppLanguage.en: 'Cars of institutions that pay later. The price comes from the institution\'s credit prices. When the wash is finished, settle the car with the signed coupon.',
+      AppLanguage.om: 'Konkolaattota dhaabbilee booda kaffalanii. Gatiin gatii liqii dhaabbatichaa irraa dhufa. Dhiqannaan yoo xumurame, kuupoonii mallattaa\'een xumuri.',
+      AppLanguage.am: 'በኋላ የሚከፍሉ ተቋማት መኪኖች። ዋጋው ከተቋሙ የዱቤ ዋጋ ይመጣል። እጥበቱ ሲያልቅ በተፈረመው ኩፖን ያጠናቅቁ።',
+    },
+    'creditInstitution': {
+      AppLanguage.en: 'Institution',
+      AppLanguage.om: 'Dhaabbata',
+      AppLanguage.am: 'ተቋም',
+    },
+    'creditInstitutions': {
+      AppLanguage.en: 'institutions',
+      AppLanguage.om: 'dhaabbilee',
+      AppLanguage.am: 'ተቋማት',
+    },
+    'creditNoInstitutions': {
+      AppLanguage.en: 'No credit institutions yet. The Admin adds them in Pricing & master inventory.',
+      AppLanguage.om: 'Ammaaf dhaabbileen liqii hin jiran. Admin Gatii fi kuusaa keessatti ni dabala.',
+      AppLanguage.am: 'እስካሁን የዱቤ ተቋማት የሉም። አስተዳዳሪው በዋጋ እና ዋና ክምችት ውስጥ ይጨምራቸዋል።',
+    },
+    'creditNoInstitutionsAdmin': {
+      AppLanguage.en: 'No institutions yet. Add one, then set its credit prices.',
+      AppLanguage.om: 'Ammaaf dhaabbileen hin jiran. Tokko dabaliitii gatii liqii isaa kaa\'i.',
+      AppLanguage.am: 'እስካሁን ተቋማት የሉም። አንዱን ጨምረው የዱቤ ዋጋውን ያስቀምጡ።',
+    },
+    'creditDriverPhone': {
+      AppLanguage.en: 'Driver\'s phone',
+      AppLanguage.om: 'Bilbila konkolaachisaa',
+      AppLanguage.am: 'የሹፌሩ ስልክ',
+    },
+    'creditCarType': {
+      AppLanguage.en: 'Car type',
+      AppLanguage.om: 'Gosa konkolaataa',
+      AppLanguage.am: 'የመኪና አይነት',
+    },
+    'creditServices': {
+      AppLanguage.en: 'Services',
+      AppLanguage.om: 'Tajaajilawwan',
+      AppLanguage.am: 'አገልግሎቶች',
+    },
+    'creditNoServicesForType': {
+      AppLanguage.en: 'This institution has no credit price for this car type. The Admin sets it.',
+      AppLanguage.om: 'Dhaabbanni kun gosa konkolaataa kanaaf gatii liqii hin qabu. Admin ni kaa\'a.',
+      AppLanguage.am: 'ይህ ተቋም ለዚህ የመኪና አይነት የዱቤ ዋጋ የለውም። አስተዳዳሪው ያስቀምጣል።',
+    },
+    'creditPriceLocked': {
+      AppLanguage.en: 'Credit price (set by the Admin, can\'t be changed here)',
+      AppLanguage.om: 'Gatii liqii (Adminiin kan kaa\'ame, asitti hin jijjiiramu)',
+      AppLanguage.am: 'የዱቤ ዋጋ (በአስተዳዳሪው የተቀመጠ፣ እዚህ አይቀየርም)',
+    },
+    'creditRegisterCar': {
+      AppLanguage.en: 'Book credit car',
+      AppLanguage.om: 'Konkolaataa liqii galmeessi',
+      AppLanguage.am: 'የዱቤ መኪና መዝግብ',
+    },
+    'creditCarRegistered': {
+      AppLanguage.en: 'Credit car booked',
+      AppLanguage.om: 'Konkolaataan liqii galmaa\'eera',
+      AppLanguage.am: 'የዱቤ መኪና ተመዝግቧል',
+    },
+    'creditPickInstitution': {
+      AppLanguage.en: 'Pick the institution.',
+      AppLanguage.om: 'Dhaabbata filadhu.',
+      AppLanguage.am: 'ተቋሙን ይምረጡ።',
+    },
+    'creditPlateNotListed': {
+      AppLanguage.en: 'This plate is not on the institution\'s list of cars.',
+      AppLanguage.om: 'Lakkoofsi gabatee kun tarree konkolaattota dhaabbatichaa irra hin jiru.',
+      AppLanguage.am: 'ይህ ሰሌዳ በተቋሙ የመኪኖች ዝርዝር ውስጥ የለም።',
+    },
+    'creditNoPriceForService': {
+      AppLanguage.en: 'A picked service has no credit price for this car type.',
+      AppLanguage.om: 'Tajaajilli filatame gosa konkolaataa kanaaf gatii liqii hin qabu.',
+      AppLanguage.am: 'የተመረጠ አገልግሎት ለዚህ የመኪና አይነት የዱቤ ዋጋ የለውም።',
+    },
+    'creditSettleAction': {
+      AppLanguage.en: 'On account – coupon',
+      AppLanguage.om: 'Liqiin – kuupoonii',
+      AppLanguage.am: 'በዱቤ – ኩፖን',
+    },
+    'creditOnAccountTitle': {
+      AppLanguage.en: 'On account – signed coupon',
+      AppLanguage.om: 'Liqiin – kuupoonii mallattaa\'e',
+      AppLanguage.am: 'በዱቤ – የተፈረመ ኩፖን',
+    },
+    'creditOnAccountShort': {
+      AppLanguage.en: 'On account',
+      AppLanguage.om: 'Liqiin',
+      AppLanguage.am: 'በዱቤ',
+    },
+    'creditOnAccountHelp': {
+      AppLanguage.en: 'No cash or digital money is taken: the institution pays later. The driver signs the coupon.',
+      AppLanguage.om: 'Qarshiin callaa ykn dijitaalaa hin fudhatamu: dhaabbanni booda kaffala. Konkolaachisaan kuupoonii mallatteessa.',
+      AppLanguage.am: 'ጥሬ ወይም ዲጂታል ገንዘብ አይወሰድም፤ ተቋሙ በኋላ ይከፍላል። ሹፌሩ ኩፖኑን ይፈርማል።',
+    },
+    'creditTotalPrice': {
+      AppLanguage.en: 'Total price',
+      AppLanguage.om: 'Gatii waliigalaa',
+      AppLanguage.am: 'ጠቅላላ ዋጋ',
+    },
+    'creditCouponNumber': {
+      AppLanguage.en: 'Coupon number',
+      AppLanguage.om: 'Lakkoofsa kuupoonii',
+      AppLanguage.am: 'የኩፖን ቁጥር',
+    },
+    'creditCouponShort': {
+      AppLanguage.en: 'Coupon',
+      AppLanguage.om: 'Kuupoonii',
+      AppLanguage.am: 'ኩፖን',
+    },
+    'creditDriverName': {
+      AppLanguage.en: 'Driver\'s name',
+      AppLanguage.om: 'Maqaa konkolaachisaa',
+      AppLanguage.am: 'የሹፌሩ ስም',
+    },
+    'creditCouponPhoto': {
+      AppLanguage.en: 'Photo of the signed coupon',
+      AppLanguage.om: 'Suuraa kuupoonii mallattaa\'e',
+      AppLanguage.am: 'የተፈረመው ኩፖን ፎቶ',
+    },
+    'creditSettleSave': {
+      AppLanguage.en: 'Save on account',
+      AppLanguage.om: 'Liqiidhaan olkaa\'i',
+      AppLanguage.am: 'በዱቤ አስቀምጥ',
+    },
+    'creditSettledSaved': {
+      AppLanguage.en: 'Saved on account',
+      AppLanguage.om: 'Liqiidhaan olkaa\'ameera',
+      AppLanguage.am: 'በዱቤ ተቀምጧል',
+    },
+    'creditCouponNumberInvalid': {
+      AppLanguage.en: 'Write the coupon number.',
+      AppLanguage.om: 'Lakkoofsa kuupoonii barreessi.',
+      AppLanguage.am: 'የኩፖኑን ቁጥር ይጻፉ።',
+    },
+    'creditCouponNotInBook': {
+      AppLanguage.en: 'This coupon number is not in the institution\'s coupon books.',
+      AppLanguage.om: 'Lakkoofsi kuupoonii kun kitaaba kuupoonii dhaabbatichaa keessa hin jiru.',
+      AppLanguage.am: 'ይህ የኩፖን ቁጥር በተቋሙ የኩፖን ደብተሮች ውስጥ የለም።',
+    },
+    'creditCouponAlreadyUsed': {
+      AppLanguage.en: 'This coupon was already used.',
+      AppLanguage.om: 'Kuupooniin kun duraan itti fayyadameera.',
+      AppLanguage.am: 'ይህ ኩፖን ቀድሞ ጥቅም ላይ ውሏል።',
+    },
+    'creditNeedsDriver': {
+      AppLanguage.en: 'Write the driver\'s name.',
+      AppLanguage.om: 'Maqaa konkolaachisaa barreessi.',
+      AppLanguage.am: 'የሹፌሩን ስም ይጻፉ።',
+    },
+    'creditNeedsPhoto': {
+      AppLanguage.en: 'Take or upload the photo of the signed coupon.',
+      AppLanguage.om: 'Suuraa kuupoonii mallattaa\'e kaasi ykn olkaa\'i.',
+      AppLanguage.am: 'የተፈረመውን ኩፖን ፎቶ ያንሱ ወይም ይስቀሉ።',
+    },
+    'creditNotCreditCar': {
+      AppLanguage.en: 'This is not a credit car.',
+      AppLanguage.om: 'Kun konkolaataa liqii miti.',
+      AppLanguage.am: 'ይህ የዱቤ መኪና አይደለም።',
+    },
+    'creditFinishWashFirst': {
+      AppLanguage.en: 'Finish the wash first: a car is paid only after its wash.',
+      AppLanguage.om: 'Jalqaba dhiqannaa xumuri: konkolaataan kan kaffalamu dhiqannaa booda qofa.',
+      AppLanguage.am: 'መጀመሪያ እጥበቱን ያጠናቅቁ፤ መኪና የሚከፈለው ከእጥበት በኋላ ብቻ ነው።',
+    },
+    'creditOnAccountToday': {
+      AppLanguage.en: 'On account today',
+      AppLanguage.om: 'Har\'a liqiidhaan',
+      AppLanguage.am: 'ዛሬ በዱቤ',
+    },
+    'creditNotInDrawer': {
+      AppLanguage.en: 'Not in the drawer or digital money: the institutions pay later.',
+      AppLanguage.om: 'Sanduuqa ykn qarshii dijitaalaa keessa hin jiru: dhaabbileen booda kaffalu.',
+      AppLanguage.am: 'በመሳቢያው ወይም በዲጂታል ገንዘብ ውስጥ አይደለም፤ ተቋማቱ በኋላ ይከፍላሉ።',
+    },
+    'creditNoneToday': {
+      AppLanguage.en: 'No credit cars settled today.',
+      AppLanguage.om: 'Har\'a konkolaataan liqii xumurame hin jiru.',
+      AppLanguage.am: 'ዛሬ የተጠናቀቀ የዱቤ መኪና የለም።',
+    },
+    'closingCreditOnAccount': {
+      AppLanguage.en: 'Credit cars on account',
+      AppLanguage.om: 'Konkolaattota liqii',
+      AppLanguage.am: 'የዱቤ መኪኖች',
+    },
+    'creditAccountsTitle': {
+      AppLanguage.en: 'Credit car wash accounts',
+      AppLanguage.om: 'Herrega dhiqannaa liqii',
+      AppLanguage.am: 'የዱቤ እጥበት ሂሳቦች',
+    },
+    'creditTotalOwed': {
+      AppLanguage.en: 'Owed',
+      AppLanguage.om: 'Kan irra jiru',
+      AppLanguage.am: 'ያለባቸው',
+    },
+    'creditNewWashes': {
+      AppLanguage.en: 'New credit cars',
+      AppLanguage.om: 'Konkolaattota liqii haaraa',
+      AppLanguage.am: 'አዲስ የዱቤ መኪኖች',
+    },
+    'creditMarkSeen': {
+      AppLanguage.en: 'Mark as seen',
+      AppLanguage.om: 'Akka argameetti mallatteessi',
+      AppLanguage.am: 'እንደታየ ምልክት አድርግ',
+    },
+    'creditInactive': {
+      AppLanguage.en: 'not active',
+      AppLanguage.om: 'hojii irra hin jiru',
+      AppLanguage.am: 'ንቁ ያልሆነ',
+    },
+    'creditWashedTotal': {
+      AppLanguage.en: 'Washed',
+      AppLanguage.om: 'Kan dhiqame',
+      AppLanguage.am: 'የታጠበ',
+    },
+    'creditPaidTotal': {
+      AppLanguage.en: 'Paid',
+      AppLanguage.om: 'Kan kaffalame',
+      AppLanguage.am: 'የተከፈለ',
+    },
+    'creditBalanceOwed': {
+      AppLanguage.en: 'Balance owed',
+      AppLanguage.om: 'Hanqina hafe',
+      AppLanguage.am: 'ቀሪ እዳ',
+    },
+    'creditRecordPayment': {
+      AppLanguage.en: 'Record payment',
+      AppLanguage.om: 'Kaffaltii galmeessi',
+      AppLanguage.am: 'ክፍያ መዝግብ',
+    },
+    'creditStatement': {
+      AppLanguage.en: 'Statement',
+      AppLanguage.om: 'Ibsa herregaa',
+      AppLanguage.am: 'የሂሳብ መግለጫ',
+    },
+    'creditPaymentAmount': {
+      AppLanguage.en: 'Amount paid',
+      AppLanguage.om: 'Hanga kaffalame',
+      AppLanguage.am: 'የተከፈለ መጠን',
+    },
+    'creditPaidOn': {
+      AppLanguage.en: 'Paid on',
+      AppLanguage.om: 'Guyyaa kaffalame',
+      AppLanguage.am: 'የተከፈለበት ቀን',
+    },
+    'creditChangeDate': {
+      AppLanguage.en: 'Change date',
+      AppLanguage.om: 'Guyyaa jijjiiri',
+      AppLanguage.am: 'ቀን ቀይር',
+    },
+    'creditPaidInto': {
+      AppLanguage.en: 'Paid into',
+      AppLanguage.om: 'Kan itti kaffalame',
+      AppLanguage.am: 'የተከፈለበት',
+    },
+    'creditAccount_brighten': {
+      AppLanguage.en: 'Brighten\'s account',
+      AppLanguage.om: 'Herrega Brighten',
+      AppLanguage.am: 'የብራይተን አካውንት',
+    },
+    'creditAccount_owner': {
+      AppLanguage.en: 'Owner\'s account',
+      AppLanguage.om: 'Herrega abbaa qabeenyaa',
+      AppLanguage.am: 'የባለቤቱ አካውንት',
+    },
+    'creditAccount_manager': {
+      AppLanguage.en: 'Manager\'s account',
+      AppLanguage.om: 'Herrega Hoji Gaggeessaa',
+      AppLanguage.am: 'የማኔጀሩ አካውንት',
+    },
+    'creditAccount_bank': {
+      AppLanguage.en: 'Other bank account',
+      AppLanguage.om: 'Herrega baankii biraa',
+      AppLanguage.am: 'ሌላ የባንክ አካውንት',
+    },
+    'creditAccount_cash': {
+      AppLanguage.en: 'Cash',
+      AppLanguage.om: 'Qarshii callaa',
+      AppLanguage.am: 'ጥሬ ገንዘብ',
+    },
+    'creditPaymentReference': {
+      AppLanguage.en: 'Bank reference',
+      AppLanguage.om: 'Lakkoofsa baankii',
+      AppLanguage.am: 'የባንክ ማጣቀሻ',
+    },
+    'creditNote': {
+      AppLanguage.en: 'Note',
+      AppLanguage.om: 'Yaadannoo',
+      AppLanguage.am: 'ማስታወሻ',
+    },
+    'creditPaymentSaved': {
+      AppLanguage.en: 'Payment saved',
+      AppLanguage.om: 'Kaffaltiin olkaa\'ameera',
+      AppLanguage.am: 'ክፍያው ተቀምጧል',
+    },
+    'creditPaymentAdminAccountant': {
+      AppLanguage.en: 'Only the Admin or the Accountant records institution payments.',
+      AppLanguage.om: 'Kaffaltii dhaabbilee kan galmeessu Admin ykn Herregaa qofa.',
+      AppLanguage.am: 'የተቋማትን ክፍያ የሚመዘግቡት አስተዳዳሪው ወይም ሂሳብ ሹሙ ብቻ ናቸው።',
+    },
+    'creditPaymentAmountInvalid': {
+      AppLanguage.en: 'Write the amount paid.',
+      AppLanguage.om: 'Hanga kaffalame barreessi.',
+      AppLanguage.am: 'የተከፈለውን መጠን ይጻፉ።',
+    },
+    'creditNoneThisMonth': {
+      AppLanguage.en: 'No credit cars this month.',
+      AppLanguage.om: 'Ji\'a kana konkolaataan liqii hin jiru.',
+      AppLanguage.am: 'በዚህ ወር የዱቤ መኪና የለም።',
+    },
+    'creditPaymentReceived': {
+      AppLanguage.en: 'Payment received',
+      AppLanguage.om: 'Kaffaltiin argame',
+      AppLanguage.am: 'የተቀበለው ክፍያ',
+    },
+    'creditPaidThisMonth': {
+      AppLanguage.en: 'Paid this month',
+      AppLanguage.om: 'Ji\'a kana kan kaffalame',
+      AppLanguage.am: 'በዚህ ወር የተከፈለ',
+    },
+    'creditPreparedBy': {
+      AppLanguage.en: 'Prepared by',
+      AppLanguage.om: 'Kan qopheesse',
+      AppLanguage.am: 'ያዘጋጀው',
+    },
+    'creditReceivedBy': {
+      AppLanguage.en: 'Received by (institution)',
+      AppLanguage.om: 'Kan fudhate (dhaabbata)',
+      AppLanguage.am: 'የተቀበለው (ተቋም)',
+    },
+    'creditAddInstitution': {
+      AppLanguage.en: 'Add institution',
+      AppLanguage.om: 'Dhaabbata dabali',
+      AppLanguage.am: 'ተቋም ጨምር',
+    },
+    'creditEditDetails': {
+      AppLanguage.en: 'Edit details',
+      AppLanguage.om: 'Odeeffannoo gulaali',
+      AppLanguage.am: 'ዝርዝሩን አስተካክል',
+    },
+    'creditAnyPlate': {
+      AppLanguage.en: 'Any car of the institution',
+      AppLanguage.om: 'Konkolaataa dhaabbatichaa kamiyyuu',
+      AppLanguage.am: 'የተቋሙ ማንኛውም መኪና',
+    },
+    'creditPlates': {
+      AppLanguage.en: 'Plates',
+      AppLanguage.om: 'Lakkoofsota gabatee',
+      AppLanguage.am: 'ሰሌዳዎች',
+    },
+    'creditNoCoupons': {
+      AppLanguage.en: 'No coupon book yet: add one to settle cars.',
+      AppLanguage.om: 'Ammaaf kitaabni kuupoonii hin jiru: konkolaattota xumuruuf tokko dabali.',
+      AppLanguage.am: 'እስካሁን የኩፖን ደብተር የለም፤ መኪኖችን ለማጠናቀቅ አንዱን ይጨምሩ።',
+    },
+    'creditCouponBooks': {
+      AppLanguage.en: 'Coupon books',
+      AppLanguage.om: 'Kitaabota kuupoonii',
+      AppLanguage.am: 'የኩፖን ደብተሮች',
+    },
+    'creditPricesTitle': {
+      AppLanguage.en: 'Credit prices',
+      AppLanguage.om: 'Gatii liqii',
+      AppLanguage.am: 'የዱቤ ዋጋዎች',
+    },
+    'creditPricesHelp': {
+      AppLanguage.en: 'This institution\'s own price per service and car type (below or above the normal price). \'—\' = not offered on credit.',
+      AppLanguage.om: 'Gatii dhaabbata kanaa tajaajilaa fi gosa konkolaataa tokkoon tokkoon (gatii idilee gadi ykn ol). \'—\' = liqiidhaan hin kennamu.',
+      AppLanguage.am: 'የዚህ ተቋም የራሱ ዋጋ በአገልግሎትና በመኪና አይነት (ከመደበኛው ዋጋ በታች ወይም በላይ)። \'—\' = በዱቤ አይሰጥም።',
+    },
+    'creditNormalShort': {
+      AppLanguage.en: 'normal',
+      AppLanguage.om: 'idilee',
+      AppLanguage.am: 'መደበኛ',
+    },
+    'creditNormalPrice': {
+      AppLanguage.en: 'Normal price',
+      AppLanguage.om: 'Gatii idilee',
+      AppLanguage.am: 'መደበኛ ዋጋ',
+    },
+    'creditSetPrice': {
+      AppLanguage.en: 'Set credit price',
+      AppLanguage.om: 'Gatii liqii kaa\'i',
+      AppLanguage.am: 'የዱቤ ዋጋ አስቀምጥ',
+    },
+    'creditPriceDialogHelp': {
+      AppLanguage.en: 'Leave a box empty if this service is not offered on credit for that car type.',
+      AppLanguage.om: 'Tajaajilli kun gosa konkolaataa sanaaf liqiidhaan yoo hin kennamne saanduqa duwwaa dhiisi.',
+      AppLanguage.am: 'ይህ አገልግሎት ለዚያ የመኪና አይነት በዱቤ ካልተሰጠ ሳጥኑን ባዶ ይተዉት።',
+    },
+    'creditCopyNormalPrices': {
+      AppLanguage.en: 'Copy the normal prices',
+      AppLanguage.om: 'Gatii idilee garagalchi',
+      AppLanguage.am: 'መደበኛ ዋጋዎችን ቅዳ',
+    },
+    'creditInstitutionName': {
+      AppLanguage.en: 'Institution name',
+      AppLanguage.om: 'Maqaa dhaabbataa',
+      AppLanguage.am: 'የተቋሙ ስም',
+    },
+    'creditContactPerson': {
+      AppLanguage.en: 'Contact person',
+      AppLanguage.om: 'Nama quunnamtii',
+      AppLanguage.am: 'የሚገናኙት ሰው',
+    },
+    'creditTerms': {
+      AppLanguage.en: 'Payment terms',
+      AppLanguage.om: 'Haala kaffaltii',
+      AppLanguage.am: 'የክፍያ ሁኔታ',
+    },
+    'creditTermsHint': {
+      AppLanguage.en: 'e.g. End of month',
+      AppLanguage.om: 'fkn. Dhuma ji\'aa',
+      AppLanguage.am: 'ለምሳሌ፡ የወሩ መጨረሻ',
+    },
+    'creditPlatesHint': {
+      AppLanguage.en: 'One plate per line. Empty: any car.',
+      AppLanguage.om: 'Sararaa tokkotti gabatee tokko. Duwwaa: konkolaataa kamiyyuu.',
+      AppLanguage.am: 'በአንድ መስመር አንድ ሰሌዳ። ባዶ፡ ማንኛውም መኪና።',
+    },
+    'creditCouponBooksHint': {
+      AppLanguage.en: 'From–to, one per line, e.g. 1-100',
+      AppLanguage.om: 'Irraa–hanga, sararaa tokkotti, fkn. 1-100',
+      AppLanguage.am: 'ከ–እስከ፣ በአንድ መስመር፣ ለምሳሌ 1-100',
+    },
+    'creditCouponRangeInvalid': {
+      AppLanguage.en: 'Coupon book not valid',
+      AppLanguage.om: 'Kitaabni kuupoonii sirrii miti',
+      AppLanguage.am: 'የኩፖን ደብተሩ ትክክል አይደለም',
+    },
+    'creditNeedsName': {
+      AppLanguage.en: 'Write the institution\'s name.',
+      AppLanguage.om: 'Maqaa dhaabbataa barreessi.',
+      AppLanguage.am: 'የተቋሙን ስም ይጻፉ።',
+    },
+    'creditAdminOnly': {
+      AppLanguage.en: 'Only the Admin changes credit institutions.',
+      AppLanguage.om: 'Dhaabbilee liqii kan jijjiiru Admin qofa.',
+      AppLanguage.am: 'የዱቤ ተቋማትን የሚቀይረው አስተዳዳሪው ብቻ ነው።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

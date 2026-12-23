@@ -639,6 +639,12 @@ class _StationQueueTabState extends State<StationQueueTab> {
                             _buildMiniPill(b.carType.localizedName(langCode), AppColors.textSecondary, neutral: true),
                           if (b.isOnlineBooking)
                             _buildMiniPill(state.tr('onlineBookingBadge'), const Color(0xFF4F46E5), icon: PhosphorIconsRegular.deviceMobile),
+                          if (b.payment.isCredit)
+                            _buildMiniPill(
+                              '${state.tr('creditBadge')} • ${b.payment.creditCustomerName ?? ''}',
+                              const Color(0xFF0F766E),
+                              icon: PhosphorIconsRegular.handshake,
+                            ),
                           if (b.isPostponed)
                             _buildMiniPill(
                               b.postponedByRole == 'Operational Manager'
@@ -1005,9 +1011,9 @@ class _StationQueueTabState extends State<StationQueueTab> {
         );
       }
       return _actionButton(
-        color: AppColors.cashGreen,
-        icon: PhosphorIconsRegular.money,
-        label: '${state.tr("collectPaymentAction")} (${CurrencyFormatter.formatShort(liveB.totalPrice)})',
+        color: liveB.payment.isCredit ? const Color(0xFF0F766E) : AppColors.cashGreen,
+        icon: liveB.payment.isCredit ? PhosphorIconsRegular.handshake : PhosphorIconsRegular.money,
+        label: '${state.tr(liveB.payment.isCredit ? "creditSettleAction" : "collectPaymentAction")} (${CurrencyFormatter.formatShort(liveB.totalPrice)})',
         onPressed: () => PaymentProcessDialog.show(context, liveB),
       );
     }
@@ -1018,7 +1024,9 @@ class _StationQueueTabState extends State<StationQueueTab> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        '${state.tr("settledPaidBadge")} (${liveB.payment.method.localizedName(langCode)})',
+        liveB.payment.isOnAccount
+            ? '${state.tr("settledPaidBadge")} (${state.tr("creditOnAccountShort")} • ${liveB.payment.couponNo ?? ''})'
+            : '${state.tr("settledPaidBadge")} (${liveB.payment.method.localizedName(langCode)})',
         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.statusCompleted),
       ),
     );

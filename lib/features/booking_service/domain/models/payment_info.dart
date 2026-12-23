@@ -121,6 +121,13 @@ class PaymentInfo {
   final DateTime? refundedAt;
   final String? refundedBy;
   final String? refundReason;
+  /// Credit car wash: the institution whose car this is (set when the car is booked).
+  final String? creditCustomerId;
+  final String? creditCustomerName;
+  /// Credit car settled "on account" with a signed coupon: no cash, no digital money.
+  final bool onAccount;
+  final String? couponNo;
+  final String? driverName;
 
   const PaymentInfo({
     this.isPaid = false,
@@ -144,7 +151,17 @@ class PaymentInfo {
     this.refundedAt,
     this.refundedBy,
     this.refundReason,
+    this.creditCustomerId,
+    this.creditCustomerName,
+    this.onAccount = false,
+    this.couponNo,
+    this.driverName,
   });
+
+  /// A credit car (booked for an institution that pays later).
+  bool get isCredit => creditCustomerId != null && creditCustomerId!.isNotEmpty;
+  /// A credit car already settled on account (counts as a sale, never as cash or digital).
+  bool get isOnAccount => isPaid && onAccount;
 
   bool get isRefunded => refundedAt != null;
 
@@ -176,6 +193,11 @@ class PaymentInfo {
     DateTime? refundedAt,
     String? refundedBy,
     String? refundReason,
+    String? creditCustomerId,
+    String? creditCustomerName,
+    bool? onAccount,
+    String? couponNo,
+    String? driverName,
   }) {
     return PaymentInfo(
       isPaid: isPaid ?? this.isPaid,
@@ -199,6 +221,11 @@ class PaymentInfo {
       refundedAt: refundedAt ?? this.refundedAt,
       refundedBy: refundedBy ?? this.refundedBy,
       refundReason: refundReason ?? this.refundReason,
+      creditCustomerId: creditCustomerId ?? this.creditCustomerId,
+      creditCustomerName: creditCustomerName ?? this.creditCustomerName,
+      onAccount: onAccount ?? this.onAccount,
+      couponNo: couponNo ?? this.couponNo,
+      driverName: driverName ?? this.driverName,
     );
   }
 }

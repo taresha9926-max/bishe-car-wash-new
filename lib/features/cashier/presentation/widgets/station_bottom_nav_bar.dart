@@ -68,6 +68,13 @@ class StationBottomNavBar extends StatelessWidget {
         primaryColor = const Color(0xFFD97706);
         primaryBadge = '${state.myDeskTodayTotals.retailItems}';
         break;
+      case StationDeskDivision.creditWash:
+        primaryIcon = PhosphorIconsRegular.handshake;
+        primaryFill = PhosphorIconsRegular.handshake;
+        primaryDuo = PhosphorIconsRegular.handshake;
+        primaryColor = const Color(0xFF14B8A6);
+        primaryBadge = '$activeQueueCount';
+        break;
     }
 
     final items = [

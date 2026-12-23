@@ -7,6 +7,7 @@ import 'package:bishe_car_wash/features/inventory/domain/models/retail_item.dart
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_write_off.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/storekeeper_closing.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/credit_customer.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_disbursement.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/washer_shift_attendance.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/missed_car_request.dart';
@@ -304,6 +305,24 @@ abstract class IInventoryRepository {
 
   /// Adds or updates a low stock request.
   Future<void> saveStoreRequest(StoreRequest r);
+
+  // --- Credit car wash (institutions that pay later) ---
+  Future<List<CreditCustomer>> getCreditCustomers();
+  /// The Admin adds or changes an institution.
+  Future<void> saveCreditCustomer(CreditCustomer c);
+  /// The booking a coupon number of an institution was already used for, or null.
+  Future<String?> creditCouponUsedBy(String customerId, int couponNo);
+  /// A credit car settled with its signed coupon. Returns the coupon photo as stored
+  /// (a storage reference once uploaded), so the booking can point to the same picture.
+  Future<String?> saveCreditWash(CreditWash w);
+  /// Credit washes, newest first (one institution and/or a date range; [limit] rows at most).
+  Future<List<CreditWash>> getCreditWashes({String? customerId, DateTime? from, DateTime? to, int limit = 200});
+  Future<void> saveCreditPayment(CreditPayment p);
+  Future<List<CreditPayment>> getCreditPayments({String? customerId, int limit = 200});
+  /// Total washed / paid per institution (null when it cannot be read).
+  Future<Map<String, CreditBalance>?> getCreditBalances();
+  /// Saves a credit car as settled on account (only while it is still unpaid on the server).
+  Future<void> saveOnAccountPayment(WashBooking booking);
 
   /// Replaces a day's closing (reopened, or closed again after a reopen).
   Future<void> updateStorekeeperClosing(StorekeeperClosing c, {String? sheetPhoto});

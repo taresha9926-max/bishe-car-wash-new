@@ -107,6 +107,11 @@ extension _AdminDashboardTabs on _AdminDashboardScreenState {
               style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.redAccent)),
             ),
           ),
+        // Credit car wash: institutions' balances, new credit cars (with coupons), payments.
+        if ((state.creditCustomers as List).isNotEmpty) ...[
+          const SizedBox(height: 10),
+          const CreditAccountsCard(),
+        ],
         const SizedBox(height: 14),
 
         // Collapsible Accordion 1: Profit & Loss Statement & VAT Breakdown

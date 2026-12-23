@@ -75,7 +75,14 @@ class FinancialTotals {
     required this.drawerRemaining,
     this.tipsPaidOut = 0.0,
     double? drawerBalance,
+    this.creditSales = 0.0,
+    this.creditCars = 0,
   }) : drawerBalance = drawerBalance ?? drawerRemaining;
+
+  /// Credit car wash settled on account (signed coupons): part of the car wash sales, but
+  /// neither cash nor digital money (the institutions pay later).
+  final double creditSales;
+  final int creditCars;
 
   /// The drawer's change from what it started with, which can be below 0: tips or petty cash
   /// paid out of the Cashier's float before any cash came in. [drawerRemaining] never shows
@@ -162,13 +169,13 @@ class FinancialTotalsService {
   }
 
   static double cashPart(WashBooking b) {
-    if (!b.payment.isPaid) return 0;
+    if (!b.payment.isPaid || b.payment.isOnAccount) return 0;
     if (b.payment.isSplit) return b.payment.splitCashAmount;
     return b.payment.method == PaymentMethod.cash ? bookingAmount(b) + b.payment.tipAmount : 0;
   }
 
   static double digitalPart(WashBooking b) {
-    if (!b.payment.isPaid) return 0;
+    if (!b.payment.isPaid || b.payment.isOnAccount) return 0;
     if (b.payment.isSplit) return b.payment.splitDigitalAmount + b.payment.tipAmount;
     return b.payment.method != PaymentMethod.cash ? bookingAmount(b) + b.payment.tipAmount : 0;
   }
@@ -213,6 +220,8 @@ class FinancialTotalsService {
     var cash = 0.0;
     var digital = 0.0;
     for (final b in paid) {
+      // Credit cars on account: no money came in (counted in creditSales below).
+      if (b.payment.isOnAccount) continue;
       final c = cashPart(b);
       final d = digitalPart(b);
       cash += c;
@@ -314,6 +323,8 @@ class FinancialTotalsService {
       drawerRemaining: drawer < 0 ? 0 : drawer,
       drawerBalance: drawer,
       tipsPaidOut: tipsPaidOut,
+      creditSales: paid.where((b) => b.payment.isOnAccount).fold<double>(0, (s, b) => s + bookingAmount(b)),
+      creditCars: paid.where((b) => b.payment.isOnAccount).length,
     );
   }
 

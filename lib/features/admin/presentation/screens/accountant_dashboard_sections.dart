@@ -209,6 +209,11 @@ extension _AccountantSections on _AccountantDashboardScreenState {
                     )
                   else
                     GlanceAllClear(label: state.tr('allClearNothingWaiting')),
+                  // Credit car wash: institutions' balances, new credit cars, payments.
+                  if ((state.creditCustomers as List).isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const CreditAccountsCard(),
+                  ],
                   const SizedBox(height: 18),
                   _buildHomeRangeBar(context, state),
                   const SizedBox(height: 12),

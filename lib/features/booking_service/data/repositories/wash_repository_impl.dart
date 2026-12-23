@@ -39,6 +39,7 @@ import 'package:bishe_car_wash/features/booking_service/domain/repositories/i_wa
 import 'package:bishe_car_wash/features/welcome/domain/models/customer_feedback.dart';
 import 'package:bishe_car_wash/features/welcome/domain/models/tiktok_ad_video.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/fixed_asset.dart';
+import 'package:bishe_car_wash/features/admin/domain/models/credit_customer.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/consumable_item.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/daily_handover.dart';
 import 'package:bishe_car_wash/features/inventory/domain/models/stock_transaction.dart';
@@ -1237,6 +1238,73 @@ class WashRepositoryImpl implements IWashRepository {
   Future<void> saveStoreRequest(StoreRequest r) async {
     _storeRequests.removeWhere((x) => x.id == r.id);
     _storeRequests.insert(0, r);
+  }
+
+  final List<CreditCustomer> _creditCustomers = [];
+  final List<CreditWash> _creditWashes = [];
+  final List<CreditPayment> _creditPayments = [];
+
+  @override
+  Future<List<CreditCustomer>> getCreditCustomers() async => List.of(_creditCustomers);
+
+  @override
+  Future<void> saveCreditCustomer(CreditCustomer c) async {
+    final i = _creditCustomers.indexWhere((x) => x.id == c.id);
+    if (i == -1) {
+      _creditCustomers.add(c);
+    } else {
+      _creditCustomers[i] = c;
+    }
+  }
+
+  @override
+  Future<String?> creditCouponUsedBy(String customerId, int couponNo) async =>
+      _creditWashes.where((w) => w.customerId == customerId && w.couponNo == couponNo).firstOrNull?.bookingId;
+
+  @override
+  Future<String?> saveCreditWash(CreditWash w) async {
+    _creditWashes.removeWhere((x) => x.customerId == w.customerId && x.couponNo == w.couponNo);
+    _creditWashes.insert(0, w);
+    return w.couponPhoto;
+  }
+
+  @override
+  Future<List<CreditWash>> getCreditWashes({String? customerId, DateTime? from, DateTime? to, int limit = 200}) async {
+    return _creditWashes
+        .where((w) =>
+            (customerId == null || w.customerId == customerId) &&
+            (from == null || !w.washedAt.isBefore(from)) &&
+            (to == null || w.washedAt.isBefore(to)))
+        .take(limit)
+        .toList();
+  }
+
+  @override
+  Future<void> saveCreditPayment(CreditPayment p) async {
+    _creditPayments.removeWhere((x) => x.id == p.id);
+    _creditPayments.insert(0, p);
+  }
+
+  @override
+  Future<List<CreditPayment>> getCreditPayments({String? customerId, int limit = 200}) async =>
+      _creditPayments.where((p) => customerId == null || p.customerId == customerId).take(limit).toList();
+
+  @override
+  Future<Map<String, CreditBalance>?> getCreditBalances() async {
+    final out = <String, CreditBalance>{};
+    for (final c in _creditCustomers) {
+      final w = _creditWashes.where((x) => x.customerId == c.id);
+      final paid = _creditPayments.where((x) => x.customerId == c.id).fold<double>(0, (s, x) => s + x.amount);
+      out[c.id] = CreditBalance(washed: w.fold<double>(0, (s, x) => s + x.amount), cars: w.length, paid: paid);
+    }
+    return out;
+  }
+
+  @override
+  Future<void> saveOnAccountPayment(WashBooking booking) async {
+    final i = _bookings.indexWhere((b) => b.id == booking.id);
+    if (i == -1 || _bookings[i].payment.isPaid) return;
+    _bookings[i] = _bookings[i].copyWith(payment: booking.payment);
   }
 
   @override

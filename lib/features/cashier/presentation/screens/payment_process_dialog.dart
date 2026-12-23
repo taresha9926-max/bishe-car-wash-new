@@ -14,6 +14,7 @@ import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../domain/models/sentinel_config.dart';
 import '../widgets/payguard_target_accounts.dart';
+import 'credit_settle_dialog.dart';
 
 class PaymentProcessDialog extends StatefulWidget {
   final WashBooking booking;
@@ -24,6 +25,8 @@ class PaymentProcessDialog extends StatefulWidget {
   });
 
   static Future<void> show(BuildContext context, WashBooking booking) {
+    // A credit car is settled on account with a signed coupon, never with cash or digital.
+    if (booking.payment.isCredit) return CreditSettleDialog.show(context, booking);
     return showDialog(
       context: context,
       barrierDismissible: false,

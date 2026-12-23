@@ -22,6 +22,7 @@ import '../../../cashier/presentation/widgets/station_retail_pos_card.dart';
 import '../../../cashier/presentation/widgets/station_shower_card.dart';
 import 'package:bishe_car_wash/features/admin/presentation/widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';
+import '../../../cashier/presentation/widgets/credit_wash_desk_view.dart';
 
 /// Option 1 Operational Manager Action Desk (Night Shift):
 /// Mirrors Day Shift 4-service cards (Car Wash, Carpet Wash, Shower, Retail Sales),
@@ -148,7 +149,15 @@ class _OperationalManagerDashboardScreenState
                                     isMobile: isMobile,
                                     isManager: true,
                                   ),
-                                ] else if (deskDivision == StationDeskDivision.shower)
+                                ] else if (deskDivision == StationDeskDivision.creditWash)
+                                  CreditWashDeskView(
+                                    bay1: bay1,
+                                    bay2: bay2,
+                                    van: van,
+                                    isMobile: isMobile,
+                                    isManager: true,
+                                  )
+                                else if (deskDivision == StationDeskDivision.shower)
                                   const StationShowerCard(isManager: true)
                                 else ...[
                                   const RetailDeskCard(),

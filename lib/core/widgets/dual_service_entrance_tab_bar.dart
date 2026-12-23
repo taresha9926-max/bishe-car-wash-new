@@ -4,8 +4,9 @@ import '../constants/app_colors.dart';
 import '../../features/booking_service/presentation/state/app_state_notifier.dart';
 import '../../features/booking_service/presentation/state/app_state_provider.dart';
 
-/// Top 4-Card Service Switcher for Cashier (Day Shift) and Operational Manager (Night Shift):
-/// [Car Washing Service] [Carpet Washing Service] [Shower Service] [Retail Item Sales].
+/// Top Service Switcher for Cashier (Day Shift) and Operational Manager (Night Shift):
+/// [Car Washing Service] [Carpet Washing Service] [Shower Service] [Retail Item Sales]
+/// [Credit Car Wash].
 /// Tapping any card switches the active station desk exclusively to that service.
 class DualServiceEntranceTabBar extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
@@ -31,10 +32,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.car,
         duoIcon: PhosphorIconsDuotone.car,
         accent: const Color(0xFF22D3EE),
-        // Like showers and shop sales: what this desk did today (paid cars).
-        badgeCount: state.myDeskTodayTotals.carsWashed,
-        // Cars still open (in the queue, washing, or waiting for payment): a small second badge.
-        waitingCount: state.bookings
+        badgeCount: state.bookings
             .where((b) => !b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
             .length,
       ),
@@ -46,8 +44,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.rug,
         duoIcon: PhosphorIconsDuotone.rug,
         accent: const Color(0xFF7C3AED),
-        badgeCount: state.myDeskTodayTotals.carpetsCleaned,
-        waitingCount: state.bookings
+        badgeCount: state.bookings
             .where((b) => b.isCarpet && b.status.name != 'cancelled' && !(b.status.name == 'completed' && b.payment.isPaid) && !(b.status.name == 'readyForPickup' && b.payment.isPaid))
             .length,
       ),
@@ -59,7 +56,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.shower,
         duoIcon: PhosphorIconsDuotone.shower,
         accent: const Color(0xFF0EA5E9),
-        badgeCount: state.myDeskTodayTotals.showerUsers,
+        badgeCount: state.myDeskTodayTotals.showerUsers as int,
       ),
       _ServiceCardConfig(
         key: const ValueKey('desk_service_card_retail'),
@@ -69,7 +66,19 @@ class DualServiceEntranceTabBar extends StatelessWidget {
         fillIcon: PhosphorIconsFill.shoppingBag,
         duoIcon: PhosphorIconsDuotone.shoppingBag,
         accent: const Color(0xFFD97706),
-        badgeCount: state.myDeskTodayTotals.retailItems,
+        badgeCount: state.myDeskTodayTotals.retailItems as int,
+      ),
+      _ServiceCardConfig(
+        key: const ValueKey('desk_service_card_credit'),
+        division: StationDeskDivision.creditWash,
+        label: state.tr('creditCarWashService'),
+        icon: PhosphorIconsRegular.handshake,
+        fillIcon: PhosphorIconsRegular.handshake,
+        duoIcon: PhosphorIconsRegular.handshake,
+        accent: const Color(0xFF14B8A6),
+        badgeCount: state.bookings
+            .where((b) => b.payment.isCredit && b.status.name != 'cancelled' && !b.payment.isPaid)
+            .length,
       ),
     ];
 
@@ -145,28 +154,6 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                         ),
                       )
                     : null;
-                // Open items (cars / carpets not finished yet): outlined, with an hourglass.
-                final waiting = cfg.waitingCount > 0
-                    ? Container(
-                        key: ValueKey('${(cfg.key as ValueKey).value}_waiting'),
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: cfg.accent.withValues(alpha: 0.7)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(PhosphorIconsRegular.hourglass, size: 10, color: cfg.accent),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${cfg.waitingCount}',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: cfg.accent),
-                            ),
-                          ],
-                        ),
-                      )
-                    : null;
                 final labelStyle = TextStyle(
                   fontSize: 13.5,
                   height: 1.15,
@@ -186,7 +173,6 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                           children: [
                             iconBox,
                             if (badge != null) ...[const SizedBox(width: 4), badge],
-                            if (waiting != null) ...[const SizedBox(width: 3), waiting],
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -217,16 +203,7 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                         style: labelStyle,
                       ),
                     ),
-                    if (badge != null || waiting != null)
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (badge != null) badge,
-                          if (badge != null && waiting != null) const SizedBox(height: 3),
-                          if (waiting != null) waiting,
-                        ],
-                      ),
+                    if (badge != null) ...[const SizedBox(width: 4), badge],
                   ],
                 );
               },
@@ -274,6 +251,8 @@ class DualServiceEntranceTabBar extends StatelessWidget {
                   Expanded(child: buildCard(cards[3])),
                 ],
               ),
+              const SizedBox(height: 6),
+              SizedBox(width: double.infinity, child: buildCard(cards[4])),
             ],
           );
         },
@@ -292,7 +271,6 @@ class _ServiceCardConfig {
   final IconData duoIcon;
   final Color accent;
   final int badgeCount;
-  final int waitingCount;
 
   const _ServiceCardConfig({
     required this.key,
@@ -303,6 +281,5 @@ class _ServiceCardConfig {
     required this.duoIcon,
     required this.accent,
     required this.badgeCount,
-    this.waitingCount = 0,
   });
 }

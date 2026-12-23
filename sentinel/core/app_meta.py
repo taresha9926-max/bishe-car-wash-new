@@ -88,8 +88,11 @@ def is_digital_method(method) -> bool:
 
 
 def cash_and_digital(booking: dict, meta: dict = None) -> tuple[float, float]:
-    """(cash part, digital part) of a paid booking; split payments use the saved split."""
+    """(cash part, digital part) of a paid booking; split payments use the saved split.
+    A credit car settled on account (signed coupon, "onAcct") brought in no money: (0, 0)."""
     meta = booking_meta(booking) if meta is None else meta
+    if meta.get("onAcct") is True:
+        return 0.0, 0.0
     split_cash = float(meta.get("splitCash") or 0.0)
     split_digital = float(meta.get("splitDigital") or 0.0)
     if split_cash > 0 or split_digital > 0:
