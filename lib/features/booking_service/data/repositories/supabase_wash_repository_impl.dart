@@ -3052,6 +3052,25 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> getAdminNoted() async {
+    final raw = await _getStaffConfigPayload('app_config_admin_noted');
+    if (raw != null) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (e) {
+        debugPrint('Supabase decode admin noted exception: $e');
+      }
+    }
+    return {};
+  }
+
+  @override
+  Future<void> saveAdminNoted(Map<String, dynamic> noted) async {
+    await _saveStaffConfigPayload('app_config_admin_noted', jsonEncode(noted));
+  }
+
+  @override
   Future<Map<String, dynamic>> getPricingAndCommissionConfig() async {
     final rawJson = await _getStaffConfigPayload('app_config_pricing_rules');
     if (rawJson != null) {

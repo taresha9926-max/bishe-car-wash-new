@@ -177,7 +177,8 @@ class StockPurchasesCard extends StatelessWidget {
 
 /// The Admin records a purchase: supplier, items (store or shop), quantities, unit cost,
 /// optional invoice photo. Nothing changes in the store until the Storekeeper signs.
-Future<void> showRecordPurchaseDialog(BuildContext context, dynamic state) async {
+/// [preselect]: store item ids to start with (e.g. from an item below its minimum).
+Future<void> showRecordPurchaseDialog(BuildContext context, dynamic state, {List<String> preselect = const []}) async {
   String tr(String k) => state.tr(k) as String;
   final consumables = (state.consumables as List<ConsumableItem>).where((c) => !c.isDecommissioned).toList();
   final retail = (state.allRetailItems as List<RetailItem>).toList();
@@ -190,8 +191,16 @@ Future<void> showRecordPurchaseDialog(BuildContext context, dynamic state) async
   String? invoice;
   final rows = <({TextEditingController qty, TextEditingController cost})>[];
   void addRow() => rows.add((qty: TextEditingController(), cost: TextEditingController()));
-  addRow();
   final picked = <int, String>{};
+  for (final id in preselect) {
+    final key = options.containsKey('c:$id') ? 'c:$id' : (options.containsKey('r:$id') ? 'r:$id' : null);
+    if (key == null || picked.containsValue(key)) continue;
+    addRow();
+    picked[rows.length - 1] = key;
+    final cost = options[key]!.$4;
+    if (cost > 0) rows.last.cost.text = cost.toStringAsFixed(0);
+  }
+  if (rows.isEmpty) addRow();
 
   final ok = await showDialog<bool>(
     context: context,

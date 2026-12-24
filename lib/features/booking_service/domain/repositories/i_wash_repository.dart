@@ -204,6 +204,10 @@ abstract class IMarketingRepository {
   Future<String> getCustomerPhoneBookingNumber();
   Future<void> saveCustomerPhoneBookingNumber(String phone);
   Future<List<CustomerFeedback>> getCustomerFeedback();
+
+  /// Admin "Needs your action": what the Admin marked as noted (shared by the Admin's devices).
+  Future<Map<String, dynamic>> getAdminNoted();
+  Future<void> saveAdminNoted(Map<String, dynamic> noted);
   Future<void> saveCustomerFeedback(List<CustomerFeedback> feedbackList);
   /// Sends one Gemini request to the `ai-executive` server function. The Gemini key
   /// lives only on the server. Returns Gemini's answer, `{'error': ...}` when the

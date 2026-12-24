@@ -9,6 +9,7 @@ import 'package:bishe_car_wash/features/booking_service/data/repositories/wash_r
 import 'package:bishe_car_wash/features/booking_service/domain/models/car_type.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_notifier.dart';
 import 'package:bishe_car_wash/features/booking_service/presentation/state/app_state_provider.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/consumable_item.dart';
 
 /// Admin front page (23 Dec 2026): five tiles (Money, Staff, Stock & prices, Customers &
 /// credit, History), no "Station now" and no "Lists & records" tiles; each merged tile opens
@@ -152,5 +153,32 @@ void main() {
     await tapKey(tester, 'admin_tab_money_payments');
     expect(find.byKey(const ValueKey('admin_digital_payments_card')), findsOneWidget);
     expect(find.text(s.tr('digitalReceiptsTitle')), findsOneWidget);
+  });
+
+  testWidgets('item below its minimum: tap opens Store with the purchase ready; Noted hides it', (tester) async {
+    final s = await newState();
+    await s.saveConsumable(const ConsumableItem(
+      id: 'LOW-1', name: 'Low soap test', nameAmharic: '', category: '', unit: 'L',
+      currentStock: 2, minThreshold: 10, unitCostEtb: 150,
+    ));
+    await pumpAdmin(tester, s);
+
+    // Tap the item: Stock & prices → Store, purchase form with the item filled in.
+    await tapKey(tester, 'admin_action_low_LOW-1');
+    expect(find.byKey(const ValueKey('admin_back_to_overview')), findsOneWidget);
+    expect(find.byKey(const Key('purchase_item_0')), findsOneWidget);
+    expect(find.text('150'), findsWidgets); // unit cost filled in
+    await tester.tap(find.text(s.tr('cancel')).last);
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'admin_back_to_overview');
+
+    // Noted: the line disappears until the stock drops further.
+    await tapKey(tester, 'admin_action_low_LOW-1_noted');
+    expect(find.byKey(const ValueKey('admin_action_low_LOW-1')), findsNothing);
+    final item = s.consumables.firstWhere((c) => c.id == 'LOW-1');
+    expect(s.adminNotedLowItem(item), isTrue);
+    await s.saveConsumable(item.copyWith(currentStock: 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('admin_action_low_LOW-1')), findsOneWidget);
   });
 }

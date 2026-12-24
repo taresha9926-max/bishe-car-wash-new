@@ -51,6 +51,8 @@ import 'package:bishe_car_wash/core/widgets/monthly_expenses_card.dart';
 import 'package:bishe_car_wash/core/widgets/app_date_picker.dart';
 import 'package:bishe_car_wash/core/widgets/held_cash_card.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/item_balance_panel.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/consumable_item.dart';
+import 'package:bishe_car_wash/features/inventory/domain/models/store_request.dart';
 import '../widgets/car_refund_dialog.dart';
 import 'credit_wash_accounts_screen.dart';
 
@@ -141,6 +143,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       if (!mounted) return;
       final st = AppStateProvider.read(context);
       st.loadMonthMoney();
+      st.ensureAdminNotedLoaded();
       st.loadHeldCash();
     });
   }

@@ -1775,6 +1775,80 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
 
   /// The Admin adds or changes an institution (name, contact, plates, coupon books, prices).
   // ------------------------------------------------------------------
+  // Admin "Needs your action": items the Admin marked as noted (✓). A noted item stays hidden
+  // until something changes: a new payment / review / request comes in, or an item's stock
+  // drops further. Shared by the Admin's devices (app_config_admin_noted, Admin only).
+  // ------------------------------------------------------------------
+  Map<String, dynamic> _adminNoted = {};
+  bool _adminNotedLoaded = false;
+
+  Future<void> ensureAdminNotedLoaded() async {
+    if (_adminNotedLoaded) return;
+    _adminNotedLoaded = true;
+    try {
+      _adminNoted = await _repository.getAdminNoted();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Admin noted load error: $e');
+    }
+  }
+
+  /// The ids behind a needs-your-action row.
+  List<String> adminActionIds(String key) => switch (key) {
+        'notReceived' => [for (final e in notReceivedDigitalPayments) e.id],
+        'toConfirm' => [for (final e in digitalPaymentEntries.where((e) => e.isPending && e.canBeConfirmedBy('admin'))) e.id],
+        'closingWarn' => [for (final c in closingsWithDigitalWarnings) c.id],
+        'missed' => [for (final r in pendingMissedCars) r.id],
+        'reviews' => [for (final f in pendingCustomerFeedback) f.id],
+        'transfers' => [for (final t in transfersToConfirm) t.id],
+        _ => const [],
+      };
+
+  /// True when every item of the row was noted (a new one shows the row again).
+  bool adminNotedAll(String key) {
+    final ids = adminActionIds(key);
+    final noted = _adminNoted['ids:$key'];
+    return ids.isNotEmpty && noted is List && ids.every(noted.contains);
+  }
+
+  bool adminNotedLowItem(ConsumableItem c) {
+    final n = _adminNoted['low:${c.id}'];
+    return n is num && c.currentStock >= n;
+  }
+
+  bool adminNotedRequest(String requestId) => _adminNoted['req:$requestId'] == true;
+
+  Future<void> noteAdminAction(String key) => _noteAdmin(() => _adminNoted['ids:$key'] = adminActionIds(key));
+  Future<void> noteLowItem(ConsumableItem c) => _noteAdmin(() => _adminNoted['low:${c.id}'] = c.currentStock);
+  Future<void> noteStoreRequest(String requestId) => _noteAdmin(() => _adminNoted['req:$requestId'] = true);
+
+  Future<void> _noteAdmin(void Function() change) async {
+    if (_currentRole != UserRole.admin && !_isSuperAdmin) return;
+    change();
+    // Forget what no longer needs action, so it shows again if it comes back.
+    final lowIds = {for (final c in lowStoreItems) c.id};
+    final openReqs = {for (final r in openStoreRequests) r.id};
+    _adminNoted.removeWhere((k, v) =>
+        (k.startsWith('low:') && !lowIds.contains(k.substring(4))) ||
+        (k.startsWith('req:') && !openReqs.contains(k.substring(4))));
+    for (final k in _adminNoted.keys.where((k) => k.startsWith('ids:')).toList()) {
+      final current = adminActionIds(k.substring(4)).toSet();
+      final kept = (_adminNoted[k] as List).where(current.contains).toList();
+      if (kept.isEmpty) {
+        _adminNoted.remove(k);
+      } else {
+        _adminNoted[k] = kept;
+      }
+    }
+    notifyListeners();
+    try {
+      await _repository.saveAdminNoted(_adminNoted);
+    } catch (e) {
+      debugPrint('Admin noted save error: $e');
+    }
+  }
+
+  // ------------------------------------------------------------------
   // Loyalty levels (Silver / Gold / Platinum per plate). Rules: see loyalty.dart.
   // ------------------------------------------------------------------
   LoyaltyRules _loyaltyRules = LoyaltyRules.defaults;

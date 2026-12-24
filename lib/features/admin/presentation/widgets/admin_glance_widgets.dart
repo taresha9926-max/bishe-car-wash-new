@@ -61,6 +61,13 @@ class GlanceActionRow extends StatelessWidget {
   final VoidCallback onTap;
   final Key? buttonKey;
 
+  /// Optional "Noted" (✓): hides the row until something new comes in.
+  final VoidCallback? onNoted;
+  final String? notedTooltip;
+
+  /// Optional lines under the title (e.g. one per item), each with its own tap and Noted.
+  final List<Widget> children;
+
   const GlanceActionRow({
     super.key,
     required this.icon,
@@ -69,6 +76,9 @@ class GlanceActionRow extends StatelessWidget {
     required this.buttonLabel,
     required this.onTap,
     this.buttonKey,
+    this.onNoted,
+    this.notedTooltip,
+    this.children = const [],
   });
 
   @override
@@ -81,7 +91,10 @@ class GlanceActionRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+      Row(
         children: [
           Container(
             width: 38,
@@ -112,6 +125,103 @@ class GlanceActionRow extends StatelessWidget {
               child: Text(buttonLabel, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
             ),
           ),
+          if (onNoted != null) GlanceNotedButton(onPressed: onNoted!, tooltip: notedTooltip, key: buttonKey == null ? null : ValueKey('${(buttonKey as ValueKey).value}_noted')),
+        ],
+      ),
+          if (children.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ...children,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The "Noted" (✓) button of a needs-your-action row or line.
+class GlanceNotedButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  final String? tooltip;
+  const GlanceNotedButton({super.key, required this.onPressed, this.tooltip});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(
+          backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.12),
+          side: BorderSide(color: const Color(0xFF34D399).withValues(alpha: 0.6)),
+        ),
+        icon: const Icon(PhosphorIconsRegular.check, size: 18, color: Color(0xFF34D399)),
+      ),
+    );
+  }
+}
+
+/// One line inside a needs-your-action row (e.g. an item below its minimum): tap opens the
+/// place to handle it; ✓ notes it.
+class GlanceActionLine extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final VoidCallback? onNoted;
+  final String? notedTooltip;
+  final Key? lineKey;
+  const GlanceActionLine({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.onNoted,
+    this.notedTooltip,
+    this.lineKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 48, top: 2, bottom: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              key: lineKey,
+              borderRadius: BorderRadius.circular(10),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.04),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
+                          if (subtitle.isNotEmpty)
+                            Text(subtitle, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                        ],
+                      ),
+                    ),
+                    const Icon(PhosphorIconsRegular.arrowRight, size: 16, color: AppColors.textSecondary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (onNoted != null)
+            GlanceNotedButton(
+              onPressed: onNoted!,
+              tooltip: notedTooltip,
+              key: lineKey == null ? null : ValueKey('${(lineKey as ValueKey).value}_noted'),
+            ),
         ],
       ),
     );

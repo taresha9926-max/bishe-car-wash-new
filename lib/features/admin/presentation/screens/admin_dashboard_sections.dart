@@ -277,6 +277,9 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
     required double totalDigitalRevenue,
     required List<WashBooking> digitalBookings,
   }) {
+    // A row the Admin noted (✓) stays hidden until something new comes in.
+    final showMissed = !state.adminNotedAll('missed');
+    final showReviews = !state.adminNotedAll('reviews');
     final missedPending = (state.pendingMissedCars as List).length;
     final reviewsPending = (state.pendingCustomerFeedback as List).length;
     final approvalsPending = (state.pendingApprovals as List).length;
@@ -288,18 +291,26 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
     // Store items at or below their minimum (shown on their own; the Storekeeper can also ask).
     final lowStockCount = (state.lowStoreItems as List).length;
     final storeRequestsOpen = (state.openStoreRequests as List).length;
+    final lowToShow = (state.lowStoreItems as List<ConsumableItem>).where((c) => !state.adminNotedLowItem(c)).toList();
+    final requestsToShow = (state.openStoreRequests as List<StoreRequest>).where((r) => !state.adminNotedRequest(r.id)).toList();
     // The Manager's transfers to the owner / Brighten waiting for confirmation.
     final transfersToConfirm = (state.transfersToConfirm as List).length;
-    final actionCount = (lowStockCount > 0 || storeRequestsOpen > 0 ? 1 : 0) +
-        (transfersToConfirm > 0 ? 1 : 0) +
-        (paymentsToConfirm > 0 ? 1 : 0) +
-        (notReceivedCount > 0 ? 1 : 0) +
-        (closingWarnings > 0 ? 1 : 0) +
+    final showNotReceived = notReceivedCount > 0 && !state.adminNotedAll('notReceived');
+    final showClosingWarnings = closingWarnings > 0 && !state.adminNotedAll('closingWarn');
+    final showToConfirm = paymentsToConfirm > 0 && !state.adminNotedAll('toConfirm');
+    final showTransfers = transfersToConfirm > 0 && !state.adminNotedAll('transfers');
+    final showStore = lowToShow.isNotEmpty || requestsToShow.isNotEmpty;
+    final notedTip = state.tr('actionNotedTooltip') as String;
+    final actionCount = (showStore ? 1 : 0) +
+        (showTransfers ? 1 : 0) +
+        (showToConfirm ? 1 : 0) +
+        (showNotReceived ? 1 : 0) +
+        (showClosingWarnings ? 1 : 0) +
         (anyPendingDay != null ? 1 : 0) +
         (pendingNight != null ? 1 : 0) +
         approvalsPending +
-        (missedPending > 0 ? 1 : 0) +
-        (reviewsPending > 0 ? 1 : 0);
+        (missedPending > 0 && showMissed ? 1 : 0) +
+        (reviewsPending > 0 && showReviews ? 1 : 0);
 
     // PayGuard: judged per phone, from what the phones really reported.
     final isSentinelOnline = state.payGuardAllOnline == true;
@@ -476,7 +487,7 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
               const SizedBox(height: 4),
             ],
             _buildPendingApprovalsBanner(context, state),
-            if (notReceivedCount > 0)
+            if (showNotReceived)
               FadeSlideIn(
                 index: 1,
                 child: GlanceActionRow(
@@ -486,9 +497,11 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_not_received'),
                   onTap: () => _openSectionNamed('payments'),
+                  onNoted: () => state.noteAdminAction('notReceived'),
+                  notedTooltip: notedTip,
                 ),
               ),
-            if (closingWarnings > 0)
+            if (showClosingWarnings)
               FadeSlideIn(
                 index: 1,
                 child: GlanceActionRow(
@@ -498,9 +511,11 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_closing_warnings'),
                   onTap: () => _openSectionNamed('payments'),
+                  onNoted: () => state.noteAdminAction('closingWarn'),
+                  notedTooltip: notedTip,
                 ),
               ),
-            if (paymentsToConfirm > 0)
+            if (showToConfirm)
               FadeSlideIn(
                 index: 1,
                 child: GlanceActionRow(
@@ -510,9 +525,11 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_payments_to_confirm'),
                   onTap: () => _openSectionNamed('payments'),
+                  onNoted: () => state.noteAdminAction('toConfirm'),
+                  notedTooltip: notedTip,
                 ),
               ),
-            if (missedPending > 0)
+            if (missedPending > 0 && showMissed)
               FadeSlideIn(
                 index: 1,
                 child: GlanceActionRow(
@@ -525,9 +542,11 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                     _isMissedCarsExpanded = true;
                     _openSectionNamed('money');
                   },
+                  onNoted: () => state.noteAdminAction('missed'),
+                  notedTooltip: notedTip,
                 ),
               ),
-            if (reviewsPending > 0)
+            if (reviewsPending > 0 && showReviews)
               FadeSlideIn(
                 index: 2,
                 child: GlanceActionRow(
@@ -537,9 +556,11 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_reviews'),
                   onTap: () => _openSectionNamed('customers', tab: 'reviews'),
+                  onNoted: () => state.noteAdminAction('reviews'),
+                  notedTooltip: notedTip,
                 ),
               ),
-            if (transfersToConfirm > 0)
+            if (showTransfers)
               FadeSlideIn(
                 index: 1,
                 child: GlanceActionRow(
@@ -549,9 +570,11 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_transfers'),
                   onTap: () => showTransfersToConfirmSheet(context, state),
+                  onNoted: () => state.noteAdminAction('transfers'),
+                  notedTooltip: notedTip,
                 ),
               ),
-            if (lowStockCount > 0 || storeRequestsOpen > 0)
+            if (showStore)
               FadeSlideIn(
                 index: 6,
                 child: GlanceActionRow(
@@ -562,6 +585,46 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
                   buttonLabel: state.tr('glanceOpen'),
                   buttonKey: const ValueKey('admin_action_low_stock'),
                   onTap: () => showLowStockSheet(context, state),
+                  onNoted: () async {
+                    for (final c in lowToShow) {
+                      await state.noteLowItem(c);
+                    }
+                    for (final r in requestsToShow) {
+                      await state.noteStoreRequest(r.id);
+                    }
+                  },
+                  notedTooltip: notedTip,
+                  // Each item: tap → Stock & prices → Store with a purchase ready for it; ✓ notes it.
+                  children: [
+                    for (final r in requestsToShow)
+                      GlanceActionLine(
+                        lineKey: ValueKey('admin_action_request_${r.id}'),
+                        title: '${state.tr('lsRequestsFromStore')}: ${r.requestedBy}',
+                        subtitle: [for (final i in r.items) i['name']?.toString() ?? ''].where((n) => n.isNotEmpty).join(', '),
+                        onTap: () {
+                          final ids = [
+                            for (final i in r.items)
+                              if (i['kind']?.toString() != StoreRequest.repairKind) i['id']?.toString() ?? '',
+                          ].where((id) => id.isNotEmpty).toList();
+                          if (ids.isEmpty) {
+                            showLowStockSheet(context, state);
+                          } else {
+                            _openPurchaseFor(context, state, ids);
+                          }
+                        },
+                        onNoted: () => state.noteStoreRequest(r.id),
+                        notedTooltip: notedTip,
+                      ),
+                    for (final c in lowToShow)
+                      GlanceActionLine(
+                        lineKey: ValueKey('admin_action_low_${c.id}'),
+                        title: c.name,
+                        subtitle: '${state.tr('ibInStore')}: ${_qty(c.currentStock)} ${c.unit} • ${state.tr('ibMin')} ${_qty(c.minThreshold)} ${c.unit}',
+                        onTap: () => _openPurchaseFor(context, state, [c.id]),
+                        onNoted: () => state.noteLowItem(c),
+                        notedTooltip: notedTip,
+                      ),
+                  ],
                 ),
               ),
             if (actionCount == 0) GlanceAllClear(label: state.tr('allClearNothingWaiting')),
@@ -995,6 +1058,17 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
       ],
       builder: tile,
     );
+  }
+
+  static String _qty(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+  /// Stock & prices → Store, then the purchase form with these store items already filled in.
+  void _openPurchaseFor(BuildContext context, dynamic state, List<String> itemIds) {
+    _openSectionNamed('catalog', tab: 'store');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showRecordPurchaseDialog(context, state, preselect: itemIds);
+    });
   }
 
   /// The tab buttons at the top of a section (e.g. Money: Reports · Digital payments · …).

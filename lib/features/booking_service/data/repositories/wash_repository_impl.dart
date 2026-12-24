@@ -807,6 +807,16 @@ class WashRepositoryImpl implements IWashRepository {
 
   Map<String, dynamic> _pricingConfig = {};
 
+  Map<String, dynamic> _adminNoted = {};
+
+  @override
+  Future<Map<String, dynamic>> getAdminNoted() async => Map<String, dynamic>.from(_adminNoted);
+
+  @override
+  Future<void> saveAdminNoted(Map<String, dynamic> noted) async {
+    _adminNoted = Map<String, dynamic>.from(noted);
+  }
+
   @override
   Future<Map<String, dynamic>> getPricingAndCommissionConfig() async {
     return Map<String, dynamic>.from(_pricingConfig);

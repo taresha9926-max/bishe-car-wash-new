@@ -1914,6 +1914,11 @@ class AppStrings {
       AppLanguage.om: 'Dhiqaa dhumaa',
       AppLanguage.am: 'የመጨረሻ እጥበት',
     },
+    'actionNotedTooltip': {
+      AppLanguage.en: 'Noted: hide until something new comes in',
+      AppLanguage.om: 'Hubadhameera: hanga waan haaraan dhufutti dhoksi',
+      AppLanguage.am: 'ተመልክቻለሁ፦ አዲስ ነገር እስኪመጣ ደብቅ',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',
