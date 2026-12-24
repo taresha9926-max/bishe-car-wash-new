@@ -795,6 +795,7 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             LoyaltyRulesCard(state: state),
+            LoyalCarsCard(state: state),
             const SizedBox(height: 14),
             _buildTimeFilterBar(state),
             LoyaltyReportCard(state: state, inPeriod: _matchesFilter),

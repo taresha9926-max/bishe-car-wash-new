@@ -1894,6 +1894,26 @@ class AppStrings {
       AppLanguage.om: 'Silver dhiqaa {s} booda (hir\'isa {sp}%), Gold {g} booda ({gp}%), Platinum {p} booda ({pp}%). Ykn maallaqa kaffaltaniin, kan dursee ga\'e.',
       AppLanguage.am: 'ሲልቨር ከ{s} እጥበት በኋላ ({sp}% ቅናሽ)፣ ጎልድ ከ{g} በኋላ ({gp}%)፣ ፕላቲኒየም ከ{p} በኋላ ({pp}%)። ወይም በሚከፍሉት ገንዘብ፣ በቀደመው።',
     },
+    'loyalCarsTitle': {
+      AppLanguage.en: 'Loyal customers',
+      AppLanguage.om: 'Maamiltoota amanamoo',
+      AppLanguage.am: 'ታማኝ ደንበኞች',
+    },
+    'loyalCarsHint': {
+      AppLanguage.en: 'Cars with a level now, highest first. Tap the arrow to refresh.',
+      AppLanguage.om: 'Konkolaattota amma sadarkaa qaban, kan olaanaa dura. Haaromsuuf xiyya tuqi.',
+      AppLanguage.am: 'አሁን ደረጃ ያላቸው መኪኖች፣ ከፍተኛው መጀመሪያ። ለማደስ ቀስቱን ይንኩ።',
+    },
+    'loyalCarsCannotLoad': {
+      AppLanguage.en: 'The list could not be loaded. Check the connection and refresh.',
+      AppLanguage.om: 'Tarreen fe\'amuu hin dandeenye. Walqunnamtii ilaalii haaromsi.',
+      AppLanguage.am: 'ዝርዝሩ መጫን አልተቻለም። ግንኙነቱን አረጋግጠው ያድሱ።',
+    },
+    'loyalCarsLastWash': {
+      AppLanguage.en: 'Last wash',
+      AppLanguage.om: 'Dhiqaa dhumaa',
+      AppLanguage.am: 'የመጨረሻ እጥበት',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

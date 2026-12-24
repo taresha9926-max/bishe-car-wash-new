@@ -614,6 +614,7 @@ extension _AccountantReports on _AccountantDashboardScreenState {
           // Loyalty discounts given in the period (once the programme is on).
           if (state.loyaltyRules.enabled == true) ...[
             LoyaltyReportCard(state: state, inPeriod: isInRange),
+            LoyalCarsCard(state: state),
             const SizedBox(height: 14),
           ],
           // 2. Executive Financial Statement Selector Bar

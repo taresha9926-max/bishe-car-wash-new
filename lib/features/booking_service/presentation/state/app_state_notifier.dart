@@ -1902,6 +1902,46 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }();
   }
 
+  ({DateTime at, List<LoyalCar> cars})? _loyalCarsCache;
+
+  /// Admin and Accountant: the cars that have a level now, highest level first (one lookup,
+  /// kept 10 minutes). Only cars washed in the last 3 periods can still have a level.
+  Future<List<LoyalCar>?> loyalCars({bool refresh = false}) async {
+    final c = _loyalCarsCache;
+    if (!refresh && c != null && DateTime.now().difference(c.at).inMinutes < 10) return c.cars;
+    final now = DateTime.now();
+    final since = now.subtract(Duration(days: _loyaltyRules.keepDays * 3));
+    final res = await _repository.getLoyaltyCars(since);
+    if (res == null) return null;
+    final cars = <LoyalCar>[
+      for (final r in res)
+        LoyalCar(plate: r.plate, name: r.name, phone: r.phone, status: LoyaltyStatus.compute(_loyaltyRules, r.visits, asOf: now)),
+    ].where((x) => x.status.level != LoyaltyLevel.none).toList()
+      ..sort((a, b) {
+        final byLevel = b.status.level.index.compareTo(a.status.level.index);
+        if (byLevel != 0) return byLevel;
+        return (b.status.lastVisit ?? now).compareTo(a.status.lastVisit ?? now);
+      });
+    _loyalCarsCache = (at: now, cars: cars);
+    return cars;
+  }
+
+  /// The level a booking stands for in lists (history): after this visit when it is paid,
+  /// else the level it was charged at. Null when the visit has no loyalty details.
+  LoyaltyLevel? loyaltyLevelOf(WashBooking b) {
+    if (b.loyaltyLevel == null || b.isCarpet || b.payment.isCredit) return null;
+    final level = LoyaltyLevel.values.where((l) => l.name == b.loyaltyLevel).firstOrNull ?? LoyaltyLevel.none;
+    if (!b.payment.isPaid || b.payment.isRefunded) return level;
+    return LoyaltyStatus(
+      rules: _loyaltyRules,
+      level: level,
+      washes: b.loyaltyWashes ?? 0,
+      money: b.loyaltyMoney ?? 0,
+      lastVisit: null,
+      levelBeforeDrop: level,
+    ).afterPaying(b.totalPrice);
+  }
+
   /// The cached status of a plate (no lookup), for screens that already asked.
   LoyaltyStatus? cachedLoyalty(String plate) {
     final c = _loyaltyCache[loyaltyPlateKey(plate)];

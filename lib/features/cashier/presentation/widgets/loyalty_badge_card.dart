@@ -177,3 +177,32 @@ Future<void> offerLoyaltyLevelSms(BuildContext context, dynamic state, String bo
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.tr('loyaltyNoPhone') as String)));
   }
 }
+
+
+/// Small level badge (history rows and lists): a star and the level name in its colour.
+class LoyaltyLevelChip extends StatelessWidget {
+  final dynamic state;
+  final LoyaltyLevel level;
+  const LoyaltyLevelChip({super.key, required this.state, required this.level});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = LoyaltyBadgeCard.colorOf(level);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(PhosphorIconsFill.star, size: 11, color: color),
+          const SizedBox(width: 3),
+          Text(state.tr(level.trKey) as String, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
+        ],
+      ),
+    );
+  }
+}

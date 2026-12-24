@@ -3959,6 +3959,33 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<List<({String plate, String name, String phone, List<LoyaltyVisit> visits})>?> getLoyaltyCars(DateTime since) async {
+    if (!_isStaff) return null;
+    final res = await _post('rpc/loyalty_cars', {'p_since': since.toUtc().toIso8601String()}, queueIfOffline: false);
+    if (res is! Map) return null;
+    final cars = res['cars'] is Map ? res['cars'] as Map : const {};
+    final visits = <String, List<LoyaltyVisit>>{};
+    if (res['visits'] is List) {
+      for (final v in res['visits'] as List) {
+        if (v is List && v.length == 3 && v[1] is num) {
+          visits.putIfAbsent(v[0].toString(), () => []).add(LoyaltyVisit(
+              DateTime.fromMillisecondsSinceEpoch((v[1] as num).toInt()), double.tryParse(v[2]?.toString() ?? '') ?? 0));
+        }
+      }
+    }
+    return [
+      for (final e in cars.entries)
+        if (e.value is List && (e.value as List).length == 3)
+          (
+            plate: (e.value as List)[0]?.toString() ?? e.key.toString(),
+            name: (e.value as List)[1]?.toString() ?? '',
+            phone: (e.value as List)[2]?.toString() ?? '',
+            visits: visits[e.key.toString()] ?? const <LoyaltyVisit>[],
+          ),
+    ];
+  }
+
+  @override
   Future<Map<String, CreditBalance>?> getCreditBalances() async {
     if (!_isStaff) return _fallbackLocalRepo.getCreditBalances();
     final res = await _get('credit_balances?select=customer_id,washed,cars,paid&limit=300');

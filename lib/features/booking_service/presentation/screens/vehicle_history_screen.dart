@@ -1,3 +1,5 @@
+import 'package:bishe_car_wash/features/booking_service/domain/models/loyalty.dart';
+import 'package:bishe_car_wash/features/cashier/presentation/widgets/loyalty_badge_card.dart';
 import 'package:bishe_car_wash/core/widgets/super_admin_delete_dialog.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
@@ -691,6 +693,11 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.textPrimary),
                       ),
                     ),
+                    // Loyalty badge (Silver / Gold / Platinum) of the car at this visit.
+                    if (state.loyaltyLevelOf(b) case final LoyaltyLevel lvl when lvl != LoyaltyLevel.none) ...[
+                      const SizedBox(width: 6),
+                      LoyaltyLevelChip(state: state, level: lvl),
+                    ],
                     const SizedBox(width: 6),
                     Flexible(
                       child: Container(

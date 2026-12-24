@@ -207,6 +207,7 @@ void main() {
           body: SingleChildScrollView(
             child: Column(children: [
               LoyaltyReportCard(state: s!, inPeriod: (_) => true),
+              LoyalCarsCard(state: s),
               CustomerLoyaltyCard(state: s, plate: 'REP-7'),
             ]),
           ),
@@ -215,9 +216,12 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
       expect(find.textContaining(CurrencyFormatter.format(100)), findsWidgets);
-      expect(find.textContaining('REP-7'), findsOneWidget);
+      expect(find.byKey(const ValueKey('loyal_car_REP-7')), findsOneWidget);
       expect(find.byKey(const ValueKey('customer_loyalty_card')), findsOneWidget);
       expect(find.textContaining(s.tr('loyaltyLevelSilver')), findsWidgets);
+      // History badge: the 4th visit was charged as Silver.
+      final fourth = s.bookings.where((b) => b.licensePlate == 'REP-7').reduce((a, b) => a.createdAt.isAfter(b.createdAt) ? a : b);
+      expect(s.loyaltyLevelOf(fourth), LoyaltyLevel.silver);
     });
 
     test('a programme switched off gives no discount', () async {

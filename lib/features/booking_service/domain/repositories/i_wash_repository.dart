@@ -326,6 +326,10 @@ abstract class IInventoryRepository {
   /// Loyalty: one car's counted washes (paid, not cancelled, refunded, credit or carpet) and the
   /// rules set by the Super Admin. Null when it cannot be read (offline).
   Future<({Map<String, dynamic>? rules, List<LoyaltyVisit> visits})?> getCarLoyalty(String plate);
+
+  /// Loyalty list (staff): every car with a counted wash since [since], all its counted washes and
+  /// the name and phone of its latest booking. Null when it cannot be read.
+  Future<List<({String plate, String name, String phone, List<LoyaltyVisit> visits})>?> getLoyaltyCars(DateTime since);
   /// Saves a credit car as settled on account (only while it is still unpaid on the server).
   Future<void> saveOnAccountPayment(WashBooking booking);
 

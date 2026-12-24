@@ -1320,6 +1320,35 @@ class WashRepositoryImpl implements IWashRepository {
   }
 
   @override
+  Future<List<({String plate, String name, String phone, List<LoyaltyVisit> visits})>?> getLoyaltyCars(DateTime since) async {
+    String norm(String p) => p.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final counted = _bookings.where((b) =>
+        norm(b.licensePlate).length >= 3 &&
+        b.payment.isPaid &&
+        !b.isCarpet &&
+        b.status != WashStatus.cancelled &&
+        !b.payment.isCredit &&
+        !b.payment.isRefunded);
+    final byPlate = <String, List<WashBooking>>{};
+    for (final b in counted) {
+      byPlate.putIfAbsent(norm(b.licensePlate), () => []).add(b);
+    }
+    return [
+      for (final e in byPlate.entries)
+        if (e.value.any((b) => !b.createdAt.isBefore(since)))
+          (() {
+            final latest = e.value.reduce((a, b) => a.createdAt.isAfter(b.createdAt) ? a : b);
+            return (
+              plate: latest.licensePlate,
+              name: latest.customerName,
+              phone: latest.customerPhone,
+              visits: [for (final b in e.value) LoyaltyVisit(b.createdAt, b.totalPrice)],
+            );
+          })(),
+    ];
+  }
+
+  @override
   Future<void> saveOnAccountPayment(WashBooking booking) async {
     final i = _bookings.indexWhere((b) => b.id == booking.id);
     if (i == -1 || _bookings[i].payment.isPaid) return;

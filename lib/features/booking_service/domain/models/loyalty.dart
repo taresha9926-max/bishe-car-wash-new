@@ -221,3 +221,13 @@ class LoyaltyEngine {
     );
   }
 }
+
+/// A car with a loyalty level now (Admin and Accountant list), with its latest booking's name
+/// and phone.
+class LoyalCar {
+  final String plate;
+  final String name;
+  final String phone;
+  final LoyaltyStatus status;
+  const LoyalCar({required this.plate, required this.name, required this.phone, required this.status});
+}
