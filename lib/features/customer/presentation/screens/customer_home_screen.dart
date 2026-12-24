@@ -1,3 +1,4 @@
+import '../widgets/customer_loyalty_card.dart';
 import 'package:flutter/material.dart';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:bishe_car_wash/core/constants/app_colors.dart';
@@ -283,6 +284,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   const SizedBox(height: 14),
                 ],
                 _buildVehicleLookupCard(context, state),
+                // Loyalty level of a car (shown once the programme is on).
+                FutureBuilder(
+                  future: state.serverLoyaltyRules(),
+                  builder: (_, snap) => (snap.data as dynamic)?.enabled == true
+                      ? CustomerLoyaltyCard(state: state)
+                      : const SizedBox.shrink(),
+                ),
                 const SizedBox(height: 16),
                 const AdVideoShowcaseCard(),
                 const SizedBox(height: 16),

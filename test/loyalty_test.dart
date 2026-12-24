@@ -1,4 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bishe_car_wash/core/utils/currency_formatter.dart';
+import 'package:bishe_car_wash/features/admin/presentation/widgets/loyalty_report_card.dart';
+import 'package:bishe_car_wash/features/customer/presentation/widgets/customer_loyalty_card.dart';
 import 'package:bishe_car_wash/core/services/financial_totals_service.dart';
 import 'package:bishe_car_wash/features/auth_roles/domain/models/user_role.dart';
 import 'package:bishe_car_wash/features/booking_service/data/repositories/supabase_wash_repository_impl.dart';
@@ -187,6 +191,33 @@ void main() {
       expect(b.loyaltyDiscount, 80);
       expect(s.getLoyaltyLevelSmsText(b, LoyaltyLevel.silver), contains('LOY-101 is now SILVER'));
       expect(s.getLoyaltyLevelSmsText(b, LoyaltyLevel.silver), contains('every 3 weeks'));
+    });
+
+    testWidgets('report: discounts given; customer card: level and progress', (tester) async {
+      final s = await tester.runAsync(() async {
+        final st = await newState();
+        for (var i = 0; i < 3; i++) {
+          await paidWash(st, 'REP-7');
+        }
+        await paidWash(st, 'REP-7', price: 1000); // Silver: 10% off → 100 ETB discount
+        return st;
+      });
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(children: [
+              LoyaltyReportCard(state: s!, inPeriod: (_) => true),
+              CustomerLoyaltyCard(state: s, plate: 'REP-7'),
+            ]),
+          ),
+        ),
+      ));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(CurrencyFormatter.format(100)), findsWidgets);
+      expect(find.textContaining('REP-7'), findsOneWidget);
+      expect(find.byKey(const ValueKey('customer_loyalty_card')), findsOneWidget);
+      expect(find.textContaining(s.tr('loyaltyLevelSilver')), findsWidgets);
     });
 
     test('a programme switched off gives no discount', () async {

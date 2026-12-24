@@ -1884,6 +1884,24 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     }
   }
 
+  LoyaltyRules? _serverLoyaltyRules;
+  Future<LoyaltyRules?>? _serverLoyaltyRulesLookup;
+
+  /// Customer app: the rules as saved on the server (customers cannot read the prices record).
+  /// One tiny lookup per app session; null when it cannot be read.
+  Future<LoyaltyRules?> serverLoyaltyRules() {
+    if (_loyaltyRules.enabled) return Future.value(_loyaltyRules);
+    return _serverLoyaltyRulesLookup ??= () async {
+      try {
+        final res = await _repository.getCarLoyalty('000');
+        if (res?.rules != null) _serverLoyaltyRules = LoyaltyRules.fromJson(res!.rules);
+      } catch (e) {
+        debugPrint('Loyalty rules lookup error: $e');
+      }
+      return _serverLoyaltyRules;
+    }();
+  }
+
   /// The cached status of a plate (no lookup), for screens that already asked.
   LoyaltyStatus? cachedLoyalty(String plate) {
     final c = _loyaltyCache[loyaltyPlateKey(plate)];

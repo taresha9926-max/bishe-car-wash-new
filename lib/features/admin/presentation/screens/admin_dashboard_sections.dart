@@ -791,7 +791,15 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
         content = _buildTikTokCommercialReelsManagerCard(context, state, isMobile);
         break;
       case 'customers/loyalty':
-        content = LoyaltyRulesCard(state: state);
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LoyaltyRulesCard(state: state),
+            const SizedBox(height: 14),
+            _buildTimeFilterBar(state),
+            LoyaltyReportCard(state: state, inPeriod: _matchesFilter),
+          ],
+        );
         break;
       case 'customers/credit':
         content = _buildCreditAccountsSummary(context, state);

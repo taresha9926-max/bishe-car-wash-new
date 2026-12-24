@@ -34,6 +34,7 @@ import '../../../../core/widgets/petty_cash_list_card.dart';
 import '../widgets/shower_retail_history_card.dart';
 import '../widgets/staff_payroll_card.dart';
 import '../widgets/records_section_tiles.dart';
+import '../widgets/loyalty_report_card.dart';
 import 'package:bishe_car_wash/features/inventory/presentation/widgets/supply_estimate_panels.dart';
 import '../widgets/bishe_ai_executive_sheet.dart';
 import '../../../booking_service/presentation/screens/vehicle_history_screen.dart';

@@ -35,6 +35,7 @@ import '../widgets/bishe_ai_executive_sheet.dart';
 import '../widgets/sentinel_cross_ref_card.dart';
 import '../widgets/section_preview_tile.dart';
 import '../widgets/loyalty_rules_card.dart';
+import '../widgets/loyalty_report_card.dart';
 import '../../../cashier/presentation/widgets/missed_car_widgets.dart';
 import '../../../cashier/presentation/widgets/digital_payments_confirm_card.dart';
 import 'accountant_dashboard_screen.dart';

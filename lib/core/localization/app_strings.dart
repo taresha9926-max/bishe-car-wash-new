@@ -1824,6 +1824,76 @@ class AppStrings {
       AppLanguage.om: 'Seera fi hir\'isa Silver, Gold fi Platinum',
       AppLanguage.am: 'የሲልቨር፣ ጎልድ እና ፕላቲኒየም ደንቦች እና ቅናሾች',
     },
+    'loyaltyReportTitle': {
+      AppLanguage.en: 'Loyalty discounts',
+      AppLanguage.om: 'Hir\'isa amanamummaa',
+      AppLanguage.am: 'የታማኝነት ቅናሾች',
+    },
+    'loyaltyDiscountsGiven': {
+      AppLanguage.en: 'Discounts given',
+      AppLanguage.om: 'Hir\'isa kenname',
+      AppLanguage.am: 'የተሰጠ ቅናሽ',
+    },
+    'loyaltyDiscountedWashes': {
+      AppLanguage.en: 'washes with a discount',
+      AppLanguage.om: 'dhiqaa hir\'isa qabu',
+      AppLanguage.am: 'ቅናሽ ያገኙ እጥበቶች',
+    },
+    'loyaltyPerDay': {
+      AppLanguage.en: 'Per day',
+      AppLanguage.om: 'Guyyaatti',
+      AppLanguage.am: 'በቀን',
+    },
+    'loyaltyRegularCars': {
+      AppLanguage.en: 'Regular cars',
+      AppLanguage.om: 'Konkolaattota yeroo hunda dhufan',
+      AppLanguage.am: 'ቋሚ መኪኖች',
+    },
+    'loyaltyRegularCarsHint': {
+      AppLanguage.en: 'Level at their last visit (washes loaded on this device)',
+      AppLanguage.om: 'Sadarkaa yeroo dhuma dhufanii (dhiqaa meeshaa kana irra jiru)',
+      AppLanguage.am: 'በመጨረሻ ጉብኝታቸው ያላቸው ደረጃ (በዚህ መሣሪያ ላይ ካሉ እጥበቶች)',
+    },
+    'loyaltyNoCarsYet': {
+      AppLanguage.en: 'No car has reached a level yet.',
+      AppLanguage.om: 'Ammaaf konkolaataan sadarkaa ga\'e hin jiru.',
+      AppLanguage.am: 'እስካሁን ደረጃ የደረሰ መኪና የለም።',
+    },
+    'loyaltyCustomerTitle': {
+      AppLanguage.en: 'Your car\'s loyalty level',
+      AppLanguage.om: 'Sadarkaa amanamummaa konkolaataa keessanii',
+      AppLanguage.am: 'የመኪናዎ የታማኝነት ደረጃ',
+    },
+    'loyaltyPlateHint': {
+      AppLanguage.en: 'Plate number',
+      AppLanguage.om: 'Lakkoofsa gabatee',
+      AppLanguage.am: 'የሰሌዳ ቁጥር',
+    },
+    'loyaltyCheck': {
+      AppLanguage.en: 'Check',
+      AppLanguage.om: 'Ilaali',
+      AppLanguage.am: 'ይመልከቱ',
+    },
+    'loyaltyNotAvailable': {
+      AppLanguage.en: 'Could not check right now. Please try again.',
+      AppLanguage.om: 'Amma ilaaluun hin danda\'amne. Irra deebi\'aa yaalaa.',
+      AppLanguage.am: 'አሁን ማየት አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+    },
+    'loyaltyCustomerDiscount': {
+      AppLanguage.en: 'You get {pct}% off your next wash.',
+      AppLanguage.om: 'Dhiqaa itti aanu irratti hir\'isa {pct}% argattu.',
+      AppLanguage.am: 'በሚቀጥለው እጥበት {pct}% ቅናሽ ያገኛሉ።',
+    },
+    'loyaltyCustomerNoDiscount': {
+      AppLanguage.en: 'No discount yet: keep washing to reach Silver.',
+      AppLanguage.om: 'Ammaaf hir\'isni hin jiru: Silver ga\'uuf dhiqachuu itti fufaa.',
+      AppLanguage.am: 'እስካሁን ቅናሽ የለም፦ ሲልቨር ለመድረስ ማሳጠብዎን ይቀጥሉ።',
+    },
+    'loyaltyHowItWorks': {
+      AppLanguage.en: 'Silver after {s} washes ({sp}% off), Gold after {g} ({gp}%), Platinum after {p} ({pp}%). Or by the money you pay, whichever comes first.',
+      AppLanguage.om: 'Silver dhiqaa {s} booda (hir\'isa {sp}%), Gold {g} booda ({gp}%), Platinum {p} booda ({pp}%). Ykn maallaqa kaffaltaniin, kan dursee ga\'e.',
+      AppLanguage.am: 'ሲልቨር ከ{s} እጥበት በኋላ ({sp}% ቅናሽ)፣ ጎልድ ከ{g} በኋላ ({gp}%)፣ ፕላቲኒየም ከ{p} በኋላ ({pp}%)። ወይም በሚከፍሉት ገንዘብ፣ በቀደመው።',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

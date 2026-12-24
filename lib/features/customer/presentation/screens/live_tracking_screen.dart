@@ -1,3 +1,4 @@
+import '../widgets/customer_loyalty_card.dart';
 import 'dart:async';
 import 'package:bishe_car_wash/core/constants/phosphor_icons.dart';
 import 'package:flutter/material.dart';
@@ -360,6 +361,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ],
             // Unified Vehicle & 4-Phase Activity Hero Card (Side-by-Side)
             _buildVehicleDetailsCard(context, state, booking),
+            if (!booking.isCarpet) CustomerLoyaltyCard(state: state, plate: booking.licensePlate),
             const SizedBox(height: 20),
 
             // Horizontal Visual Live Progress Stepper
