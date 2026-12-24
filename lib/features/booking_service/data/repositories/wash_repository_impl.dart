@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/booking_service/domain/models/loyalty.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/petty_cash_expense.dart';
@@ -1298,6 +1299,24 @@ class WashRepositoryImpl implements IWashRepository {
       out[c.id] = CreditBalance(washed: w.fold<double>(0, (s, x) => s + x.amount), cars: w.length, paid: paid);
     }
     return out;
+  }
+
+  @override
+  Future<({Map<String, dynamic>? rules, List<LoyaltyVisit> visits})?> getCarLoyalty(String plate) async {
+    String norm(String p) => p.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+    final key = norm(plate);
+    final visits = _bookings
+        .where((b) =>
+            norm(b.licensePlate) == key &&
+            b.payment.isPaid &&
+            !b.isCarpet &&
+            b.status != WashStatus.cancelled &&
+            !b.payment.isCredit &&
+            !b.payment.isRefunded)
+        .map((b) => LoyaltyVisit(b.createdAt, b.totalPrice))
+        .toList();
+    final rules = _pricingConfig['loyalty'];
+    return (rules: rules is Map ? Map<String, dynamic>.from(rules) : null, visits: visits);
   }
 
   @override

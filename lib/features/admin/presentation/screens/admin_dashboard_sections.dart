@@ -790,6 +790,9 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
       case 'customers/reels':
         content = _buildTikTokCommercialReelsManagerCard(context, state, isMobile);
         break;
+      case 'customers/loyalty':
+        content = LoyaltyRulesCard(state: state);
+        break;
       case 'customers/credit':
         content = _buildCreditAccountsSummary(context, state);
         break;
@@ -932,6 +935,7 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
           ('reviews', state.tr('tabReviews') as String, PhosphorIconsRegular.chatCircleText),
           ('hotline', state.tr('tabHotlineSms') as String, PhosphorIconsRegular.phone),
           ('reels', state.tr('tabTiktokReels') as String, PhosphorIconsRegular.filmStrip),
+          ('loyalty', state.tr('tabLoyalty') as String, PhosphorIconsFill.star),
         ],
       _ => [
           ('cars', state.tr('glanceCarWash') as String, PhosphorIconsRegular.car),
@@ -957,6 +961,7 @@ extension _AdminDashboardSections on _AdminDashboardScreenState {
     'customers/reviews': 'pvCustomersReviews',
     'customers/hotline': 'pvCustomersHotline',
     'customers/reels': 'pvCustomersReels',
+    'customers/loyalty': 'pvCustomersLoyalty',
     'history/cars': 'pvHistoryCars',
     'history/carpets': 'pvHistoryCarpets',
     'history/shop': 'pvHistoryShop',

@@ -938,6 +938,8 @@ class _VehicleHistoryScreenState extends State<VehicleHistoryScreen> {
                   tipAmount: b.payment.tipAmount,
                   totalAmount: (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount,
                   paymentMethod: b.payment.methodLabelEn,
+                  loyaltyDiscount: b.loyaltyDiscount,
+                  loyaltyLabel: b.loyaltyLevel == null ? null : '${b.loyaltyLevel!.toUpperCase()} ${b.loyaltyPercent.toStringAsFixed(0)}%',
                   transactionRef: b.payment.transactionRef,
                   cashierName: b.assignedWasherName ?? 'Bishe Station Desk',
                   timestamp: b.createdAt,

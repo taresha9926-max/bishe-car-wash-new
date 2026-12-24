@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/booking_service/domain/models/loyalty.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -251,10 +252,15 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     bool onAccount = false,
     String? couponNo,
     String? driverName,
+    String? loyaltyLevel,
+    double loyaltyPercent = 0,
+    double? loyaltyBase,
+    int? loyaltyWashes,
+    double? loyaltyMoney,
   }) {
     final clean = extractCleanDeliveryLocation(baseText);
     final hasTeam = (creditCustomerId != null && creditCustomerId.isNotEmpty) || (washerIds != null && washerIds.length > 1) || crewIds != null || (tipIds != null && tipIds.isNotEmpty) || tipAmount > 0 || (tipPaidIds != null && tipPaidIds.isNotEmpty) || (ownerDesk != null && ownerDesk.isNotEmpty) || washStartedAt != null || lateDay != null || lateNote != null;
-    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty) && confirmStatus == null && standardPrice == null && priceSetBy == null && (orderChanges == null || orderChanges.isEmpty) && (addOnServices == null || addOnServices.isEmpty)) {
+    if (!hasTeam && !isOnlineBooking && !isPostponed && !isHandedOverToManager && paidAt == null && (gpsCoordinates == null || gpsCoordinates.isEmpty) && splitCashAmount <= 0 && splitDigitalAmount <= 0 && overpaymentAction == 'none' && verificationStatus == 'unverified' && (collectedByRole == null || collectedByRole.isEmpty) && (collectedByName == null || collectedByName.isEmpty) && (paidToPhone == null || paidToPhone.isEmpty) && confirmStatus == null && standardPrice == null && priceSetBy == null && (orderChanges == null || orderChanges.isEmpty) && (addOnServices == null || addOnServices.isEmpty) && loyaltyLevel == null) {
       return clean;
     }
     final meta = <String, dynamic>{
@@ -314,6 +320,12 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       if (onAccount) 'onAcct': true,
       if (couponNo != null && couponNo.isNotEmpty) 'coupon': couponNo,
       if (driverName != null && driverName.isNotEmpty) 'driver': driverName,
+      // Loyalty level of this visit, its discount, the price before it and the car's counters.
+      if (loyaltyLevel != null) 'loyLvl': loyaltyLevel,
+      if (loyaltyLevel != null && loyaltyPercent > 0) 'loyPct': loyaltyPercent,
+      if (loyaltyLevel != null && loyaltyBase != null) 'loyBase': loyaltyBase,
+      if (loyaltyLevel != null && loyaltyWashes != null) 'loyW': loyaltyWashes,
+      if (loyaltyLevel != null && loyaltyMoney != null) 'loyM': loyaltyMoney,
     };
     final tag = '$_bookingMetaPrefix${jsonEncode(meta)}]';
     return (clean == null || clean.isEmpty) ? tag : '$clean\n$tag';
@@ -370,6 +382,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       onAccount: b.payment.onAccount,
       couponNo: b.payment.couponNo,
       driverName: b.payment.driverName,
+      loyaltyLevel: b.loyaltyLevel,
+      loyaltyPercent: b.loyaltyPercent,
+      loyaltyBase: b.loyaltyBase,
+      loyaltyWashes: b.loyaltyWashes,
+      loyaltyMoney: b.loyaltyMoney,
     );
   }
 
@@ -1559,6 +1576,11 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
       priceSetBy: bookingMeta['priceBy']?.toString(),
       addOnServices: bookingMeta['addOns'] is List ? (bookingMeta['addOns'] as List).map((e) => e.toString()).toList() : null,
       orderChanges: bookingMeta['orderLog'] is List ? (bookingMeta['orderLog'] as List).map((e) => e.toString()).toList() : null,
+      loyaltyLevel: bookingMeta['loyLvl']?.toString(),
+      loyaltyPercent: double.tryParse(bookingMeta['loyPct']?.toString() ?? '') ?? 0,
+      loyaltyBase: double.tryParse(bookingMeta['loyBase']?.toString() ?? ''),
+      loyaltyWashes: int.tryParse(bookingMeta['loyW']?.toString() ?? ''),
+      loyaltyMoney: double.tryParse(bookingMeta['loyM']?.toString() ?? ''),
       payment: PaymentInfo(
         isPaid: json['is_paid'] ?? false,
         method: pMethod,
@@ -3918,6 +3940,22 @@ class SupabaseWashRepositoryImpl implements IWashRepository {
     final res = await _get('credit_payments?select=*$who&order=paid_at.desc&limit=$limit');
     if (res is! List) return _fallbackLocalRepo.getCreditPayments(customerId: customerId, limit: limit);
     return res.whereType<Map>().map((e) => CreditPayment.fromDbRow(Map<String, dynamic>.from(e))).toList();
+  }
+
+  @override
+  Future<({Map<String, dynamic>? rules, List<LoyaltyVisit> visits})?> getCarLoyalty(String plate) async {
+    final res = await _publicRpc('car_loyalty', {'p_plate': plate});
+    if (res is! Map) return null;
+    final rules = res['rules'];
+    final raw = res['visits'];
+    final visits = <LoyaltyVisit>[
+      if (raw is List)
+        for (final v in raw)
+          if (v is List && v.length == 2 && v[0] is num)
+            LoyaltyVisit(DateTime.fromMillisecondsSinceEpoch((v[0] as num).toInt()),
+                double.tryParse(v[1]?.toString() ?? '') ?? 0),
+    ];
+    return (rules: rules is Map ? Map<String, dynamic>.from(rules) : null, visits: visits);
   }
 
   @override

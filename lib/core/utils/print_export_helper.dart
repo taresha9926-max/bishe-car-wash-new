@@ -123,6 +123,9 @@ class PrintExportHelper {
     String? transactionRef,
     required String cashierName,
     required DateTime timestamp,
+    /// Loyalty discount on this wash (shown above the price) and its label, e.g. "GOLD 15%".
+    double loyaltyDiscount = 0.0,
+    String? loyaltyLabel,
   }) {
     final html = '''
 <div style="max-width: 320px; margin: 0 auto; font-family: monospace; font-size: 11px;">
@@ -144,6 +147,7 @@ class PrintExportHelper {
 
   <table style="width: 100%; border-collapse: collapse; border-top: 1px dashed #000; border-bottom: 1px dashed #000; margin: 6px 0; font-size: 11px;">
     <tr><td style="padding: 3px 0;"><strong>Service:</strong></td><td style="text-align: right; padding: 3px 0;">$serviceName</td></tr>
+    ${loyaltyDiscount > 0 ? '<tr><td style="padding: 2px 0;">Normal price:</td><td style="text-align: right; padding: 2px 0;">${(servicePrice + loyaltyDiscount).toStringAsFixed(2)} ETB</td></tr><tr><td style="padding: 2px 0;">Loyalty discount (${loyaltyLabel ?? ''}):</td><td style="text-align: right; padding: 2px 0;">-${loyaltyDiscount.toStringAsFixed(2)} ETB</td></tr>' : ''}
     <tr><td style="padding: 2px 0;">Base Price:</td><td style="text-align: right; padding: 2px 0;">${servicePrice.toStringAsFixed(2)} ETB</td></tr>
     ${vatAmount > 0 ? '<tr><td style="padding: 2px 0;">15% VAT:</td><td style="text-align: right; padding: 2px 0;">${vatAmount.toStringAsFixed(2)} ETB</td></tr>' : ''}
     ${tipAmount > 0 ? '<tr><td style="padding: 2px 0;">Washer Tip:</td><td style="text-align: right; padding: 2px 0;">${tipAmount.toStringAsFixed(2)} ETB</td></tr>' : ''}

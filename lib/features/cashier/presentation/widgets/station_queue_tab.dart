@@ -816,6 +816,8 @@ class _StationQueueTabState extends State<StationQueueTab> {
                       tipAmount: b.payment.tipAmount,
                       totalAmount: (b.payment.amount > 0 ? b.payment.amount : b.totalPrice) + b.payment.tipAmount,
                       paymentMethod: b.payment.methodLabelEn,
+                      loyaltyDiscount: b.loyaltyDiscount,
+                      loyaltyLabel: b.loyaltyLevel == null ? null : '${b.loyaltyLevel!.toUpperCase()} ${b.loyaltyPercent.toStringAsFixed(0)}%',
                       transactionRef: b.payment.transactionRef,
                       cashierName: b.assignedWasherName ?? (widget.isManager ? 'Operational Manager' : 'Station Cashier'),
                       timestamp: b.createdAt,

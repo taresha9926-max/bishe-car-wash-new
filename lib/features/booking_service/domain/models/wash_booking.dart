@@ -70,6 +70,15 @@ class WashBooking {
   /// Order changes made while washing: one line each (what was added/removed, price, who, when).
   final List<String>? orderChanges;
 
+  /// Loyalty at this visit: the level it was charged at ('silver', 'gold', 'platinum'), its
+  /// discount (percent), the price before that discount, and the car's counters before this visit
+  /// (to tell at payment whether the car reaches a new level).
+  final String? loyaltyLevel;
+  final double loyaltyPercent;
+  final double? loyaltyBase;
+  final int? loyaltyWashes;
+  final double? loyaltyMoney;
+
   const WashBooking({
     required this.id,
     required this.customerName,
@@ -118,6 +127,11 @@ class WashBooking {
     this.priceSetBy,
     this.addOnServices,
     this.orderChanges,
+    this.loyaltyLevel,
+    this.loyaltyPercent = 0,
+    this.loyaltyBase,
+    this.loyaltyWashes,
+    this.loyaltyMoney,
   });
 
   /// Assigned washer ids (one or more; empty when none).
@@ -130,6 +144,10 @@ class WashBooking {
     if (assignedWasherId != null && assignedWasherId!.isNotEmpty) return [assignedWasherId!];
     return const [];
   }
+
+  /// The loyalty discount on this visit in birr (0 when none).
+  double get loyaltyDiscount =>
+      (loyaltyPercent > 0 && loyaltyBase != null && loyaltyBase! > totalPrice) ? loyaltyBase! - totalPrice : 0;
 
   double get totalPrice {
     if (customTotalPrice != null && customTotalPrice! > 0) return customTotalPrice!;
@@ -222,6 +240,11 @@ class WashBooking {
     String? priceSetBy,
     List<String>? addOnServices,
     List<String>? orderChanges,
+    String? loyaltyLevel,
+    double? loyaltyPercent,
+    double? loyaltyBase,
+    int? loyaltyWashes,
+    double? loyaltyMoney,
     bool clearAssignedBay = false,
   }) {
     return WashBooking(
@@ -272,6 +295,11 @@ class WashBooking {
       priceSetBy: priceSetBy ?? this.priceSetBy,
       addOnServices: addOnServices ?? this.addOnServices,
       orderChanges: orderChanges ?? this.orderChanges,
+      loyaltyLevel: loyaltyLevel ?? this.loyaltyLevel,
+      loyaltyPercent: loyaltyPercent ?? this.loyaltyPercent,
+      loyaltyBase: loyaltyBase ?? this.loyaltyBase,
+      loyaltyWashes: loyaltyWashes ?? this.loyaltyWashes,
+      loyaltyMoney: loyaltyMoney ?? this.loyaltyMoney,
     );
   }
 }

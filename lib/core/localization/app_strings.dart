@@ -1644,6 +1644,186 @@ class AppStrings {
       AppLanguage.om: 'Konkolaattota dhaabbilee kuupoonii fi maallaqa waliin',
       AppLanguage.am: 'የተቋማት መኪኖች ከኩፖን እና ከገንዘብ መጠን ጋር',
     },
+    'loyaltyLevelNone': {
+      AppLanguage.en: 'No level yet',
+      AppLanguage.om: 'Sadarkaa hin qabu',
+      AppLanguage.am: 'ደረጃ የለም',
+    },
+    'loyaltyLevelSilver': {
+      AppLanguage.en: 'Silver',
+      AppLanguage.om: 'Silver',
+      AppLanguage.am: 'ሲልቨር',
+    },
+    'loyaltyLevelGold': {
+      AppLanguage.en: 'Gold',
+      AppLanguage.om: 'Gold',
+      AppLanguage.am: 'ጎልድ',
+    },
+    'loyaltyLevelPlatinum': {
+      AppLanguage.en: 'Platinum',
+      AppLanguage.om: 'Platinum',
+      AppLanguage.am: 'ፕላቲኒየም',
+    },
+    'loyaltyPeriodWeeks': {
+      AppLanguage.en: '{n} weeks',
+      AppLanguage.om: 'torban {n}',
+      AppLanguage.am: '{n} ሳምንት',
+    },
+    'loyaltyPeriodDays': {
+      AppLanguage.en: '{n} days',
+      AppLanguage.om: 'guyyaa {n}',
+      AppLanguage.am: '{n} ቀን',
+    },
+    'loyaltySmsLevelUp': {
+      AppLanguage.en: 'BISHE Car Wash: Congratulations! Your car {plate} is now {level}. You get {pct}% off every wash. Wash at least once every {period} to keep it. Wash more, get more discount!',
+      AppLanguage.om: 'BISHE Car Wash: Baga gammaddan! Konkolaataan keessan {plate} amma sadarkaa {level} irra ga\'eera. Dhiqaa hunda irratti hir\'isa {pct}% argattu. Sadarkaa kana eeguuf yoo xiqqaate {period} keessatti al tokko dhiqadhaa. Baay\'ee dhiqadhaa, hir\'isa caalu argadhaa!',
+      AppLanguage.am: 'BISHE Car Wash: እንኳን ደስ አለዎት! መኪናዎ {plate} አሁን {level} ደረጃ ላይ ደርሷል። በእያንዳንዱ እጥበት {pct}% ቅናሽ ያገኛሉ። ደረጃውን ለማቆየት ቢያንስ በ{period} አንድ ጊዜ ያሳጥቡ።',
+    },
+    'loyaltySmsPlatinum': {
+      AppLanguage.en: 'BISHE Car Wash: Congratulations! Your car {plate} is now {level}, our highest level. You get {pct}% off every wash. Wash at least once every {period} to keep it. Thank you for your loyalty!',
+      AppLanguage.om: 'BISHE Car Wash: Baga gammaddan! Konkolaataan keessan {plate} amma sadarkaa keenya isa olaanaa {level} irra ga\'eera. Dhiqaa hunda irratti hir\'isa {pct}% argattu. Sadarkaa kana eeguuf yoo xiqqaate {period} keessatti al tokko dhiqadhaa. Amanamummaa keessaniif galatoomaa!',
+      AppLanguage.am: 'BISHE Car Wash: እንኳን ደስ አለዎት! መኪናዎ {plate} አሁን ከፍተኛው {level} ደረጃ ላይ ደርሷል። በእያንዳንዱ እጥበት {pct}% ቅናሽ ያገኛሉ። ደረጃውን ለማቆየት ቢያንስ በ{period} አንድ ጊዜ ያሳጥቡ። ስለ ታማኝነትዎ እናመሰግናለን!',
+    },
+    'loyaltyTitle': {
+      AppLanguage.en: 'Loyalty',
+      AppLanguage.om: 'Amanamummaa',
+      AppLanguage.am: 'ታማኝነት',
+    },
+    'loyaltyDiscountThisWash': {
+      AppLanguage.en: '{pct}% off this wash',
+      AppLanguage.om: 'Dhiqaa kana irratti hir\'isa {pct}%',
+      AppLanguage.am: 'በዚህ እጥበት {pct}% ቅናሽ',
+    },
+    'loyaltyNoDiscountThisWash': {
+      AppLanguage.en: 'No loyalty discount on this wash',
+      AppLanguage.om: 'Dhiqaa kana irratti hir\'isni amanamummaa hin jiru',
+      AppLanguage.am: 'በዚህ እጥበት የታማኝነት ቅናሽ የለም',
+    },
+    'loyaltyDroppedNote': {
+      AppLanguage.en: 'Away {days} days: was {from}, charged as {to}',
+      AppLanguage.om: 'Guyyaa {days} hafe: {from} ture, akka {to}tti kaffala',
+      AppLanguage.am: '{days} ቀን ቀርቷል፦ {from} ነበር፣ እንደ {to} ይከፍላል',
+    },
+    'loyaltyToNext': {
+      AppLanguage.en: '{washes} more washes or {money} to {level}',
+      AppLanguage.om: '{level} ga\'uuf dhiqaa {washes} ykn {money} dabalataa',
+      AppLanguage.am: 'ወደ {level} ለመድረስ {washes} ተጨማሪ እጥበት ወይም {money}',
+    },
+    'loyaltyKeepUntil': {
+      AppLanguage.en: 'Wash before {date} to keep {level}',
+      AppLanguage.om: '{level} eeguuf {date} dura dhiqadhaa',
+      AppLanguage.am: '{level}ን ለማቆየት ከ{date} በፊት ያሳጥቡ',
+    },
+    'loyaltyPriceLine': {
+      AppLanguage.en: 'Price {from} → {to} with the loyalty discount',
+      AppLanguage.om: 'Gatii {from} → {to} hir\'isa amanamummaatiin',
+      AppLanguage.am: 'ዋጋ {from} → {to} በታማኝነት ቅናሽ',
+    },
+    'loyaltyReceiptLine': {
+      AppLanguage.en: 'Loyalty discount ({level} {pct}%)',
+      AppLanguage.om: 'Hir\'isa amanamummaa ({level} {pct}%)',
+      AppLanguage.am: 'የታማኝነት ቅናሽ ({level} {pct}%)',
+    },
+    'loyaltyLevelUpTitle': {
+      AppLanguage.en: '{plate} reached {level}!',
+      AppLanguage.om: '{plate} sadarkaa {level} ga\'e!',
+      AppLanguage.am: '{plate} {level} ደረጃ ደረሰ!',
+    },
+    'loyaltyLevelUpBody': {
+      AppLanguage.en: 'Send the congratulations SMS to the customer?',
+      AppLanguage.om: 'Ergaa SMS baga gammaddan maamilaaf erguu?',
+      AppLanguage.am: 'የእንኳን ደስ አለዎት ኤስኤምኤስ ለደንበኛው ይላክ?',
+    },
+    'loyaltySendSms': {
+      AppLanguage.en: 'Send SMS',
+      AppLanguage.om: 'SMS ergi',
+      AppLanguage.am: 'ኤስኤምኤስ ላክ',
+    },
+    'loyaltyLater': {
+      AppLanguage.en: 'Not now',
+      AppLanguage.om: 'Amma miti',
+      AppLanguage.am: 'አሁን አይደለም',
+    },
+    'loyaltyNoPhone': {
+      AppLanguage.en: 'No phone number on this car. The SMS text was copied.',
+      AppLanguage.om: 'Lakkoofsi bilbilaa hin jiru. Barreeffamni SMS garagalfameera.',
+      AppLanguage.am: 'ስልክ ቁጥር የለም። የኤስኤምኤስ ጽሑፉ ተቀድቷል።',
+    },
+    'loyaltySettingsTitle': {
+      AppLanguage.en: 'Loyalty levels',
+      AppLanguage.om: 'Sadarkaa amanamummaa',
+      AppLanguage.am: 'የታማኝነት ደረጃዎች',
+    },
+    'loyaltySettingsHint': {
+      AppLanguage.en: 'A car reaches a level at the number of washes OR the money paid, whichever comes first. It drops one level for every period without a wash and must earn the higher levels again.',
+      AppLanguage.om: 'Konkolaataan lakkoofsa dhiqaa YKN maallaqa kaffale, kan dursee ga\'een sadarkaa ga\'a. Yeroo dhiqaa malee darbe hundaaf sadarkaa tokko gad bu\'ee sadarkaa olaanaa irra deebiin argachuu qaba.',
+      AppLanguage.am: 'መኪና በእጥበት ብዛት ወይም በከፈለው ገንዘብ፣ በቀደመው፣ ደረጃ ይደርሳል። ያለ እጥበት ለሚያልፍ ለእያንዳንዱ ጊዜ አንድ ደረጃ ይወርዳል፤ ከፍተኛ ደረጃዎችን እንደገና ማግኘት አለበት።',
+    },
+    'loyaltyEnabled': {
+      AppLanguage.en: 'Loyalty discounts on',
+      AppLanguage.om: 'Hir\'isni amanamummaa hojii irra jira',
+      AppLanguage.am: 'የታማኝነት ቅናሽ በርቷል',
+    },
+    'loyaltyColLevel': {
+      AppLanguage.en: 'Level',
+      AppLanguage.om: 'Sadarkaa',
+      AppLanguage.am: 'ደረጃ',
+    },
+    'loyaltyColWashes': {
+      AppLanguage.en: 'Washes',
+      AppLanguage.om: 'Dhiqaa',
+      AppLanguage.am: 'እጥበት',
+    },
+    'loyaltyColMoney': {
+      AppLanguage.en: 'or money (ETB)',
+      AppLanguage.om: 'ykn maallaqa (ETB)',
+      AppLanguage.am: 'ወይም ገንዘብ (ብር)',
+    },
+    'loyaltyColPercent': {
+      AppLanguage.en: 'Discount %',
+      AppLanguage.om: 'Hir\'isa %',
+      AppLanguage.am: 'ቅናሽ %',
+    },
+    'loyaltyKeepDaysLabel': {
+      AppLanguage.en: 'Days without a wash before dropping one level',
+      AppLanguage.om: 'Guyyoota dhiqaa malee sadarkaa tokko gad bu\'uun dura',
+      AppLanguage.am: 'አንድ ደረጃ ከመውረዱ በፊት ያለ እጥበት ቀናት',
+    },
+    'loyaltySaved': {
+      AppLanguage.en: 'Loyalty rules saved',
+      AppLanguage.om: 'Seerri amanamummaa olkaa\'ameera',
+      AppLanguage.am: 'የታማኝነት ደንቦች ተቀምጠዋል',
+    },
+    'loyaltySuperAdminOnly': {
+      AppLanguage.en: 'Only the Super Admin can change the loyalty rules.',
+      AppLanguage.om: 'Seera amanamummaa Super Admin qofatu jijjiiruu danda\'a.',
+      AppLanguage.am: 'የታማኝነት ደንቦችን መቀየር የሚችለው ሱፐር አድሚን ብቻ ነው።',
+    },
+    'loyaltyRulePositive': {
+      AppLanguage.en: 'Washes, money and days must be above zero.',
+      AppLanguage.om: 'Dhiqaan, maallaqni fi guyyoonni zeeroo ol ta\'uu qabu.',
+      AppLanguage.am: 'እጥበት፣ ገንዘብ እና ቀናት ከዜሮ በላይ መሆን አለባቸው።',
+    },
+    'loyaltyRulePercent': {
+      AppLanguage.en: 'A discount must be between 0 and 90%.',
+      AppLanguage.om: 'Hir\'isni 0 fi 90% gidduu ta\'uu qaba.',
+      AppLanguage.am: 'ቅናሽ ከ0 እስከ 90% መሆን አለበት።',
+    },
+    'loyaltyRuleOrder': {
+      AppLanguage.en: 'Gold must need at least as much as Silver, and Platinum at least as much as Gold (also the discount).',
+      AppLanguage.om: 'Gold hanga Silver yoo xiqqaate barbaachisuu qaba, Platinum immoo hanga Gold (hir\'isnis akkasuma).',
+      AppLanguage.am: 'ጎልድ ቢያንስ እንደ ሲልቨር፣ ፕላቲኒየም ቢያንስ እንደ ጎልድ መጠየቅ አለበት (ቅናሹም እንዲሁ)።',
+    },
+    'tabLoyalty': {
+      AppLanguage.en: 'Loyalty',
+      AppLanguage.om: 'Amanamummaa',
+      AppLanguage.am: 'ታማኝነት',
+    },
+    'pvCustomersLoyalty': {
+      AppLanguage.en: 'Silver, Gold and Platinum rules and discounts',
+      AppLanguage.om: 'Seera fi hir\'isa Silver, Gold fi Platinum',
+      AppLanguage.am: 'የሲልቨር፣ ጎልድ እና ፕላቲኒየም ደንቦች እና ቅናሾች',
+    },
     'closedShiftEntryLocked': {
       AppLanguage.en: 'This entry belongs to a closed shift. Only the Super Admin can change or remove it.',
       AppLanguage.om: 'Galmeen kun shiftii cufame keessa jira. Bulchaa Olaanaa qofatu jijjiiruu ykn haquu danda\'a.',

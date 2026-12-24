@@ -17,6 +17,7 @@ import '../../../booking_service/domain/models/wash_package.dart';
 import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import 'package:bishe_car_wash/features/customer/presentation/widgets/car_type_selector.dart';
+import '../widgets/loyalty_badge_card.dart';
 import '../widgets/staff_intake_helpers.dart';
 import 'phone_booking_dialog.dart';
 
@@ -615,6 +616,15 @@ class _WalkInRegistrationScreenState extends State<WalkInRegistrationScreen> {
                   deliveryAddonFee: carDeliveryFee,
                   onUseSuggested: () => setState(() => _syncNegotiatedPriceController(state)),
                   onChanged: () => setState(() {}),
+                ),
+                // Loyalty: the car's level and this wash's discount, as soon as the plate is typed.
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _plateController,
+                  builder: (_, plate, __) => LoyaltyBadgeCard(
+                    state: state,
+                    plate: plate.text,
+                    basePrice: price,
+                  ),
                 ),
               ] else ...[
                 // Carpet Specific Configuration

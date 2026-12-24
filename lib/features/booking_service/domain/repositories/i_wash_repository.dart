@@ -1,3 +1,4 @@
+import 'package:bishe_car_wash/features/booking_service/domain/models/loyalty.dart';
 import 'package:bishe_car_wash/features/auth_roles/data/pending_write_queue.dart';
 import 'package:bishe_car_wash/features/cashier/domain/models/shower_batch.dart';
 import 'package:bishe_car_wash/features/admin/domain/models/commission_log.dart';
@@ -321,6 +322,10 @@ abstract class IInventoryRepository {
   Future<List<CreditPayment>> getCreditPayments({String? customerId, int limit = 200});
   /// Total washed / paid per institution (null when it cannot be read).
   Future<Map<String, CreditBalance>?> getCreditBalances();
+
+  /// Loyalty: one car's counted washes (paid, not cancelled, refunded, credit or carpet) and the
+  /// rules set by the Super Admin. Null when it cannot be read (offline).
+  Future<({Map<String, dynamic>? rules, List<LoyaltyVisit> visits})?> getCarLoyalty(String plate);
   /// Saves a credit car as settled on account (only while it is still unpaid on the server).
   Future<void> saveOnAccountPayment(WashBooking booking);
 

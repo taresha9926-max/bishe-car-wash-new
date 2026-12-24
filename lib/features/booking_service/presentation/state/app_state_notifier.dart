@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:bishe_car_wash/features/booking_service/domain/models/loyalty.dart';
 import 'package:bishe_car_wash/core/localization/app_strings.dart';
 import 'package:bishe_car_wash/core/constants/app_constants.dart';
 import 'package:bishe_car_wash/core/utils/station_time.dart';
@@ -1773,6 +1774,122 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
   }
 
   /// The Admin adds or changes an institution (name, contact, plates, coupon books, prices).
+  // ------------------------------------------------------------------
+  // Loyalty levels (Silver / Gold / Platinum per plate). Rules: see loyalty.dart.
+  // ------------------------------------------------------------------
+  LoyaltyRules _loyaltyRules = LoyaltyRules.defaults;
+  LoyaltyRules get loyaltyRules => _loyaltyRules;
+  final Map<String, ({DateTime at, LoyaltyStatus status})> _loyaltyCache = {};
+
+  static String loyaltyPlateKey(String plate) => plate.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
+
+  /// Only the Super Admin changes the loyalty rules (they are part of the Admin-only prices record).
+  Future<void> saveLoyaltyRules(LoyaltyRules rules) async {
+    if (!_isSuperAdmin) throw StateError(tr('loyaltySuperAdminOnly'));
+    final problem = rules.problem;
+    if (problem != null) throw StateError(tr(problem));
+    _loyaltyRules = rules;
+    _loyaltyCache.clear();
+    notifyListeners();
+    await _persistPricingConfig();
+  }
+
+  /// Where a car stands for a visit now: one small lookup (its counted washes), kept 5 minutes.
+  /// Null when the programme is off, the plate is too short, or the lookup fails.
+  /// Desks skip the lookup while the programme is off; the customer app (which cannot read
+  /// the rules itself) passes [useServerRules] and gets them with the lookup.
+  Future<LoyaltyStatus?> loyaltyFor(String plate, {bool refresh = false, bool useServerRules = false}) async {
+    final key = loyaltyPlateKey(plate);
+    if (key.length < 3) return null;
+    if (!useServerRules && !_loyaltyRules.enabled) return null;
+    final cached = _loyaltyCache[key];
+    if (!refresh && cached != null && DateTime.now().difference(cached.at).inMinutes < 5) {
+      return cached.status.rules.enabled ? cached.status : null;
+    }
+    final res = await _repository.getCarLoyalty(key);
+    if (res == null) return null;
+    final rules = res.rules != null ? LoyaltyRules.fromJson(res.rules) : _loyaltyRules;
+    final status = LoyaltyStatus.compute(rules, res.visits, asOf: DateTime.now());
+    _loyaltyCache[key] = (at: DateTime.now(), status: status);
+    return rules.enabled ? status : null;
+  }
+
+  Future<LoyaltyStatus?> _loyaltyForNewVisit(String plate) async {
+    if (!_loyaltyRules.enabled) return null;
+    try {
+      return await loyaltyFor(plate);
+    } catch (e) {
+      debugPrint('Loyalty lookup error: $e');
+      return null;
+    }
+  }
+
+  /// The new level a car reached with this (paid) visit, or null. Used right after payment to
+  /// offer the level-up SMS.
+  LoyaltyLevel? loyaltyLevelUp(String bookingId) {
+    final b = _bookings.where((x) => x.id == bookingId).firstOrNull;
+    if (b == null || !b.payment.isPaid || b.isCarpet || b.payment.isCredit || b.loyaltyLevel == null) return null;
+    final level = LoyaltyLevel.values.where((l) => l.name == b.loyaltyLevel).firstOrNull ?? LoyaltyLevel.none;
+    final before = LoyaltyStatus(
+      rules: _loyaltyRules,
+      level: level,
+      washes: b.loyaltyWashes ?? 0,
+      money: b.loyaltyMoney ?? 0,
+      lastVisit: null,
+      levelBeforeDrop: level,
+    );
+    _loyaltyCache.remove(loyaltyPlateKey(b.licensePlate));
+    final after = before.afterPaying(b.totalPrice);
+    return after.index > level.index ? after : null;
+  }
+
+  String _loyaltyPeriodText() {
+    final d = _loyaltyRules.keepDays;
+    return d % 7 == 0
+        ? tr('loyaltyPeriodWeeks').replaceAll('{n}', '${d ~/ 7}')
+        : tr('loyaltyPeriodDays').replaceAll('{n}', '$d');
+  }
+
+  /// The level-up SMS (desk language), e.g. "... Your car AA-12345 is now GOLD ...".
+  String getLoyaltyLevelSmsText(WashBooking b, LoyaltyLevel level) {
+    final pct = _loyaltyRules.percentOf(level);
+    final key = level == LoyaltyLevel.platinum ? 'loyaltySmsPlatinum' : 'loyaltySmsLevelUp';
+    return tr(key)
+            .replaceAll('{plate}', b.licensePlate)
+            .replaceAll('{level}', level.smsName)
+            .replaceAll('{pct}', pct == pct.roundToDouble() ? pct.toStringAsFixed(0) : pct.toStringAsFixed(1))
+            .replaceAll('{period}', _loyaltyPeriodText()) +
+        _smsWebLinkFooter();
+  }
+
+  /// Opens the desk's SMS app with the level-up message (the desk taps Send); also copied.
+  Future<bool> sendLoyaltyLevelSms(String bookingId, LoyaltyLevel level) async {
+    final b = _bookings.where((x) => x.id == bookingId).firstOrNull;
+    if (b == null) return false;
+    final message = getLoyaltyLevelSmsText(b, level);
+    try {
+      WidgetsFlutterBinding.ensureInitialized();
+      await Clipboard.setData(ClipboardData(text: message));
+    } catch (e) {
+      debugPrint('Clipboard copy error: $e');
+    }
+    final cleanPhone = b.customerPhone.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
+    if (cleanPhone.isEmpty) return false;
+    try {
+      await UrlLauncherHelper.openUrl('sms:$cleanPhone?body=${Uri.encodeComponent(smsSafeText(message))}');
+      return true;
+    } catch (e) {
+      debugPrint('SMS launcher error: $e');
+      return false;
+    }
+  }
+
+  /// The cached status of a plate (no lookup), for screens that already asked.
+  LoyaltyStatus? cachedLoyalty(String plate) {
+    final c = _loyaltyCache[loyaltyPlateKey(plate)];
+    return (c != null && c.status.rules.enabled) ? c.status : null;
+  }
+
   Future<void> saveCreditCustomer(CreditCustomer c) async {
     if (_currentRole != UserRole.admin && !_isSuperAdmin) throw StateError(tr('creditAdminOnly'));
     if (c.name.trim().isEmpty) throw StateError(tr('creditNeedsName'));
@@ -2591,6 +2708,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       'carpetTypeBPrice': _carpetTypeBStationPrice,
       'teamCommissionRate': _teamCommissionRate,
       'retailItems': _retailItems.map((r) => r.toJson()).toList(),
+      'loyalty': _loyaltyRules.toJson(),
     });
   }
 
@@ -7196,6 +7314,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         try {
           final pricingConfig = await _repository.getPricingAndCommissionConfig();
           if (pricingConfig.isNotEmpty) {
+            if (pricingConfig['loyalty'] is Map) _loyaltyRules = LoyaltyRules.fromJson(pricingConfig['loyalty']);
             final rawRetail = pricingConfig['retailItems'];
             if (rawRetail is List && rawRetail.isNotEmpty) {
               _retailItems = rawRetail
@@ -7283,6 +7402,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         _carpetTypeAStationPrice = (pricingConfig['carpetTypeAPrice'] as num?)?.toDouble() ?? _carpetTypeAStationPrice;
         _carpetTypeBStationPrice = (pricingConfig['carpetTypeBPrice'] as num?)?.toDouble() ?? _carpetTypeBStationPrice;
         _teamCommissionRate = (pricingConfig['teamCommissionRate'] as num?)?.toDouble() ?? _teamCommissionRate;
+        if (pricingConfig['loyalty'] is Map) _loyaltyRules = LoyaltyRules.fromJson(pricingConfig['loyalty']);
         final rawRetail = pricingConfig['retailItems'];
         if (rawRetail is List && rawRetail.isNotEmpty) {
           _retailItems = rawRetail
@@ -7487,7 +7607,11 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     if (!q.hasChange) return b;
 
     final oldPrice = b.totalPrice;
-    final newPrice = (oldPrice + changeAmount) < 0 ? 0.0 : oldPrice + changeAmount;
+    // A loyalty car pays its discount on the change too; the price before it follows the change.
+    final loyaltyOn = b.loyaltyPercent > 0 && b.loyaltyBase != null;
+    final paidChange = loyaltyOn ? (changeAmount * (100 - b.loyaltyPercent) / 100).roundToDouble() : changeAmount;
+    final newBase = loyaltyOn ? ((b.loyaltyBase! + changeAmount) < 0 ? 0.0 : b.loyaltyBase! + changeAmount) : null;
+    final newPrice = (oldPrice + paidChange) < 0 ? 0.0 : oldPrice + paidChange;
     final oldStd = standardPriceFor(b);
     final newStd = oldStd + q.standardDelta;
     final who = '${_currentRole.displayName} • ${_activeStaffFullName ?? _currentRole.displayName}';
@@ -7509,8 +7633,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       selectedServices: q.isChecklist ? (services.toList()..sort()) : b.selectedServices,
       addOnServices: q.isChecklist ? b.addOnServices : (services.toList()..sort()),
       standardPrice: newStd,
-      priceSetBy: (newPrice - newStd).abs() > 0.5 ? who : '',
+      priceSetBy: ((newBase ?? newPrice) - newStd).abs() > 0.5 ? who : '',
       orderChanges: [...?b.orderChanges, line],
+      loyaltyBase: newBase,
     );
     await _repository.saveBookingTeam(updated);
 
@@ -7643,7 +7768,14 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final bookingId = isCarpet
         ? 'CPT-${(100 + _bookings.length + 1)}'
         : 'BSH-${(100 + _bookings.length + 1)}';
-    final price = customTotalPrice ?? package.getPriceFor(carType);
+    // Loyalty: a regular car pays its level's discount, negotiated price included (not carpets
+    // or credit cars). The price before the discount is kept on the booking.
+    final loyalty = (!isCarpet && (creditCustomerId == null || creditCustomerId.isEmpty))
+        ? await _loyaltyForNewVisit(licensePlate)
+        : null;
+    final basePrice = customTotalPrice ?? package.getPriceFor(carType);
+    final loyaltyOn = loyalty != null && loyalty.percent > 0;
+    final price = loyaltyOn ? loyalty.discounted(basePrice) : basePrice;
     final finalName = (customerName != null && customerName.trim().isNotEmpty)
         ? customerName.trim()
         : isCarpet
@@ -7682,10 +7814,15 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       carpetType: carpetType,
       carpetAreaSqMeters: carpetAreaSqMeters,
       carpetDimensions: carpetDimensions,
-      customTotalPrice: customTotalPrice,
+      customTotalPrice: loyaltyOn ? price : customTotalPrice,
       selectedServices: selectedServices,
       isOnlineBooking: false,
       standardPrice: standardPrice,
+      loyaltyLevel: loyalty?.level.name,
+      loyaltyPercent: loyaltyOn ? loyalty.percent : 0,
+      loyaltyBase: loyaltyOn ? basePrice : null,
+      loyaltyWashes: loyalty?.washes,
+      loyaltyMoney: loyalty?.money,
       priceSetBy: creditCustomerId != null
           ? 'Credit price • ${creditCustomerName ?? ''}'
           : _negotiatedBy(customTotalPrice, standardPrice),
@@ -7694,6 +7831,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final created = await _repository.createBooking(newBooking);
     await _refreshBookingsAndBays();
     if (markPaid) {
+      _loyaltyCache.remove(loyaltyPlateKey(licensePlate));
       autoRecordDeskCommission(currentCommissionDesk, by: _activeStaffFullName);
     }
 
@@ -7732,7 +7870,7 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
         ? ((carpetAreaSqMeters ?? 1) * (carpetType == 'type_b' ? _carpetTypeBStationPrice : _carpetTypeAStationPrice))
         : package.getPriceFor(carType);
     final bool isNegotiated = customTotalPrice != null && (customTotalPrice - standardCatalogPrice).abs() > 0.01;
-    final discount = isNegotiated && standardCatalogPrice > price ? (standardCatalogPrice - price) : 0.0;
+    final discount = isNegotiated && standardCatalogPrice > basePrice ? (standardCatalogPrice - basePrice) : 0.0;
 
     logStaffAction(
       staffName: activeStaffFullName ?? currentRole.displayName,
@@ -7999,7 +8137,13 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     final existing = _bookings.where((b) => b.id == bookingId).firstOrNull;
     if (existing == null) return null;
     final bookedPrice = FinancialTotalsService.bookingAmount(existing);
-    final finalPrice = isPriceLocked(existing) ? bookedPrice : price;
+    final basePrice = isPriceLocked(existing) ? bookedPrice : price;
+    // Loyalty discount on arrival (the online price included), like a walk-in.
+    final loyalty = (!existing.isCarpet && !existing.payment.isCredit && existing.loyaltyLevel == null)
+        ? await _loyaltyForNewVisit(licensePlate)
+        : null;
+    final loyaltyOn = loyalty != null && loyalty.percent > 0;
+    final finalPrice = loyaltyOn ? loyalty.discounted(basePrice) : basePrice;
     await updateBookingDetails(
       bookingId: bookingId,
       licensePlate: licensePlate,
@@ -8013,8 +8157,13 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
     if (i != -1) {
       _bookings[i] = _bookings[i].copyWith(
         standardPrice: standardPrice,
-        priceSetBy: _negotiatedBy(finalPrice, standardPrice) ?? '',
+        priceSetBy: _negotiatedBy(basePrice, standardPrice) ?? '',
         selectedServices: selectedServices ?? _bookings[i].selectedServices,
+        loyaltyLevel: loyalty?.level.name,
+        loyaltyPercent: loyaltyOn ? loyalty.percent : null,
+        loyaltyBase: loyaltyOn ? basePrice : null,
+        loyaltyWashes: loyalty?.washes,
+        loyaltyMoney: loyalty?.money,
       );
       notifyListeners();
       try {
@@ -8270,6 +8419,9 @@ class AppStateNotifier extends _StateCore with _RetailDeskPart, _StorePart, _Was
       debugPrint('Payment blocked: ${_bookings[existingIdx].licensePlate} belongs to the ${ownerDeskOf(_bookings[existingIdx])} desk.');
       return;
     }
+
+    // A paid wash changes the car's loyalty counters: look them up again next time.
+    if (existingIdx != -1) _loyaltyCache.remove(loyaltyPlateKey(_bookings[existingIdx].licensePlate));
 
     final effectiveRole = collectedByRole ?? (currentRole == UserRole.manager ? 'operationalManager' : 'cashier');
     final effectiveStaffName = collectedByName ?? (activeStaffFullName ?? (currentRole == UserRole.manager ? 'Operational Manager' : 'Cashier'));

@@ -14,6 +14,7 @@ import '../../../booking_service/domain/models/wash_booking.dart';
 import '../../../booking_service/presentation/state/app_state_provider.dart';
 import '../../domain/models/sentinel_config.dart';
 import '../widgets/payguard_target_accounts.dart';
+import '../widgets/loyalty_badge_card.dart';
 import 'credit_settle_dialog.dart';
 
 class PaymentProcessDialog extends StatefulWidget {
@@ -1304,6 +1305,11 @@ class _PaymentProcessDialogState extends State<PaymentProcessDialog> {
           ),
         );
       } catch (_) {}
+      // Loyalty: this payment took the car to a new level → offer the congratulations SMS.
+      final levelUp = state.loyaltyLevelUp(widget.booking.id);
+      if (levelUp != null && navigator.mounted) {
+        await offerLoyaltyLevelSms(navigator.context, state, widget.booking.id, levelUp, widget.booking.licensePlate);
+      }
     } catch (e) {
       if (context.mounted) {
         setState(() {
